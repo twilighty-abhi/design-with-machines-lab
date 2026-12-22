@@ -1,0 +1,224 @@
+/**
+ * Visualization contract. Content files describe a visualization with a VizSpec;
+ * the viz registry (src/viz/index.ts) maps `kind` to a React component that
+ * receives `props`. Every component is interactive and must say whether it is a
+ * conceptual model or an exact picture of Go behavior (see `fidelity`).
+ *
+ * Content authors: only use the kinds and props defined here.
+ */
+
+/** Markdown subset string (see src/types/content.ts: Md). */
+export type Md = string
+
+// ---------------------------------------------------------------------------
+// exec — step-by-step code execution with call stack, memory, heap and output.
+// Covers: variables, scope, pointers, closures, recursion, defer, structs.
+// Traces are hand-authored by content writers and MUST match what the real
+// program does (verify by running the program).
+// ---------------------------------------------------------------------------
+export interface ExecVar {
+  name: string
+  type: string
+  /** Display value as Go would print it, e.g. `42`, `"hi"`, `0xc000012080`, `[1 2 3]`. */
+  value: string
+  /** Optional illustrative address, e.g. `0xc000012080`. Addresses are illustrative, not real. */
+  addr?: string
+  /** If this var is a pointer/reference: the `addr` of another var or the `id` of a heap object. */
+  pointsTo?: string
+  /** Highlight as changed in this step. */
+  changed?: boolean
+}
+export interface ExecFrame {
+  /** Function name, e.g. `main`, `add`, `factorial(3)`. Top of stack = last element. */
+  func: string
+  vars: ExecVar[]
+  /** Deferred calls pending in this frame, in registration order. */
+  deferred?: string[]
+}
+export interface ExecHeapObject {
+  id: string
+  /** e.g. `[4]int (backing array)`, `Point`, `closure env`. */
+  label: string
+  fields: ExecVar[]
+  /** Set false to show the object as unreachable (garbage). */
+  reachable?: boolean
+}
+export interface ExecStep {
+  /** 1-based line in `code` that is about to run / just ran (see `note`). */
+  line: number
+  /** Short explanation of what this step does. */
+  note: Md
+  /** Full call stack snapshot (bottom first). */
+  frames: ExecFrame[]
+  heap?: ExecHeapObject[]
+  /** Cumulative program stdout so far. */
+  output?: string
+}
+export interface ExecVizProps {
+  code: string
+  steps: ExecStep[]
+  /** Optional title over the panel. */
+  title?: string
+}
+
+// ---------------------------------------------------------------------------
+// slice — interactive slice playground: underlying array, len, cap, pointer.
+// User runs operations (append, reslice s[a:b], s[a:b:c], copy, index write)
+// and sees when a new backing array is allocated. Growth uses the real Go
+// growth rule for small slices (double while cap < 256) and is labeled as
+// "runtime implementation detail, may change between versions".
+// ---------------------------------------------------------------------------
+export interface SliceVizProps {
+  /** Initial elements of the first slice `s`. */
+  initial: number[]
+  /** Initial capacity (>= initial.length). Defaults to initial.length. */
+  cap?: number
+  /** Optional preset sequence of Go statements to step through, e.g. ["t := s[1:3]", "t = append(t, 99)", "t[0] = 7"]. */
+  script?: string[]
+}
+
+// ---------------------------------------------------------------------------
+// bits — integer representation: bits, signed/unsigned, overflow, conversion.
+// ---------------------------------------------------------------------------
+export type IntType = 'int8' | 'uint8' | 'int16' | 'uint16' | 'int32' | 'uint32'
+export interface BitsVizProps {
+  type: IntType
+  initial: number
+  /** Allow switching the type to see conversion (e.g. int8(200) wraps). */
+  allowTypeSwitch?: boolean
+}
+
+// ---------------------------------------------------------------------------
+// utf8 — string vs bytes vs runes. Shows UTF-8 encoding per rune, len(s) vs
+// rune count, s[i] (byte) vs for-range (rune) iteration.
+// ---------------------------------------------------------------------------
+export interface Utf8VizProps {
+  initial: string
+}
+
+// ---------------------------------------------------------------------------
+// toolchain — how `go run`, `go build`, `go install` flow from source to binary
+// (parse → type-check → compile packages → link → binary; build cache; GOBIN).
+// ---------------------------------------------------------------------------
+export interface ToolchainVizProps {
+  /** Which command to show first. */
+  command?: 'run' | 'build' | 'install'
+}
+
+// ---------------------------------------------------------------------------
+// expr — expression tree: parses a Go expression of int/bool literals and
+// operators, shows the precedence tree and evaluates it step by step.
+// Supported: + - * / % << >> & | ^ &^ == != < <= > >= && || ! unary -, parens.
+// ---------------------------------------------------------------------------
+export interface ExprVizProps {
+  initial: string
+  /** Extra examples the user can pick from. */
+  presets?: string[]
+}
+
+// ---------------------------------------------------------------------------
+// flow — control flow visualizer: if/switch/for drawn as a flowchart that
+// highlights the path taken for a user-chosen input.
+// ---------------------------------------------------------------------------
+export interface FlowVizProps {
+  /** Built-in program to visualize. */
+  program: 'if-else' | 'switch' | 'switch-fallthrough' | 'for-classic' | 'for-while' | 'break-continue'
+}
+
+// ---------------------------------------------------------------------------
+// map — hash map: keys hashed into buckets/groups, lookups, comma-ok, delete,
+// random iteration order. Conceptual model (labeled), not the exact Swiss-table
+// layout used since Go 1.24.
+// ---------------------------------------------------------------------------
+export interface MapVizProps {
+  initial?: Record<string, number>
+}
+
+// ---------------------------------------------------------------------------
+// interface — drag/connect concrete types to interfaces; shows method sets
+// (value vs pointer receivers), satisfaction, interface value (type, data)
+// pair, nil-interface vs interface holding nil pointer, type assertions.
+// ---------------------------------------------------------------------------
+export interface IfaceMethod {
+  /** Signature, e.g. `Area() float64`. */
+  sig: string
+}
+export interface IfaceTypeMethod extends IfaceMethod {
+  receiver: 'value' | 'pointer'
+}
+export interface InterfaceVizProps {
+  interfaces: { name: string; methods: IfaceMethod[] }[]
+  types: { name: string; methods: IfaceTypeMethod[] }[]
+}
+
+// ---------------------------------------------------------------------------
+// concurrency — goroutine/channel/mutex playground with timelines.
+// The simulation is a CONCEPTUAL model and must be labeled as such.
+// ---------------------------------------------------------------------------
+export type ConcurrencyScenario =
+  | 'goroutines' // N goroutines + main; main exiting kills them; WaitGroup fix
+  | 'unbuffered' // send blocks until receive
+  | 'buffered' // buffer fills, sender blocks when full
+  | 'close-range' // close + range over channel
+  | 'select' // select over multiple channels + timeout
+  | 'race' // unsynchronized counter++ lost updates
+  | 'mutex' // same counter with sync.Mutex
+  | 'deadlock' // all goroutines asleep
+  | 'worker-pool' // jobs channel, N workers, results
+  | 'pipeline' // stage1 -> stage2 -> stage3
+  | 'fan-in' // multiple producers merged
+  | 'scheduler' // G-M-P model: goroutines on run queues across P's, GOMAXPROCS
+export interface ConcurrencyVizProps {
+  scenario: ConcurrencyScenario
+  /** Initial goroutine/worker count where relevant. User can change it. */
+  workers?: number
+  /** Buffer size for buffered scenarios. */
+  buffer?: number
+}
+
+// ---------------------------------------------------------------------------
+// http — request lifecycle through a Go net/http server.
+// ---------------------------------------------------------------------------
+export interface HttpVizProps {
+  /** Routes registered on the ServeMux, e.g. ["GET /users/{id}", "POST /users"]. */
+  routes?: string[]
+  /** Middleware chain names in order, e.g. ["logging", "auth"]. */
+  middleware?: string[]
+  /** Whether the handler performs a DB query step. */
+  withDB?: boolean
+}
+
+// ---------------------------------------------------------------------------
+// gc — heap objects, roots, references; user adds/removes references and runs
+// a mark phase (tri-color) then sweep. Conceptual model of Go's concurrent
+// mark-sweep collector.
+// ---------------------------------------------------------------------------
+export interface GcVizProps {
+  preset?: 'basic' | 'cycle' | 'slice-leak'
+}
+
+// ---------------------------------------------------------------------------
+// db — database/sql connection pool, concurrent queries, transactions,
+// commit/rollback, SetMaxOpenConns. Conceptual simulation.
+// ---------------------------------------------------------------------------
+export interface DbVizProps {
+  maxOpen?: number
+  scenario?: 'pool' | 'transaction'
+}
+
+export type VizSpec =
+  | { kind: 'exec'; props: ExecVizProps }
+  | { kind: 'slice'; props: SliceVizProps }
+  | { kind: 'bits'; props: BitsVizProps }
+  | { kind: 'utf8'; props: Utf8VizProps }
+  | { kind: 'toolchain'; props: ToolchainVizProps }
+  | { kind: 'expr'; props: ExprVizProps }
+  | { kind: 'flow'; props: FlowVizProps }
+  | { kind: 'map'; props: MapVizProps }
+  | { kind: 'interface'; props: InterfaceVizProps }
+  | { kind: 'concurrency'; props: ConcurrencyVizProps }
+  | { kind: 'http'; props: HttpVizProps }
+  | { kind: 'gc'; props: GcVizProps }
+  | { kind: 'db'; props: DbVizProps }
+
+export type VizKind = VizSpec['kind']

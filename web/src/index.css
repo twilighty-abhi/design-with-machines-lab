@@ -1,0 +1,153 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. Surfaces are calm neutrals; one accent; a fixed "entity"
+ * palette used identically by every lesson and visualization:
+ *   var     variables / values         rounded rectangle
+ *   ptr     pointers / references      arrow + hollow dot
+ *   func    functions / stack frames   rectangle with header bar
+ *   heap    heap objects               dashed-outline rectangle
+ *   gor     goroutines                 horizontal lane with circle head
+ *   chan    channels                   pipe with slots
+ *   lock    mutexes / sync             padlock square
+ *   iface   interfaces                 rectangle with notched (socket) edge
+ *   req     HTTP requests / responses  envelope / pill
+ *   db      database / connections     cylinder
+ *   ok/err  success / failure          also always paired with an icon or text
+ */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', monospace;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-e-var: var(--e-var);
+  --color-e-ptr: var(--e-ptr);
+  --color-e-func: var(--e-func);
+  --color-e-heap: var(--e-heap);
+  --color-e-gor: var(--e-gor);
+  --color-e-chan: var(--e-chan);
+  --color-e-lock: var(--e-lock);
+  --color-e-iface: var(--e-iface);
+  --color-e-req: var(--e-req);
+  --color-e-db: var(--e-db);
+  --color-ok: var(--ok);
+  --color-err: var(--err);
+  --color-warn: var(--warn);
+}
+
+:root {
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --surface-2: #f0efeb;
+  --line: #e2e0da;
+  --ink: #1c1d21;
+  --ink-2: #4a4c55;
+  --ink-3: #80828c;
+  --accent: #0b7f9c;
+  --accent-soft: #dff1f5;
+
+  --e-var: #2f6fd6;
+  --e-ptr: #7b4fd1;
+  --e-func: #b7791f;
+  --e-heap: #6b7280;
+  --e-gor: #2f9e5b;
+  --e-chan: #0e8a8a;
+  --e-lock: #c2410c;
+  --e-iface: #c0397a;
+  --e-req: #d9622b;
+  --e-db: #4f5bbd;
+  --ok: #23854a;
+  --err: #c53030;
+  --warn: #b7791f;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #121316;
+  --surface: #1a1b1f;
+  --surface-2: #222328;
+  --line: #2e3036;
+  --ink: #e8e8ea;
+  --ink-2: #b3b5bd;
+  --ink-3: #7d808a;
+  --accent: #45b9d4;
+  --accent-soft: #15333b;
+
+  --e-var: #6aa1f5;
+  --e-ptr: #a98bf0;
+  --e-func: #e0a64a;
+  --e-heap: #9aa0ab;
+  --e-gor: #5cc98a;
+  --e-chan: #3cc2c2;
+  --e-lock: #f07d4a;
+  --e-iface: #ec6fae;
+  --e-req: #f2905f;
+  --e-db: #8d96ec;
+  --ok: #4fc47c;
+  --err: #f06a6a;
+  --warn: #e0a64a;
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Manual reduced-motion toggle from settings */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* Code highlighting tokens (shared by static code blocks and CodeMirror) */
+.tok-kw { color: #a3366b; }
+.tok-str { color: #2b7a3d; }
+.tok-num { color: #9a5b12; }
+.tok-com { color: var(--ink-3); font-style: italic; }
+.tok-fn { color: #2a5fb0; }
+.tok-type { color: #0b7f9c; }
+.dark .tok-kw { color: #f08bbd; }
+.dark .tok-str { color: #8fd19e; }
+.dark .tok-num { color: #f0b26a; }
+.dark .tok-fn { color: #86b4f7; }
+.dark .tok-type { color: #6fd0e6; }
