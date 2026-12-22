@@ -1,0 +1,8 @@
+toolchain/
+.cache/
+node_modules/
+web/node_modules/
+web/dist/
+server/golearn
+*.log
+.env
