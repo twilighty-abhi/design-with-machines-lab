@@ -1,0 +1,145 @@
+/**
+ * Verifies course content against the real Go toolchain (../toolchain/go).
+ *
+ *   node scripts/verify-content.ts            # all lessons
+ *   node scripts/verify-content.ts l1-vars    # only lesson ids containing "l1-vars"
+ *
+ * Checks, per lesson:
+ *  - runnable examples compile with `go vet` clean and print expectedOutput exactly
+ *  - predict questions print exactly their answer
+ *  - findbug / mcq code is not executed
+ *  - every exercise solution passes its check (output or go test)
+ *  - every exercise starter does NOT already pass (warning only)
+ *  - VizSpec exec steps reference valid line numbers
+ *  - walkthrough line ranges are inside the example
+ *  - quiz answers are in range
+ * Exit code 1 on any failure.
+ */
+import { execFile } from 'node:child_process'
+import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { lessonList } from '../src/content/index.ts'
+import type { Lesson } from '../src/types/content.ts'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const GO = resolve(here, '../../toolchain/go/bin/go')
+if (!existsSync(GO)) throw new Error('Go toolchain not found at ' + GO)
+const cacheDir = resolve(here, '../../.cache/verify')
+
+const env = {
+  ...process.env,
+  GOROOT: resolve(here, '../../toolchain/go'),
+  GOCACHE: join(cacheDir, 'gocache'),
+  GOPATH: join(cacheDir, 'gopath'),
+  GOFLAGS: '-mod=mod',
+  GOTOOLCHAIN: 'local',
+  GOPROXY: 'off',
+  PATH: resolve(here, '../../toolchain/go/bin') + ':' + process.env.PATH,
+}
+
+type Res = { code: number; stdout: string; stderr: string }
+function sh(args: string[], cwd: string, timeout = 30000): Promise<Res> {
+  return new Promise((res) => {
+    execFile(GO, args, { cwd, env, timeout, maxBuffer: 4 << 20 }, (err, stdout, stderr) => {
+      res({ code: err ? ((err as { code?: number }).code ?? 1) : 0, stdout, stderr })
+    })
+  })
+}
+
+const norm = (s: string) => s.replace(/\r/g, '').split('\n').map((l) => l.replace(/\s+$/, '')).join('\n').replace(/\n+$/, '')
+
+async function withDir<T>(files: Record<string, string>, f: (dir: string) => Promise<T>): Promise<T> {
+  const dir = mkdtempSync(join(tmpdir(), 'golearn-'))
+  writeFileSync(join(dir, 'go.mod'), 'module play\n\ngo 1.27\n')
+  for (const [n, c] of Object.entries(files)) writeFileSync(join(dir, n), c)
+  try { return await f(dir) } finally { rmSync(dir, { recursive: true, force: true }) }
+}
+
+async function runProgram(code: string): Promise<Res & { vet: string }> {
+  return withDir({ 'main.go': code }, async (dir) => {
+    const vet = await sh(['vet', '.'], dir)
+    const r = await sh(['run', '.'], dir, 20000)
+    return { ...r, vet: vet.code ? vet.stderr : '' }
+  })
+}
+async function runTests(code: string, test: string): Promise<Res> {
+  return withDir({ 'main.go': code, 'main_test.go': test }, (dir) => sh(['test', '-count=1', '.'], dir, 30000))
+}
+
+const failures: string[] = []
+const warnings: string[] = []
+const fail = (l: Lesson, m: string) => failures.push(`✗ [${l.id}] ${m}`)
+const warn = (l: Lesson, m: string) => warnings.push(`! [${l.id}] ${m}`)
+
+async function checkLesson(l: Lesson) {
+  const lines = l.example.code.split('\n').length
+  // structure
+  for (const k of ['intro', 'analogy', 'internals'] as const) if (!l[k]?.trim()) fail(l, `missing ${k}`)
+  if (!l.quiz.length) fail(l, 'no quiz questions')
+  if (!l.exercises.length) fail(l, 'no exercises')
+  if (!l.mistakes.length) fail(l, 'no mistakes')
+  if (!l.furtherReading.length) fail(l, 'no further reading')
+  for (const w of l.walkthrough) if (w.lines[0] < 1 || w.lines[1] > lines || w.lines[0] > w.lines[1]) fail(l, `walkthrough lines ${w.lines} outside 1..${lines}`)
+  if (l.visual?.spec.kind === 'exec') {
+    const p = l.visual.spec.props
+    const n = p.code.split('\n').length
+    p.steps.forEach((s, i) => { if (s.line < 1 || s.line > n) fail(l, `exec step ${i} line ${s.line} outside 1..${n}`) })
+    if (!p.steps.length) fail(l, 'exec viz has no steps')
+  }
+
+  const jobs: Promise<void>[] = []
+  // example
+  if (l.example.runnable) {
+    jobs.push(runProgram(l.example.code).then((r) => {
+      if (r.code !== 0) fail(l, `example failed:\n${r.stderr}`)
+      else if (r.vet) fail(l, `example go vet:\n${r.vet}`)
+      else if (l.example.expectedOutput !== undefined && !l.example.nondeterministic && norm(r.stdout) !== norm(l.example.expectedOutput))
+        fail(l, `example output mismatch\n--- expected\n${l.example.expectedOutput}\n--- got\n${r.stdout}`)
+    }))
+  } else if (!l.example.notRunnableReason) fail(l, 'non-runnable example without notRunnableReason')
+
+  l.quiz.forEach((q, i) => {
+    if (q.kind === 'mcq' && (q.answer < 0 || q.answer >= q.options.length)) fail(l, `quiz ${i} answer out of range`)
+    if (q.kind === 'findbug') {
+      const n = q.code.split('\n').length
+      if (q.bugLines.some((b) => b < 1 || b > n)) fail(l, `quiz ${i} bugLines out of range`)
+    }
+    if (q.kind === 'predict') jobs.push(runProgram(q.code).then((r) => {
+      if (r.code !== 0) fail(l, `predict quiz ${i} failed:\n${r.stderr}`)
+      else if (norm(r.stdout) !== norm(q.answer)) fail(l, `predict quiz ${i} answer mismatch\n--- answer\n${q.answer}\n--- got\n${r.stdout}`)
+    }))
+  })
+
+  for (const ex of l.exercises) {
+    const check = async (code: string) => {
+      if (ex.check.type === 'output') {
+        const r = await runProgram(code)
+        return { pass: r.code === 0 && norm(r.stdout) === norm(ex.check.expected), detail: r.stderr || r.stdout }
+      }
+      const r = await runTests(code, ex.check.testCode)
+      return { pass: r.code === 0, detail: r.stdout + r.stderr }
+    }
+    jobs.push(check(ex.solution).then((r) => { if (!r.pass) fail(l, `exercise ${ex.id} solution does not pass:\n${r.detail}`) }))
+    jobs.push(check(ex.starter).then((r) => { if (r.pass) warn(l, `exercise ${ex.id} starter already passes`) }))
+    if (ex.hints.length === 0) warn(l, `exercise ${ex.id} has no hints`)
+  }
+  await Promise.all(jobs)
+}
+
+const filter = process.argv[2]
+const targets = lessonList.filter((l) => !filter || l.id.includes(filter))
+const ids = new Set<string>()
+for (const l of lessonList) { if (ids.has(l.id)) failures.push(`✗ duplicate lesson id ${l.id}`); ids.add(l.id) }
+
+const POOL = 4
+let i = 0
+await Promise.all(Array.from({ length: POOL }, async () => {
+  while (i < targets.length) { const l = targets[i++]; await checkLesson(l); process.stdout.write(`· ${l.id}\n`) }
+}))
+
+for (const w of warnings) console.log(w)
+for (const f of failures) console.log(f)
+console.log(`\n${targets.length} lessons checked, ${failures.length} failures, ${warnings.length} warnings`)
+process.exit(failures.length ? 1 : 0)
