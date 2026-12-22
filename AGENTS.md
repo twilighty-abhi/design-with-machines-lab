@@ -1,0 +1,58 @@
+# AGENTS.md
+
+Guidance for any coding agent (and human) working in this repo. CLAUDE.md points here.
+
+## What this is
+Go Academy: a local, single-user, visual-first academy that teaches Go (Track A) and, next, system design
+(Track B) and production engineering (Track C). Specs: `docs/specs/01-go-academy.md`, `docs/specs/02-system-design-extension.md`.
+Decisions: `DECISIONS.md`. Status & next steps: `docs/STATUS.md`.
+
+## Layout
+```
+toolchain/go/        pinned Go 1.27.5 (gitignored; scripts/setup.sh downloads + verifies it)
+server/              Go server: serves web/dist, POST /api/run (sandboxed real Go execution)
+web/                 Vite + React + TS + Tailwind v4 SPA
+  src/types/         content.ts, viz.ts            ← schema contracts (lead-owned)
+  src/content/       course data: levels/, lessons/, projects.ts, glossary.ts, reference.ts
+  src/viz/           visualizations; kit.tsx (shared), index.tsx (registry)
+  src/components/    UI building blocks (Markdown, CodeBlock, Editor, Quiz, Exercise...)
+  src/pages/         routes: dashboard, roadmap, lesson, projects, glossary, reference, search, settings
+  src/store/         zustand progress store (persisted)
+  src/lib/           runner client, search index, SRS, utils
+  scripts/           verify-content.ts (runs all content code through real Go)
+docs/                specs, guides, design language, status
+```
+
+## Commands
+```
+scripts/setup.sh                         # download + verify Go toolchain, npm install
+cd web && npm run dev                    # UI on :5190 (proxies /api → :8790)
+cd server && ../toolchain/go/bin/go run . # API + static on :8790
+cd web && npm run build                  # type-check + bundle to web/dist
+cd web && node scripts/verify-content.ts [id-prefix]   # verify lesson code with real Go
+```
+
+## Rules
+- Content: follow `docs/CONTENT-GUIDE.md`. Every code sample must pass `verify-content`. Never invent URLs,
+  APIs or version facts. Distinguish spec guarantees from implementation details.
+- Never mark content complete by hand; status is derived from the lesson registry.
+- Visualizations: use `viz/kit.tsx`; declare fidelity (`exact` | `model`); support keyboard + reduced motion;
+  never rely on color alone. Entity colors/shapes are fixed (docs/DESIGN.md, `index.css`).
+- Simulations are labeled as simulations; real execution is labeled as real.
+- Security: user code only ever runs through the sandbox in `server/`. Never exec user code directly.
+- No dead buttons, no fake data.
+- Git: small, focused Conventional Commits (`feat(viz): ...`, `content(l1): ...`, `fix(server): ...`).
+  When several agents share the working tree, only the lead commits.
+
+## Folder ownership during parallel work
+| Area | Owner |
+|---|---|
+| `web/src/types`, `web/src/viz/kit.tsx`, `web/src/viz/index.tsx`, `web/src/content/index.ts`, `levels/l1.ts` | lead |
+| `web/src/{components,pages,store,lib}`, `App.tsx`, `main.tsx` | lead |
+| `server/`, `scripts/` (repo root) | runner agent |
+| `web/src/viz/{Exec,Slice,Bits,Utf8,Toolchain,Expr,Flow}Viz.tsx` | viz agent A |
+| `web/src/viz/{Map,Interface,Concurrency,Http,Gc,Db}Viz.tsx` | viz agent B |
+| `web/src/content/lessons/l1/part-a.ts` + its lessons (modules 1–4) | content agent A |
+| `web/src/content/lessons/l1/part-b.ts` + its lessons (modules 5–6) | content agent B |
+| `web/src/content/lessons/l1/part-c.ts` + its lessons (modules 7–8) | content agent C |
+| `web/src/content/levels/l2..l7.ts`, `projects.ts`, `glossary.ts`, `reference.ts`, `lessons/extra.ts` | curriculum agent |
