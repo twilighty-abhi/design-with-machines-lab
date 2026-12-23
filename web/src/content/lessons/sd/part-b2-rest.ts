@@ -6,6 +6,8 @@ import { lesson as archCleanDependencyRule } from './b2/b2-arch-clean-dependency
 import { lesson as commSyncAsync } from './b2/b2-comm-sync-async.ts'
 import { lesson as commEventDriven } from './b2/b2-comm-event-driven.ts'
 import { lesson as commOrchestrationChoreography } from './b2/b2-comm-orchestration-choreography.ts'
+import { lesson as opsTwelveFactor } from './b2/b2-ops-twelve-factor.ts'
+import { lesson as opsStatelessDisposable } from './b2/b2-ops-stateless-disposable.ts'
 import { lesson as docAdrs } from './b2/b2-doc-adrs.ts'
 import { lesson as docC4Diagrams } from './b2/b2-doc-c4-diagrams.ts'
 import { lesson as evoStranglerFig } from './b2/b2-evo-strangler-fig.ts'
@@ -20,6 +22,8 @@ export const lessons: Lesson[] = [
   commSyncAsync,
   commEventDriven,
   commOrchestrationChoreography,
+  opsTwelveFactor,
+  opsStatelessDisposable,
   docAdrs,
   docC4Diagrams,
   evoStranglerFig,
