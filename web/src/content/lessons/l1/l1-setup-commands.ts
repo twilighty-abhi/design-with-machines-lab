@@ -16,7 +16,7 @@ export const lesson: Lesson = {
   intro: `All three commands run the same pipeline - compile packages, link a binary - and differ only in **what happens to the binary**:
 
 - \`go run .\` builds the main package and **executes** it right away. Arguments after the package go to your program: \`go run . Ana\`.
-- \`go build\` builds and **writes the executable** to the current directory (named after the package's import path, or set with \`-o\`). For non-main packages or multiple packages it only checks that they compile.
+- \`go build\` builds and **writes the executable** to the current directory (named after the last element of the package's import path, e.g. \`todo\` for \`example.com/todo\`, or set with \`-o\`). For non-main packages or multiple packages it only checks that they compile.
 - \`go install\` builds and **puts the executable in GOBIN** (default \`~/go/bin\`) so it is on your PATH.
 
 Go needs no Makefile for this because the source itself describes the build: the \`package\` clause, the \`import\` lines and \`go.mod\` are all the go command needs to find, order and compile every dependency.`,
