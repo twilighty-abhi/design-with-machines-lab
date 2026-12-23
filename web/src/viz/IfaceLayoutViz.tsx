@@ -235,7 +235,7 @@ export default function IfaceLayoutViz({ preset = 'eface-iface' }: IfaceLayoutVi
         />
       }
     >
-      <div tabIndex={0} onKeyDown={stepperKeys(s)} aria-label="Interface layout. Use left and right arrow keys to step." className="@container space-y-3 rounded-lg outline-offset-4">
+      <div tabIndex={0} onKeyDown={stepperKeys(s)} aria-label="Interface layout. Use left and right arrow keys to step." className="@container space-y-3 rounded-lg outline-offset-4 [font-variant-ligatures:none]">
         <StepControls s={s} label="Steps" />
         <div className="grid gap-4 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div className="flex min-w-0 flex-col gap-3">

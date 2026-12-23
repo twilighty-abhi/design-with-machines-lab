@@ -53,7 +53,7 @@ export default function VisibilityViz({ preset = 'exported', module, packages, t
         />
       }
     >
-      <div tabIndex={0} onKeyDown={stepperKeys(s)} aria-label="Package visibility. Use left and right arrow keys to step through the tour." className="space-y-3 rounded-lg outline-offset-4">
+      <div tabIndex={0} onKeyDown={stepperKeys(s)} aria-label="Package visibility. Use left and right arrow keys to step through the tour." className="space-y-3 rounded-lg outline-offset-4 [font-variant-ligatures:none]">
         {steps.length > 0 && <StepControls s={s} label="Tour steps" />}
         <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
           <span>You are writing code in package:</span>
@@ -95,7 +95,7 @@ export default function VisibilityViz({ preset = 'exported', module, packages, t
         <Panel title={mod ? `module ${mod}` : 'packages'} icon="▦">
           <div className="grid gap-2 sm:grid-cols-2">
             {pkgs.map((p) => {
-              const imp = canImport(viewer, p.path)
+              const imp = canImport(viewer, p.path, pkgs)
               const self = p.path === viewer
               const root = internalRoot(p.path)
               const isTarget = !!step && step.from === viewer && !!target?.startsWith(p.path + '.')

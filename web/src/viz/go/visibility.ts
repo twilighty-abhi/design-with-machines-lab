@@ -41,8 +41,14 @@ export interface ImportVerdict {
   error?: string
 }
 
-export function canImport(importer: string, target: string): ImportVerdict {
+/** A package that declares `main()` is treated as `package main`: a program, not importable. */
+export const isCommand = (p: VisPackage) => (p.idents ?? []).includes('main()')
+
+export function canImport(importer: string, target: string, pkgs: VisPackage[] = []): ImportVerdict {
   if (importer === target) return { ok: true, reason: 'same package (no import needed)' }
+  const t = pkgs.find((p) => p.path === target)
+  if (t && isCommand(t))
+    return { ok: false, reason: 'package main is a program: no other package can import it', error: `import "${target}" is a program, not an importable package` }
   const root = internalRoot(target)
   if (root === null) return { ok: true, reason: 'no internal element: any package may import it' }
   if (root !== '' && hasPathPrefix(importer, root))
@@ -102,7 +108,7 @@ export function checkRef(from: string, ref: string, pkgs: VisPackage[]): RefVerd
         ? `${q}${ident.name}`
         : `${recvVar(ident.owner!)}.${ident.name}${ident.kind === 'method' ? '()' : ''}`
   if (same) return { ok: true, rule: 'same-package', code, reason: 'inside its own package every identifier is visible, exported or not' }
-  const imp = canImport(from, pkg)
+  const imp = canImport(from, pkg, pkgs)
   if (!imp.ok) return { ...imp, rule: 'internal', code }
   if (isExported(ident.name))
     return { ok: true, rule: 'export', code, reason: `${ident.name} starts with an upper-case letter: exported` }

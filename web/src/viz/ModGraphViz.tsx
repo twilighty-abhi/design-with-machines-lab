@@ -123,7 +123,7 @@ export default function ModGraphViz({ preset = 'basic', graph, title }: ModGraph
         />
       }
     >
-      <div tabIndex={0} onKeyDown={stepperKeys(s)} aria-label="Module graph. Use left and right arrow keys to step." className="space-y-3 rounded-lg outline-offset-4">
+      <div tabIndex={0} onKeyDown={stepperKeys(s)} aria-label="Module graph. Use left and right arrow keys to step." className="space-y-3 rounded-lg outline-offset-4 [font-variant-ligatures:none]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <StepControls s={s} label="MVS steps" />
           {g.upgrade && (

@@ -63,7 +63,7 @@ function TagBreakdown({ info }: { info: FieldInfo }) {
     <span className="flex flex-wrap items-center gap-1">
       <span className="text-ink-3">name</span>
       <code className="rounded border border-line bg-surface px-1">{JSON.stringify(name)}</code>
-      {info.opts.map((o) => (
+      {info.opts.filter((o) => o !== '').map((o) => (
         <code key={o} className="rounded border border-e-iface/60 px-1 text-e-iface">
           ,{o}
         </code>
@@ -139,7 +139,7 @@ export default function StructJsonViz({ preset = 'tags', typeName, fields, input
         />
       }
     >
-      <div tabIndex={0} onKeyDown={stepperKeys(s)} aria-label="Struct to JSON mapping. Use left and right arrow keys to step." className="space-y-3 rounded-lg outline-offset-4">
+      <div tabIndex={0} onKeyDown={stepperKeys(s)} aria-label="Struct to JSON mapping. Use left and right arrow keys to step." className="space-y-3 rounded-lg outline-offset-4 [font-variant-ligatures:none]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <StepControls s={s} label="Mapping steps" />
           <Segmented

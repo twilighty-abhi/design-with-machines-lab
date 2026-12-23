@@ -47,6 +47,8 @@ check('import: last internal is the restrictive one', !canImport('a/internal/x',
   check('same package ok', checkRef('example.com/shop/cart', 'example.com/shop/cart.Cart.discount', P).rule === 'same-package')
 }
 
+check('package main not importable', canImport('example.com/other/app', 'example.com/shop/cmd/shop', VIS_PRESETS.internal.packages).error === 'import "example.com/shop/cmd/shop" is a program, not an importable package')
+
 // every preset tour resolves
 for (const [id, p] of Object.entries(VIS_PRESETS)) for (const t of p.tour) check(`${id} tour resolves`, typeof checkRef(t.from, t.ref, p.packages).ok === 'boolean')
 
