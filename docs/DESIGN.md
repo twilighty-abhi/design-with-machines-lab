@@ -3,6 +3,42 @@
 Calm neutral surfaces, one accent (teal), Inter for text, JetBrains Mono for code and values. Visualizations
 are the main attraction; chrome stays quiet. Tokens live in `web/src/index.css`.
 
+## Built for fast learning
+
+The interface has one job: get the learner to the next idea with as little friction as possible.
+
+- **One obvious next step.** The side menu opens with a *Continue* card (the recommended lesson and progress
+  through its level). Navigation is grouped by intent: *Learn*, *Practice*, *Look up*.
+- **Comfortable reading.** Lesson prose (`.md` in `index.css`) is 17px at 1.72 line height, capped near 68
+  characters per line. The text-size control in the header (or `+` / `-`) scales the whole app; the setting
+  is stored per browser in `components/prefs.ts`, separate from learning progress.
+- **Focus mode** (`f`) hides the side menu. A reading-progress bar sits under the header on lesson pages.
+- **Keyboard first.** `/` search, `[` `]` previous and next lesson, `g` then a letter to jump, `?` lists
+  every shortcut. Shortcuts never fire while typing or while a dialog is open.
+- **Feedback teaches.** Quiz answers show a labelled *Why* after a correct answer or a second try; a strip
+  above the questions shows which are solved, attempted or open.
+- **Code that points.** In a walkthrough the active lines get a tint and a left bar and the rest dim.
+  Code blocks can wrap long lines.
+
+## Tokens
+
+All colours are CSS custom properties in `index.css`, exposed to Tailwind as `--color-*`. Visualizations and
+labs read them directly, so **never rename a token**; add a new one instead.
+
+| Token | Use |
+|---|---|
+| `bg`, `surface`, `surface-2`, `line` | page, cards, insets, borders |
+| `ink`, `ink-2`, `ink-3` | headings, body, quiet text (`ink-3` still meets 4.5:1 on `bg`) |
+| `accent`, `accent-soft` | the one accent, as a fill and as a tint |
+| `accent-ink` | accent used as **text** (darker in light mode for contrast) |
+| `on-accent` | text on an accent, ok or err fill |
+| `shadow-card`, `shadow-pop` | resting cards; dialogs and drawers |
+
+Shared primitives live in `components/ui.tsx` (`Card`, `Button`, `ButtonLink`, `Pill`, `Callout`, `Kbd`,
+`PageHeader`, `ProgressBar`, `StatusDot`, `Empty`) and `components/icons.tsx` (stroke icons, always paired
+with a label). A Markdown quote that starts with a word such as *Note*, *Tip*, *Warning* or *Key idea*
+renders as a `Callout` with a matching icon and label.
+
 ## Entities — same color + shape everywhere
 
 | Entity | Token | Shape |
