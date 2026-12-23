@@ -83,7 +83,7 @@ export const lesson: Lesson = {
   },
   internals: md(
     "### Spec guarantees",
-    "- A type `T` implements a (basic) interface `I` if `T`'s method set contains every method of `I` with an **identical** name and signature. Parameter names don't matter; types, their order, variadic-ness and results do.\n- A value `x` of type `V` is **assignable** to interface type `I` if `V` implements `I`. Every implicit conversion point (assignment, call argument, return, composite literal element, channel send, map index) uses this rule, so the compiler checks it there.\n- An interface type `J` implements `I` if `J`'s method set is a superset of `I`'s. Assigning a wider interface value to a narrower one always compiles; the reverse needs a type assertion.\n- `x.(I)` with an interface type `I` is checked **at run time** against the dynamic type stored in `x`. It's how code discovers *optional* capabilities, such as `io.WriterTo` in `io.Copy`.\n- Methods with unexported names can only be satisfied by types in the same package as the interface, so an interface with an unexported method can't be implemented outside its package.",
+    "- A type `T` implements a (basic) interface `I` if `T`'s method set contains every method of `I` with an **identical** name and signature. Parameter names don't matter; types, their order, variadic-ness and results do.\n- A value `x` of type `V` is **assignable** to interface type `I` if `V` implements `I`. Every implicit conversion point (assignment, call argument, return, composite literal element, channel send, map index) uses this rule, so the compiler checks it there.\n- An interface type `J` implements `I` if `J`'s method set is a superset of `I`'s. Assigning a wider interface value to a narrower one always compiles; the reverse needs a type assertion.\n- `x.(I)` with an interface type `I` is checked **at run time** against the dynamic type stored in `x`. It's how code discovers *optional* capabilities, such as `io.WriterTo` in `io.Copy`.\n- An unexported method name belongs to its package, so only methods declared in the interface's package can match it. A type in another package can satisfy such an interface only by embedding a type from that package that already has the method.",
     "### The compiler's three complaints",
     fence(`Rect does not implement Shape (wrong type for method Perimeter)
 		have Perimeter() int
@@ -197,7 +197,7 @@ if ws, ok := w.(WriteStringer); ok {
 }`,
       explanation: md(
         "The compiler only knows `w`'s static type, `io.Writer`, which lacks `String`:",
-        fence(`cannot use w (variable of interface type io.Writer) as interface{io.Writer; fmt.Stringer} value in variable declaration: io.Writer does not implement interface{io.Writer; fmt.Stringer} (missing method String)`, 'text'),
+        fence(`cannot use w (variable of interface type io.Writer) as WriteStringer value in variable declaration: io.Writer does not implement WriteStringer (missing method String)`, 'text'),
         "Whether the dynamic value has `String` can only be checked at run time, with a type assertion.",
       ),
     },
