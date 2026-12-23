@@ -1,8 +1,10 @@
 import type { Lesson } from '../../../types/content.ts'
 import { lesson as authz } from './l5-authz.ts'
+import { lesson as passwordHashing } from './l5-password-hashing.ts'
 
 // Level l5 modules 11–20 (issue #20).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
 export const lessons: Lesson[] = [
   authz,
+  passwordHashing,
 ]
