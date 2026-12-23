@@ -5,6 +5,8 @@ import { lesson as httpClientProduction } from './l3-http-client-production.ts'
 import { lesson as httpHandlers } from './l3-http-handlers.ts'
 import { lesson as httpServerConfig } from './l3-http-server-config.ts'
 import { lesson as httpTestingHandlers } from './l3-http-testing-handlers.ts'
+import { lesson as routingPatterns } from './l3-routing-patterns.ts'
+import { lesson as routingPrecedence } from './l3-routing-precedence.ts'
 
 // Level l3 modules 9–14 (issue #16).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -15,4 +17,6 @@ export const lessons: Lesson[] = [
   httpHandlers,
   httpServerConfig,
   httpTestingHandlers,
+  routingPatterns,
+  routingPrecedence,
 ]
