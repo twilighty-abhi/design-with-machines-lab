@@ -1,5 +1,5 @@
 import type { Lesson } from '../../../../types/content.ts'
-import { fence, md } from '../b6/md.ts'
+import { md } from '../b6/md.ts'
 
 const exampleCode = `package main
 
