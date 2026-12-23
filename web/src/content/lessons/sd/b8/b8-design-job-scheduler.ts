@@ -49,7 +49,7 @@ export const lesson: Lesson = {
   deepDive: md(
     "### API",
     fence(`POST   /v1/schedules           {"name":"nightly-report","cron":"0 2 * * *","tz":"Europe/Berlin",
-                                 "target":{"type":"http","url":"https://reports.internal/run"},
+                                 "target":{"type":"http","url":"https://reports.example.com/run"},
                                  "retry":{"max_attempts":5,"backoff":"exponential"}}
 POST   /v1/jobs                {"run_at":"2026-12-24T09:00:00Z","target":{...}}   Idempotency-Key: <uuid>
 PATCH  /v1/schedules/{id}      {"paused": true}

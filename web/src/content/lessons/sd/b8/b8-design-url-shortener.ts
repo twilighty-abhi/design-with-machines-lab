@@ -52,7 +52,7 @@ export const lesson: Lesson = {
     "### API and data model",
     fence(`POST /v1/links   {"url": "...", "alias": "optional", "expiresAt": "optional"}
                  Idempotency-Key: <client uuid>
-  → 201 {"code": "aZ3kP9q", "shortUrl": "https://sho.rt/aZ3kP9q"}
+  → 201 {"code": "aZ3kP9q", "shortUrl": "https://s.example.com/aZ3kP9q"}
   → 400 invalid URL · 409 alias taken · 422 blocked domain · 429 rate limited
 GET /{code}      → 302 Location: <long url>   · 404 unknown · 410 expired/deleted
 DELETE /v1/links/{code}   → 204

@@ -57,7 +57,7 @@ export const lesson: Lesson = {
     "**3. API.**",
     fence(`POST /v1/videos                 {"title": "...", "size": 524288000} → 201 {"id": "v_42", "upload": {multipart presigned URLs}}
 POST /v1/videos/v_42/complete   → 202 {"status": "processing"}      (idempotent)
-GET  /v1/videos/v_42            → {"title", "status", "playback_url": "https://cdn…/v_42/master.m3u8?sig=…"}
+GET  /v1/videos/v_42            → {"title", "status", "playback_url": "https://cdn.example.com/v_42/master.m3u8?sig=…"}
 GET  <cdn>/v_42/master.m3u8, /v_42/720p/index.m3u8, /v_42/720p/seg_00017.ts   (plain HTTP GETs, cacheable)
 POST /v1/videos/v_42/views      (player beacon; counted asynchronously)`, 'text'),
     "**4. Data model.** Metadata DB: `videos(id, owner_id, title, status, duration, source_key, created_at)`, `renditions(video_id, name, width, height, bitrate, playlist_key)`, `jobs(video_id, rendition, state, attempts, lease_until)`. Object storage: `raw/{video_id}/source` and `media/{video_id}/{rendition}/seg_NNNNN.ts` plus playlists. View counts: aggregated from events into `video_stats(video_id, day, views)`; exact counts are not required.",

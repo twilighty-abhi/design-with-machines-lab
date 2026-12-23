@@ -56,7 +56,7 @@ export const lesson: Lesson = {
     "- Commits: 10M × 10 / 86,400 ≈ 1,160/s average, ≈ 3,500/s peak. Each is a small transaction: fine for a sharded relational database.\n- New block data: 100M × 500 KB = 50 TB/day ≈ 580 MB/s ≈ 4.6 Gbit/s average ingress. This must not flow through app servers: presigned direct uploads.\n- Block storage: ≈ 18 PB/year before the object store's own redundancy. Cost is dominated by storage: lifecycle old versions, dedup, cold tiers.\n- Metadata: 50M × 200 files = 10B file rows; at ~1 KB per row with block lists that is ~10 TB. Too big for one primary: shard by namespace.",
     "**3. API.**",
     fence(`POST /v1/blocks/check   {"hashes": ["a1f3…", "c9e0…"]}
-                        → 200 {"missing": ["c9e0…"], "upload_urls": {"c9e0…": "https://…signed…"}}
+                        → 200 {"missing": ["c9e0…"], "upload_urls": {"c9e0…": "https://blobs.example.com/…?X-Amz-Signature=…"}}
 PUT  <presigned url>    (client → object storage directly; idempotent, retry freely)
 POST /v1/files/commit   {"namespace": "ns_42", "path": "/book.txt", "base_version": 7, "blocks": [...]}
                         → 200 {"version": 8}  |  409 {"current_version": 8}
