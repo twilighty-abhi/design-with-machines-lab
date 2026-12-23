@@ -6,11 +6,11 @@ import { dayKey, useProgress } from '../store/progress.ts'
 export function RealBadge({ health }: { health: Health | null | undefined }) {
   if (health === undefined) return null
   return health?.ok ? (
-    <span className="inline-flex items-center gap-1 rounded-full border border-ok/40 px-2 py-0.5 text-[11px] font-medium text-ok" title="Compiled and executed by the real Go toolchain in an isolated sandbox (no network, limited CPU/memory/time).">
+    <span className="inline-flex items-center gap-1 rounded-full border border-ok/40 px-2 py-0.5 text-xs font-medium text-ok" title="Compiled and executed by the real Go toolchain in an isolated sandbox (no network, limited CPU/memory/time).">
       <span aria-hidden>●</span> Runs real Go · {health.go}
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-full border border-err/40 px-2 py-0.5 text-[11px] font-medium text-err" title="The local Go runner is not reachable. Start it with scripts/start.sh.">
+    <span className="inline-flex items-center gap-1 rounded-full border border-err/40 px-2 py-0.5 text-xs font-medium text-err" title="The local Go runner is not reachable. Start it with scripts/start.sh.">
       <span aria-hidden>○</span> Runner offline
     </span>
   )
@@ -24,12 +24,12 @@ export function RaceToggle({ health, on, onChange, locked }: { health: Health | 
   if (!health?.ok) return null
   if (!health.race) {
     return locked || on ? (
-      <span className="text-[11px] text-warn" title={health.raceError}>Needs the race detector, which this runner does not offer{health.raceError ? ` (${health.raceError})` : ''}</span>
+      <span className="text-xs text-warn" title={health.raceError}>Needs the race detector, which this runner does not offer{health.raceError ? ` (${health.raceError})` : ''}</span>
     ) : null
   }
   return (
     <label
-      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs text-ink-2 hover:bg-surface-2"
+      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface-2 hover:text-ink"
       title={locked ? 'Graded with go test -race: a data race fails the check.' : 'Build with -race (CGO_ENABLED=1). A detected data race prints a report and exits with status 66.'}
     >
       <input type="checkbox" checked={on || !!locked} disabled={locked} onChange={(e) => onChange(e.target.checked)} className="accent-[var(--accent)]" />
@@ -53,7 +53,7 @@ export function RunOutput({ result, error, running, expected, expectRace }: { re
   const raced = !compileFailed && raceReported(result)
   return (
     <div className="text-sm" aria-live="polite">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-3 py-1.5 text-[11px] text-ink-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-3 py-1.5 text-xs text-ink-3">
         <span className={compileFailed || !result.ok ? 'text-err' : 'text-ok'}>
           {compileFailed ? '✗ build failed' : result.timedOut ? '✗ timed out' : result.ok ? '✓ exited 0' : raced ? '✗ data race detected (exit status 66)' : `✗ exit status ${result.exitCode}`}
         </span>
@@ -66,7 +66,7 @@ export function RunOutput({ result, error, running, expected, expectRace }: { re
           {result.compileErrors.map((e, i) => <li key={i}>./main.go:{e.line}:{e.col}: {e.msg}</li>)}
         </ul>
       )}
-      {result.stdout && <pre className="max-h-72 overflow-auto whitespace-pre-wrap px-3 py-2 font-mono text-[13px] text-ink">{result.stdout}{result.stdoutTruncated && '\n… output truncated'}</pre>}
+      {result.stdout && <pre className="max-h-72 overflow-auto whitespace-pre-wrap px-3 py-2 font-mono text-[0.8125rem] text-ink">{result.stdout}{result.stdoutTruncated && '\n… output truncated'}</pre>}
       {result.stderr && !(compileFailed && result.compileErrors.length) && <pre className="max-h-60 overflow-auto whitespace-pre-wrap border-t border-line px-3 py-2 font-mono text-xs text-err">{result.stderr}</pre>}
       {!result.stdout && !result.stderr && !compileFailed && <div className="px-3 py-2 text-xs text-ink-3">(no output)</div>}
     </div>
@@ -121,19 +121,19 @@ export function Playground({ initialCode, draftKey, expectedOutput, title = 'mai
   const reset = () => { onChange(initialCode); setResult(undefined); setError(undefined) }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-surface">
+    <div className="card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-2/60 px-3 py-2">
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs text-ink-3">{title}</span>
-          {draft !== undefined && draft !== initialCode && <span className="text-[11px] text-ink-3">· edited (saved)</span>}
+          {draft !== undefined && draft !== initialCode && <span className="text-xs text-ink-3">· edited (saved)</span>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <RealBadge health={health} />
           <RaceToggle health={health} on={raceOn} onChange={setRaceOn} />
-          <button type="button" onClick={() => setShowStdin((v) => !v)} className="rounded-md px-2 py-1 text-xs text-ink-2 hover:bg-surface-2" aria-expanded={showStdin}>stdin</button>
-          <button type="button" onClick={format} className="rounded-md px-2 py-1 text-xs text-ink-2 hover:bg-surface-2">Format</button>
-          <button type="button" onClick={reset} className="rounded-md px-2 py-1 text-xs text-ink-2 hover:bg-surface-2">Reset</button>
-          <button type="button" onClick={run} disabled={running} className="rounded-md bg-accent px-3 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60 dark:text-bg">
+          <button type="button" onClick={() => setShowStdin((v) => !v)} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface-2 hover:text-ink" aria-expanded={showStdin}>stdin</button>
+          <button type="button" onClick={format} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface-2 hover:text-ink">Format</button>
+          <button type="button" onClick={reset} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface-2 hover:text-ink">Reset</button>
+          <button type="button" onClick={run} disabled={running} className="rounded-lg bg-accent px-4 py-1.5 text-[0.8125rem] font-semibold text-on-accent hover:bg-accent/90 disabled:opacity-60">
             {running ? 'Running…' : 'Run ▸'}
           </button>
         </div>

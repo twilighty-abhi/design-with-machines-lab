@@ -1,38 +1,43 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { Lesson } from '../types/content.ts'
 import { useProgress } from '../store/progress.ts'
 import { flatById, neighbors, type FlatLesson } from '../lib/course.ts'
 import { completionState } from '../lib/stats.ts'
 import { useLessonState } from '../lib/useLesson.ts'
-import { Markdown } from '../components/Markdown.tsx'
+import { Inline, Markdown } from '../components/Markdown.tsx'
 import { CodeBlock } from '../components/CodeBlock.tsx'
 import { Playground } from '../components/Playground.tsx'
 import { Quiz } from '../components/Quiz.tsx'
 import { ExerciseCard } from '../components/ExerciseCard.tsx'
 import { Viz } from '../viz/index.tsx'
-import { Eyebrow, Empty, ButtonLink } from '../components/ui.tsx'
+import { Eyebrow, Empty, ButtonLink, Callout, Pill, buttonClass } from '../components/ui.tsx'
+import { Icon } from '../components/icons.tsx'
+import { LessonSection as Section, LessonToc, StageHeading, StageRail, STAGES, useActiveSection, type SectionDef, type StageId } from '../components/lesson/LessonChrome.tsx'
 import { useGlossary } from '../lib/glossary.ts'
 
-type SectionDef = [id: string, label: string]
-
-/** Sections present for a lesson, in teaching order (Go lessons follow spec 01 §7, SD lessons spec 02 §10). */
+/** Sections present for a lesson, in teaching order (Go lessons follow spec 01 §7, SD lessons spec 02 §10), each tagged with its stage. */
 function sectionsFor(l: Lesson, sd: boolean): SectionDef[] {
-  const out: SectionDef[] = [
-    ['intro', sd ? 'Intuition' : 'The concept'],
-    ['analogy', 'An analogy'],
-    ['visual', 'See it'],
-    ['internals', sd ? 'Technical fundamentals' : 'How Go implements it'],
-  ]
-  if (l.architecture) out.push(['architecture', 'Architecture'])
-  if (l.tradeoffs) out.push(['tradeoffs', 'Trade-offs'])
-  out.push(['example', sd ? 'Implement it in Go' : 'Code example & playground'], ['walkthrough', 'Step by step'])
-  if (l.failureExperiment) out.push(['failure', 'Failure experiment'])
-  if (l.production) out.push(['production', 'In production'])
-  out.push(['mistakes', 'Common mistakes'], ['practices', 'Best practices'], ['quiz', 'Knowledge check'], ['exercise', l.exercises.length > 1 ? 'Exercises' : 'Exercise'])
-  if (l.realWorld) out.push(['realworld', 'Real-world examples'])
-  if (l.goConnection) out.push(['goconnection', 'Connect to Go'])
-  out.push(['summary', 'Summary'], ['reading', 'Further reading'])
+  const out: SectionDef[] = []
+  const add = (stage: StageId, id: string, label: string, when: unknown = true) => { if (when) out.push({ id, label, stage }) }
+  add('understand', 'intro', sd ? 'Intuition' : 'The concept')
+  add('understand', 'analogy', 'An analogy')
+  add('understand', 'visual', 'See it')
+  add('understand', 'internals', sd ? 'Technical fundamentals' : 'How Go implements it')
+  add('understand', 'architecture', 'Architecture', !!l.architecture)
+  add('understand', 'tradeoffs', 'Trade-offs', !!l.tradeoffs)
+  add('code', 'example', sd ? 'Implement it in Go' : 'Code example & playground')
+  add('code', 'walkthrough', 'Step by step')
+  add('code', 'failure', 'Failure experiment', !!l.failureExperiment)
+  add('code', 'production', 'In production', !!l.production)
+  add('practice', 'mistakes', 'Common mistakes')
+  add('practice', 'practices', 'Best practices')
+  add('practice', 'quiz', 'Knowledge check')
+  add('practice', 'exercise', l.exercises.length > 1 ? 'Exercises' : 'Exercise')
+  add('wrap', 'realworld', 'Real-world examples', !!l.realWorld)
+  add('wrap', 'goconnection', 'Connect to Go', !!l.goConnection)
+  add('wrap', 'summary', 'Summary')
+  add('wrap', 'reading', 'Further reading')
   return out
 }
 
@@ -54,17 +59,6 @@ function useActiveTime(id: string) {
   }, [id, addTime])
 }
 
-function Section({ id, n, title, children }: { id: string; n: number; title?: string; children: ReactNode }) {
-  return (
-    <section id={id} aria-labelledby={id + '-h'} className="scroll-mt-20">
-      <h2 id={id + '-h'} className="mb-3 flex items-baseline gap-3 text-xl font-semibold tracking-tight text-ink">
-        <span className="font-mono text-xs font-medium text-ink-3">{String(n).padStart(2, '0')}</span>{title}
-      </h2>
-      {children}
-    </section>
-  )
-}
-
 function Walkthrough({ lesson }: { lesson: Lesson }) {
   const [i, setI] = useState(0)
   const steps = lesson.walkthrough
@@ -72,16 +66,25 @@ function Walkthrough({ lesson }: { lesson: Lesson }) {
   const st = steps[i]
   const mark = Array.from({ length: st.lines[1] - st.lines[0] + 1 }, (_, k) => st.lines[0] + k)
   return (
-    <div className="grid gap-3 lg:grid-cols-[1fr_minmax(0,22rem)]">
+    <div className="grid items-start gap-3 lg:grid-cols-[1fr_minmax(0,21rem)]">
       <CodeBlock code={lesson.example.code} mark={mark} title={lesson.example.filename ?? 'main.go'} />
-      <div className="flex flex-col rounded-xl border border-line bg-surface p-4">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-3">Step {i + 1} of {steps.length} · lines {st.lines[0]}{st.lines[1] !== st.lines[0] && `–${st.lines[1]}`}</p>
-        <div className="flex-1" aria-live="polite"><Markdown text={st.text} className="text-[0.95rem]" /></div>
+      <div
+        className="card flex flex-col self-start p-4 lg:sticky lg:top-32"
+        tabIndex={0}
+        role="group"
+        aria-label="Walkthrough steps. Use the left and right arrow keys."
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowRight') { e.preventDefault(); setI((x) => Math.min(steps.length - 1, x + 1)) }
+          else if (e.key === 'ArrowLeft') { e.preventDefault(); setI((x) => Math.max(0, x - 1)) }
+        }}
+      >
+        <div className="mb-2 flex gap-1" aria-hidden>{steps.map((_, k) => <span key={k} className={'h-1.5 flex-1 rounded-full ' + (k <= i ? 'bg-accent' : 'bg-surface-2')} />)}</div>
+        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-3">Step {i + 1} of {steps.length} · line{st.lines[1] !== st.lines[0] && 's'} {st.lines[0]}{st.lines[1] !== st.lines[0] && `–${st.lines[1]}`}</p>
+        <div className="min-h-24 flex-1" aria-live="polite"><Markdown text={st.text} className="mt-1.5 text-[0.9375rem]" /></div>
         <div className="mt-3 flex gap-2">
-          <button type="button" onClick={() => setI((x) => Math.max(0, x - 1))} disabled={i === 0} className="rounded-md border border-line px-3 py-1 text-sm text-ink-2 disabled:opacity-40">← Prev</button>
-          <button type="button" onClick={() => setI((x) => Math.min(steps.length - 1, x + 1))} disabled={i === steps.length - 1} className="rounded-md bg-ink px-3 py-1 text-sm font-medium text-bg disabled:opacity-40">Next →</button>
+          <button type="button" onClick={() => setI((x) => Math.max(0, x - 1))} disabled={i === 0} className={buttonClass('ghost', 'sm')}>← Back</button>
+          <button type="button" onClick={() => setI((x) => Math.min(steps.length - 1, x + 1))} disabled={i === steps.length - 1} className={buttonClass('primary', 'sm') + ' flex-1'}>{i === steps.length - 1 ? 'Last step' : 'Next step →'}</button>
         </div>
-        <div className="mt-3 flex gap-1" aria-hidden>{steps.map((_, k) => <span key={k} className={'h-1 flex-1 rounded-full ' + (k <= i ? 'bg-accent' : 'bg-surface-2')} />)}</div>
       </div>
     </div>
   )
@@ -92,34 +95,38 @@ function CompletionPanel({ lesson }: { lesson: Lesson }) {
   const { completeLesson, uncompleteLesson, setConfidence } = useProgress.getState()
   const c = completionState({ quizCount: lesson.quiz.length, exerciseIds: lesson.exercises.map((e) => e.id) }, lp)
   const [conf, setConf] = useState<number | undefined>(lp?.confidence)
+  const { next } = neighbors(lesson.id)
   if (lp?.completedAt)
     return (
-      <div className="rounded-xl border border-ok/40 bg-ok/5 p-5">
-        <p className="font-semibold text-ok">✓ Lesson complete{lp.skipped && ' (marked as already known)'}</p>
+      <div className="rounded-2xl border border-ok/40 bg-ok/5 p-5">
+        <p className="flex items-center gap-2 text-lg font-semibold text-ok"><Icon name="check" size={20} className="[stroke-width:2.5]" />Lesson complete{lp.skipped && ' (marked as already known)'}</p>
         <p className="mt-1 text-sm text-ink-2">It's scheduled for spaced review. Confidence: {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" onClick={() => { setConf(n); setConfidence(lesson.id, n) }} aria-pressed={lp.confidence === n} className={'mx-0.5 h-6 w-6 rounded-full border text-xs ' + (lp.confidence === n ? 'border-accent bg-accent text-white dark:text-bg' : 'border-line text-ink-2')}>{n}</button>
+          <button key={n} type="button" onClick={() => { setConf(n); setConfidence(lesson.id, n) }} aria-pressed={lp.confidence === n} className={'mx-0.5 h-6 w-6 rounded-full border text-xs ' + (lp.confidence === n ? 'border-accent bg-accent text-on-accent' : 'border-line text-ink-2')}>{n}</button>
         ))}</p>
-        <button type="button" onClick={() => uncompleteLesson(lesson.id)} className="mt-2 text-xs text-ink-3 hover:underline">Mark as not complete</button>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          {next && <Link to={`/lesson/${next.meta.id}`} className={buttonClass('primary', 'lg')}>Next: {next.meta.title} →</Link>}
+          <button type="button" onClick={() => uncompleteLesson(lesson.id)} className="text-xs text-ink-3 hover:underline">Mark as not complete</button>
+        </div>
       </div>
     )
   return (
-    <div className="rounded-xl border border-line bg-surface p-5">
-      <p className="font-semibold text-ink">Finish this lesson</p>
-      <ul className="mt-2 space-y-1 text-sm">
-        <li className={c.quizDone ? 'text-ok' : 'text-ink-2'}>{c.quizDone ? '✓' : '○'} Answer every knowledge-check question ({c.quiz.answered}/{c.quiz.total})</li>
-        <li className={c.exercisePassed ? 'text-ok' : 'text-ink-2'}>{c.exercisePassed ? '✓' : '○'} Pass at least one exercise with real Go</li>
+    <div className="card rounded-2xl p-5">
+      <p className="text-lg font-semibold text-ink">Finish this lesson</p>
+      <ul className="mt-2 space-y-1.5 text-[0.9375rem]">
+        <li className={c.quizDone ? 'text-ok' : 'text-ink-2'}>{c.quizDone ? '✓' : '○'} Answer every knowledge-check question ({c.quiz.answered}/{c.quiz.total}){!c.quizDone && <a href="#quiz" className="ml-2 text-sm text-accent-ink hover:underline">Go to the quiz ↑</a>}</li>
+        <li className={c.exercisePassed ? 'text-ok' : 'text-ink-2'}>{c.exercisePassed ? '✓' : '○'} Pass at least one exercise with real Go{!c.exercisePassed && <a href="#exercise" className="ml-2 text-sm text-accent-ink hover:underline">Go to the exercise ↑</a>}</li>
       </ul>
       <div className="mt-3">
         <p className="text-sm text-ink-2">How confident do you feel with this topic?</p>
         <div className="mt-1 flex items-center gap-1" role="radiogroup" aria-label="Confidence from 1 (not at all) to 5 (very)">
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" role="radio" aria-checked={conf === n} onClick={() => setConf(n)} className={'h-8 w-8 rounded-full border text-sm ' + (conf === n ? 'border-accent bg-accent text-white dark:text-bg' : 'border-line text-ink-2 hover:bg-surface-2')}>{n}</button>
+            <button key={n} type="button" role="radio" aria-checked={conf === n} onClick={() => setConf(n)} className={'h-8 w-8 rounded-full border text-sm ' + (conf === n ? 'border-accent bg-accent text-on-accent' : 'border-line text-ink-2 hover:bg-surface-2')}>{n}</button>
           ))}
           <span className="ml-2 text-xs text-ink-3">1 = shaky · 5 = solid</span>
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="button" disabled={!c.eligible || !conf} onClick={() => completeLesson(lesson.id, { confidence: conf, quizScore: c.quiz.score })} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 dark:text-bg">
+        <button type="button" disabled={!c.eligible || !conf} onClick={() => completeLesson(lesson.id, { confidence: conf, quizScore: c.quiz.score })} className={buttonClass('primary', 'lg')}>
           Complete lesson
         </button>
         <button type="button" onClick={() => { if (confirm('Mark this lesson as already known? It counts as complete for navigation but earns no XP and is not scheduled for review.')) completeLesson(lesson.id, { skipped: true }) }} className="text-xs text-ink-3 hover:underline">I already know this</button>
@@ -133,8 +140,8 @@ function LessonNav({ f }: { f: FlatLesson }) {
   const { prev, next } = neighbors(f.meta.id)
   return (
     <nav aria-label="Lesson navigation" className="mt-10 grid gap-3 border-t border-line pt-6 sm:grid-cols-2">
-      {prev ? <Link to={`/lesson/${prev.meta.id}`} className="rounded-xl border border-line p-4 hover:border-accent"><span className="text-xs text-ink-3">← Previous</span><span className="block text-sm font-medium text-ink">{prev.meta.title}</span></Link> : <span />}
-      {next && <Link to={`/lesson/${next.meta.id}`} className="rounded-xl border border-line p-4 text-right hover:border-accent"><span className="text-xs text-ink-3">Next →{next.meta.status === 'planned' && ' (planned)'}</span><span className="block text-sm font-medium text-ink">{next.meta.title}</span></Link>}
+      {prev ? <Link to={`/lesson/${prev.meta.id}`} className="card p-4 hover:border-accent"><span className="text-xs text-ink-3">← Previous <kbd className="ml-1 text-[0.6875rem]">[</kbd></span><span className="mt-0.5 block text-[0.9375rem] font-semibold text-ink">{prev.meta.title}</span></Link> : <span />}
+      {next && <Link to={`/lesson/${next.meta.id}`} className="card p-4 text-right hover:border-accent"><span className="text-xs text-ink-3"><kbd className="mr-1 text-[0.6875rem]">]</kbd> Next →{next.meta.status === 'planned' && ' (planned)'}</span><span className="mt-0.5 block text-[0.9375rem] font-semibold text-ink">{next.meta.title}</span></Link>}
     </nav>
   )
 }
@@ -158,36 +165,15 @@ function PlannedLesson({ f }: { f: FlatLesson }) {
   )
 }
 
-function Toc({ active, sections }: { active: string; sections: SectionDef[] }) {
-  return (
-    <nav aria-label="On this page" className="sticky top-20 hidden w-48 shrink-0 self-start xl:block">
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-3">On this page</p>
-      <ul className="space-y-0.5 border-l border-line">
-        {sections.map(([id, label]) => (
-          <li key={id}><a href={`#${id}`} className={'-ml-px block border-l py-0.5 pl-3 text-xs ' + (active === id ? 'border-accent text-ink' : 'border-transparent text-ink-3 hover:text-ink')}>{label}</a></li>
-        ))}
-      </ul>
-    </nav>
-  )
-}
-
-function useActiveSection(sections: SectionDef[]) {
-  const [active, setActive] = useState('intro')
-  const key = sections.map((x) => x[0]).join()
-  useEffect(() => {
-    const obs = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) setActive(e.target.id) }, { rootMargin: '-20% 0px -70% 0px' })
-    key.split(',').forEach((id) => { const el = document.getElementById(id); if (el) obs.observe(el) })
-    return () => obs.disconnect()
-  }, [key])
-  return active
-}
-
 function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
   const lp = useProgress((s) => s.lessons[lesson.id])
   const { visitLesson, recordQuiz, toggleBookmark, toggleRevision } = useProgress.getState()
   const sd = f.level.track === 'sd'
   const sections = sectionsFor(lesson, sd)
-  const title = (id: string) => sections.find((x) => x[0] === id)?.[1] ?? id
+  const title = (id: string) => sections.find((x) => x.id === id)?.label ?? id
+  const stageNo = (st: StageId) => STAGES.filter((x) => sections.some((y) => y.stage === x.id)).findIndex((x) => x.id === st) + 1
+  const c = completionState({ quizCount: lesson.quiz.length, exerciseIds: lesson.exercises.map((e) => e.id) }, lp)
+  const passed = lesson.exercises.filter((e) => lp?.exercises[e.id]?.passed).length
   const active = useActiveSection(sections)
   const scrolled = useRef(false)
   useEffect(() => { visitLesson(lesson.id) }, [lesson.id, visitLesson])
@@ -201,51 +187,60 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
   const { terms: glossary } = useGlossary()
   // The lesson's own `glossary` field is the single source of its terms; definitions load lazily.
   const terms = glossary?.filter((g) => lesson.glossary?.includes(g.id)) ?? []
-  let n = 0
   return (
-    <div className="mx-auto flex max-w-6xl gap-10">
+    <>
+    <StageRail sections={sections} active={active} done={{ practice: c.eligible || undefined }} />
+    <div className="mx-auto mt-8 flex max-w-6xl gap-10">
       <article className="min-w-0 max-w-3xl flex-1 space-y-12">
         <header>
           <p className="text-sm text-ink-3"><Link to="/roadmap" className="hover:underline">Roadmap</Link> / <Link to={`/roadmap?track=${f.level.track ?? 'go'}#${f.module.id}`} className="hover:underline">{f.level.id.toUpperCase()} · {f.module.title}</Link></p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{lesson.title}</h1>
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-3">
-            <span>~{lesson.minutes} min</span>
-            {lesson.skills.map((s) => <span key={s} className="rounded-full bg-surface-2 px-2 py-0.5">{s}</span>)}
-            {lp?.completedAt && <span className="rounded-full bg-ok/10 px-2 py-0.5 text-ok">✓ complete</span>}
+          <h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-[2.5rem]">{lesson.title}</h1>
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-ink-3">
+            <Pill>~{lesson.minutes} min</Pill>
+            {lesson.skills.map((s) => <Pill key={s}>{s}</Pill>)}
+            {lp?.completedAt && <Pill tone="ok"><Icon name="check" size={12} className="[stroke-width:3]" />complete</Pill>}
             <span className="flex-1" />
-            <button type="button" onClick={() => toggleBookmark(lesson.id)} aria-pressed={!!lp?.bookmarked} className={'rounded-md border px-2.5 py-1 ' + (lp?.bookmarked ? 'border-accent text-accent' : 'border-line text-ink-2 hover:bg-surface-2')}>{lp?.bookmarked ? '★ Bookmarked' : '☆ Bookmark'}</button>
-            <button type="button" onClick={() => toggleRevision(lesson.id)} aria-pressed={!!lp?.needsRevision} className={'rounded-md border px-2.5 py-1 ' + (lp?.needsRevision ? 'border-warn text-warn' : 'border-line text-ink-2 hover:bg-surface-2')}>{lp?.needsRevision ? '↻ Marked for revision' : '↻ Needs revision'}</button>
+            <button type="button" onClick={() => toggleBookmark(lesson.id)} aria-pressed={!!lp?.bookmarked} className={'rounded-lg border px-2.5 py-1 ' + (lp?.bookmarked ? 'border-accent bg-accent-soft/50 text-accent-ink' : 'border-line bg-surface text-ink-2 hover:border-ink-3/50')}>{lp?.bookmarked ? '★ Bookmarked' : '☆ Bookmark'}</button>
+            <button type="button" onClick={() => toggleRevision(lesson.id)} aria-pressed={!!lp?.needsRevision} className={'rounded-lg border px-2.5 py-1 ' + (lp?.needsRevision ? 'border-warn bg-warn/10 text-warn' : 'border-line bg-surface text-ink-2 hover:border-ink-3/50')}>{lp?.needsRevision ? '↻ Marked for revision' : '↻ Needs revision'}</button>
           </div>
-          <div className="mt-5 rounded-xl border border-line bg-surface px-5 py-4">
-            <Eyebrow>You will learn to</Eyebrow>
-            <ul className="list-disc space-y-0.5 pl-4 text-sm text-ink-2 marker:text-ink-3">{lesson.objectives.map((o) => <li key={o}>{o}</li>)}</ul>
+          <div className="card mt-5 px-5 py-4">
+            <Eyebrow>By the end you can</Eyebrow>
+            <ul className="space-y-1.5 text-[0.9375rem] text-ink-2">
+              {lesson.objectives.map((o) => <li key={o} className="flex gap-2.5"><Icon name="check" size={16} className="mt-[0.2rem] text-accent-ink" /><span><Inline text={o} /></span></li>)}
+            </ul>
+            <details className="group mt-3 border-t border-line pt-3">
+              <summary className="cursor-pointer list-none text-sm font-medium text-accent-ink hover:underline [&::-webkit-details-marker]:hidden"><span className="group-open:hidden">Short on time? Read the 30-second version ▾</span><span className="hidden group-open:inline">The 30-second version ▴</span></summary>
+              <ul className="mt-2 space-y-1.5">{lesson.summary.map((x, i) => <li key={i} className="flex gap-2.5 text-ink-2"><span aria-hidden className="text-accent-ink">→</span><Markdown text={x} className="text-[0.9375rem] [&_p]:my-0" /></li>)}</ul>
+            </details>
           </div>
         </header>
 
-        <Section id="intro" n={++n} title={title('intro')}><Markdown text={lesson.intro} /></Section>
-        <Section id="analogy" n={++n} title="An analogy">
-          <div className="rounded-xl border-l-2 border-e-func bg-surface px-5 py-3"><Markdown text={lesson.analogy} /></div>
+        <StageHeading stage="understand" n={stageNo('understand')} />
+        <Section id="intro" title={title('intro')}><Markdown text={lesson.intro} /></Section>
+        <Section id="analogy" title="An analogy" kicker="A picture from everyday life. Analogies are approximate; the next sections are exact.">
+          <div className="card border-l-[3px] border-l-e-func px-5 py-3"><Markdown text={lesson.analogy} /></div>
         </Section>
-        <Section id="visual" n={++n} title="See it">
+        <Section id="visual" title="See it" kicker={lesson.visual ? 'Step through it. ← → move one step, Space plays.' : undefined}>
           {lesson.visual ? (<><Viz spec={lesson.visual.spec} /><Markdown text={lesson.visual.caption} className="mt-2 text-sm" /></>) : <p className="text-sm text-ink-3">This concept is best seen in the code example below.</p>}
           {lesson.moreVisuals?.map((v, i) => <div key={i} className="mt-6"><Viz spec={v.spec} /><Markdown text={v.caption} className="mt-2 text-sm" /></div>)}
         </Section>
-        <Section id="internals" n={++n} title={title('internals')}>
+        <Section id="internals" title={title('internals')}>
           <Markdown text={lesson.internals} />
           {lesson.deepDive && (
-            <details className="mt-3 rounded-xl border border-line bg-surface px-5 py-3">
-              <summary className="cursor-pointer text-sm font-medium text-ink">Go deeper</summary>
+            <details className="card mt-4 px-5 py-3">
+              <summary className="cursor-pointer text-sm font-semibold text-ink">Go deeper <span className="font-normal text-ink-3">· optional, skip on a first read</span></summary>
               <Markdown text={lesson.deepDive} className="mt-2" />
             </details>
           )}
         </Section>
         {lesson.architecture && (
-          <Section id="architecture" n={++n} title="Architecture"><Viz spec={lesson.architecture.spec} /><Markdown text={lesson.architecture.caption} className="mt-2 text-sm" /></Section>
+          <Section id="architecture" title="Architecture"><Viz spec={lesson.architecture.spec} /><Markdown text={lesson.architecture.caption} className="mt-2 text-sm" /></Section>
         )}
         {lesson.tradeoffs && (
-          <Section id="tradeoffs" n={++n} title="Trade-offs"><div className="rounded-xl border border-line bg-surface px-5 py-3"><Markdown text={lesson.tradeoffs} /></div></Section>
+          <Section id="tradeoffs" title="Trade-offs" kicker="What you gain and what it costs."><div className="card px-5 py-3"><Markdown text={lesson.tradeoffs} /></div></Section>
         )}
-        <Section id="example" n={++n} title={title('example')}>
+        <StageHeading stage="code" n={stageNo('code')} />
+        <Section id="example" title={title('example')}>
           {lesson.example.runnable ? (
             <>
               <p className="mb-2 text-sm text-ink-3">Edit and run it. Your changes are saved; Reset restores the original.</p>
@@ -263,23 +258,24 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
             <details className="mt-2 text-sm"><summary className="cursor-pointer text-xs text-ink-3">Expected output</summary><pre className="mt-1 rounded-lg border border-line bg-surface-2/60 p-2 font-mono text-[13px] text-ink">{lesson.example.expectedOutput}</pre></details>
           )}
         </Section>
-        <Section id="walkthrough" n={++n} title="Step by step"><Walkthrough lesson={lesson} /></Section>
+        <Section id="walkthrough" title="Step by step" kicker="The same program, a few lines at a time."><Walkthrough lesson={lesson} /></Section>
         {lesson.failureExperiment && (
-          <Section id="failure" n={++n} title="Failure experiment">
-            <div className="mb-3 rounded-xl border border-err/30 bg-err/5 px-5 py-3"><Markdown text={lesson.failureExperiment.instructions} /></div>
+          <Section id="failure" title="Failure experiment">
+            <Callout tone="danger" title="Break it on purpose" className="mb-3"><Markdown text={lesson.failureExperiment.instructions} /></Callout>
             {lesson.failureExperiment.spec && <Viz spec={lesson.failureExperiment.spec} />}
           </Section>
         )}
-        {lesson.production && <Section id="production" n={++n} title="In production"><Markdown text={lesson.production} /></Section>}
-        <Section id="mistakes" n={++n} title="Common mistakes">
+        {lesson.production && <Section id="production" title="In production"><Markdown text={lesson.production} /></Section>}
+        <StageHeading stage="practice" n={stageNo('practice')} />
+        <Section id="mistakes" title="Common mistakes" kicker="Each one is a bug people really write. Spot the difference before reading why.">
           <div className="space-y-4">
             {lesson.mistakes.map((m) => (
-              <div key={m.title} className="rounded-xl border border-line bg-surface p-4">
+              <div key={m.title} className="card p-4">
                 <h3 className="font-semibold text-ink">{m.title}</h3>
                 {(m.wrong || m.right) && (
                   <div className="mt-2 grid gap-2 md:grid-cols-2">
-                    {m.wrong && <div><p className="mb-1 text-xs font-medium text-err">✗ Wrong</p><CodeBlock code={m.wrong} compact /></div>}
-                    {m.right && <div><p className="mb-1 text-xs font-medium text-ok">✓ Right</p><CodeBlock code={m.right} compact /></div>}
+                    {m.wrong && <div><p className="mb-1 text-xs font-semibold uppercase tracking-[0.06em] text-err">✗ Wrong</p><CodeBlock code={m.wrong} compact /></div>}
+                    {m.right && <div><p className="mb-1 text-xs font-semibold uppercase tracking-[0.06em] text-ok">✓ Right</p><CodeBlock code={m.right} compact /></div>}
                   </div>
                 )}
                 <Markdown text={m.explanation} className="mt-2 text-[0.95rem]" />
@@ -287,19 +283,20 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
             ))}
           </div>
         </Section>
-        <Section id="practices" n={++n} title="Best practices">
+        <Section id="practices" title="Best practices">
           <ul className="space-y-2">{lesson.bestPractices.map((b, i) => <li key={i} className="flex gap-3"><span aria-hidden className="mt-1 text-ok">✓</span><Markdown text={b} className="[&_p]:my-0" /></li>)}</ul>
         </Section>
-        <Section id="quiz" n={++n} title="Knowledge check">
+        <Section id="quiz" title="Knowledge check" kicker="Answer from memory first. Getting it wrong and then seeing why is how it sticks.">
           <Quiz questions={lesson.quiz} statuses={lp?.quiz ?? {}} onAnswer={(i, c) => recordQuiz(lesson.id, i, c)} />
         </Section>
-        <Section id="exercise" n={++n} title={title('exercise')}>
+        <Section id="exercise" title={title('exercise')} kicker="Graded by running real Go. Pass at least one to finish the lesson.">
           <div className="space-y-5">{lesson.exercises.map((ex) => <ExerciseCard key={ex.id} ex={ex} lessonId={lesson.id} />)}</div>
         </Section>
-        {lesson.realWorld && <Section id="realworld" n={++n} title="Real-world examples"><Markdown text={lesson.realWorld} /></Section>}
+        <StageHeading stage="wrap" n={stageNo('wrap')} />
+        {lesson.realWorld && <Section id="realworld" title="Real-world examples"><Markdown text={lesson.realWorld} /></Section>}
         {lesson.goConnection && (
-          <Section id="goconnection" n={++n} title="Connect to Go">
-            <div className="rounded-xl border-l-2 border-accent bg-surface px-5 py-3">
+          <Section id="goconnection" title="Connect to Go">
+            <div className="card border-l-[3px] border-l-accent px-5 py-3">
               <Markdown text={lesson.goConnection.note} />
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {lesson.goConnection.lessons.map((id) => { const g = flatById[id]; return g ? <li key={id}><Link to={`/lesson/${id}`} className="rounded-md bg-surface-2 px-2 py-0.5 text-xs text-ink-2 hover:text-accent">{g.level.id.toUpperCase()} · {g.meta.title}</Link></li> : null })}
@@ -307,19 +304,19 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
             </div>
           </Section>
         )}
-        <Section id="summary" n={++n} title="Summary">
-          <ul className="space-y-1.5">{lesson.summary.map((s, i) => <li key={i} className="flex gap-3 text-ink-2"><span aria-hidden className="text-accent">→</span><Markdown text={s} className="[&_p]:my-0" /></li>)}</ul>
+        <Section id="summary" title="Summary" kicker="If you remember only this, you have the lesson.">
+          <ul className="card space-y-2 px-5 py-4">{lesson.summary.map((s, i) => <li key={i} className="flex gap-3 text-ink-2"><span aria-hidden className="text-accent">→</span><Markdown text={s} className="[&_p]:my-0" /></li>)}</ul>
           {terms.length > 0 && <p className="mt-4 text-sm text-ink-3">Glossary: {terms.map((t, i) => <span key={t.id}>{i > 0 && ' · '}<Link className="text-accent hover:underline" to={`/glossary#${t.id}`}>{t.term}</Link></span>)}</p>}
         </Section>
-        <Section id="reading" n={++n} title="Further reading">
+        <Section id="reading" title="Further reading">
           <ul className="space-y-2">
             {lesson.furtherReading.map((r) => (
               <li key={r.url}>
-                <a href={r.url} target="_blank" rel="noreferrer" className="group block rounded-lg border border-line bg-surface px-4 py-2.5 hover:border-accent">
+                <a href={r.url} target="_blank" rel="noreferrer" className="card group block px-4 py-2.5 hover:border-accent">
                   <span className="text-sm font-medium text-ink group-hover:text-accent">{r.title} ↗</span>
-                  <span className="ml-2 rounded bg-surface-2 px-1.5 text-[10px] uppercase tracking-wide text-ink-3">{r.kind}</span>
+                  <span className="ml-2 rounded bg-surface-2 px-1.5 text-xs uppercase tracking-wide text-ink-3">{r.kind}</span>
                   {r.note && <span className="block text-xs text-ink-3">{r.note}</span>}
-                  <span className="block truncate font-mono text-[11px] text-ink-3">{r.url}</span>
+                  <span className="block truncate font-mono text-xs text-ink-3">{r.url}</span>
                 </a>
               </li>
             ))}
@@ -328,8 +325,12 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
         <CompletionPanel lesson={lesson} />
         <LessonNav f={f} />
       </article>
-      <Toc active={active} sections={sections} />
+      <LessonToc active={active} sections={sections} notes={{
+        quiz: lesson.quiz.length ? { text: `${c.quiz.answered}/${c.quiz.total}`, done: c.quizDone } : undefined,
+        exercise: lesson.exercises.length ? { text: `${passed}/${lesson.exercises.length}`, done: c.exercisePassed } : undefined,
+      }} />
     </div>
+    </>
   )
 }
 

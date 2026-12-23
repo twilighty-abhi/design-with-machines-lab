@@ -4,11 +4,16 @@ import { levels, prodStages, projectIndex as projects, tracks } from '../content
 import type { Level, Module, TrackId } from '../types/content.ts'
 import { useProgress } from '../store/progress.ts'
 import { flatById, moduleById } from '../lib/course.ts'
-import { Card, Eyebrow, ProgressBar, StatusDot } from '../components/ui.tsx'
+import { recommendNext } from '../lib/stats.ts'
+import { Button, Card, Eyebrow, PageHeader, Pill, ProgressBar, StatusDot, buttonClass, cx } from '../components/ui.tsx'
+import { Icon } from '../components/icons.tsx'
 import { Markdown } from '../components/Markdown.tsx'
 
+/** Where the learner is: the module holding the next recommended lesson, and that lesson. */
+type Here = { levelId?: string; moduleId?: string; lessonId?: string }
+
 /** Layered DAG of a level's modules (edges only for in-level deps; cross-level deps shown as chips). */
-function ModuleGraph({ level, onPick }: { level: Level; onPick: (id: string) => void }) {
+function ModuleGraph({ level, hereModuleId, onPick }: { level: Level; hereModuleId?: string; onPick: (id: string) => void }) {
   const s = useProgress()
   const { nodes, edges, w, h } = useMemo(() => {
     const ids = new Set(level.modules.map((m) => m.id))
@@ -46,9 +51,9 @@ function ModuleGraph({ level, onPick }: { level: Level; onPick: (id: string) => 
           const done = m.lessons.filter((l) => s.lessons[l.id]?.completedAt).length
           return (
             <button key={m.id} role="listitem" type="button" onClick={() => onPick(m.id)} style={{ left: x, top: y, width: NW, height: NH }}
-              className={'absolute flex flex-col justify-center rounded-lg border px-2.5 text-left text-xs hover:border-accent ' + (done === m.lessons.length && done > 0 ? 'border-ok/50 bg-ok/5' : ready.length ? 'border-line bg-surface' : 'border-dashed border-line bg-surface-2/40')}>
+              className={cx('absolute flex flex-col justify-center rounded-lg border px-2.5 text-left text-xs leading-tight hover:border-accent', m.id === hereModuleId ? 'border-accent bg-accent-soft/50' : done === m.lessons.length && done > 0 ? 'border-ok/50 bg-ok/5' : ready.length ? 'border-line bg-surface' : 'border-dashed border-line bg-surface-2/40')}>
               <span className="truncate font-medium text-ink">{m.number}. {m.title}</span>
-              <span className="text-[10px] text-ink-3">{done}/{m.lessons.length} done{ready.length < m.lessons.length && ` · ${m.lessons.length - ready.length} planned`}</span>
+              <span className="truncate text-xs text-ink-3">{m.id === hereModuleId && 'You are here · '}{done}/{m.lessons.length} done{ready.length < m.lessons.length && ` · ${m.lessons.length - ready.length} planned`}</span>
             </button>
           )
         })}
@@ -57,52 +62,65 @@ function ModuleGraph({ level, onPick }: { level: Level; onPick: (id: string) => 
   )
 }
 
-function ModuleRow({ m, open, toggle }: { m: Module; open: boolean; toggle: () => void }) {
+function ModuleRow({ m, open, toggle, here }: { m: Module; open: boolean; toggle: () => void; here: Here }) {
   const s = useProgress()
   const done = m.lessons.filter((l) => s.lessons[l.id]?.completedAt).length
   const cross = m.dependsOn.map((id) => moduleById[id]).filter(Boolean)
+  const isHere = m.id === here.moduleId
+  const complete = done === m.lessons.length && done > 0
   return (
-    <li id={m.id} className="scroll-mt-20 rounded-lg border border-line bg-surface">
-      <button type="button" onClick={toggle} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3 text-left">
+    <li id={m.id} className={cx('scroll-mt-20 rounded-xl border bg-surface', isHere ? 'border-accent/50' : 'border-line')}>
+      <button type="button" onClick={toggle} aria-expanded={open} className="flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-surface-2/50 sm:px-4">
         <span aria-hidden className={'text-xs text-ink-3 transition-transform ' + (open ? 'rotate-90' : '')}>▶</span>
         <span className="min-w-0 flex-1">
-          <span className="block font-medium text-ink">{m.number}. {m.title}</span>
-          <span className="block truncate text-xs text-ink-3">{m.summary}</span>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-semibold text-ink">{m.number}. {m.title}</span>
+            {isHere && <Pill tone="accent">You are here</Pill>}
+            {complete && <Pill tone="ok"><Icon name="check" size={12} />Done</Pill>}
+          </span>
+          <span className={cx('mt-0.5 block text-sm text-ink-3', !open && 'line-clamp-2 sm:line-clamp-1')}>{m.summary}</span>
         </span>
         <span className="hidden w-28 sm:block"><ProgressBar value={m.lessons.length ? done / m.lessons.length : 0} label={`${m.title} progress`} tone="ok" /></span>
-        <span className="w-10 text-right text-xs tabular-nums text-ink-3">{done}/{m.lessons.length}</span>
+        <span className="w-10 shrink-0 text-right text-xs tabular-nums text-ink-3">{done}/{m.lessons.length}</span>
       </button>
       {open && (
-        <div className="border-t border-line px-4 py-3">
-          <div className="mb-3 flex flex-wrap gap-1.5">
-            {m.concepts.map((c) => <span key={c} className="rounded-md bg-surface-2 px-2 py-0.5 text-xs text-ink-2">{c}</span>)}
-          </div>
+        <div className="border-t border-line px-2 py-3 sm:px-4">
           {cross.length > 0 && (
-            <p className="mb-3 text-xs text-ink-3">
+            <p className="mb-2 px-2 text-xs text-ink-3">
               Recommended first:{' '}
               {cross.map((c, i) => (
-                <span key={c.module.id}>{i > 0 && ', '}<Link to={`/roadmap?track=${c.level.track ?? 'go'}#${c.module.id}`} className="text-accent hover:underline">{c.level.id.toUpperCase()} · {c.module.title}</Link></span>
+                <span key={c.module.id}>{i > 0 && ', '}<Link to={`/roadmap?track=${c.level.track ?? 'go'}#${c.module.id}`} className="text-accent-ink hover:underline">{c.level.id.toUpperCase()} · {c.module.title}</Link></span>
               ))}
             </p>
           )}
-          <ul className="space-y-1">
+          <ul className="space-y-0.5">
             {m.lessons.map((l) => {
               const lp = s.lessons[l.id]
               const status = lp?.completedAt ? 'done' : lp?.firstVisitedAt ? 'current' : l.status === 'ready' ? 'ready' : 'planned'
+              const isNext = l.id === here.lessonId
               return (
                 <li key={l.id}>
-                  <Link to={`/lesson/${l.id}`} className="group flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-surface-2">
+                  <Link to={`/lesson/${l.id}`} className={cx('group flex min-h-11 items-center gap-3 rounded-lg px-2 py-2', isNext ? 'bg-accent-soft/60 hover:bg-accent-soft' : 'hover:bg-surface-2')}>
                     <StatusDot status={status} />
-                    <span className="flex-1 text-sm text-ink group-hover:text-accent">{l.title}</span>
-                    {l.status === 'planned' && <span className="rounded border border-dashed border-line px-1.5 text-[10px] uppercase tracking-wide text-ink-3">planned</span>}
-                    {lp?.bookmarked && <span title="Bookmarked" className="text-xs text-accent">★</span>}
-                    {lp?.needsRevision && <span title="Needs revision" className="text-xs text-warn">↻</span>}
-                    <span className="text-xs tabular-nums text-ink-3">{l.minutes} min</span>
+                    <span className="min-w-0 flex-1">
+                      <span className={cx('text-sm group-hover:text-accent-ink', isNext ? 'font-semibold text-ink' : status === 'done' ? 'text-ink-2' : 'text-ink')}>{l.title}</span>
+                    </span>
+                    {isNext && <Pill tone="accent" className="shrink-0">Next up</Pill>}
+                    {l.status === 'planned' && <span className="shrink-0 rounded border border-dashed border-line px-1.5 text-xs uppercase tracking-wide text-ink-3">planned</span>}
+                    {lp?.bookmarked && <span title="Bookmarked" className="shrink-0 text-xs text-accent-ink"><span aria-hidden>★</span><span className="sr-only">Bookmarked</span></span>}
+                    {lp?.needsRevision && <span title="Needs revision" className="shrink-0 text-xs text-warn"><span aria-hidden>↻</span><span className="sr-only">Needs revision</span></span>}
+                    <span className="shrink-0 text-xs tabular-nums text-ink-3">{l.minutes} min</span>
                   </Link>
                 </li>
               )
             })}
           </ul>
+          {m.concepts.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line px-2 pt-3">
+              <span className="text-xs font-semibold text-ink-3">Covers</span>
+              {m.concepts.map((c) => <span key={c} className="rounded-md bg-surface-2 px-2 py-0.5 text-xs text-ink-2">{c}</span>)}
+            </div>
+          )}
         </div>
       )}
     </li>
@@ -126,54 +144,74 @@ function ContentPlan({ levelId }: { levelId: string }) {
   )
 }
 
-function LevelSection({ level, open, setOpen }: { level: Level; open: Record<string, boolean>; setOpen: (id: string, v?: boolean) => void }) {
+function LevelSection({ level, open, setOpen, here }: { level: Level; open: Record<string, boolean>; setOpen: (id: string, v?: boolean) => void; here: Here }) {
   const s = useProgress()
   const all = level.modules.flatMap((m) => m.lessons)
   const done = all.filter((l) => s.lessons[l.id]?.completedAt).length
   const ready = all.filter((l) => l.status === 'ready').length
-  const expanded = open[level.id] ?? level.number === 1
+  const isHere = level.id === here.levelId
+  const expanded = open[level.id] ?? (here.levelId ? isHere : level.number === 1)
+  const moduleOpen = (id: string) => open[id] ?? id === here.moduleId
   const levelProjects = projects.filter((p) => level.projectIds.includes(p.id))
-  const statusLabel = ready === all.length && all.length ? 'Complete content' : ready ? `${ready}/${all.length} lessons written` : 'Planned'
+  const written = ready === all.length && all.length > 0
+  const statusLabel = written ? 'Complete content' : ready ? `${ready}/${all.length} lessons written` : 'Planned'
   return (
     <section id={level.id} className="scroll-mt-20">
-      <Card className="!p-0">
-        <button type="button" onClick={() => setOpen(level.id, !expanded)} aria-expanded={expanded} className="flex w-full flex-wrap items-center gap-4 px-5 py-4 text-left">
-          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-2 font-mono text-sm font-semibold text-ink">{level.id.toUpperCase()}</span>
+      <Card as="div" className={cx('!p-0', isHere && 'border-accent/50')}>
+        <button type="button" onClick={() => setOpen(level.id, !expanded)} aria-expanded={expanded} className="flex w-full items-start gap-3 rounded-[inherit] px-4 py-4 text-left hover:bg-surface-2/40 sm:gap-4 sm:px-5">
+          <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg font-mono text-sm font-semibold', isHere ? 'bg-accent text-on-accent' : 'bg-surface-2 text-ink')}>{level.id.toUpperCase()}</span>
           <span className="min-w-0 flex-1">
-            <span className="block text-lg font-semibold text-ink">{level.title}</span>
-            <span className="block text-sm text-ink-3">{level.goal}</span>
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="text-lg font-semibold leading-snug text-ink">{level.title}</span>
+              {isHere && <Pill tone="accent">You are here</Pill>}
+            </span>
+            <span className="mt-0.5 block text-sm text-ink-3">{level.goal}</span>
+            <span className="mt-2.5 flex items-center gap-2">
+              <ProgressBar value={all.length ? done / all.length : 0} label={`${level.id.toUpperCase()} progress`} tone="ok" className="max-w-56 flex-1" />
+              <span className="text-xs tabular-nums text-ink-3">{done}/{all.length} done</span>
+            </span>
+            <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
+              <span className={cx('inline-block rounded-full border px-2 py-0.5', written ? 'border-ok/40 text-ok' : ready ? 'border-warn/40 text-warn' : 'border-dashed border-line')}>{statusLabel}</span>
+              <span>{level.modules.length} modules · ~{level.estimatedHours} h</span>
+            </span>
           </span>
-          <span className="text-right text-xs text-ink-3">
-            <span className={'mb-1 inline-block rounded-full border px-2 py-0.5 ' + (ready === all.length && all.length ? 'border-ok/40 text-ok' : ready ? 'border-warn/40 text-warn' : 'border-dashed border-line')}>{statusLabel}</span>
-            <span className="block">{level.modules.length} modules · ~{level.estimatedHours} h · {done}/{all.length} done</span>
-          </span>
+          <span aria-hidden className={'mt-3 text-xs text-ink-3 transition-transform ' + (expanded ? 'rotate-90' : '')}>▶</span>
         </button>
         {expanded && (
-          <div className="space-y-5 border-t border-line px-5 py-5">
-            <div className="grid gap-5 md:grid-cols-3">
-              <div>
-                <Eyebrow>Objectives</Eyebrow>
-                <ul className="list-disc space-y-1 pl-4 text-sm text-ink-2 marker:text-ink-3">{level.objectives.map((o) => <li key={o}>{o}</li>)}</ul>
+          <div className="space-y-4 border-t border-line px-3 py-4 sm:px-5 sm:py-5">
+            <details open={isHere || undefined} className="group/about rounded-xl border border-line bg-surface-2/40">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
+                <span aria-hidden className="text-xs text-ink-3 transition-transform group-open/about:rotate-90">▶</span>
+                About this level
+                <span className="ml-auto hidden text-xs font-normal text-ink-3 sm:inline">objectives · prerequisites · completion criteria · projects · module map</span>
+              </summary>
+              <div className="space-y-5 border-t border-line px-3 py-4 sm:px-4">
+                <div className="grid gap-5 md:grid-cols-3">
+                  <div>
+                    <Eyebrow>Objectives</Eyebrow>
+                    <ul className="list-disc space-y-1 pl-4 text-sm text-ink-2 marker:text-ink-3">{level.objectives.map((o) => <li key={o}>{o}</li>)}</ul>
+                  </div>
+                  <div>
+                    <Eyebrow>Prerequisites</Eyebrow>
+                    <p className="text-sm text-ink-2">{level.prerequisites.length ? level.prerequisites.map((p) => levels.find((l) => l.id === p)).filter(Boolean).map((l) => `${l!.id.toUpperCase()}: ${l!.title}`).join(', ') : 'None — start here.'}</p>
+                    <Eyebrow><span className="mt-4 block">Completion criteria</span></Eyebrow>
+                    <ul className="list-disc space-y-1 pl-4 text-sm text-ink-2 marker:text-ink-3">{level.completionCriteria.map((o) => <li key={o}>{o}</li>)}</ul>
+                  </div>
+                  <div>
+                    <Eyebrow>Projects</Eyebrow>
+                    <ul className="space-y-1 text-sm">{levelProjects.map((p) => <li key={p.id}><Link to={`/projects/${p.id}`} className="text-accent-ink hover:underline">{p.title}</Link> <span className="text-xs text-ink-3">· {p.tier}</span></li>)}</ul>
+                    {!levelProjects.length && <p className="text-sm text-ink-3">Defined with the level content.</p>}
+                  </div>
+                </div>
+                {ready < all.length && <ContentPlan levelId={level.id} />}
+                <div>
+                  <Eyebrow>How the modules connect</Eyebrow>
+                  <ModuleGraph level={level} hereModuleId={here.moduleId} onPick={(id) => { setOpen(id, true); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} />
+                </div>
               </div>
-              <div>
-                <Eyebrow>Prerequisites</Eyebrow>
-                <p className="text-sm text-ink-2">{level.prerequisites.length ? level.prerequisites.map((p) => levels.find((l) => l.id === p)).filter(Boolean).map((l) => `${l!.id.toUpperCase()}: ${l!.title}`).join(', ') : 'None — start here.'}</p>
-                <Eyebrow><span className="mt-4 block">Completion criteria</span></Eyebrow>
-                <ul className="list-disc space-y-1 pl-4 text-sm text-ink-2 marker:text-ink-3">{level.completionCriteria.map((o) => <li key={o}>{o}</li>)}</ul>
-              </div>
-              <div>
-                <Eyebrow>Projects</Eyebrow>
-                <ul className="space-y-1 text-sm">{levelProjects.map((p) => <li key={p.id}><Link to={`/projects/${p.id}`} className="text-ink hover:text-accent">{p.title}</Link> <span className="text-xs text-ink-3">· {p.tier}</span></li>)}</ul>
-                {!levelProjects.length && <p className="text-sm text-ink-3">Defined with the level content.</p>}
-              </div>
-            </div>
-            {ready < all.length && <ContentPlan levelId={level.id} />}
-            <div>
-              <Eyebrow>How the modules connect</Eyebrow>
-              <ModuleGraph level={level} onPick={(id) => { setOpen(id, true); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} />
-            </div>
+            </details>
             <ul className="space-y-2">
-              {level.modules.map((m) => <ModuleRow key={m.id} m={m} open={!!open[m.id]} toggle={() => setOpen(m.id, !open[m.id])} />)}
+              {level.modules.map((m) => <ModuleRow key={m.id} m={m} here={here} open={moduleOpen(m.id)} toggle={() => setOpen(m.id, !moduleOpen(m.id))} />)}
             </ul>
           </div>
         )}
@@ -196,17 +234,17 @@ function ProdPath() {
       {prodStages.map((st, i) => (
         <li key={st.id}>
           <Card>
-            <div className="flex items-start gap-4">
+            <div className="flex items-start gap-3 sm:gap-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 font-mono text-sm font-semibold text-ink">C{i + 1}</span>
               <div className="min-w-0 flex-1">
                 <h2 className="text-lg font-semibold text-ink">{st.title}</h2>
                 <Markdown text={st.summary} className="text-sm" />
                 {st.prerequisites.length > 0 && (
-                  <p className="mt-2 text-xs text-ink-3">Recommended first: {st.prerequisites.map((id, k) => { const f = flatById[id]; const m = moduleById[id]; return <span key={id}>{k > 0 && ' · '}{f ? <Link className="text-accent hover:underline" to={`/lesson/${id}`}>{f.meta.title}</Link> : m ? <Link className="text-accent hover:underline" to={`/roadmap?track=${m.level.track ?? 'go'}#${id}`}>{m.module.title}</Link> : id}</span> })}</p>
+                  <p className="mt-2 text-xs text-ink-3">Recommended first: {st.prerequisites.map((id, k) => { const f = flatById[id]; const m = moduleById[id]; return <span key={id}>{k > 0 && ' · '}{f ? <Link className="text-accent-ink hover:underline" to={`/lesson/${id}`}>{f.meta.title}</Link> : m ? <Link className="text-accent-ink hover:underline" to={`/roadmap?track=${m.level.track ?? 'go'}#${id}`}>{m.module.title}</Link> : id}</span> })}</p>
                 )}
                 <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                   {st.projectIds.map((pid) => byId[pid]).filter(Boolean).map((p) => (
-                    <li key={p.id}><Link to={`/projects/${p.id}`} className="block rounded-lg border border-line px-3 py-2 hover:border-accent">
+                    <li key={p.id}><Link to={`/projects/${p.id}`} className="block min-h-11 rounded-lg border border-line px-3 py-2 hover:border-accent">
                       <span className="text-sm font-medium text-ink">{s.projects[p.id]?.completedAt ? '✓ ' : ''}{p.title}</span>
                       <span className="block text-xs text-ink-3">{p.tier} · ~{p.estimatedHours} h</span>
                     </Link></li>
@@ -235,32 +273,57 @@ export default function Roadmap() {
     setOpenState((o) => ({ ...o, [id]: true, ...(mod ? { [mod.level.id]: true } : {}) }))
     setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
   }, [loc.hash])
+  const s = useProgress()
+  const next = track === 'prod' ? undefined : recommendNext(s, track)
+  const here: Here = next ? { levelId: next.level.id, moduleId: next.module.id, lessonId: next.meta.id } : {}
+  const started = !!next && !!s.lessons[next.meta.id]?.firstVisitedAt
+  const showHere = () => {
+    if (!next) return
+    setOpenState((o) => ({ ...o, [next.level.id]: true, [next.module.id]: true }))
+    setTimeout(() => document.getElementById(next.module.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
+  const info = tracks.find((t) => t.id === track)
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <div>
-        <Eyebrow>Roadmap</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">{tracks.find((t) => t.id === track)?.title ?? 'Roadmap'}</h1>
-        <p className="mt-1 max-w-2xl text-ink-2">{tracks.find((t) => t.id === track)?.description} Nothing is locked: prerequisites are recommendations, so explore freely.</p>
-      </div>
-      <div role="tablist" aria-label="Learning tracks" className="flex flex-wrap gap-1 rounded-xl border border-line bg-surface p-1">
+      <PageHeader eyebrow="Roadmap" title={info?.title ?? 'Roadmap'} lead={<>{info?.description} Nothing is locked: prerequisites are recommendations, so explore freely.</>} />
+      <div role="tablist" aria-label="Learning tracks" className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-1 sm:flex-row">
         {tracks.map((t, i) => (
-          <button key={t.id} role="tab" type="button" aria-selected={track === t.id} onClick={() => setParams({ track: t.id })} className={'flex-1 rounded-lg px-3 py-2 text-sm ' + (track === t.id ? 'bg-surface-2 font-semibold text-ink' : 'text-ink-2 hover:bg-surface-2/60')}>
-            <span className="mr-1.5 font-mono text-xs text-ink-3">{['A', 'B', 'C'][i]}</span>{t.title}
+          <button key={t.id} role="tab" type="button" aria-selected={track === t.id} onClick={() => setParams({ track: t.id })} className={'min-h-10 flex-1 rounded-lg px-3 py-2 text-left text-sm sm:text-center ' + (track === t.id ? 'bg-accent-soft font-semibold text-ink' : 'text-ink-2 hover:bg-surface-2/60')}>
+            <span className={'mr-1.5 font-mono text-xs ' + (track === t.id ? 'text-accent-ink' : 'text-ink-3')}>{['A', 'B', 'C'][i]}</span>{t.title}
           </button>
         ))}
       </div>
-      {track !== 'prod' && (
-        <ol className="flex flex-wrap items-center gap-1 text-xs text-ink-2" aria-label="Concept progression">
-          {FLOWS[track].map((f, i, arr) => <li key={f} className="flex items-center gap-1"><span className="rounded-md border border-line bg-surface px-2 py-1">{f}</span>{i < arr.length - 1 && <span aria-hidden className="text-ink-3">→</span>}</li>)}
-        </ol>
+      {next && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-accent/30 bg-accent-soft/50 px-4 py-3">
+          <div className="min-w-0 flex-1 basis-56">
+            <p className="text-xs font-semibold uppercase tracking-[0.07em] text-accent-ink">{started ? 'Continue where you left off' : 'Start here'}</p>
+            <p className="mt-0.5 font-semibold leading-snug text-ink">{next.meta.title}</p>
+            <p className="mt-0.5 text-xs text-ink-3">{next.level.id.toUpperCase()} · {next.module.title} · {next.meta.minutes} min</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="ghost" onClick={showHere}>Show on roadmap</Button>
+            <Link to={`/lesson/${next.meta.id}`} className={buttonClass('primary')}>{started ? 'Continue' : 'Start'} lesson<Icon name="arrowRight" size={16} /></Link>
+          </div>
+        </div>
       )}
-      <div className="flex flex-wrap gap-4 text-xs text-ink-3">
-        <span className="flex items-center gap-1.5"><StatusDot status="done" /> completed</span>
-        <span className="flex items-center gap-1.5"><StatusDot status="current" /> started</span>
-        <span className="flex items-center gap-1.5"><StatusDot status="ready" /> ready</span>
-        <span className="flex items-center gap-1.5"><StatusDot status="planned" /> planned (outline only)</span>
-      </div>
-      {track === 'prod' ? <ProdPath /> : levels.filter((lv) => (lv.track ?? 'go') === track).map((lv) => <LevelSection key={lv.id} level={lv} open={open} setOpen={setOpen} />)}
+      {track !== 'prod' && (
+        <div>
+          <Eyebrow>Concept progression</Eyebrow>
+          <ol className="flex flex-wrap items-center gap-1 text-xs text-ink-2" aria-label="Concept progression">
+            {FLOWS[track].map((f, i, arr) => <li key={f} className="flex items-center gap-1"><span className="rounded-md border border-line bg-surface px-2 py-1">{f}</span>{i < arr.length - 1 && <span aria-hidden className="text-ink-3">→</span>}</li>)}
+          </ol>
+        </div>
+      )}
+      {track !== 'prod' && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-3">
+          <span className="font-semibold">Lesson status</span>
+          <span className="flex items-center gap-1.5"><StatusDot status="done" /> completed</span>
+          <span className="flex items-center gap-1.5"><StatusDot status="current" /> started</span>
+          <span className="flex items-center gap-1.5"><StatusDot status="ready" /> ready</span>
+          <span className="flex items-center gap-1.5"><StatusDot status="planned" /> planned (outline only)</span>
+        </div>
+      )}
+      {track === 'prod' ? <ProdPath /> : levels.filter((lv) => (lv.track ?? 'go') === track).map((lv) => <LevelSection key={lv.id} level={lv} open={open} setOpen={setOpen} here={here} />)}
     </div>
   )
 }

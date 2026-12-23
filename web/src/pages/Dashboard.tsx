@@ -8,6 +8,7 @@ import {
 import { flatById, flatLessons } from '../lib/course.ts'
 import { useLessonState } from '../lib/useLesson.ts'
 import { ButtonLink, Card, Eyebrow, ProgressBar, StatusDot, fmtDuration } from '../components/ui.tsx'
+import { Icon } from '../components/icons.tsx'
 
 /** The first objectives of a lesson. They live in the lesson body, so this loads that lesson's chunk (the one the learner opens next). */
 function LessonObjectives({ id }: { id: string }) {
@@ -142,26 +143,44 @@ export default function Dashboard() {
           <p className="text-xs text-ink-3">Rank {rank.level}</p>
           <p className="font-semibold text-ink">{rank.name}</p>
           {rank.next !== undefined && <ProgressBar className="mt-1 w-40" value={(xp - rank.floor) / (rank.next - rank.floor)} label="XP to next rank" />}
-          <p className="mt-0.5 text-[11px] text-ink-3">{xp} XP{rank.next !== undefined && ` · ${rank.next - xp} to ${rank.nextName}`}</p>
+          <p className="mt-0.5 text-xs text-ink-3">{xp} XP{rank.next !== undefined && ` · ${rank.next - xp} to ${rank.nextName}`}</p>
         </div>
       </div>
 
-      {next && (
-        <Card>
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0 flex-1">
-              <Eyebrow>{s.lessons[next.meta.id]?.firstVisitedAt ? 'Continue' : 'Recommended next'}</Eyebrow>
-              <h2 className="text-xl font-semibold text-ink">{next.meta.title}</h2>
-              <p className="mt-0.5 text-sm text-ink-3">{next.level.track === 'sd' ? 'System design' : 'Go'} · {next.level.id.toUpperCase()} · {next.module.title} · ~{next.meta.minutes} min</p>
-              <p className="mt-2 text-ink-2">{next.meta.summary}</p>
+      <div className="grid gap-4 lg:grid-cols-3">
+        {next && (
+          <section className="rounded-2xl border border-accent/30 bg-accent-soft/40 p-6 shadow-card lg:col-span-2">
+            <Eyebrow>{s.lessons[next.meta.id]?.firstVisitedAt ? 'Continue where you stopped' : 'Start here'}</Eyebrow>
+            <h2 className="text-2xl font-semibold leading-snug tracking-tight text-ink">{next.meta.title}</h2>
+            <p className="mt-1 text-sm text-ink-3">{next.level.track === 'sd' ? 'System design' : 'Go'} · {next.level.id.toUpperCase()} · {next.module.title} · ~{next.meta.minutes} min</p>
+            <p className="mt-3 max-w-xl text-[0.9375rem] leading-relaxed text-ink-2">{next.meta.summary}</p>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <ButtonLink to={`/lesson/${next.meta.id}`} size="lg">{s.lessons[next.meta.id]?.firstVisitedAt ? 'Continue' : 'Start'} →</ButtonLink>
+              <ButtonLink to="/roadmap" variant="ghost" size="lg">Roadmap</ButtonLink>
             </div>
-            <div className="flex gap-2">
-              <ButtonLink to={`/lesson/${next.meta.id}`}>{s.lessons[next.meta.id]?.firstVisitedAt ? 'Continue' : 'Start'} →</ButtonLink>
-              <ButtonLink to="/roadmap" variant="ghost">Roadmap</ButtonLink>
-            </div>
-          </div>
+          </section>
+        )}
+        <Card className={'flex flex-col ' + (next ? '' : 'lg:col-span-3')}>
+          <Eyebrow>Today</Eyebrow>
+          <ul className="flex-1 space-y-3 text-sm">
+            <li className="flex items-start gap-3">
+              <span className={'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ' + (due.length ? 'bg-accent text-on-accent' : 'bg-surface-2 text-ink-3')}><Icon name="review" size={16} /></span>
+              <span className="min-w-0">
+                <span className="block font-semibold text-ink">{due.length ? `${due.length} lesson${due.length > 1 ? 's' : ''} to review` : 'No reviews due'}</span>
+                <span className="block text-ink-3">{due.length ? 'A few minutes now keeps them in memory.' : 'Finished lessons come back here just before you would forget them.'}</span>
+                {due.length > 0 && <Link to="/review" className="mt-1 inline-block font-medium text-accent-ink hover:underline">Review now →</Link>}
+              </span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className={'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ' + (streak.activeToday ? 'bg-ok text-on-accent' : 'bg-surface-2 text-ink-3')}><Icon name="flame" size={16} /></span>
+              <span className="min-w-0">
+                <span className="block font-semibold text-ink">{streak.streak}-day streak{streak.activeToday && ' · done for today'}</span>
+                <span className="block text-ink-3">{streak.activeToday ? `Best so far: ${streak.best} days.` : 'Answer one question or run one program to count today.'}</span>
+              </span>
+            </li>
+          </ul>
         </Card>
-      )}
+      </div>
 
       <div className="grid gap-4 md:grid-cols-3">
         <TrackCard track="go" />

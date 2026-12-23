@@ -32,6 +32,11 @@
   --color-ink-3: var(--ink-3);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
 
   --color-e-var: var(--e-var);
   --color-e-ptr: var(--e-ptr);
@@ -51,13 +56,22 @@
 :root {
   --bg: #f7f6f3;
   --surface: #ffffff;
-  --surface-2: #f0efeb;
-  --line: #e2e0da;
-  --ink: #1c1d21;
-  --ink-2: #4a4c55;
-  --ink-3: #80828c;
-  --accent: #0b7f9c;
-  --accent-soft: #dff1f5;
+  --surface-2: #efeeea;
+  --line: #dfddd6;
+  --ink: #17181c;
+  --ink-2: #3f414a;
+  /* ink-3 is the quietest text colour; it still meets 4.5:1 on --bg */
+  --ink-3: #686a75;
+  --accent: #0a7691;
+  --accent-soft: #dcf0f4;
+  /* accent used as text on --bg / --surface (darker than the fill for contrast) */
+  --accent-ink: #075f76;
+  /* text on an accent fill */
+  --on-accent: #ffffff;
+  --shadow-card: 0 1px 2px rgb(23 24 28 / 0.04), 0 1px 1px rgb(23 24 28 / 0.03);
+  --shadow-pop: 0 12px 32px -8px rgb(23 24 28 / 0.18), 0 2px 6px rgb(23 24 28 / 0.06);
+  /* reading size: set from the text-size control in the header */
+  --read-scale: 1;
 
   --e-var: #2f6fd6;
   --e-ptr: #7b4fd1;
@@ -82,9 +96,13 @@
   --line: #2e3036;
   --ink: #e8e8ea;
   --ink-2: #b3b5bd;
-  --ink-3: #7d808a;
+  --ink-3: #8f929c;
   --accent: #45b9d4;
   --accent-soft: #15333b;
+  --accent-ink: #6fd0e6;
+  --on-accent: #0c1114;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
 
   --e-var: #6aa1f5;
   --e-ptr: #a98bf0;
@@ -102,12 +120,87 @@
   color-scheme: dark;
 }
 
+html {
+  /* every size in the app is rem-based, so this scales the whole UI */
+  font-size: calc(100% * var(--read-scale));
+  scroll-padding-top: 5rem;
+}
+html[data-text='s'] { --read-scale: 0.9375; }
+html[data-text='l'] { --read-scale: 1.125; }
+html[data-text='xl'] { --read-scale: 1.25; }
+
 html,
 body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/*
+ * Reading styles for lesson prose (the Markdown component). They sit in the
+ * components layer so a utility class on the same element (text-sm, mt-2 …)
+ * still wins.
+ */
+@layer components {
+  .md {
+    font-size: 1.0625rem;
+    line-height: 1.72;
+    color: var(--ink-2);
+    overflow-wrap: break-word;
+  }
+  .md > :first-child { margin-top: 0; }
+  .md > :last-child { margin-bottom: 0; }
+  .md p { margin: 0.8em 0; max-width: 68ch; }
+  .md li { max-width: 66ch; }
+  .md strong { color: var(--ink); font-weight: 600; }
+  .md h4 {
+    margin: 1.6em 0 0.4em;
+    font-size: 1.02em;
+    font-weight: 650;
+    letter-spacing: -0.005em;
+    color: var(--ink);
+  }
+  .md ul, .md ol { margin: 0.7em 0; padding-left: 1.35em; }
+  .md ul { list-style: disc; }
+  .md ol { list-style: decimal; }
+  .md li { margin: 0.3em 0; padding-left: 0.15em; }
+  .md li::marker { color: var(--ink-3); }
+  .md ol > li::marker { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .md code:not(pre code) {
+    border: 1px solid var(--line);
+    border-radius: 0.3rem;
+    background: var(--surface-2);
+    padding: 0 0.3em;
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    color: var(--ink);
+    font-variant-ligatures: none;
+  }
+  .md a {
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    text-underline-offset: 0.18em;
+  }
+  .md a:hover { text-decoration-color: currentColor; }
+
+  /* shared card surface */
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 0.875rem;
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+}
+
+/* Focus mode: hide the app chrome so only the lesson is on screen */
+.focus-mode [data-chrome='sidebar'] { display: none; }
+.focus-mode [data-chrome='dim'] { opacity: 0; pointer-events: none; }
+
+kbd {
+  font-family: var(--font-mono);
 }
 
 ::selection {
