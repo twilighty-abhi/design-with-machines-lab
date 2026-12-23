@@ -3,7 +3,8 @@ import { lesson as whyDistributed } from './b4/b4-fund-why-distributed.ts'
 import { lesson as failureModels } from './b4/b4-fund-failure-models.ts'
 import { lesson as timeClocks } from './b4/b4-fund-time-clocks.ts'
 import { lesson as sessionGuarantees } from './b4/b4-cons-session-guarantees.ts'
+import { lesson as eventualCrdts } from './b4/b4-cons-eventual-crdts.ts'
 
 // Level B4 remaining lessons (issue #9).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
-export const lessons: Lesson[] = [whyDistributed, failureModels, timeClocks, sessionGuarantees]
+export const lessons: Lesson[] = [whyDistributed, failureModels, timeClocks, sessionGuarantees, eventualCrdts]
