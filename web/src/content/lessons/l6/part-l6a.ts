@@ -8,6 +8,7 @@ import { lesson as escPatterns } from './l6-escape-analysis-patterns.ts'
 import { lesson as gcReach } from './l6-gc-reachability.ts'
 import { lesson as gcTuning } from './l6-gc-tuning.ts'
 import { lesson as gcRetention } from './l6-gc-retention.ts'
+import { lesson as gcPacer } from './l6-gc-pacer-assists.ts'
 
 // Level l6 modules 1–7 (issue #22).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -21,4 +22,5 @@ export const lessons: Lesson[] = [
   gcReach,
   gcTuning,
   gcRetention,
+  gcPacer,
 ]
