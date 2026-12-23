@@ -13,20 +13,27 @@ import { Viz } from '../viz/index.tsx'
 import { Eyebrow, Empty, ButtonLink } from '../components/ui.tsx'
 import { glossary } from '../content/index.ts'
 
-const SECTIONS = [
-  ['intro', 'Concept'],
-  ['analogy', 'Analogy'],
-  ['visual', 'See it'],
-  ['internals', 'How Go does it'],
-  ['example', 'Code & playground'],
-  ['walkthrough', 'Step by step'],
-  ['mistakes', 'Common mistakes'],
-  ['practices', 'Best practices'],
-  ['quiz', 'Knowledge check'],
-  ['exercise', 'Exercise'],
-  ['summary', 'Summary'],
-  ['reading', 'Further reading'],
-] as const
+type SectionDef = [id: string, label: string]
+
+/** Sections present for a lesson, in teaching order (Go lessons follow spec 01 §7, SD lessons spec 02 §10). */
+function sectionsFor(l: Lesson, sd: boolean): SectionDef[] {
+  const out: SectionDef[] = [
+    ['intro', sd ? 'Intuition' : 'The concept'],
+    ['analogy', 'An analogy'],
+    ['visual', 'See it'],
+    ['internals', sd ? 'Technical fundamentals' : 'How Go implements it'],
+  ]
+  if (l.architecture) out.push(['architecture', 'Architecture'])
+  if (l.tradeoffs) out.push(['tradeoffs', 'Trade-offs'])
+  out.push(['example', sd ? 'Implement it in Go' : 'Code example & playground'], ['walkthrough', 'Step by step'])
+  if (l.failureExperiment) out.push(['failure', 'Failure experiment'])
+  if (l.production) out.push(['production', 'In production'])
+  out.push(['mistakes', 'Common mistakes'], ['practices', 'Best practices'], ['quiz', 'Knowledge check'], ['exercise', l.exercises.length > 1 ? 'Exercises' : 'Exercise'])
+  if (l.realWorld) out.push(['realworld', 'Real-world examples'])
+  if (l.goConnection) out.push(['goconnection', 'Connect to Go'])
+  out.push(['summary', 'Summary'], ['reading', 'Further reading'])
+  return out
+}
 
 /** Counts focused time: tab visible and input within the last 2 minutes. */
 function useActiveTime(id: string) {
@@ -46,7 +53,7 @@ function useActiveTime(id: string) {
   }, [id, addTime])
 }
 
-function Section({ id, n, title, children }: { id: string; n: number; title: string; children: ReactNode }) {
+function Section({ id, n, title, children }: { id: string; n: number; title?: string; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={id + '-h'} className="scroll-mt-20">
       <h2 id={id + '-h'} className="mb-3 flex items-baseline gap-3 text-xl font-semibold tracking-tight text-ink">
@@ -134,7 +141,7 @@ function LessonNav({ f }: { f: FlatLesson }) {
 function PlannedLesson({ f }: { f: FlatLesson }) {
   return (
     <div className="mx-auto max-w-3xl">
-      <p className="text-sm text-ink-3"><Link to="/roadmap" className="hover:underline">Roadmap</Link> / Level {f.level.number} / {f.module.title}</p>
+      <p className="text-sm text-ink-3"><Link to={`/roadmap?track=${f.level.track ?? 'go'}`} className="hover:underline">Roadmap</Link> / {f.level.id.toUpperCase()} · {f.level.title} / {f.module.title}</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">{f.meta.title}</h1>
       <p className="mt-2 inline-block rounded-full border border-dashed border-line px-2.5 py-0.5 text-xs text-ink-3">Planned — this lesson's content has not been written yet</p>
       <p className="mt-4 text-ink-2">{f.meta.summary}</p>
@@ -150,12 +157,12 @@ function PlannedLesson({ f }: { f: FlatLesson }) {
   )
 }
 
-function Toc({ active }: { active: string }) {
+function Toc({ active, sections }: { active: string; sections: SectionDef[] }) {
   return (
     <nav aria-label="On this page" className="sticky top-20 hidden w-48 shrink-0 self-start xl:block">
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-3">On this page</p>
       <ul className="space-y-0.5 border-l border-line">
-        {SECTIONS.map(([id, label]) => (
+        {sections.map(([id, label]) => (
           <li key={id}><a href={`#${id}`} className={'-ml-px block border-l py-0.5 pl-3 text-xs ' + (active === id ? 'border-accent text-ink' : 'border-transparent text-ink-3 hover:text-ink')}>{label}</a></li>
         ))}
       </ul>
@@ -163,20 +170,24 @@ function Toc({ active }: { active: string }) {
   )
 }
 
-function useActiveSection() {
+function useActiveSection(sections: SectionDef[]) {
   const [active, setActive] = useState('intro')
+  const key = sections.map((x) => x[0]).join()
   useEffect(() => {
     const obs = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) setActive(e.target.id) }, { rootMargin: '-20% 0px -70% 0px' })
-    SECTIONS.forEach(([id]) => { const el = document.getElementById(id); if (el) obs.observe(el) })
+    key.split(',').forEach((id) => { const el = document.getElementById(id); if (el) obs.observe(el) })
     return () => obs.disconnect()
-  }, [])
+  }, [key])
   return active
 }
 
 function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
   const lp = useProgress((s) => s.lessons[lesson.id])
   const { visitLesson, recordQuiz, toggleBookmark, toggleRevision } = useProgress.getState()
-  const active = useActiveSection()
+  const sd = f.level.track === 'sd'
+  const sections = sectionsFor(lesson, sd)
+  const title = (id: string) => sections.find((x) => x[0] === id)?.[1] ?? id
+  const active = useActiveSection(sections)
   const scrolled = useRef(false)
   useEffect(() => { visitLesson(lesson.id) }, [lesson.id, visitLesson])
   useActiveTime(lesson.id)
@@ -192,7 +203,7 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
     <div className="mx-auto flex max-w-6xl gap-10">
       <article className="min-w-0 max-w-3xl flex-1 space-y-12">
         <header>
-          <p className="text-sm text-ink-3"><Link to="/roadmap" className="hover:underline">Roadmap</Link> / <Link to={`/roadmap#${f.module.id}`} className="hover:underline">L{f.level.number} · {f.module.title}</Link></p>
+          <p className="text-sm text-ink-3"><Link to="/roadmap" className="hover:underline">Roadmap</Link> / <Link to={`/roadmap?track=${f.level.track ?? 'go'}#${f.module.id}`} className="hover:underline">{f.level.id.toUpperCase()} · {f.module.title}</Link></p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{lesson.title}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-3">
             <span>~{lesson.minutes} min</span>
@@ -208,14 +219,15 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
           </div>
         </header>
 
-        <Section id="intro" n={++n} title="The concept"><Markdown text={lesson.intro} /></Section>
+        <Section id="intro" n={++n} title={title('intro')}><Markdown text={lesson.intro} /></Section>
         <Section id="analogy" n={++n} title="An analogy">
           <div className="rounded-xl border-l-2 border-e-func bg-surface px-5 py-3"><Markdown text={lesson.analogy} /></div>
         </Section>
         <Section id="visual" n={++n} title="See it">
           {lesson.visual ? (<><Viz spec={lesson.visual.spec} /><Markdown text={lesson.visual.caption} className="mt-2 text-sm" /></>) : <p className="text-sm text-ink-3">This concept is best seen in the code example below.</p>}
+          {lesson.moreVisuals?.map((v, i) => <div key={i} className="mt-6"><Viz spec={v.spec} /><Markdown text={v.caption} className="mt-2 text-sm" /></div>)}
         </Section>
-        <Section id="internals" n={++n} title="How Go implements it">
+        <Section id="internals" n={++n} title={title('internals')}>
           <Markdown text={lesson.internals} />
           {lesson.deepDive && (
             <details className="mt-3 rounded-xl border border-line bg-surface px-5 py-3">
@@ -224,7 +236,13 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
             </details>
           )}
         </Section>
-        <Section id="example" n={++n} title="Code example & playground">
+        {lesson.architecture && (
+          <Section id="architecture" n={++n} title="Architecture"><Viz spec={lesson.architecture.spec} /><Markdown text={lesson.architecture.caption} className="mt-2 text-sm" /></Section>
+        )}
+        {lesson.tradeoffs && (
+          <Section id="tradeoffs" n={++n} title="Trade-offs"><div className="rounded-xl border border-line bg-surface px-5 py-3"><Markdown text={lesson.tradeoffs} /></div></Section>
+        )}
+        <Section id="example" n={++n} title={title('example')}>
           {lesson.example.runnable ? (
             <>
               <p className="mb-2 text-sm text-ink-3">Edit and run it. Your changes are saved; Reset restores the original.</p>
@@ -242,6 +260,13 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
           )}
         </Section>
         <Section id="walkthrough" n={++n} title="Step by step"><Walkthrough lesson={lesson} /></Section>
+        {lesson.failureExperiment && (
+          <Section id="failure" n={++n} title="Failure experiment">
+            <div className="mb-3 rounded-xl border border-err/30 bg-err/5 px-5 py-3"><Markdown text={lesson.failureExperiment.instructions} /></div>
+            {lesson.failureExperiment.spec && <Viz spec={lesson.failureExperiment.spec} />}
+          </Section>
+        )}
+        {lesson.production && <Section id="production" n={++n} title="In production"><Markdown text={lesson.production} /></Section>}
         <Section id="mistakes" n={++n} title="Common mistakes">
           <div className="space-y-4">
             {lesson.mistakes.map((m) => (
@@ -264,9 +289,20 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
         <Section id="quiz" n={++n} title="Knowledge check">
           <Quiz questions={lesson.quiz} statuses={lp?.quiz ?? {}} onAnswer={(i, c) => recordQuiz(lesson.id, i, c)} />
         </Section>
-        <Section id="exercise" n={++n} title={lesson.exercises.length > 1 ? 'Exercises' : 'Exercise'}>
+        <Section id="exercise" n={++n} title={title('exercise')}>
           <div className="space-y-5">{lesson.exercises.map((ex) => <ExerciseCard key={ex.id} ex={ex} lessonId={lesson.id} />)}</div>
         </Section>
+        {lesson.realWorld && <Section id="realworld" n={++n} title="Real-world examples"><Markdown text={lesson.realWorld} /></Section>}
+        {lesson.goConnection && (
+          <Section id="goconnection" n={++n} title="Connect to Go">
+            <div className="rounded-xl border-l-2 border-accent bg-surface px-5 py-3">
+              <Markdown text={lesson.goConnection.note} />
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {lesson.goConnection.lessons.map((id) => { const g = flatById[id]; return g ? <li key={id}><Link to={`/lesson/${id}`} className="rounded-md bg-surface-2 px-2 py-0.5 text-xs text-ink-2 hover:text-accent">{g.level.id.toUpperCase()} · {g.meta.title}</Link></li> : null })}
+              </ul>
+            </div>
+          </Section>
+        )}
         <Section id="summary" n={++n} title="Summary">
           <ul className="space-y-1.5">{lesson.summary.map((s, i) => <li key={i} className="flex gap-3 text-ink-2"><span aria-hidden className="text-accent">→</span><Markdown text={s} className="[&_p]:my-0" /></li>)}</ul>
           {terms.length > 0 && <p className="mt-4 text-sm text-ink-3">Glossary: {terms.map((t, i) => <span key={t.id}>{i > 0 && ' · '}<Link className="text-accent hover:underline" to={`/glossary#${t.id}`}>{t.term}</Link></span>)}</p>}
@@ -288,7 +324,7 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
         <CompletionPanel lesson={lesson} />
         <LessonNav f={f} />
       </article>
-      <Toc active={active} />
+      <Toc active={active} sections={sections} />
     </div>
   )
 }
