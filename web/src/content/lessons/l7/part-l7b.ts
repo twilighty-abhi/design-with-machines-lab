@@ -7,6 +7,7 @@ import { lesson as grpcInterceptors } from './l7-grpc-interceptors.ts'
 import { lesson as protobufSchemas } from './l7-protobuf-schemas.ts'
 import { lesson as protobufEvolution } from './l7-protobuf-evolution.ts'
 import { lesson as communicationChoosing } from './l7-communication-choosing.ts'
+import { lesson as communicationResilience } from './l7-communication-resilience.ts'
 
 // Level l7 modules 8–14 (issue #27).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -19,4 +20,5 @@ export const lessons: Lesson[] = [
   protobufSchemas,
   protobufEvolution,
   communicationChoosing,
+  communicationResilience,
 ]
