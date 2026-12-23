@@ -74,7 +74,7 @@ Go supports recursion — and mutual recursion between functions — with no spe
 
 **Runtime implementation details (gc).**
 
-- Each goroutine starts with a small stack — currently 2 KB. Since Go 1.3 stacks are **contiguous**: when a function’s prologue detects there isn’t enough room, the runtime allocates a stack twice as large, copies the old frames into it, and fixes up pointers into the stack. This is why goroutines are cheap to create yet can still recurse deeply. Stacks can also shrink during garbage collection.
+- Each goroutine starts with a small stack: at least 2 KB, and since Go 1.19 the runtime sizes new stacks from the average stack usage it has observed, so it may start a little larger. Since Go 1.3 stacks are **contiguous**: when a function’s prologue detects there isn’t enough room, the runtime allocates a stack twice as large, copies the old frames into it, and fixes up pointers into the stack. This is why goroutines are cheap to create yet can still recurse deeply. Stacks can also shrink during garbage collection.
 - The maximum stack size per goroutine defaults to **1 GB on 64-bit and 250 MB on 32-bit systems**, as documented by \`runtime/debug.SetMaxStack\`, which can change it. Exceeding it prints \`runtime: goroutine stack exceeds 1000000000-byte limit\` and \`fatal error: stack overflow\` — a fatal error, **not** a panic, so \`recover\` cannot catch it.
 - Recursive functions are generally not inlined, so each level pays a real call.
 
@@ -433,7 +433,7 @@ func TestSearch(t *testing.T) {
 	summary: [
 		'A recursive function needs a reachable base case and a recursive case on a smaller input.',
 		'Each call gets its own stack frame; the stack grows until the base case, then unwinds.',
-		'Goroutine stacks start small (2 KB in gc) and grow by copying, up to 1 GB on 64-bit by default.',
+		'Goroutine stacks start small (a few KB in gc, at least 2 KB) and grow by copying, up to 1 GB on 64-bit by default.',
 		'Stack overflow is a fatal error, not a recoverable panic; Go has no tail-call guarantee.',
 		'Prefer loops for linear work and memoisation for overlapping subproblems.',
 	],

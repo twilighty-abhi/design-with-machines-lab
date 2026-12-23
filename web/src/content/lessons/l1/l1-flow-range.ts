@@ -434,7 +434,7 @@ func TestInvert(t *testing.T) {
 	furtherReading: [
 		{ title: 'The Go spec: For statements with range clause', url: 'https://go.dev/ref/spec#For_range', kind: 'spec' },
 		{ title: 'Fixing For Loops in Go 1.22', url: 'https://go.dev/blog/loopvar-preview', kind: 'blog' },
-		{ title: 'Range Over Function Types', url: 'https://go.dev/blog/range-functions', kind: 'blog', note: 'Preview of Go 1.23 iterators.' },
+		{ title: 'Range Over Function Types', url: 'https://go.dev/blog/range-functions', kind: 'blog', note: 'How Go 1.23 iterators (range-over-func) work.' },
 		{ title: 'Go by Example: Range over Built-in Types', url: 'https://gobyexample.com/range-over-built-in-types', kind: 'tutorial' },
 	],
 }
