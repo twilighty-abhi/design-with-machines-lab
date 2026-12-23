@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useProgress } from '../store/progress.ts'
-import { search, type Hit } from '../lib/search.ts'
+import { search, useSearchCorpus, type Hit } from '../lib/search.ts'
 import { dueReviews, rankOf, streakOf, xpOf } from '../lib/stats.ts'
 
 const NAV = [
@@ -38,6 +38,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const [sel, setSel] = useState(0)
   const nav = useNavigate()
   const input = useRef<HTMLInputElement>(null)
+  useSearchCorpus(open)
   const hits = q.trim() ? search(q, 12) : []
   useEffect(() => { if (open) { setQ(''); setSel(0); setTimeout(() => input.current?.focus(), 0) } }, [open])
   if (!open) return null

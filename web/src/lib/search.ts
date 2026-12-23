@@ -1,5 +1,35 @@
 /** Client-side full-text search over every piece of course content. */
-import { challenges, glossary, levels, projects, reference, lessonsById } from '../content/index.ts'
+import { useEffect, useState } from 'react'
+import { challenges, glossary, levels, projects, reference, lessonIndex } from '../content/catalog.ts'
+
+/** Lesson text and exercise prompts load lazily (a separate chunk) the first time search is used. */
+type LessonDocs = Record<string, { body: string; exercises: { title: string; prompt: string }[] }>
+let lessonDocs: LessonDocs | undefined
+let loading: Promise<void> | undefined
+const listeners = new Set<() => void>()
+export function loadSearchCorpus(): Promise<void> {
+  loading ??= import('../content/generated/lesson-search.ts').then(
+    (m) => {
+      lessonDocs = Object.fromEntries(m.lessonSearchDocs.map((d) => [d.id, d]))
+      docs = undefined
+      for (const l of listeners) l()
+    },
+    (e: unknown) => { loading = undefined; throw e },
+  )
+  return loading
+}
+/** Re-renders when the full-text corpus arrives; returns whether it has. */
+export function useSearchCorpus(enabled = true): boolean {
+  const [, bump] = useState(0)
+  useEffect(() => {
+    const l = () => bump((n) => n + 1)
+    if (!enabled) return
+    listeners.add(l)
+    loadSearchCorpus().catch(() => {})
+    return () => { listeners.delete(l) }
+  }, [enabled])
+  return !!lessonDocs
+}
 
 export type HitKind = 'lesson' | 'planned' | 'module' | 'level' | 'project' | 'glossary' | 'reference' | 'exercise' | 'challenge' | 'lab'
 export interface Doc { kind: HitKind; title: string; subtitle: string; href: string; title_l: string; body_l: string }
@@ -17,11 +47,12 @@ function build(): Doc[] {
     for (const m of lv.modules) {
       add('module', m.title, `${lv.id.toUpperCase()} · module ${m.number}`, `/roadmap?track=${lv.track ?? 'go'}#${m.id}`, [m.summary, ...m.concepts].join(' '))
       for (const meta of m.lessons) {
-        const l = lessonsById[meta.id]
+        const l = lessonIndex[meta.id]
         if (l) {
+          const full = lessonDocs?.[l.id]
           add('lesson', l.title, `${lv.id.toUpperCase()} · ${m.title}`, `/lesson/${l.id}`,
-            [meta.summary, ...l.objectives, l.intro, l.internals, l.example.code, ...l.summary, ...l.mistakes.map((x) => x.title + ' ' + x.explanation), ...(m.concepts)].join(' '))
-          for (const ex of l.exercises) add('exercise', ex.title, `Exercise · ${l.title}`, `/lesson/${l.id}#exercise`, ex.prompt)
+            [meta.summary, ...l.objectives, full?.body ?? '', ...(m.concepts)].join(' '))
+          for (const ex of full?.exercises ?? []) add('exercise', ex.title, `Exercise · ${l.title}`, `/lesson/${l.id}#exercise`, ex.prompt)
         } else add('planned', meta.title, `Planned · ${lv.id.toUpperCase()} · ${m.title}`, `/lesson/${meta.id}`, meta.summary + ' ' + m.concepts.join(' '))
       }
     }

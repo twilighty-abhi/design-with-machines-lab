@@ -58,6 +58,7 @@ github.com/uber-go/guide, exercism.org/tracks/go. Never invent a URL.
 ```
 cd ~/go-learn/web
 node scripts/verify-content.ts <id-prefix>     # runs every example/predict/solution through real Go 1.27
+node scripts/gen-lesson-index.ts               # refresh the generated lesson index and search corpus
 npx tsc -p tsconfig.app.json --noEmit           # type-check
 ```
 Both must be clean for your lessons.

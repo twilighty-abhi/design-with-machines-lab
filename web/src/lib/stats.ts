@@ -2,8 +2,8 @@
  * Derived learning statistics. Pure functions of the persisted progress state,
  * so nothing here can drift from the underlying facts.
  */
-import { challenges, levels, projects } from '../content/index.ts'
-import type { Lesson, SkillId, TrackId } from '../types/content.ts'
+import { challenges, levels, projects } from '../content/catalog.ts'
+import type { LessonSummary, SkillId, TrackId } from '../types/content.ts'
 import { dayKey, type LessonProgress, useProgress } from '../store/progress.ts'
 import { flatLessons, readyLessons, type FlatLesson } from './course.ts'
 
@@ -11,8 +11,8 @@ type P = ReturnType<typeof useProgress.getState>
 
 export const XP = { lesson: 50, quizFirstTry: 10, exercise: 30, projectTask: 15, project: 150, challenge: 120 }
 
-export function quizScore(lesson: Lesson, lp?: LessonProgress) {
-  const n = lesson.quiz.length
+export function quizScore(lesson: Pick<LessonSummary, 'quizCount'>, lp?: LessonProgress) {
+  const n = lesson.quizCount
   if (!n || !lp) return { answered: 0, firstTry: 0, total: n, score: 0 }
   const recs = Object.values(lp.quiz)
   const firstTry = recs.filter((r) => r.firstTry).length
@@ -20,10 +20,10 @@ export function quizScore(lesson: Lesson, lp?: LessonProgress) {
 }
 
 /** Completion rule: every quiz question answered and at least one exercise passed. */
-export function completionState(lesson: Lesson, lp?: LessonProgress) {
+export function completionState(lesson: Pick<LessonSummary, 'quizCount' | 'exerciseIds'>, lp?: LessonProgress) {
   const q = quizScore(lesson, lp)
   const quizDone = q.answered >= q.total
-  const exercisePassed = lesson.exercises.some((e) => lp?.exercises[e.id]?.passed)
+  const exercisePassed = lesson.exerciseIds.some((e) => lp?.exercises[e]?.passed)
   return { quizDone, exercisePassed, eligible: quizDone && exercisePassed, quiz: q }
 }
 
@@ -89,7 +89,7 @@ export function completion(s: P, track?: TrackId) {
   const done = all.filter((f) => s.lessons[f.meta.id]?.completedAt).length
   const byLevel = levels.filter((lv) => !track || (lv.track ?? 'go') === track).map((lv) => {
     const ls = flatLessons.filter((f) => f.level.id === lv.id)
-    const r = ls.filter((f) => f.lesson)
+    const r = ls.filter((f) => f.summary)
     return { level: lv, total: ls.length, ready: r.length, done: ls.filter((f) => s.lessons[f.meta.id]?.completedAt).length }
   })
   return { total, ready, done, pct: total ? done / total : 0, readyPct: ready ? readyL.filter((f) => s.lessons[f.meta.id]?.completedAt).length / ready : 0, byLevel }
@@ -108,12 +108,12 @@ export function quizStats(s: P) {
 }
 
 export function exerciseStats(s: P) {
-  const total = readyLessons.reduce((n, f) => n + (f.lesson?.exercises.length ?? 0), 0)
+  const total = readyLessons.reduce((n, f) => n + (f.summary?.exerciseIds.length ?? 0), 0)
   let passed = 0, attempted = 0
   for (const f of readyLessons) {
     const lp = s.lessons[f.meta.id]
-    for (const e of f.lesson?.exercises ?? []) {
-      const r = lp?.exercises[e.id]
+    for (const e of f.summary?.exerciseIds ?? []) {
+      const r = lp?.exercises[e]
       if (r?.attempts) attempted++
       if (r?.passed) passed++
     }
@@ -152,19 +152,19 @@ export const SKILLS: { id: SkillId; label: string; track: TrackId }[] = [
  */
 export function skillMap(s: P, track?: TrackId) {
   return SKILLS.filter((k) => !track || k.track === track).map(({ id, label, track: tr }) => {
-    const ls = readyLessons.filter((f) => f.lesson!.skills.includes(id))
+    const ls = readyLessons.filter((f) => f.summary!.skills.includes(id))
     if (!ls.length) return { id, label, track: tr, attempted: 0, available: 0, proficiency: 0, confidence: null as number | null }
     let sum = 0
     let attempted = 0
     const conf: number[] = []
     for (const f of ls) {
-      const lesson = f.lesson!
+      const lesson = f.summary!
       const lp = s.lessons[lesson.id]
       if (!lp) continue
       if (Object.keys(lp.quiz).length || Object.keys(lp.exercises).length || lp.completedAt) attempted++
       const q = quizScore(lesson, lp)
-      const exPassed = lesson.exercises.filter((e) => lp.exercises[e.id]?.passed && !lp.exercises[e.id]?.solutionRevealed).length
-      sum += (lp.completedAt && !lp.skipped ? 0.4 : 0) + 0.3 * q.score + 0.3 * (lesson.exercises.length ? exPassed / lesson.exercises.length : 0)
+      const exPassed = lesson.exerciseIds.filter((e) => lp.exercises[e]?.passed && !lp.exercises[e]?.solutionRevealed).length
+      sum += (lp.completedAt && !lp.skipped ? 0.4 : 0) + 0.3 * q.score + 0.3 * (lesson.exerciseIds.length ? exPassed / lesson.exerciseIds.length : 0)
       if (lp.confidence) conf.push(lp.confidence)
     }
     return { id, label, track: tr, attempted, available: ls.length, proficiency: sum / ls.length, confidence: conf.length ? conf.reduce((a, b) => a + b, 0) / conf.length : null }
@@ -187,7 +187,7 @@ export function weakSkills(s: P) {
   const flagged = new Set(Object.entries(s.lessons).filter(([, l]) => l.needsRevision).map(([id]) => id))
   return skillMap(s)
     .filter((k) => k.attempted > 0)
-    .map((k) => ({ ...k, flagged: readyLessons.filter((f) => flagged.has(f.meta.id) && f.lesson!.skills.includes(k.id)).length }))
+    .map((k) => ({ ...k, flagged: readyLessons.filter((f) => flagged.has(f.meta.id) && f.summary!.skills.includes(k.id)).length }))
     .filter((k) => k.flagged > 0 || k.proficiency < 0.5)
     .sort((a, b) => b.flagged - a.flagged || a.proficiency - b.proficiency)
 }

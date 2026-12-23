@@ -4,6 +4,7 @@ import type { Lesson } from '../types/content.ts'
 import { useProgress } from '../store/progress.ts'
 import { flatById, neighbors, type FlatLesson } from '../lib/course.ts'
 import { completionState } from '../lib/stats.ts'
+import { useLessonState } from '../lib/useLesson.ts'
 import { Markdown } from '../components/Markdown.tsx'
 import { CodeBlock } from '../components/CodeBlock.tsx'
 import { Playground } from '../components/Playground.tsx'
@@ -11,7 +12,7 @@ import { Quiz } from '../components/Quiz.tsx'
 import { ExerciseCard } from '../components/ExerciseCard.tsx'
 import { Viz } from '../viz/index.tsx'
 import { Eyebrow, Empty, ButtonLink } from '../components/ui.tsx'
-import { glossary } from '../content/index.ts'
+import { glossary } from '../content/catalog.ts'
 
 type SectionDef = [id: string, label: string]
 
@@ -89,7 +90,7 @@ function Walkthrough({ lesson }: { lesson: Lesson }) {
 function CompletionPanel({ lesson }: { lesson: Lesson }) {
   const lp = useProgress((s) => s.lessons[lesson.id])
   const { completeLesson, uncompleteLesson, setConfidence } = useProgress.getState()
-  const c = completionState(lesson, lp)
+  const c = completionState({ quizCount: lesson.quiz.length, exerciseIds: lesson.exercises.map((e) => e.id) }, lp)
   const [conf, setConf] = useState<number | undefined>(lp?.confidence)
   if (lp?.completedAt)
     return (
@@ -333,6 +334,29 @@ export default function LessonPage() {
   const { id = '' } = useParams()
   const f = flatById[id]
   if (!f) return <div className="mx-auto max-w-xl"><Empty title="Lesson not found">No lesson with id “{id}”. <div className="mt-3"><ButtonLink to="/roadmap" variant="ghost">Open the roadmap</ButtonLink></div></Empty></div>
-  if (!f.lesson) return <PlannedLesson f={f} />
-  return <FullLesson key={id} f={f} lesson={f.lesson} />
+  if (!f.summary) return <PlannedLesson f={f} />
+  return <LoadedLesson key={id} f={f} />
+}
+
+function LoadedLesson({ f }: { f: FlatLesson }) {
+  const { lesson, error, retry } = useLessonState(f.meta.id)
+  if (lesson) return <FullLesson f={f} lesson={lesson} />
+  if (error)
+    return (
+      <div className="mx-auto max-w-xl">
+        <Empty title="This lesson could not be loaded">
+          {error}. Check your connection and try again.
+          <div className="mt-3"><button type="button" onClick={retry} className="rounded-lg border border-line px-3 py-1.5 text-sm text-ink-2 hover:text-accent">Retry</button></div>
+        </Empty>
+      </div>
+    )
+  return (
+    <div className="mx-auto max-w-3xl animate-pulse space-y-4" aria-busy="true" aria-label={`Loading ${f.meta.title}`}>
+      <p className="text-xs text-ink-3">{f.level.id.toUpperCase()} · {f.module.title}</p>
+      <h1 className="text-3xl font-semibold tracking-tight text-ink">{f.meta.title}</h1>
+      <div className="h-4 w-2/3 rounded bg-surface-2" />
+      <div className="h-4 w-1/2 rounded bg-surface-2" />
+      <div className="h-40 rounded-xl bg-surface-2" />
+    </div>
+  )
 }

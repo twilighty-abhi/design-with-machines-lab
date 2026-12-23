@@ -30,9 +30,11 @@ cd web && npm run dev                    # UI on :5190 (proxies /api → :8790)
 cd server && ../toolchain/go/bin/go run . # API + static on :8790
 cd web && npm run build                  # type-check + bundle to web/dist
 cd web && node scripts/verify-content.ts [id-prefix]   # verify lesson code with real Go
+cd web && node scripts/gen-lesson-index.ts            # regenerate src/content/generated/* after adding or changing lessons (--check in CI)
 ```
 
 ## Rules
+- Lesson loading: the app imports `src/content/catalog.ts` (no lesson bodies) and loads each lesson on demand via `src/content/loadLesson.ts`; only Node scripts import `src/content/index.ts`. A lesson must live in `src/content/lessons/<folder>/<lesson-id>.ts` and export `lesson`. After adding or editing lessons, run `node scripts/gen-lesson-index.ts`.
 - Content: follow `docs/CONTENT-GUIDE.md`. Every code sample must pass `verify-content`. Never invent URLs,
   APIs or version facts. Distinguish spec guarantees from implementation details.
 - Never mark content complete by hand; status is derived from the lesson registry.

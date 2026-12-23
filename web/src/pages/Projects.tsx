@@ -1,5 +1,5 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { projects } from '../content/index.ts'
+import { projects } from '../content/catalog.ts'
 import type { Project } from '../types/content.ts'
 import { useProgress } from '../store/progress.ts'
 import { flatById, moduleById } from '../lib/course.ts'

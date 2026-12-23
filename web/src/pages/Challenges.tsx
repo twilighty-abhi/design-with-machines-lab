@@ -1,6 +1,6 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { challenges } from '../content/index.ts'
+import { challenges } from '../content/catalog.ts'
 import type { ChallengeStep, DesignChallenge } from '../types/content.ts'
 import type { ArchDesign } from '../types/viz.ts'
 import { useProgress } from '../store/progress.ts'
@@ -196,7 +196,7 @@ export function ChallengeDetail() {
         {c.relatedLessons.length > 0 && (
           <Card>
             <Eyebrow>Prepare with these lessons</Eyebrow>
-            <ul className="flex flex-wrap gap-1.5">{c.relatedLessons.map((id) => { const f = flatById[id]; return f ? <li key={id}><Link to={`/lesson/${id}`} className="rounded-md bg-surface-2 px-2 py-0.5 text-xs text-ink-2 hover:text-accent">{f.level.id.toUpperCase()} · {f.meta.title}{f.lesson ? '' : ' (planned)'}</Link></li> : null })}</ul>
+            <ul className="flex flex-wrap gap-1.5">{c.relatedLessons.map((id) => { const f = flatById[id]; return f ? <li key={id}><Link to={`/lesson/${id}`} className="rounded-md bg-surface-2 px-2 py-0.5 text-xs text-ink-2 hover:text-accent">{f.level.id.toUpperCase()} · {f.meta.title}{f.summary ? '' : ' (planned)'}</Link></li> : null })}</ul>
           </Card>
         )}
       </article>

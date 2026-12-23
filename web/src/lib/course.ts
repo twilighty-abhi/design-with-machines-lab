@@ -1,5 +1,5 @@
-import { levels, lessonsById } from '../content/index.ts'
-import type { Lesson, LessonMeta, Level, Module } from '../types/content.ts'
+import { levels, lessonIndex } from '../content/catalog.ts'
+import type { LessonMeta, LessonSummary, Level, Module } from '../types/content.ts'
 
 export interface FlatLesson {
   meta: LessonMeta
@@ -7,19 +7,20 @@ export interface FlatLesson {
   level: Level
   /** Position in the full course order. */
   index: number
-  lesson?: Lesson
+  /** Present iff the lesson is written; the full body loads via loadLesson(). */
+  summary?: LessonSummary
 }
 
 export const flatLessons: FlatLesson[] = (() => {
   const out: FlatLesson[] = []
   for (const level of levels)
     for (const module of level.modules)
-      for (const meta of module.lessons) out.push({ meta, module, level, index: out.length, lesson: lessonsById[meta.id] })
+      for (const meta of module.lessons) out.push({ meta, module, level, index: out.length, summary: lessonIndex[meta.id] })
   return out
 })()
 
 export const flatById: Record<string, FlatLesson> = Object.fromEntries(flatLessons.map((f) => [f.meta.id, f]))
-export const readyLessons = flatLessons.filter((f) => f.lesson)
+export const readyLessons = flatLessons.filter((f) => f.summary)
 export const moduleById: Record<string, { module: Module; level: Level }> = Object.fromEntries(
   levels.flatMap((level) => level.modules.map((module) => [module.id, { module, level }])),
 )

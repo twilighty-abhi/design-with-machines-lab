@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { levels, prodStages, projects, tracks } from '../content/index.ts'
+import { levels, prodStages, projects, tracks } from '../content/catalog.ts'
 import type { Level, Module, TrackId } from '../types/content.ts'
 import { useProgress } from '../store/progress.ts'
 import { flatById, moduleById } from '../lib/course.ts'

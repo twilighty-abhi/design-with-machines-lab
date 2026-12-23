@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { glossary, reference } from '../content/index.ts'
+import { glossary, reference } from '../content/catalog.ts'
 import { useProgress } from '../store/progress.ts'
 import { badges, dueReviews } from '../lib/stats.ts'
 import { flatById, readyLessons } from '../lib/course.ts'
-import { search } from '../lib/search.ts'
+import { useLesson } from '../lib/useLesson.ts'
+import { search, useSearchCorpus } from '../lib/search.ts'
 import { runnerHealth, type Health } from '../lib/runner.ts'
 import { Card, Empty, Eyebrow } from '../components/ui.tsx'
 import { Markdown } from '../components/Markdown.tsx'
@@ -34,10 +35,10 @@ function useHashScroll() {
 export function Review() {
   const s = useProgress()
   const due = dueReviews(s)
-  const flagged = Object.entries(s.lessons).filter(([id, l]) => l.needsRevision && !due.includes(id) && flatById[id]?.lesson).map(([id]) => id)
+  const flagged = Object.entries(s.lessons).filter(([id, l]) => l.needsRevision && !due.includes(id) && flatById[id]?.summary).map(([id]) => id)
   const [active, setActive] = useState<string>()
   const [answers, setAnswers] = useState<Record<number, boolean>>({})
-  const lesson = active ? flatById[active]?.lesson : undefined
+  const lesson = useLesson(active ? flatById[active]?.summary?.id : undefined)
   // review set: up to 4 questions from that lesson, rotating by review count
   const qs = useMemo(() => {
     if (!lesson) return []
@@ -82,7 +83,7 @@ export function Review() {
       </li>
     )
   }
-  const upcoming = Object.entries(s.srs).filter(([id, c]) => c.due > Date.now() && flatById[id]?.lesson).sort((a, b) => a[1].due - b[1].due)
+  const upcoming = Object.entries(s.srs).filter(([id, c]) => c.due > Date.now() && flatById[id]?.summary).sort((a, b) => a[1].due - b[1].due)
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
@@ -182,6 +183,7 @@ export function Reference() {
 export function SearchPage() {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
+  useSearchCorpus()
   const hits = search(q, 100)
   return (
     <div className="mx-auto max-w-3xl space-y-4">
