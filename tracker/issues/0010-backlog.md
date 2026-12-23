@@ -7,6 +7,6 @@ branch:
 closed_by:
 ---
 
-Later waves are now issues #11–#29 (wave 2).
+Content waves: issues #1–#9 (wave 1), #11–#29 (wave 2) and #30 (glossary) are all closed; every outlined lesson is written.
 
-Platform follow-ups from docs/STATUS.md: lazy-load lesson bodies (bundle size), schema niceties, race detector (needs gcc), CI, config validators.
+Lazy-loading lesson bodies is done (commit b5b26b8). Remaining platform follow-ups are listed under "Next" in docs/STATUS.md.

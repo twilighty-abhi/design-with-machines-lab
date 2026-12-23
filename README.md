@@ -2,15 +2,14 @@
 
 A visual-first, hands-on academy with three connected tracks:
 
-- **A · Go engineering** — L1 Foundations complete (28 lessons); L2 8/50; L3–L7 outlined.
-- **B · System design & architecture** — B1 CS & networking complete (10 lessons); 20 flagship lessons across
-  B2–B8 (architecture, databases, distributed systems, scalability, cloud, reliability, design method); the rest outlined.
+- **A · Go engineering** — seven levels, 342 lessons, from first program to runtime internals and production.
+- **B · System design & architecture** — eight levels, 145 lessons, from CS fundamentals to full design case studies.
 - **C · Production system engineering** — 6 stages of combined projects that apply both tracks in Go.
 
 Every code example and exercise runs on the **real Go toolchain** in a local sandbox. Five labs — architecture
 designer, distributed systems simulator, database internals (teaching SQL engine), scalability simulator,
 cloud & networking — are simulations with their assumptions written down. Plus 10 answer-first system design
-challenges, 47 guided projects, a 478-term glossary, quick reference, spaced repetition and search (Ctrl K).
+challenges, 47 guided projects, a 675-term glossary, quick reference, spaced repetition and search (Ctrl K).
 
 See `docs/STATUS.md` for exactly what is done and what is next.
 
