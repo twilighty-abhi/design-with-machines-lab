@@ -6,7 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m5-communication',
   title: 'Synchronous and asynchronous communication',
   minutes: 14,
-  glossary: ['sd-temporal-coupling', 'sd-message-queue', 'sd-backpressure', 'sd-dead-letter-queue', 'sd-outbox', 'sd-inbox-pattern', 'sd-at-least-once'],
+  glossary: ['sd-temporal-coupling', 'sd-message-queue', 'sd-backpressure', 'sd-dead-letter-queue', 'sd-outbox', 'sd-inbox-pattern', 'sd-at-least-once', 'sd-pub-sub'],
   objectives: [
     'Distinguish synchronous request-response from asynchronous messaging by who waits and who must be up',
     'Compute the availability of a synchronous call chain and explain why it multiplies down',

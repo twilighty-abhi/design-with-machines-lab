@@ -461,5 +461,5 @@ func TestAssign(t *testing.T) {
     { title: 'RabbitMQ: Streams', url: 'https://www.rabbitmq.com/docs/streams', kind: 'official' },
     { title: 'Kafka 4.2 documentation: Design', url: 'https://kafka.apache.org/42/design/design/', kind: 'official' },
   ],
-  glossary: ['sd-log-based-broker', 'sd-message-queue', 'sd-consumer-group', 'sd-consumer-lag', 'sd-competing-consumers', 'sd-at-least-once', 'sd-dead-letter-queue', 'sd-poison-message'],
+  glossary: ['sd-log-based-broker', 'sd-message-queue', 'sd-consumer-group', 'sd-consumer-lag', 'sd-competing-consumers', 'sd-at-least-once', 'sd-dead-letter-queue', 'sd-poison-message', 'sd-pub-sub'],
 }

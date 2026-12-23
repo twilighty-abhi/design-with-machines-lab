@@ -405,7 +405,7 @@ export const lesson: Lesson = {
   moduleId: 'b7-m1-resilience',
   title: 'Redundancy, failover and multi-region',
   minutes: 16,
-  glossary: ['sd-failover', 'sd-active-passive', 'sd-active-active', 'sd-static-stability', 'sd-split-brain', 'sd-fencing-token', 'sd-availability-zone'],
+  glossary: ['sd-failover', 'sd-active-passive', 'sd-active-active', 'sd-static-stability', 'sd-split-brain', 'sd-fencing-token', 'sd-availability-zone', 'sd-spof'],
   objectives: [
     'Find single points of failure in a design and remove them with redundancy',
     'Compute availability of serial and redundant components, and know the independence assumption behind the math',
