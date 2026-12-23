@@ -50,7 +50,7 @@ export const lesson: Lesson = {
         code: traceCode,
         steps: [
           {
-            line: 15,
+            line: 14,
             note: '`go func()` creates goroutine 2 with its **own** stack (in current gc, starting at 2 KiB, possibly more with adaptive sizing). Only goroutine 2\'s stack is drawn; `main` (goroutine 1) is parked on `<-done`.',
             frames: [{ func: G, vars: [] }],
           },
@@ -99,12 +99,12 @@ export const lesson: Lesson = {
             ],
           },
           {
-            line: 16,
+            line: 15,
             note: '...and `sum(3)` returns 6, which the goroutine sends on `done`. Then its function returns and the goroutine ends; its stack goes back to the runtime\'s cache for reuse.',
             frames: [{ func: G, vars: [] }],
           },
           {
-            line: 18,
+            line: 17,
             note: '`main` receives 6 and prints it.',
             frames: [{ func: 'main', vars: [] }],
             output: '6\n',
