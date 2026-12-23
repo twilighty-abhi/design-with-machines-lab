@@ -18,6 +18,10 @@ are the main attraction; chrome stays quiet. Tokens live in `web/src/index.css`.
 | HTTP request/response | `--e-req` orange-red | pill / envelope |
 | Database / connection | `--e-db` indigo | cylinder |
 
+Infrastructure scenarios reuse the palette, always with a glyph: workload/pod → goroutine green, network →
+channel teal, control plane → function amber, state/storage → DB indigo, image/artifact → heap grey; requests
+in architecture flows use the request color with a REQ (filled) / RES (outlined) pill.
+
 Color is never the only signal: every state also has a text label, icon or pattern (e.g. goroutine
 states: solid = running, hollow = runnable, hatched = blocked, dotted = sleeping, ✕ = killed).
 

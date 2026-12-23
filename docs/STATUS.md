@@ -2,34 +2,40 @@
 
 _Last updated: 2026-12-23_
 
-## Spec 01 — Go academy
+## Content coverage (lessons written / outlined)
 
-### Done (verified)
-| Area | State | Verified by |
-|---|---|---|
-| Real Go execution | `server/`: go1.27.5 compile + run inside bubblewrap (no network, read-only root, private /tmp, rlimits, timeouts, output caps) | 29 Go tests incl. escape attempts (network, filesystem, env, fork/exec bombs, memory, floods) |
-| Dashboard | completion, level, continue, streak + 12-week heatmap, active time, quiz accuracy, exercises, skill map (proficiency + self-rated confidence), revision list, badges, XP rank | browser smoke test |
-| Roadmap | 7 levels, objectives/prereqs/criteria/projects, module dependency graph, expand/collapse, status per lesson, nothing locked | screenshots |
-| Lesson engine | 13-section format, walkthrough stepper, playground, quizzes (MCQ / predict output / find the bug), exercises graded by real Go (output or `go test`), hints, solution gated behind an attempt, completion rule, confidence rating, bookmarks, revision flag, prev/next, TOC | smoke test |
-| Visualizations | 13 kinds: exec, slice, bits, utf8, toolchain, expr, flow, map, interface, concurrency (12 scenarios), http, gc, db; gallery at /lab | slice growth 6031/6031 vs real Go; expr/flow/utf8 vs real Go; concurrency 6504 sim checks; compiler/panic texts copied from go1.27.5 |
-| Content | **L1: 28/28 lessons**; L2: 8/50; L3–L7 structure + content plans | `verify-content`: 36 lessons, 0 failures; `check-links`: 246 URLs + anchors OK |
-| Projects | 36 projects, milestones with task checklists, notes | smoke test |
-| Search / glossary / reference | Ctrl K palette + /search; 210 terms; 8 reference sections | smoke test |
-| Spaced repetition | SM-2-style intervals, due list, review sessions from lesson quizzes | manual |
-| Persistence | localStorage (zustand), export/import JSON, reset | manual |
-| Themes / a11y | light/dark/system, reduced motion, keyboard nav, skip link, labels, non-color cues | screenshots at 1280 / 390 px |
+| Track | Level | Written | Notes |
+|---|---|---|---|
+| A · Go | L1 Foundations | **28/28** | complete |
+| A · Go | L2 Core Go | 8/50 | slices, maps, structs, pointers, methods, interfaces, errors |
+| A · Go | L3–L7 | 0/264 | full outlines + content plans |
+| B · System design | B1 CS & networking | **10/10** | complete |
+| B · System design | B2 Architecture | 3/20 | styles, hexagonal, API design |
+| B · System design | B3 Databases | 4/23 | indexes, isolation, MVCC/locks, replication/sharding |
+| B · System design | B4 Distributed | 4/20 | CAP, quorums, consensus, sagas/idempotency |
+| B · System design | B5 Scalability | 4/17 | load balancing, caching, queues, rate limiting |
+| B · System design | B6 Cloud | 2/19 | containers, Kubernetes |
+| B · System design | B7 Reliability & security | 2/19 | resilience patterns, observability/SLOs |
+| B · System design | B8 Real-world design | 1/17 | the method |
+| C · Production | path | 6 stages, 11 projects | guided milestones with failure experiments |
 
-### Known gaps / next
-1. **Levels 2–7 lesson content** (42 L2 lessons, then L3–L7) following each level's `contentPlan`.
-   Priority: rest of L2 → L4 concurrency (visualizers already built) → L3 → L5 → L6 → L7.
-2. Bundle: all content ships in the main chunk (~570 kB gzip). Split lesson bodies into lazily loaded chunks
-   with a small generated index for search/stats.
-3. Schema: allow several visuals per lesson (`visuals[]`); a `modules` visualizer (go.mod → MVS → cache → go.sum)
-   for `l1-setup-modules`; `fix?: boolean` and scheduler GOMAXPROCS props for ConcurrencyViz.
-4. Race detector lessons: `-race` needs cgo; this machine has no C compiler. Either install gcc for the runner
-   or teach `-race` with recorded output.
-5. Exec traces use frames to depict package/block scopes; add a dedicated scope panel to ExecViz.
-6. CI: run `verify-content`, `check-links`, `go test`, `npm run build` on push (GitHub Actions).
+66 written lessons, 103 exercises graded by real Go, 47 projects, 10 design challenges, 478 glossary terms.
 
-## Spec 02 — System design track
-Queued: starts after this milestone. See `docs/specs/02-system-design-extension.md` and DECISIONS D-012.
+## Platform (verified)
+| Area | Verified by |
+|---|---|
+| Real Go execution in a bubblewrap sandbox (go1.27.5) | 29 server tests incl. escape attempts |
+| All lesson code (examples, predict questions, solutions; starters must fail) | `verify-content`: 66 lessons, 0 failures, 0 warnings |
+| External links + anchors | `check-links`: 568 URLs |
+| Visualizations: 13 Go kinds + 7 Track B kinds (104 gallery specs) | per-lab tests: arch 27, dist 17, dblab 43, scale 19, concurrency 6504; browser smoke test with no console errors |
+| Dashboard (per-track progress, combined skill map, objectives, weak skills, projects, badges), roadmap (3 tracks, dependency graph), lesson engine, challenges (answer-first), labs hub, search, glossary, reference, SRS review, persistence, themes | `web/scripts/smoke.mjs` (Go + Track B flows) and screenshots at 1280 / 390 px |
+
+## Next
+1. **Write remaining lessons** following each level's `contentPlan` (all verified the same way):
+   L2 rest → L4 concurrency (visualizers ready) → B2–B5 rest (labs ready) → L3 → L5 → B6–B8 → L6 → L7.
+2. Bundle: all content ships in the main chunk; split lesson bodies into lazy chunks with a generated index.
+3. Schema niceties requested by agents: `DistVizProps.seed`, `DbLabVizProps.initialStep`, `ScaleVizProps.initial`,
+   `ConcurrencyVizProps.fix`, `ArchEdge.role: 'consume'`, a `modules` visualizer for `l1-setup-modules`, a scope panel in ExecViz.
+4. Race detector: `-race` needs cgo; install gcc for the runner or teach it with recorded output.
+5. CI (GitHub Actions): tsc + build, verify-content, check-links, lab tests, `go test` for server and examples.
+6. Config validators (actionlint, kubeconform, terraform validate, nginx -t) for lab snippets were not run on this machine.

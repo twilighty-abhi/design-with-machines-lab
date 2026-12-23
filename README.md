@@ -1,14 +1,16 @@
 # Go Academy
 
-A visual-first, hands-on academy that teaches Go from zero to production. Lessons pair short explanations
-with interactive visualizations (execution traces, slice internals, goroutine timelines, interfaces, HTTP,
-GC, database pools), and every code example and exercise runs on the **real Go toolchain** in a local sandbox.
+A visual-first, hands-on academy with three connected tracks:
 
-- **Level 1 (Go Foundations): complete** — 28 lessons, each with a visual, runnable example, step-by-step
-  walkthrough, mistakes, quiz and exercises graded by real Go.
-- **Level 2:** 8 of 50 lessons written (slices, maps, structs, pointers, methods, interfaces, errors).
-- **Levels 3–7:** full structure (modules, lesson outlines, objectives, content plans) marked *planned*.
-- 36 guided projects, 210-term glossary, quick reference, spaced-repetition review, search (Ctrl K).
+- **A · Go engineering** — L1 Foundations complete (28 lessons); L2 8/50; L3–L7 outlined.
+- **B · System design & architecture** — B1 CS & networking complete (10 lessons); 20 flagship lessons across
+  B2–B8 (architecture, databases, distributed systems, scalability, cloud, reliability, design method); the rest outlined.
+- **C · Production system engineering** — 6 stages of combined projects that apply both tracks in Go.
+
+Every code example and exercise runs on the **real Go toolchain** in a local sandbox. Five labs — architecture
+designer, distributed systems simulator, database internals (teaching SQL engine), scalability simulator,
+cloud & networking — are simulations with their assumptions written down. Plus 10 answer-first system design
+challenges, 47 guided projects, a 478-term glossary, quick reference, spaced repetition and search (Ctrl K).
 
 See `docs/STATUS.md` for exactly what is done and what is next.
 
@@ -33,6 +35,8 @@ Development: `scripts/dev.sh` (server on :8790 + Vite on :5190 with hot reload).
 cd web && node scripts/verify-content.ts   # every example, predict-question and solution vs real Go 1.27.5
 cd web && node scripts/check-links.ts      # every external URL and #anchor in the content
 cd web && npm run build                    # type-check + bundle
+for t in web/src/labs/*/*.test.ts web/src/viz/c/sim.test.ts; do node $t; done   # lab engine tests
+examples/test.sh                           # Go programs behind lab snippets
 cd server && ../toolchain/go/bin/go test ./...   # runner + sandbox isolation tests (needs bwrap)
 ```
 
