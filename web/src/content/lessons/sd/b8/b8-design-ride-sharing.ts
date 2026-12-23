@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m5-transactions-coordination',
   title: 'Designing ride sharing',
   minutes: 24,
+  glossary: ['sd-geohash', 'sd-websocket', 'sd-lease', 'sd-partition-key'],
   objectives: [
     'Separate ephemeral, high-rate data (driver locations) from durable, correctness-critical data (trips) and store each accordingly',
     'Explain geospatial indexing with geohash cells, including neighbour search and the edge effects at cell borders',

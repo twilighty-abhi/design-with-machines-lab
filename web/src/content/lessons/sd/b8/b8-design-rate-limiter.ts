@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m2-foundational-designs',
   title: 'Designing a distributed rate limiter',
   minutes: 20,
+  glossary: ['sd-rate-limiting', 'sd-token-bucket', 'sd-sliding-window', 'sd-fail-open-closed', 'sd-redis-persistence'],
   objectives: [
     'Design a rate limiter that enforces one limit across a whole fleet of gateways',
     'Choose an algorithm (token bucket, fixed window, sliding log, sliding-window counter) from accuracy, memory and burst requirements',

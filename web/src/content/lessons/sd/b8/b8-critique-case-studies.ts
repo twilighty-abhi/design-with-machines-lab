@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m6-critique',
   title: 'Reading architecture case studies',
   minutes: 14,
+  glossary: ['sd-adr', 'sd-postmortem', 'sd-sloppy-quorum'],
   objectives: [
     'Read an engineering write-up for its constraints, decisions, trade-offs and results, not just its diagram',
     'Separate what the authors state from what you infer, and check numbers before repeating them',

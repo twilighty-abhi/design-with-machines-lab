@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m1-method',
   title: 'Estimation drills',
   minutes: 16,
+  glossary: ['sd-back-of-envelope', 'sd-littles-law', 'sd-throughput', 'sd-headroom'],
   objectives: [
     'Go from daily active users and actions per user to average and peak QPS in under a minute',
     'Estimate storage per year, egress bandwidth in bits per second, memory and fleet size, with every assumption stated',

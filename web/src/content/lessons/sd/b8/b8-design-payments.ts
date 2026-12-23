@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m5-transactions-coordination',
   title: 'Designing a payment system',
   minutes: 26,
+  glossary: ['sd-psp', 'sd-double-entry-ledger', 'sd-reconciliation', 'sd-idempotency-key', 'sd-outbox'],
   objectives: [
     'Explain why payments need an exactly-once *effect* built from at-least-once delivery, idempotency keys and deduplication',
     'Model money with a double-entry ledger in integer minor units, with balances derived from immutable entries',
