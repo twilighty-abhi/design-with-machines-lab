@@ -428,5 +428,5 @@ func TestAggregate(t *testing.T) {
     { title: 'Apache Flink: Stateful Stream Processing', url: 'https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/stateful-stream-processing/', kind: 'official' },
     { title: 'Kafka Streams', url: 'https://kafka.apache.org/documentation/streams/', kind: 'official' },
   ],
-  glossary: ['sd-exactly-once', 'sd-at-least-once', 'sd-idempotency', 'sd-consumer-lag', 'sd-log-based-broker'],
+  glossary: ['sd-exactly-once', 'sd-at-least-once', 'sd-idempotency', 'sd-consumer-lag', 'sd-log-based-broker', 'sd-event-time', 'sd-watermark'],
 }

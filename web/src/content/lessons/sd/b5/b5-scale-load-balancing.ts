@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b5-m1-load-balancing',
   title: 'Load balancing',
   minutes: 40,
+  glossary: ['sd-load-balancer', 'sd-l4-vs-l7', 'sd-round-robin', 'sd-least-connections', 'sd-power-of-two-choices', 'sd-health-check', 'sd-connection-draining'],
   objectives: [
     'Explain what a load balancer does and the difference between L4 and L7 balancing',
     'Compare round robin, random, least connections and power-of-two-choices, and predict how each behaves with a slow backend',

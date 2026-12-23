@@ -369,5 +369,5 @@ func TestNodesFor(t *testing.T) {
     { title: 'Gunther: A General Theory of Computational Scalability Based on Rational Functions', url: 'https://arxiv.org/abs/0808.1431', kind: 'blog', note: 'Paper deriving the Universal Scalability Law' },
     { title: 'The Twelve-Factor App: Concurrency', url: 'https://12factor.net/concurrency', kind: 'official' },
   ],
-  glossary: ['sd-vertical-scaling', 'sd-horizontal-scaling', 'sd-amdahls-law', 'sd-stateless-service', 'sd-read-replica'],
+  glossary: ['sd-vertical-scaling', 'sd-horizontal-scaling', 'sd-amdahls-law', 'sd-stateless-service', 'sd-read-replica', 'sd-universal-scalability-law'],
 }

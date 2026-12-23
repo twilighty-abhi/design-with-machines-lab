@@ -480,5 +480,5 @@ func TestConcurrentAdmissionsRespectLimit(t *testing.T) {
     { title: 'Netflix concurrency-limits', url: 'https://github.com/Netflix/concurrency-limits', kind: 'repo' },
     { title: 'RFC 8289: Controlled Delay Active Queue Management', url: 'https://www.rfc-editor.org/rfc/rfc8289', kind: 'spec' },
   ],
-  glossary: ['sd-load-shedding', 'sd-backpressure', 'sd-littles-law', 'sd-cascading-failure', 'sd-retry-storm', 'sd-graceful-degradation'],
+  glossary: ['sd-load-shedding', 'sd-backpressure', 'sd-littles-law', 'sd-cascading-failure', 'sd-retry-storm', 'sd-graceful-degradation', 'sd-admission-control', 'sd-goodput', 'sd-retry-budget'],
 }

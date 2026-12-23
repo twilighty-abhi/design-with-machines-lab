@@ -565,5 +565,5 @@ func TestUnknownSession(t *testing.T) {
     { title: 'The Twelve-Factor App: Processes', url: 'https://12factor.net/processes', kind: 'official' },
     { title: 'net/http: Server.Shutdown', url: 'https://pkg.go.dev/net/http#Server.Shutdown', kind: 'package' },
   ],
-  glossary: ['sd-stateless-service', 'sd-autoscaling', 'sd-horizontal-scaling', 'sd-backing-service', 'sd-disposability', 'sd-connection-draining', 'sd-probe'],
+  glossary: ['sd-stateless-service', 'sd-autoscaling', 'sd-horizontal-scaling', 'sd-backing-service', 'sd-disposability', 'sd-connection-draining', 'sd-probe', 'sd-cold-start'],
 }

@@ -443,5 +443,5 @@ func TestSaltedKey(t *testing.T) {
     { title: 'MongoDB: Choose a shard key', url: 'https://www.mongodb.com/docs/manual/core/sharding-choose-a-shard-key/', kind: 'official' },
     { title: 'Citus: Choosing a distribution column', url: 'https://docs.citusdata.com/en/stable/sharding/data_modeling.html', kind: 'official' },
   ],
-  glossary: ['sd-partition-key', 'sd-sharding', 'sd-hot-spot', 'sd-hot-key', 'sd-consistent-hashing'],
+  glossary: ['sd-partition-key', 'sd-sharding', 'sd-hot-spot', 'sd-hot-key', 'sd-consistent-hashing', 'sd-salting'],
 }

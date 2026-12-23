@@ -421,5 +421,5 @@ func TestPickRegion(t *testing.T) {
     { title: 'RFC 4786: Operation of Anycast Services', url: 'https://www.rfc-editor.org/rfc/rfc4786', kind: 'spec' },
     { title: 'RFC 7871: Client Subnet in DNS Queries', url: 'https://www.rfc-editor.org/rfc/rfc7871', kind: 'spec' },
   ],
-  glossary: ['sd-sticky-session', 'sd-load-balancer', 'sd-consistent-hashing', 'sd-dns', 'sd-health-check', 'sd-l4-vs-l7'],
+  glossary: ['sd-sticky-session', 'sd-load-balancer', 'sd-consistent-hashing', 'sd-dns', 'sd-health-check', 'sd-l4-vs-l7', 'sd-rendezvous-hashing'],
 }

@@ -473,5 +473,5 @@ func TestSharedTTL(t *testing.T) {
     { title: 'web.dev: Prevent unnecessary network requests with the HTTP Cache', url: 'https://web.dev/articles/http-cache', kind: 'tutorial' },
     { title: 'MDN: Cache-Control', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control', kind: 'official' },
   ],
-  glossary: ['sd-cdn', 'sd-http-caching', 'sd-ttl', 'sd-cache-hit-ratio'],
+  glossary: ['sd-cdn', 'sd-http-caching', 'sd-ttl', 'sd-cache-hit-ratio', 'sd-etag'],
 }

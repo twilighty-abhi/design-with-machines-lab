@@ -522,5 +522,5 @@ func TestSequentialCallsReload(t *testing.T) {
     { title: 'Optimal Probabilistic Cache Stampede Prevention (VLDB 2015)', url: 'https://www.vldb.org/pvldb/vol8/p886-vattani.pdf', kind: 'blog', note: 'Research paper on XFetch early recomputation' },
     { title: 'testing/synctest', url: 'https://pkg.go.dev/testing/synctest', kind: 'package' },
   ],
-  glossary: ['sd-cache-stampede', 'sd-hot-key', 'sd-cache-aside', 'sd-ttl', 'sd-cdc'],
+  glossary: ['sd-cache-stampede', 'sd-hot-key', 'sd-cache-aside', 'sd-ttl', 'sd-cdc', 'singleflight', 'sd-negative-caching'],
 }
