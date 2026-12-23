@@ -1,11 +1,11 @@
 ---
 id: 49
 title: "Go-track visualizations requested by lesson authors"
-status: open
+status: merged
 branch: content/viz-go
 base: main
 closes: [40]
-merge_commit:
+merge_commit: 92e8c19
 ---
 
 ## Summary
