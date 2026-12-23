@@ -8,14 +8,14 @@ import { CodeBlock } from './CodeBlock.tsx'
 function inline(text: string, keyBase = ''): ReactNode[] {
   const out: ReactNode[] = []
   // order matters: code first so ** inside code is literal
-  const re = /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)|(\[[^\]]+\]\((https?:\/\/[^)\s]+|\/[^)\s]*)\))/g
+  const re = /(``\s?.+?\s?``|`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)|(\[[^\]]+\]\((https?:\/\/[^)\s]+|\/[^)\s]*)\))/g
   let last = 0
   let m: RegExpExecArray | null
   let k = 0
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index))
     const key = keyBase + k++
-    if (m[1]) out.push(<code key={key} className="rounded bg-surface-2 px-1 py-0.5 font-mono text-[0.88em] text-ink">{m[1].slice(1, -1)}</code>)
+    if (m[1]) out.push(<code key={key} className="rounded bg-surface-2 px-1 py-0.5 font-mono text-[0.88em] text-ink">{m[1].startsWith('``') ? m[1].slice(2, -2).trim() : m[1].slice(1, -1)}</code>)
     else if (m[2]) out.push(<strong key={key} className="font-semibold text-ink">{inline(m[2].slice(2, -2), key)}</strong>)
     else if (m[3]) out.push(<em key={key}>{inline(m[3].slice(1, -1), key)}</em>)
     else if (m[4]) {
