@@ -6,6 +6,7 @@ import { lesson as asyncKafkaRabbitmq } from './b5/b5-async-kafka-rabbitmq.ts'
 import { lesson as asyncStreamProcessing } from './b5/b5-async-stream-processing.ts'
 import { lesson as trafficLoadShedding } from './b5/b5-traffic-load-shedding.ts'
 import { lesson as stratVerticalHorizontal } from './b5/b5-strat-vertical-horizontal.ts'
+import { lesson as stratStatelessAutoscaling } from './b5/b5-strat-stateless-autoscaling.ts'
 
 // Level b5 all remaining lessons (issue #11), in curriculum order.
 export const lessons: Lesson[] = [
@@ -16,4 +17,5 @@ export const lessons: Lesson[] = [
   asyncStreamProcessing,
   trafficLoadShedding,
   stratVerticalHorizontal,
+  stratStatelessAutoscaling,
 ]
