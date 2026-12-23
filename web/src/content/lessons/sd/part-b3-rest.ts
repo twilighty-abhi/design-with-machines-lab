@@ -1,5 +1,23 @@
 import type { Lesson } from '../../../types/content.ts'
+import { lesson as L1 } from './b3/b3-rel-model-sql.ts'
+import { lesson as L2 } from './b3/b3-rel-joins-aggregation.ts'
+import { lesson as L3 } from './b3/b3-exec-storage-pages.ts'
+import { lesson as L4 } from './b3/b3-exec-planner.ts'
+import { lesson as L5 } from './b3/b3-exec-explain.ts'
+import { lesson as L6 } from './b3/b3-idx-index-design.ts'
+import { lesson as L7 } from './b3/b3-idx-lsm-trees.ts'
+import { lesson as L8 } from './b3/b3-tx-wal-durability.ts'
+import { lesson as L9 } from './b3/b3-schema-normalization.ts'
+import { lesson as L10 } from './b3/b3-schema-modeling.ts'
+import { lesson as L11 } from './b3/b3-schema-migrations.ts'
+import { lesson as L12 } from './b3/b3-scale-read-replicas.ts'
+import { lesson as L13 } from './b3/b3-scale-partitioning.ts'
+import { lesson as L14 } from './b3/b3-nosql-families.ts'
+import { lesson as L15 } from './b3/b3-nosql-search.ts'
+import { lesson as L16 } from './b3/b3-nosql-choosing.ts'
+import { lesson as L17 } from './b3/b3-access-connection-pooling.ts'
+import { lesson as L18 } from './b3/b3-access-redis-caching.ts'
+import { lesson as L19 } from './b3/b3-access-redis-structures.ts'
 
-// Level B3 remaining lessons (issue #8).
-// Import each lesson file (with the .ts extension) and list it here in curriculum order.
-export const lessons: Lesson[] = []
+// Level B3 remaining lessons (issue #8), in curriculum order.
+export const lessons: Lesson[] = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19]
