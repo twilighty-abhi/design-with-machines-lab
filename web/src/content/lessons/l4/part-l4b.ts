@@ -13,6 +13,7 @@ import { lesson as mutex } from './l4-mutex.ts'
 import { lesson as mutexPitfalls } from './l4-mutex-pitfalls.ts'
 import { lesson as rwmutex } from './l4-rwmutex.ts'
 import { lesson as waitgroup } from './l4-waitgroup.ts'
+import { lesson as waitgroupGo } from './l4-waitgroup-go.ts'
 
 // Level 4 modules 11–20 (issue #5).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -31,4 +32,5 @@ export const lessons: Lesson[] = [
   mutexPitfalls,
   rwmutex,
   waitgroup,
+  waitgroupGo,
 ]
