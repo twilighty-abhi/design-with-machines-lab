@@ -192,7 +192,7 @@ func main() {
 	}
 	log.Println("bye")
 }`,
-      bugLines: [8],
+      bugLines: [7, 8],
       explanation: "`ListenAndServe` returns `http.ErrServerClosed` as soon as `Shutdown` starts, and `log.Fatal` exits immediately, killing the requests `Shutdown` is draining. Ignore `ErrServerClosed` and wait for `Shutdown` to return before exiting.",
     },
   ],

@@ -263,7 +263,7 @@ func readSession(r *http.Request) (int, bool) {
 	_ = exp
 	return uid, true
 }`,
-      bugLines: [11],
+      bugLines: [10, 11],
       explanation: "The signed expiry is parsed but discarded, so an old (or stolen) cookie stays valid forever. Compare `exp` with the current time and reject expired cookies.",
     },
   ],
