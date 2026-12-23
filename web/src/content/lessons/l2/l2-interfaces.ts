@@ -51,7 +51,7 @@ export const lesson: Lesson = {
     "### Spec guarantees",
     "- A type `T` implements interface `I` if `T`'s method set includes every method of `I`. Assignability is checked at compile time.\n- An interface value holds a **dynamic type** and a **dynamic value**. Its zero value is `nil`: no type, no value.\n- `i == nil` is true **only** when there is no dynamic type. An interface holding a nil `*T` has dynamic type `*T`, so it is not nil.\n- A type assertion `x.(T)` panics if `x` doesn't hold a `T`; `v, ok := x.(T)` never panics. A type switch `switch v := x.(type)` branches on the dynamic type.\n- Two interface values are equal if their dynamic types are identical and the dynamic values are equal (it panics at run time if the dynamic type isn't comparable).\n- `any` is an alias for `interface{}` (Go 1.18); every type satisfies it.",
     "### gc implementation detail",
-    "An interface value is two machine words. For interfaces with methods (`iface`) the first word points to an **itab**: a table holding the dynamic type descriptor and pointers to the concrete methods, computed once per (interface, type) pair and cached. For `any` (`eface`) the first word is just the type descriptor. The second word points to the data. Small or pointer-shaped values may be stored directly; other values are copied, often to the heap. That is why converting a struct to an interface can allocate and why it **copies** the struct.",
+    "An interface value is two machine words. For interfaces with methods (`iface`) the first word points to an **itab**: a table holding the dynamic type descriptor and pointers to the concrete methods, computed once per (interface, type) pair and cached. For `any` (`eface`) the first word is just the type descriptor. The second word points to the data. Pointer-shaped values (pointers, maps, channels, funcs) are stored directly in that word; any other value is **copied** and the word points to the copy, which usually means a heap allocation (the runtime skips it for some cases such as zero-sized values, constants and single-byte values). That is why converting a struct to an interface can allocate and why it copies the struct.",
     "A method call on an interface is an indirect call through the itab, which usually prevents inlining. The cost is small, but it's why hot loops sometimes use concrete types.",
   ),
   deepDive: md(
@@ -170,7 +170,7 @@ fmt.Println(err != nil) // true!`,
 	}
 	return nil // a real nil interface
 }`,
-      explanation: "Converting a nil `*NotFound` to `error` produces an interface whose dynamic type is `*NotFound`, so `err != nil` is true and callers report a phantom error (this ran and printed `unexpected error: *main.NotFound true`). Never store a concrete pointer in a variable and return it as an interface; return the literal `nil`. This is the [Go FAQ's \"nil error\" entry](https://go.dev/doc/faq#nil_error).",
+      explanation: "Converting a nil `*NotFound` to `error` produces an interface whose dynamic type is `*NotFound`, so `err != nil` is true and callers report a phantom error. Never store a concrete pointer in a variable and return it as an interface; return the literal `nil`. This is the [Go FAQ's \"nil error\" entry](https://go.dev/doc/faq#nil_error).",
     },
     {
       title: 'Unchecked type assertion',

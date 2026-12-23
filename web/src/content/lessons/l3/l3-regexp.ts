@@ -106,7 +106,7 @@ regexp.MustCompile(\`(?s)begin.*end\`)  // . also matches \\n`),
     "### Escaping user input",
     "To match a literal string from a user, escape it: `regexp.QuoteMeta(\"1.5+2\")` returns `1\\.5\\+2`. Or skip regexp entirely and use `strings.Contains`.",
     "### Longest match",
-    "`re.Longest()` switches an already compiled `Regexp` to leftmost-longest matching. With leftmost-first, `a+?` (lazy) on `\"baaab\"` finds `\"a\"`; `a+` finds `\"aaa\"`.",
+    "`re.Longest()` switches an already compiled `Regexp` to leftmost-longest matching. With the default leftmost-first rule, the lazy `a+?` on `\"baaab\"` finds `\"a\"`; after `re.Longest()` the same pattern finds `\"aaa\"`, because laziness no longer matters when the longest match wins.",
   ),
   example: {
     runnable: true,

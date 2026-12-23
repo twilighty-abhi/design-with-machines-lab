@@ -215,7 +215,7 @@ log.Print("config updated")`,
     "Express read-modify-write as `Add`/`Swap` when possible, otherwise as a CAS loop around a pure function.",
     "Publish read-mostly data as an immutable snapshot through `atomic.Pointer`; never mutate it afterwards.",
     "Use atomics for single words; use a mutex when several fields must change together.",
-    "Run tests with `-race` on a machine with cgo enabled. The race detector understands atomics and reports mixed atomic and plain access. (It needs cgo, so it isn't available in this course's sandbox.)",
+    "Run tests with `-race` on a machine with cgo enabled. The race detector understands atomics and reports mixed atomic and plain access. On Linux, `-race` needs cgo (`CGO_ENABLED=1` and a C compiler); see [Using the race detector](/lesson/l4-race-detector).",
   ],
   quiz: [
     {

@@ -15,7 +15,7 @@ export const lesson: Lesson = {
   skills: ['concurrency', 'backend'],
   intro: md(
     "A single request to a server often fans out: a database query, two HTTP calls to other services, a cache lookup, each perhaps on its own goroutine. When the client disconnects or a deadline passes, all of that work should stop. Go has no way to kill a goroutine from outside, so the work has to be told to stop and has to listen.",
-    "`context.Context` is that signal, passed explicitly as the first parameter down the call chain. It carries a **cancellation signal**, an optional **deadline**, and a small set of **request-scoped values**. Every blocking API in the standard library that can take time (`net/http`, `database/sql`, `net.Dialer`, `os/exec`) accepts one.",
+    "`context.Context` is that signal, passed explicitly as the first parameter down the call chain. It carries a **cancellation signal**, an optional **deadline**, and a small set of **request-scoped values**. Standard library APIs that wait on networks, databases or other processes (`net/http`, `database/sql`, `net.Dialer`, `os/exec`) accept one. Plain `io.Reader`s and files don't, which is why those need other tricks such as deadlines or closing the source.",
   ),
   analogy: md(
     "A film crew on location. The director (root context) can call \"cut!\" and every department stops. Each department head can create their own sub-schedule (\"lighting has until 3 pm\"), and calling cut on lighting stops lighting's crew but not the director or the sound team. Nobody gets physically pulled off set; each person hears the call (`Done()`) and stops what they're doing.",

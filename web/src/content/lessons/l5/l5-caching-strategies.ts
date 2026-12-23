@@ -44,7 +44,7 @@ export const lesson: Lesson = {
     "### Keys and versions",
     "Namespacing keys (`user:v2:42`) lets a deploy that changes the cached struct's shape start with a clean keyspace instead of decoding old bytes. Including a version or `updated_at` in the value lets readers reject entries older than what they already know.",
     "### Weak ETags and lists",
-    "`If-None-Match` may hold several tags (`\"a\", \"b\"`), `*`, or weak tags (`W/\"a\"`) that compare with the weak comparison function. A production handler should parse the list; the exercise uses exact matching to stay focused.",
+    "`If-None-Match` may hold several tags (`\"a\", \"b\"`), `*`, or weak tags (`W/\"a\"`). RFC 9110 says `If-None-Match` always uses the **weak** comparison function, so `W/\"a\"` matches `\"a\"`. A production handler should parse the list and compare weakly (as `http.ServeContent` does); the exercise uses exact matching to stay focused.",
     fence(`// http.ServeContent does the If-None-Match / If-Modified-Since dance for you.
 w.Header().Set("ETag", etag)
 http.ServeContent(w, r, "report.csv", modTime, bytes.NewReader(data))`),
@@ -150,7 +150,7 @@ again     grace hit  queries=3 err=<nil>`,
     { lines: [35, 45], text: "Each cache entry stores the value and an absolute expiry time. The service takes a `now` function instead of calling `time.Now` directly, so the example (and your tests) can move time forward deterministically." },
     { lines: [47, 58], text: "Cache-aside read: a present, unexpired entry is a **hit**. Otherwise query the database and store the result with `now + ttl`. Errors are returned without being cached." },
     { lines: [60, 64], text: "The write path updates the database **first**, then deletes the key. If the delete happened first, a concurrent reader could refill the cache with the old row before the update lands." },
-    { lines: [81, 84], text: "The first read misses (1 query), the second hits (still 1 query). Moving the clock two minutes past the one-minute TTL makes the third read miss again." },
+    { lines: [81, 84], text: "The first read misses (1 query), the second hits (still 1 query). Moving the clock forward two minutes, past the one-minute TTL, makes the third read miss again." },
     { lines: [85, 87], text: "After `Rename`, the next read misses and loads the new name; the one after that is a hit. Without the `delete`, readers would see `ada` until the TTL expired." },
   ],
   mistakes: [

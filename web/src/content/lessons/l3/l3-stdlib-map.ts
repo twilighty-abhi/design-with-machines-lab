@@ -106,7 +106,7 @@ export const lesson: Lesson = {
   internals: md(
     "### The families",
     "- **Text:** `fmt`, `strings`, `bytes`, `strconv`, `unicode`, `unicode/utf8`, `regexp`, `text/template`, `text/tabwriter`.\n- **Collections and ordering:** `slices`, `maps` (Go 1.21), `cmp` (Go 1.21), `iter` (Go 1.23), `sort`, `container/heap`, `container/list`.\n- **I/O and files:** `io`, `bufio`, `os`, `io/fs`, `path/filepath`, `embed`.\n- **Encodings:** `encoding/json` (and `encoding/json/v2`, new in Go 1.27), `encoding/csv`, `encoding/xml`, `encoding/base64`, `encoding/binary`, `encoding/hex`.\n- **Networking:** `net`, `net/http`, `net/url`, `net/netip`, `net/http/httptest`.\n- **Concurrency:** `sync`, `sync/atomic`, `context`, `time`.\n- **Errors and logging:** `errors`, `log`, `log/slog` (Go 1.21).\n- **Security:** `crypto/rand`, `crypto/sha256`, `crypto/tls`, `crypto/hmac`, and more; `uuid` is new in Go 1.27.\n- **Programs and data:** `flag`, `os/exec`, `os/signal`, `database/sql` (interfaces only; drivers are third-party), `html/template`.\n- **Testing and diagnostics:** `testing`, `testing/fstest`, `testing/synctest`, `runtime`, `runtime/debug`, `runtime/pprof`.",
-    "Recorded with Go 1.27.5: `go list std` prints every standard package; filtering out `internal` and `vendor` paths leaves 179 importable packages. The largest families are `crypto` (29), `net` (16), `go` (14, the Go parser and type checker) and `encoding` (14).",
+    "Recorded with Go 1.27.5: `go list std` prints every standard package; filtering out `internal` and `vendor` paths leaves 180 importable packages. The largest families are `crypto` (29), `net` (16), `go` (14, the Go parser and type checker) and `encoding` (14).",
     "### What is guaranteed",
     "The [Go 1 compatibility promise](https://go.dev/doc/go1compat) covers the standard library's exported API: programs that compile today keep compiling, with narrow exceptions such as security fixes. Packages under `internal/` can't be imported, and `golang.org/x/...` modules (for example `x/text`, `x/sync`, `x/tools`) are maintained by the Go team but are **not** part of the standard library and have looser compatibility rules.",
     "### Small interfaces are the glue",
@@ -201,7 +201,7 @@ t-shirt       30   450.00
 gopher plush  12   114.00`,
   },
   walkthrough: [
-    { lines: [3, 12], text: "Seven standard packages and no dependencies: `bufio` and `strings` for input, `strconv` for numbers, `slices` and `cmp` for ordering, `text/tabwriter` and `os` for aligned output." },
+    { lines: [3, 12], text: "Eight standard packages and no dependencies: `bufio` and `strings` for input, `fmt` for formatting, `strconv` for numbers, `slices` and `cmp` for ordering, `text/tabwriter` and `os` for aligned output." },
     { lines: [25, 37], text: "`strings.Cut` (Go 1.18) splits at the first separator and reports whether it was found, replacing most `Index` + slicing code. `strconv.Atoi` and `ParseFloat` return errors rather than silently producing 0." },
     { lines: [39, 53], text: "`bufio.Scanner` reads lines from any `io.Reader`; here a `*strings.Reader`, in production a file or network body. Always check `sc.Err()` after the loop." },
     { lines: [55, 58], text: "`slices.SortFunc` takes a three-way comparison. `cmp.Compare(b.qty, a.qty)` sorts descending; `cmp.Or` returns the first non-zero result, so ties fall through to the name comparison: mug before t-shirt." },

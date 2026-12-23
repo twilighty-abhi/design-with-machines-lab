@@ -46,7 +46,7 @@ export const lesson: Lesson = {
   skills: ['performance', 'data-structures'],
   intro: md(
     "Every type has an **alignment**: the CPU wants an `int64` to start at an address that is a multiple of 8, an `int32` at a multiple of 4, and so on. To honour that inside a struct, the compiler inserts invisible **padding** bytes between fields, and again at the end so that the next element of an array is also aligned.",
-    "Padding is wasted memory. One struct wasting 16 bytes is irrelevant; a slice of ten million of them wastes 160 MB, fits fewer elements per cache line and makes the GC scan more. Reordering fields costs nothing and is one of the cheapest memory wins in Go. This lesson continues the struct-layout lesson by explaining *why* the gaps appear and how to remove them.",
+    "Padding is wasted memory. One struct wasting 16 bytes is irrelevant; a slice of ten million of them wastes 160 MB, fits fewer elements per cache line and makes the GC scan more. Reordering fields costs nothing and is one of the cheapest memory wins in Go. This lesson continues [Struct layout in memory](/lesson/l6-struct-layout) by explaining *why* the gaps appear and how to remove them.",
   ),
   analogy: md(
     "Think of a bookshelf where big books may only start at marked positions every 8 cm, and medium books every 4 cm. Put a thin pamphlet first and the next big book must skip to the next 8 cm mark, leaving a gap. Shelve the big books first, then the medium ones, then the pamphlets, and the gaps mostly vanish. The books are the same; only the order changed.",
@@ -292,23 +292,24 @@ import (
 	"unsafe"
 )
 
-type A struct {
-	a bool
-	b int32
-	c bool
+type Inner struct {
+	x bool
+	y int32
 }
 
-type B struct {
-	b int32
-	a bool
-	c bool
+type P struct {
+	a [3]byte
+	b int16
+	c Inner
+	d bool
 }
 
 func main() {
-	fmt.Println(unsafe.Sizeof(A{}), unsafe.Sizeof(B{}), unsafe.Alignof(A{}))
+	var p P
+	fmt.Println(unsafe.Offsetof(p.b), unsafe.Offsetof(p.c), unsafe.Sizeof(p), unsafe.Alignof(p))
 }`,
-      answer: '12 8 4',
-      explanation: "`A`: `a` at 0, 3 bytes padding, `b` at 4–7, `c` at 8, then 3 bytes of tail padding to reach a multiple of the alignment (4): 12. `B`: `b` at 0–3, `a` at 4, `c` at 5, 2 bytes of tail padding: 8. Alignment is the largest field alignment, 4.",
+      answer: '4 8 20 4',
+      explanation: "An array aligns like its element, so `a` (`[3]byte`) has alignment 1 and fills offsets 0–2. `b` (`int16`, alignment 2) can't start at 3, so it goes to 4. A nested struct aligns like its most-aligned field: `Inner` has alignment 4 and size 8 (`x`, 3 bytes padding, `y`), so `c` moves from 6 to 8. `d` lands at 16, and 17 rounds up to 20, a multiple of `P`'s alignment, 4. No field is 8-byte aligned, so `P` never needs 8-byte padding even on amd64.",
     },
     {
       kind: 'mcq',

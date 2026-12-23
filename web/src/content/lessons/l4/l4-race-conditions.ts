@@ -248,7 +248,7 @@ if errors.Is(err, fs.ErrExist) {
       difficulty: 'medium',
       prompt: md(
         "`Registry.Register` must succeed for the first caller with a given name and return `ErrTaken` for everyone else. Each helper method locks the mutex, so there is no data race, but when many goroutines register the same name at once, several succeed.",
-        "Fix `Register` so the check and the insert are one critical section. Keep the `validate` call (it simulates work done before inserting). The test registers `alice` from 50 goroutines and expects exactly one success.",
+        "Fix `Register` so the check and the insert are one critical section. Keep the `validate` call (it simulates work done before inserting). The test registers `alice` from 50 goroutines and expects exactly one success. It runs under `go test -race`: on the starter the detector stays **silent** (every access is locked) while the test still fails with something like `19 successes and 31 ErrTaken, want 1 and 49`. That is the difference between a data race and a race condition, live.",
       ),
       starter: `package main
 
@@ -345,6 +345,7 @@ func main() {
       ],
       check: {
         type: 'test',
+        race: true,
         testCode: `package main
 
 import (
@@ -389,7 +390,7 @@ func TestRegisterOnce(t *testing.T) {
       difficulty: 'medium',
       prompt: md(
         "Implement `(*Sessions).GetOrCreate(user string) *Session`. If a session for `user` exists, return it. Otherwise call `newSession(user)` exactly **once** for that user, store it and return it.",
-        "Concurrent callers asking for the same user must all get the **same pointer**, and `newSession` must never run twice for one user. The test hammers 3 users from 60 goroutines.",
+        "Concurrent callers asking for the same user must all get the **same pointer**, and `newSession` must never run twice for one user. The test hammers 3 users from 60 goroutines, under `go test -race`.",
       ),
       starter: `package main
 
@@ -468,6 +469,7 @@ func main() {
       ],
       check: {
         type: 'test',
+        race: true,
         testCode: `package main
 
 import (

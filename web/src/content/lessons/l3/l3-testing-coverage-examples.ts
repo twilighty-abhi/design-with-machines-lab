@@ -120,15 +120,19 @@ func ExampleGrade() {
     {
       title: 'Printing map contents in an example',
       wrong: `func ExampleCounts() {
-	fmt.Println(stats.Counts([]string{"a", "b", "a"}))
-	// Output: map[a:2 b:1]
+	for word, n := range stats.Counts([]string{"a", "b", "a"}) {
+		fmt.Println(word, n)
+	}
+	// Output:
+	// a 2
+	// b 1
 }`,
       right: `func ExampleCounts() {
 	c := stats.Counts([]string{"a", "b", "a"})
 	fmt.Println(c["a"], c["b"])
 	// Output: 2 1
 }`,
-      explanation: "`fmt` happens to print maps with sorted keys, but printing your own iteration over a map, a time or a pointer gives output that changes between runs. Print specific values, sort first, or use `// Unordered output:` when only the line order varies.",
+      explanation: "Ranging over a map visits keys in an unspecified order that changes between runs, so this example fails at random. (Printing the whole map with `fmt.Println(m)` is safe, because `fmt` sorts map keys; times and pointers are not.) Print specific values, sort the keys first, or use `// Unordered output:` when only the line order varies.",
     },
   ],
   bestPractices: [

@@ -121,7 +121,7 @@ b.Reset() // use the exported API`,
       explanation: md(
         "The compiler enforces the boundary for fields, methods and package-level names alike:",
         fence(`./main.go:7:4: b.addr undefined (cannot refer to unexported field addr)
-./main.go:6:11: undefined: fmt.newPrinter`, 'text'),
+./main.go:9:11: undefined: fmt.newPrinter`, 'text'),
         "If you need something a package doesn't export, look for an exported function that does the job, or ask whether the package should export it.",
       ),
     },

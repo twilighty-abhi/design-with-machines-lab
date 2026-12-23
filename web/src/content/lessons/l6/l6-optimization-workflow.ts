@@ -60,7 +60,7 @@ export const lesson: Lesson = {
   skills: ['performance', 'testing'],
   intro: md(
     "Optimization without measurement is guesswork, and guesses about performance are wrong surprisingly often. The workflow that works is boring and strict: **benchmark** the real operation, **profile** to find where the time goes, **change one thing**, **re-run** the benchmark many times, and **compare statistically**. Stop when the target is met.",
-    "This lesson follows that loop on the word-frequency function from the profiling lessons, with real numbers recorded on the course machine. Those numbers also include an uncomfortable lesson: on a busy machine, comparing a program with **itself** reported a \"78% speedup\". Knowing how to spot that is as important as knowing how to write the benchmark.",
+    "This lesson follows that loop on the word-frequency function from the profiling lessons, with real numbers recorded on the course machine. Those numbers also include an uncomfortable lesson: on a busy machine, comparing a program with **itself** reported a \"79% speedup\". Knowing how to spot that is as important as knowing how to write the benchmark.",
   ),
   analogy: md(
     "Tuning code is like testing whether a new diet works. You weigh yourself many times, at the same time of day, on the same scale, before and after, and look at the trend, not a single lucky reading. Change diet and exercise and sleep at once, and you'll never know which one helped.",

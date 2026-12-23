@@ -99,7 +99,9 @@ type statusWriter struct {
 }
 
 func (sw *statusWriter) WriteHeader(code int) {
-	sw.status = code
+	if sw.status == 0 { // later calls are ignored by net/http
+		sw.status = code
+	}
 	sw.ResponseWriter.WriteHeader(code)
 }
 
@@ -162,11 +164,11 @@ logging: out 401`,
   },
   walkthrough: [
     { lines: [9, 17], text: "A named type for the middleware shape, and `Chain`, which wraps from the last element backwards so the first listed middleware ends up outermost." },
-    { lines: [19, 37], text: "`statusWriter` embeds the real writer (so `Header` and everything else still work) and overrides `WriteHeader` and `Write` to remember the status. `Unwrap` lets `http.NewResponseController` find the underlying writer." },
-    { lines: [39, 46], text: "`logging` prints on the way in, passes a wrapped writer down, and after `next` returns reads the status that inner layers sent." },
-    { lines: [48, 59], text: "`auth` checks a header. If it's wrong, it writes 401 and **returns without calling `next`**, so neither the mux nor the handler runs." },
-    { lines: [61, 67], text: "The mux is the innermost handler. `Chain(mux, logging, auth)` builds `logging(auth(mux))` once at startup." },
-    { lines: [69, 75], text: "With the token, the output nests like an onion: in, in, handler, out, out. Without it, `auth` short-circuits, yet `logging` still runs its after-code and sees the 401." },
+    { lines: [19, 39], text: "`statusWriter` embeds the real writer (so `Header` and everything else still work) and overrides `WriteHeader` and `Write` to remember the status. `Unwrap` lets `http.NewResponseController` find the underlying writer." },
+    { lines: [41, 48], text: "`logging` prints on the way in, passes a wrapped writer down, and after `next` returns reads the status that inner layers sent." },
+    { lines: [50, 61], text: "`auth` checks a header. If it's wrong, it writes 401 and **returns without calling `next`**, so neither the mux nor the handler runs." },
+    { lines: [63, 69], text: "The mux is the innermost handler. `Chain(mux, logging, auth)` builds `logging(auth(mux))` once at startup." },
+    { lines: [71, 77], text: "With the token, the output nests like an onion: in, in, handler, out, out. Without it, `auth` short-circuits, yet `logging` still runs its after-code and sees the 401." },
   ],
   mistakes: [
     {
@@ -199,9 +201,8 @@ next.ServeHTTP(w, r)`,
     },
     {
       title: 'Building the chain in the wrong order',
-      wrong: `handler := recoverer(logging(auth(mux)))
-// but the chain helper applies left-to-right:
-app := Chain(mux, auth, logging, recoverer) // recoverer is now innermost`,
+      wrong: `// intended: recoverer(logging(auth(mux))), but listed inside-out:
+app := Chain(mux, auth, logging, recoverer) // Chain makes the first outermost, so recoverer is innermost`,
       right: `app := Chain(mux, logging, recoverer, auth) // recoverer wraps auth and the handlers`,
       explanation: "With the recoverer innermost, a panic in `auth` escapes it entirely and logging never records the request. Know which end of your chain is outermost, and place recovery outside every layer whose panics it must catch. Keeping it just inside `logging` lets the log line show the resulting 500.",
     },

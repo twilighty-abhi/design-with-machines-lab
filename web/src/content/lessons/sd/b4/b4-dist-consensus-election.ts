@@ -273,8 +273,8 @@ t=570ms n2 term 3: 4/5 votes [n1:down n3:yes n4:yes n5:yes] -> LEADER`,
 	db.Exec("UPDATE jobs SET owner = $1", me) // may run after the lease expired
 }`,
       right: `token := lock.Token() // monotonically increasing per acquisition
-db.Exec("UPDATE jobs SET owner = $1, token = $2 WHERE token < $2", me, token)
-// storage rejects writes carrying an older token`,
+res, err := db.Exec("UPDATE jobs SET owner = $1, token = $2 WHERE token <= $2", me, token)
+// storage rejects writes carrying an older token: 0 rows affected means you were deposed`,
       explanation: "Between checking the lease and acting on it, the process can pause for longer than the lease. A new leader is elected, and the old one wakes up and writes anyway. Only the resource can reliably reject the stale leader, so pass a fencing token and make the write conditional on it.",
     },
     {

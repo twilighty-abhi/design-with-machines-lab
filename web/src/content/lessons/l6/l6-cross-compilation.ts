@@ -51,10 +51,14 @@ hello-wasip1-wasm.wasm:  WebAssembly (wasm) binary module version 0x1 (MVP)
 hello-windows-amd64.exe: PE32+ executable (console) x86-64, for MS Windows, 16 sections`, 'text'),
     "`ldd hello-linux-amd64` says `not a dynamic executable`: a pure-Go Linux binary needs no shared libraries at all, so it runs in a `FROM scratch` container. (On macOS, Go binaries link against the system's `libSystem`, as Apple requires, but still need no C toolchain to build.)",
     "### CGO_ENABLED",
-    "From the cgo docs: cgo is *enabled by default for native builds* where it is expected to work, and *disabled by default when cross-compiling* and when no C compiler is found. With cgo disabled, files that `import \"C\"` are excluded from the build (cgo acts as an implicit build constraint), and packages like `net` and `os/user` fall back to pure-Go implementations. Setting `CGO_ENABLED=0` explicitly is the common way to guarantee a static, portable binary. If you force `CGO_ENABLED=1` without a C toolchain for the target, the build fails (recorded on a machine without gcc):",
+    "From the cgo docs: cgo is *enabled by default for native builds* where it is expected to work, and *disabled by default when cross-compiling* and when no C compiler is found. With cgo disabled, files that `import \"C\"` are excluded from the build (cgo acts as an implicit build constraint), and packages like `net` and `os/user` fall back to pure-Go implementations. Setting `CGO_ENABLED=0` explicitly is the common way to guarantee a static, portable binary. If you force `CGO_ENABLED=1` without a C toolchain for the target, the build fails. Recorded on a linux/amd64 machine whose only C compiler is the native x86-64 gcc: the go command hands arm64 assembly to it, and it can't assemble it.",
     fence(`$ CGO_ENABLED=1 GOOS=linux GOARCH=arm64 go build .
 # runtime/cgo
-cgo: C compiler "gcc" not found: exec: "gcc": executable file not found in $PATH`, 'text'),
+gcc_arm64.S: Assembler messages:
+gcc_arm64.S:30: Error: no such instruction: \`stp x29,x30,[sp,'
+gcc_arm64.S:34: Error: operand size mismatch for \`mov'
+...`, 'text'),
+    "On a machine with no gcc at all, the error is instead `cgo: C compiler \"gcc\" not found`. The fix is a cross C toolchain for the target, named with `CC=aarch64-linux-gnu-gcc` (or `zig cc`), which is exactly the extra setup pure Go avoids.",
     "### -trimpath and reproducible builds",
     "By default the binary records absolute source paths (for stack traces and debug info), so the same code built in two directories gives two different binaries. `-trimpath` rewrites them to module paths like `example.com/hello/main.go`. Recorded: building the same module in two directories with Go 1.27.5:",
     fence(`$ sha256sum x1/plain x2/plain x1/trimmed x2/trimmed
@@ -137,7 +141,7 @@ compiler: gc`,
     {
       title: 'Forgetting that cgo silently changes behavior',
       wrong: `# built natively with cgo on, deployed elsewhere
-go build -o app .   # dynamically links libc; uses the cgo DNS resolver`,
+go build -o app .   # cgo on by default: dynamically links glibc`,
       right: `CGO_ENABLED=0 go build -trimpath -o app .`,
       explanation: "On a Linux machine with gcc, a native build may enable cgo (for `net` or `os/user`), producing a binary that is dynamically linked against glibc. It then fails in a `scratch` or Alpine (musl) container with a confusing \"not found\" error for the binary itself, because the dynamic loader is missing. Set `CGO_ENABLED=0` when you want a static binary, and check with `go version -m` or `ldd`.",
     },

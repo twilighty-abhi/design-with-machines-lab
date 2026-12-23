@@ -102,7 +102,7 @@ At the call site you pass individual values (\`sum(1, 2, 3)\`) or **spread an ex
 - A naked return is not allowed if a named result is **shadowed** at that point: \`result parameter err not in scope at return\`.
 - Only the **final** parameter can be variadic (\`can only use ... with final parameter\`). Inside the function its type is \`[]T\`.
 - If no arguments are passed for the variadic parameter, its value is \`nil\`. Otherwise a new slice is created whose underlying array holds the arguments.
-- If the final argument is \`s...\` (assignable to \`[]T\`), it is passed **unchanged** — no new slice is created. You cannot mix: \`f(1, s...)\` is not allowed.
+- If the final argument is \`s...\` (assignable to \`[]T\`), it is passed **unchanged** — no new slice is created. You cannot mix loose values into the spread: for \`func f(xs ...int)\`, \`f(1, s...)\` is rejected (\`too many arguments in call to f\`). Non-variadic parameters before it are fine: \`maxOf(1, s...)\` works for \`func maxOf(first int, rest ...int)\` because \`1\` binds to \`first\`.
 
 **gc implementation details.** For loose variadic arguments the compiler materialises an array and a slice header pointing at it; if the callee doesn’t let the slice escape, the array stays on the stack, so variadic calls are usually allocation-free. \`fmt.Println(x)\` is a common exception: converting \`x\` to \`any\` can allocate (Level 2 covers interfaces).`,
 	example: {

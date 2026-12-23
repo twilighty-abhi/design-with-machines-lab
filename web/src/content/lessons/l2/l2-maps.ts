@@ -226,7 +226,7 @@ func main() {
         'It does not compile; maps must be passed as *map[string]int',
       ],
       answer: 0,
-      explanation: "The map header is copied, but it points at the same runtime table, so insertions are visible to the caller. (Contrast with slices, where `append` changes length and you must return the result.)",
+      explanation: "The map value (a pointer to the runtime table) is copied, but the copy points at the same table, so insertions are visible to the caller. (Contrast with slices, where `append` changes length and you must return the result.)",
     },
   ],
   exercises: [

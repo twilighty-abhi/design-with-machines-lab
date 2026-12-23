@@ -280,8 +280,10 @@ if n == 0 {
       right: `-- schema
 ALTER TABLE users ADD CONSTRAINT users_email_key UNIQUE (email);
 -- Go: just insert, and handle SQLSTATE 23505 as "already registered"
+INSERT INTO users (email) VALUES ($1);
+-- or skip the error: ON CONFLICT (email) DO NOTHING, then RowsAffected() == 0 means taken
 INSERT INTO users (email) VALUES ($1) ON CONFLICT (email) DO NOTHING;`,
-      explanation: "Two concurrent requests both see `n == 0` and both insert. Under READ COMMITTED (the PostgreSQL and common default) nothing stops them; even REPEATABLE READ does not, because neither transaction modified a row the other read. A unique index makes the second insert fail or wait, every time, for every writer.",
+      explanation: "Two concurrent requests both see `n == 0` and both insert. Under READ COMMITTED (PostgreSQL's default) nothing stops them; even REPEATABLE READ (PostgreSQL's, or MySQL's default) does not, because neither transaction modified a row the other read. A unique index makes the second insert fail or wait, every time, for every writer.",
     },
     {
       title: 'Foreign key without an index on the referencing column (PostgreSQL)',

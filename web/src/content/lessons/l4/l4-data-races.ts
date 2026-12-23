@@ -64,11 +64,26 @@ for !done { // racy: may never observe the write
     "Use `atomic.Bool`, a channel, or a `sync.WaitGroup` instead. The fix also makes the intent obvious to readers and tools.",
     "### Fixing a race: three options",
     "1. **Don't share.** Each goroutine owns its data; results flow back over a channel or into separate slots. Usually the cleanest.\n2. **Lock.** Guard the shared data with a `sync.Mutex` (or `RWMutex`) around every access.\n3. **Atomics.** For a single independent value, `sync/atomic`.",
-    "The race detector (`go test -race`, covered in the race-detector lesson) finds data races that actually execute in a run. It cannot prove their absence.",
+    "### Seeing it with the race detector",
+    "The example below runs with the **Race detector** switch on (`go run -race`). The output still shows the lost updates, but stderr now starts with a report naming the exact load and store (**recorded output** from this course's runner, first report of several; switch the detector off to get exit status 0 and no report):",
+    fence(`==================
+WARNING: DATA RACE
+Write at 0x00c00009a038 by goroutine 10:
+  main.main.func1()
+      /work/main.go:18 +0x53
+
+Previous read at 0x00c00009a038 by goroutine 9:
+  main.main.func1()
+      /work/main.go:16 +0x37
+...
+Found 2 data race(s)`, 'text'),
+    "Line 18 is the store `racy = v + 1` in one goroutine, line 16 the load `v := racy` in another. The `safe` loop produces no report: its accesses are ordered by the mutex. The detector finds data races that actually execute in a run; it cannot prove their absence (details in [Using the race detector](/lesson/l4-race-detector)).",
   ),
   example: {
     runnable: true,
     nondeterministic: true,
+    race: true,
+    expectRace: true,
     code: `package main
 
 import (
@@ -115,7 +130,7 @@ func main() {
     { lines: [12, 22], text: "Four goroutines each increment `racy` 1000 times, written as an explicit load and store. `runtime.Gosched()` yields the processor between them; it doesn't create the bug, it just widens the window that `racy++` always has so you can see it in a short run. This is a data race." },
     { lines: [16, 18], text: "Goroutine A loads 7 and yields; B, C and D also load 7 and yield; then each stores 8. Four increments, one effect. In our runs the result was 1000 instead of 4000, but a racy program has no guaranteed result at all." },
     { lines: [24, 37], text: "The same loop under a mutex. The load, the yield and the store all happen while holding `mu`, so other goroutines wait at `Lock`. Yielding inside the critical section is harmless: nobody else can enter it." },
-    { lines: [39, 40], text: "Reading `racy` and `safe` after `wg.Wait()` is not a race: `Wait` returning happens after every goroutine's `Done`, which orders their writes before these reads. `safe` is always 4000; `racy` varies (run it a few times)." },
+    { lines: [39, 40], text: "Reading `racy` and `safe` after `wg.Wait()` is not a race: `Wait` returning happens after every goroutine's `Done`, which orders their writes before these reads. `safe` is always 4000; `racy` varies (run it a few times). With the race detector on, the program then exits with status 66 because races were reported." },
   ],
   mistakes: [
     {
@@ -161,7 +176,7 @@ stop.Store(true)`,
     },
     {
       title: 'Believing a correct result means no race',
-      explanation: "A racy counter often prints the right total when there are few iterations or one CPU, because the goroutines happen not to overlap. Concurrency bugs are about what *can* happen under any scheduling, not what did happen once. Reason from synchronization, and run tests with `-race` on a machine that supports it.",
+      explanation: "A racy counter often prints the right total when there are few iterations or one CPU, because the goroutines happen not to overlap. Concurrency bugs are about what *can* happen under any scheduling, not what did happen once. Reason from synchronization, and run tests with `-race` (the exercises below are graded that way).",
     },
   ],
   bestPractices: [
@@ -233,7 +248,7 @@ stop.Store(true)`,
       difficulty: 'easy',
       prompt: md(
         "`Counter.Inc` reads the count, does some work (simulated with `runtime.Gosched()`, which lets other goroutines run), then writes the count back. When several goroutines call it, updates are lost.",
-        "Fix `Counter` so that concurrent `Inc` calls never lose an update and `Value` is safe to call concurrently too. Keep the `runtime.Gosched()` call inside `Inc`: real code does work between reading and writing all the time. The test runs 4 goroutines × 500 increments and expects 2000.",
+        "Fix `Counter` so that concurrent `Inc` calls never lose an update and `Value` is safe to call concurrently too. Keep the `runtime.Gosched()` call inside `Inc`: real code does work between reading and writing all the time. The test runs 4 goroutines × 500 increments, expects 2000, and runs under `go test -race`: any data race fails it, even when the total happens to be right.",
       ),
       starter: `package main
 
@@ -317,6 +332,7 @@ func main() {
       ],
       check: {
         type: 'test',
+        race: true,
         testCode: `package main
 
 import (
@@ -350,7 +366,7 @@ func TestCounter(t *testing.T) {
       difficulty: 'easy',
       prompt: md(
         "Implement `SquareAll(nums []int) []int`: return a slice where element `i` is `nums[i]*nums[i]`, computing each square in **its own goroutine**.",
-        "Avoid both locks and data races by giving every goroutine its own element of a pre-allocated result slice; different elements are different memory locations. Wait for all goroutines before returning.",
+        "Avoid both locks and data races by giving every goroutine its own element of a pre-allocated result slice; different elements are different memory locations. Wait for all goroutines before returning. The test runs under `go test -race`.",
       ),
       starter: `package main
 
@@ -400,6 +416,7 @@ func main() {
       ],
       check: {
         type: 'test',
+        race: true,
         testCode: `package main
 
 import (
