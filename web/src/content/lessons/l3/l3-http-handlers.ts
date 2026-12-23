@@ -411,5 +411,5 @@ func TestMethod(t *testing.T) {
     { title: 'Go by Example: HTTP Server', url: 'https://gobyexample.com/http-server', kind: 'tutorial' },
     { title: 'Writing Web Applications (official tutorial)', url: 'https://go.dev/doc/articles/wiki/', kind: 'tutorial' },
   ],
-  glossary: ['http-handler', 'net-http', 'httptest'],
+  glossary: ['http-handler', 'net-http', 'httptest', 'request-context', 'closure'],
 }

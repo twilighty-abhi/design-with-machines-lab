@@ -333,5 +333,5 @@ func TestIdempotent(t *testing.T) {
     { title: 'MDN: HTTP response status codes', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Status', kind: 'tutorial' },
     { title: 'Go 1.27 release notes', url: 'https://go.dev/doc/go1.27', kind: 'official', note: 'HTTP/1 Response.Body now drains unread content on Close.' },
   ],
-  glossary: ['net-http'],
+  glossary: ['net-http', 'idempotent-method', 'sd-http2', 'sd-tcp'],
 }

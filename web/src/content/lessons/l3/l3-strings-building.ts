@@ -428,5 +428,5 @@ func TestJoinIntsAllocs(t *testing.T) {
     { title: 'Package testing: AllocsPerRun', url: 'https://pkg.go.dev/testing#AllocsPerRun', kind: 'package' },
     { title: 'Package bytes: Buffer', url: 'https://pkg.go.dev/bytes#Buffer', kind: 'package' },
   ],
-  glossary: ['strings-builder', 'string', 'allocation', 'backing-array', 'io-writer'],
+  glossary: ['strings-builder', 'string', 'allocation', 'backing-array', 'io-writer', 'conversion'],
 }

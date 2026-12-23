@@ -317,5 +317,5 @@ func TestYourTestsCatchBugs(t *testing.T) {
     { title: 'The cover story', url: 'https://go.dev/blog/cover', kind: 'blog' },
     { title: 'Coverage profiling support for integration tests', url: 'https://go.dev/doc/build-cover', kind: 'official' },
   ],
-  glossary: ['test-coverage', 'example-test'],
+  glossary: ['test-coverage', 'example-test', 'go-test', 'mutation-testing', 'go-doc'],
 }

@@ -459,5 +459,5 @@ func TestValidate(t *testing.T) {
     { title: 'Package reflect: StructTag', url: 'https://pkg.go.dev/reflect#StructTag', kind: 'package' },
     { title: 'Language spec: Struct types (tags)', url: 'https://go.dev/ref/spec#Struct_types', kind: 'spec' },
   ],
-  glossary: ['reflection', 'interface-value', 'struct-tag', 'underlying-type', 'defined-type', 'any'],
+  glossary: ['reflection', 'interface-value', 'struct-tag', 'underlying-type', 'defined-type', 'any', 'settability'],
 }

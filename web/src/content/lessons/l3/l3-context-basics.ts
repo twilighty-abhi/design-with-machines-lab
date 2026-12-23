@@ -426,5 +426,5 @@ func TestRetryStopsOnCancel(t *testing.T) {
     { title: 'Go blog: Contexts and structs', url: 'https://go.dev/blog/context-and-structs', kind: 'blog' },
     { title: 'Go blog: Go Concurrency Patterns: Pipelines and cancellation', url: 'https://go.dev/blog/pipelines', kind: 'blog' },
   ],
-  glossary: ['context', 'goroutine', 'goroutine-leak'],
+  glossary: ['context', 'goroutine', 'goroutine-leak', 'select', 'channel'],
 }

@@ -500,5 +500,5 @@ func TestRecovererAbort(t *testing.T) {
     { title: 'Package log/slog', url: 'https://pkg.go.dev/log/slog', kind: 'package' },
     { title: 'crypto/rand.Text', url: 'https://pkg.go.dev/crypto/rand#Text', kind: 'package' },
   ],
-  glossary: ['middleware', 'context'],
+  glossary: ['middleware', 'context', 'slog', 'request-context', 'recover', 'panic'],
 }

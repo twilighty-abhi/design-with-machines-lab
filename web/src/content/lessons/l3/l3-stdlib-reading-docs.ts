@@ -72,6 +72,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m04-stdlib-tour',
   title: 'Reading Go documentation',
   minutes: 10,
+  glossary: ['go-doc', 'doc-comment', 'exported-identifier', 'example-test'],
   objectives: [
     'Look up packages, symbols and methods from the terminal with go doc',
     'Use go doc -ex (Go 1.27) to find and print executable examples, and -src, -short, -all',

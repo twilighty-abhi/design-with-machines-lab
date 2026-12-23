@@ -572,5 +572,5 @@ func TestYourTestFailsCleanlyOnError(t *testing.T) {
     { title: 'Go Code Review Comments: Useful Test Failures', url: 'https://go.dev/wiki/CodeReviewComments#useful-test-failures', kind: 'official' },
     { title: 'Using Subtests and Sub-benchmarks', url: 'https://go.dev/blog/subtests', kind: 'blog' },
   ],
-  glossary: ['go-test', 'subtest', 'test-helper'],
+  glossary: ['go-test', 'subtest', 'test-helper', 'table-driven-test', 'go-vet'],
 }

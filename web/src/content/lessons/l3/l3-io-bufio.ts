@@ -54,6 +54,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m06-file-io',
   title: 'Buffered I/O with bufio',
   minutes: 12,
+  glossary: ['bufio', 'io-reader', 'io-writer', 'io-eof'],
   objectives: [
     'Explain why buffering turns many small reads and writes into few system calls',
     'Read lines and words with bufio.Scanner and always check Scanner.Err',

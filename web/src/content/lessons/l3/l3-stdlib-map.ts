@@ -60,6 +60,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m04-stdlib-tour',
   title: 'A map of the standard library',
   minutes: 12,
+  glossary: ['io-reader', 'io-writer', 'fs-fs', 'bufio', 'slog', 'strconv'],
   objectives: [
     'Name the major standard library package families and what each is for',
     'Reach for slices, maps, cmp, strings and strconv before writing helpers by hand',

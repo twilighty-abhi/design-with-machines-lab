@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m05-files',
   title: 'io/fs and embedded files',
   minutes: 12,
+  glossary: ['fs-fs', 'embed-directive', 'os-root', 'interface'],
   objectives: [
     'Write functions against fs.FS so they work with disk, embedded and in-memory files',
     'Use fs.ReadFile, fs.ReadDir, fs.WalkDir, fs.Glob and fs.Sub on any file system',

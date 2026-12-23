@@ -486,5 +486,5 @@ func TestValidVersion(t *testing.T) {
     { title: 'Russ Cox: Regular Expression Matching Can Be Simple And Fast', url: 'https://swtch.com/~rsc/regexp/regexp1.html', kind: 'blog' },
     { title: 'Go by Example: Regular Expressions', url: 'https://gobyexample.com/regular-expressions', kind: 'tutorial' },
   ],
-  glossary: ['string', 'package-initialization'],
+  glossary: ['string', 'package-initialization', 're2'],
 }

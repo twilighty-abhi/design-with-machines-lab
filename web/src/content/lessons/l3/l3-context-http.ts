@@ -407,5 +407,5 @@ func TestClientGone(t *testing.T) {
     { title: 'context.WithoutCancel', url: 'https://pkg.go.dev/context#WithoutCancel', kind: 'package' },
     { title: 'Go blog: Go Concurrency Patterns: Context', url: 'https://go.dev/blog/context', kind: 'blog' },
   ],
-  glossary: ['context', 'net-http', 'httptest'],
+  glossary: ['context', 'net-http', 'httptest', 'request-context', 'middleware'],
 }

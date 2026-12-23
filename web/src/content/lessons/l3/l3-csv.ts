@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m08-csv',
   title: 'Reading and writing CSV',
   minutes: 12,
+  glossary: ['io-reader', 'io-eof', 'strconv', 'error-wrapping'],
   objectives: [
     'Stream records from any io.Reader with csv.Reader.Read, and know when ReadAll is acceptable',
     'Handle quoted fields, embedded commas, quotes and newlines correctly',

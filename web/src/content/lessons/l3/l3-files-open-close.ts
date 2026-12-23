@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m05-files',
   title: 'Opening, creating and closing files',
   minutes: 14,
+  glossary: ['defer', 'named-result', 'errors-is', 'io-eof'],
   objectives: [
     'Choose between os.Open, os.Create and os.OpenFile and the flags each one implies',
     'Pick permission bits for new files and know that the umask can reduce them',

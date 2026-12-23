@@ -412,5 +412,5 @@ func TestRunShutsDownGracefully(t *testing.T) {
     { title: 'Cloudflare: The complete guide to Go net/http timeouts', url: 'https://blog.cloudflare.com/the-complete-guide-to-golang-net-http-timeouts/', kind: 'blog' },
     { title: 'os/signal: NotifyContext', url: 'https://pkg.go.dev/os/signal#NotifyContext', kind: 'package' },
   ],
-  glossary: ['net-http'],
+  glossary: ['net-http', 'slowloris', 'graceful-shutdown', 'sd-timeout', 'context', 'http-handler'],
 }

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m07-json',
   title: 'Streaming and custom marshaling',
   minutes: 14,
+  glossary: ['json-rawmessage', 'json-marshal', 'io-reader', 'io-eof'],
   objectives: [
     'Decode and encode JSON directly from an io.Reader and to an io.Writer with json.Decoder and json.Encoder',
     'Read a stream of many JSON values and stop cleanly at io.EOF',

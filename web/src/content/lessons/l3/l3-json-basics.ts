@@ -33,6 +33,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m07-json',
   title: 'Encoding and decoding JSON',
   minutes: 16,
+  glossary: ['json-marshal', 'struct-tag', 'omitzero', 'reflection', 'exported-identifier'],
   objectives: [
     'Encode Go values with json.Marshal and decode with json.Unmarshal',
     'Control field names and omission with struct tags (name, omitempty, omitzero, "-")',

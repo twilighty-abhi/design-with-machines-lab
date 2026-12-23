@@ -536,5 +536,5 @@ func TestSum(t *testing.T) {
     { title: 'Go blog: All your comparable types', url: 'https://go.dev/blog/comparable', kind: 'blog' },
     { title: 'Package cmp (Ordered)', url: 'https://pkg.go.dev/cmp#Ordered', kind: 'package' },
   ],
-  glossary: ['type-constraint', 'comparable', 'underlying-type', 'defined-type', 'any', 'type-parameter'],
+  glossary: ['type-constraint', 'comparable', 'underlying-type', 'defined-type', 'any', 'type-parameter', 'type-set', 'tilde-term'],
 }

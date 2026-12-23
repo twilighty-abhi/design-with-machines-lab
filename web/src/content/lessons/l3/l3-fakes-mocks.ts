@@ -476,5 +476,5 @@ func TestYourTestCatchesBugs(t *testing.T) {
     { title: 'Go Code Review Comments: Interfaces', url: 'https://go.dev/wiki/CodeReviewComments#interfaces', kind: 'official' },
     { title: 'go.uber.org/mock (mockgen)', url: 'https://github.com/uber-go/mock', kind: 'repo' },
   ],
-  glossary: ['dependency-injection', 'httptest'],
+  glossary: ['dependency-injection', 'httptest', 'test-double', 'consumer-side-interface', 'interface'],
 }

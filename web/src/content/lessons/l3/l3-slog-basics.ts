@@ -353,5 +353,5 @@ func TestNewLogger(t *testing.T) {
     { title: 'Package log/slog', url: 'https://pkg.go.dev/log/slog', kind: 'package' },
     { title: 'Go 1.21 release notes', url: 'https://go.dev/doc/go1.21', kind: 'official', note: 'Introduces log/slog and testing/slogtest.' },
   ],
-  glossary: ['slog'],
+  glossary: ['slog', 'io-writer', 'context'],
 }

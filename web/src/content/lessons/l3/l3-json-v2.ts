@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m07-json',
   title: 'encoding/json/v2',
   minutes: 10,
+  glossary: ['json-v2', 'json-marshal', 'omitzero', 'struct-tag', 'utf-8'],
   objectives: [
     'Describe the split between encoding/json/v2 (semantics) and encoding/json/jsontext (syntax)',
     'List the stricter v2 defaults: case-sensitive names, duplicate-name and invalid-UTF-8 errors, nil slices as []',
