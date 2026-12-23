@@ -1,11 +1,11 @@
 ---
 id: 39
 title: "Add the glossary terms requested in content PRs and link them from lessons"
-status: open
+status: merged
 branch: content/glossary
 base: main
 closes: [30]
-merge_commit:
+merge_commit: 63c548d
 ---
 
 ## Summary

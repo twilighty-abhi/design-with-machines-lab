@@ -1,10 +1,10 @@
 ---
 id: 30
 title: "Add the glossary terms requested in content PRs and link them from lessons"
-status: in-progress
+status: closed
 labels: [content, glossary]
 branch: content/glossary
-closed_by:
+closed_by: PR #39 (63c548d)
 ---
 
 ## Scope
