@@ -9,6 +9,7 @@ import { lesson as protobufEvolution } from './l7-protobuf-evolution.ts'
 import { lesson as communicationChoosing } from './l7-communication-choosing.ts'
 import { lesson as communicationResilience } from './l7-communication-resilience.ts'
 import { lesson as tracingConcepts } from './l7-tracing-concepts.ts'
+import { lesson as tracingReading } from './l7-tracing-reading.ts'
 
 // Level l7 modules 8–14 (issue #27).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -23,4 +24,5 @@ export const lessons: Lesson[] = [
   communicationChoosing,
   communicationResilience,
   tracingConcepts,
+  tracingReading,
 ]
