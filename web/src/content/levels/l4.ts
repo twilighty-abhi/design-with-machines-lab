@@ -36,28 +36,6 @@ export const level4: Level = {
     'p-image-processor',
   ],
   status: 'planned',
-  contentPlan: `Level 4 is the most visualization-heavy level. Every \`concurrency\` visual is a **conceptual simulation** of goroutines, channels and locks and is labeled as such in its caption; runnable examples are real Go executed in the sandbox and are labeled as real. Because goroutine interleaving is nondeterministic, examples with \`expectedOutput\` must be made deterministic (results sorted, collected through a channel, or ordered by synchronization); otherwise they set \`nondeterministic: true\` and quizzes avoid predicting their output.
-
-### Visualizations by module group
-- **Foundations (m01–m06)**: \`concurrency\` scenario \`goroutines\` (main exiting kills goroutines; WaitGroup fix) and \`scheduler\` (G-M-P run queues, adjustable GOMAXPROCS). \`exec\` traces show goroutine stacks starting small and growing. m06 notes container-aware GOMAXPROCS (Go 1.25).
-- **Channels (m07–m13)**: \`unbuffered\`, \`buffered\` (adjustable \`buffer\`), \`close-range\` and \`select\` scenarios; \`deadlock\` scenario for the "all goroutines are asleep" failure. m12 notes that channels created by package time are always unbuffered since Go 1.27 (the asynctimerchan GODEBUG was removed).
-- **Patterns (m14–m16, m29)**: \`worker-pool\` (adjustable \`workers\`), \`fan-in\` and \`pipeline\` scenarios.
-- **Synchronization (m17–m25)**: \`race\` vs \`mutex\` scenarios side by side (lost updates, then the fix); \`deadlock\` for lock ordering; \`exec\` traces for sync.Once and atomic counters.
-- **Cancellation and shutdown (m26–m28)**: \`select\` scenario with a timeout branch; \`http\` viz with a middleware chain for request-scoped context in m28.
-- **Mistakes (m30)**: replays \`race\`, \`deadlock\` and \`goroutines\` scenarios as find-the-bug drills.
-
-### Exercises
-- Foundations: \`predict\` and \`mcq\` quizzes on scheduling and goroutine lifetime; \`complete\` exercises graded by \`output\` with deterministic results.
-- Channels and patterns: \`challenge\` exercises graded by \`test\` (a main_test.go checks results and that every goroutine finishes); \`findbug\` questions for missing close, double close and nil-channel blocking.
-- Synchronization: \`debug\` exercises that start with a data race or deadlock; \`test\` checks run with \`-race\`. testing/synctest (GA in Go 1.25; synctest.Sleep added in Go 1.27) is used to test timeouts with a virtual clock so tests stay fast and deterministic.
-- Context and shutdown: \`test\`-graded exercises that assert cancellation is observed within a deadline.
-
-### Authoring order
-1. m03, m07, m08, m09, m20 (the minimum to write any correct concurrent program).
-2. m10–m13, m18, m23, m25, m24 (channels in depth, then races and deadlocks while they are fresh).
-3. m14–m16 patterns, then m26–m28 context and shutdown.
-4. m01, m02, m04–m06 conceptual background, then m17, m19, m21, m22.
-5. m29 patterns catalogue and m30 common mistakes last, since they reference every earlier module.`,
   modules: [
     {
       id: 'l4-m01-processes-threads',

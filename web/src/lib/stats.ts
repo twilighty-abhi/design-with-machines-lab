@@ -2,7 +2,7 @@
  * Derived learning statistics. Pure functions of the persisted progress state,
  * so nothing here can drift from the underlying facts.
  */
-import { challenges, levels, projects } from '../content/catalog.ts'
+import { challengeIds, levels, projectIndex } from '../content/catalog.ts'
 import type { LessonSummary, SkillId, TrackId } from '../types/content.ts'
 import { dayKey, type LessonProgress, useProgress } from '../store/progress.ts'
 import { flatLessons, readyLessons, type FlatLesson } from './course.ts'
@@ -193,9 +193,9 @@ export function weakSkills(s: P) {
 }
 
 export function challengeStats(s: P) {
-  const done = challenges.filter((c) => s.challenges?.[c.id]?.completedAt).length
-  const started = challenges.filter((c) => s.challenges?.[c.id]?.startedAt).length
-  return { total: challenges.length, done, started }
+  const done = challengeIds.filter((id) => s.challenges?.[id]?.completedAt).length
+  const started = challengeIds.filter((id) => s.challenges?.[id]?.startedAt).length
+  return { total: challengeIds.length, done, started }
 }
 
 export function dueReviews(s: P, now = Date.now()) {
@@ -232,6 +232,6 @@ export function badges(s: P): Badge[] {
   const ch = challengeStats(s)
   out.push({ id: 'challenge-1', title: 'First design', description: 'Complete a system design challenge', earned: ch.done >= 1 })
   out.push({ id: 'challenge-3', title: 'Architect', description: 'Complete three system design challenges', earned: ch.done >= 3 })
-  out.push({ id: 'projects-' + projects.length, title: 'Builder', description: 'Complete five projects', earned: done >= 5 })
+  out.push({ id: 'projects-' + projectIndex.length, title: 'Builder', description: 'Complete five projects', earned: done >= 5 })
   return out
 }

@@ -33,27 +33,6 @@ export const level5: Level = {
     'p-notification-service',
   ],
   status: 'planned',
-  contentPlan: `Level 5 teaches backend work with the standard library first and introduces third-party packages only where the standard library has no equivalent (PostgreSQL drivers, Redis, JWT, bcrypt, rate limiting, WebSockets). The sandbox has no network, database or Redis, so server and database programs are marked \`runnable: false\` with a reason; runnable examples and exercises use \`net/http/httptest\` (recorders and test servers run in-process) and in-memory fakes behind interfaces.
-
-### Visualizations by module group
-- **HTTP (m01–m08)**: \`http\` viz with real route patterns (e.g. \`GET /users/{id}\`, \`POST /users\`) and a middleware chain (\`logging\`, \`recover\`, \`auth\`); request/response headers, status codes and JSON bodies are shown per step.
-- **Auth (m09–m12)**: \`http\` viz with an \`auth\` middleware step that rejects or annotates the request; \`exec\` traces for token verification and constant-time comparison.
-- **Data (m13–m20)**: \`db\` viz, a **conceptual simulation** of database/sql: scenario \`pool\` (adjustable \`maxOpen\`, concurrent queries waiting for connections) for m15–m17 and scenario \`transaction\` (begin, statements, commit/rollback) for m18; \`http\` viz with \`withDB\` for the repository pattern in m20.
-- **Async and real time (m21–m26)**: \`concurrency\` scenarios \`worker-pool\` (background jobs) and \`fan-in\` (fan-out of notifications), labeled as conceptual; \`http\` viz with a rate-limit middleware step.
-- **Operations (m27–m30)**: \`concurrency\` scenario \`select\` for shutdown signalling; \`http\` viz for in-flight requests draining during Server.Shutdown.
-
-### Exercises
-- HTTP modules: \`test\`-graded exercises in which main_test.go drives handlers with httptest.NewRecorder and asserts status, headers and JSON; \`findbug\` questions for missing return after http.Error and unbounded request bodies.
-- Auth: \`challenge\` exercises (HMAC-signed session cookies using crypto/hmac, role checks) graded by \`test\`; \`mcq\` on JWT pitfalls.
-- Data: \`complete\` exercises against an in-memory repository interface (graded by \`test\`); SQL is taught with \`predict\`-free \`mcq\` and code-reading questions since no database runs in the sandbox.
-- Async: \`debug\` exercises with leaking job workers; \`test\` checks that use testing/synctest for retries and backoff.
-
-### Authoring order
-1. m03, m04, m05, m06 (net/http core), then m07 and m08.
-2. m13, m15, m17, m18, m20 (SQL and database/sql), then m14, m16, m19.
-3. m09, m12, m10, m11 (authn before authz; password hashing before login).
-4. m28, m29, m30 (config and shutdown, needed by every project).
-5. m21–m27 and the architecture overviews m01–m02 last.`,
   modules: [
     {
       id: 'l5-m01-http-architecture',

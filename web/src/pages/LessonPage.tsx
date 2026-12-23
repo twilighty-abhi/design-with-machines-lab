@@ -14,7 +14,7 @@ import { Viz } from '../viz/index.tsx'
 import { Eyebrow, Empty, ButtonLink, Callout, Pill, buttonClass } from '../components/ui.tsx'
 import { Icon } from '../components/icons.tsx'
 import { LessonSection as Section, LessonToc, StageHeading, StageRail, STAGES, useActiveSection, type SectionDef, type StageId } from '../components/lesson/LessonChrome.tsx'
-import { glossary } from '../content/catalog.ts'
+import { useGlossary } from '../lib/glossary.ts'
 
 /** Sections present for a lesson, in teaching order (Go lessons follow spec 01 §7, SD lessons spec 02 §10), each tagged with its stage. */
 function sectionsFor(l: Lesson, sd: boolean): SectionDef[] {
@@ -101,7 +101,7 @@ function CompletionPanel({ lesson }: { lesson: Lesson }) {
       <div className="rounded-2xl border border-ok/40 bg-ok/5 p-5">
         <p className="flex items-center gap-2 text-lg font-semibold text-ok"><Icon name="check" size={20} className="[stroke-width:2.5]" />Lesson complete{lp.skipped && ' (marked as already known)'}</p>
         <p className="mt-1 text-sm text-ink-2">It's scheduled for spaced review. Confidence: {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" onClick={() => { setConf(n); setConfidence(lesson.id, n) }} aria-pressed={lp.confidence === n} className={'mx-0.5 h-6 w-6 rounded-full border text-xs ' + (lp.confidence === n ? 'border-accent bg-accent text-white dark:text-bg' : 'border-line text-ink-2')}>{n}</button>
+          <button key={n} type="button" onClick={() => { setConf(n); setConfidence(lesson.id, n) }} aria-pressed={lp.confidence === n} className={'mx-0.5 h-6 w-6 rounded-full border text-xs ' + (lp.confidence === n ? 'border-accent bg-accent text-on-accent' : 'border-line text-ink-2')}>{n}</button>
         ))}</p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {next && <Link to={`/lesson/${next.meta.id}`} className={buttonClass('primary', 'lg')}>Next: {next.meta.title} →</Link>}
@@ -120,7 +120,7 @@ function CompletionPanel({ lesson }: { lesson: Lesson }) {
         <p className="text-sm text-ink-2">How confident do you feel with this topic?</p>
         <div className="mt-1 flex items-center gap-1" role="radiogroup" aria-label="Confidence from 1 (not at all) to 5 (very)">
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" role="radio" aria-checked={conf === n} onClick={() => setConf(n)} className={'h-8 w-8 rounded-full border text-sm ' + (conf === n ? 'border-accent bg-accent text-white dark:text-bg' : 'border-line text-ink-2 hover:bg-surface-2')}>{n}</button>
+            <button key={n} type="button" role="radio" aria-checked={conf === n} onClick={() => setConf(n)} className={'h-8 w-8 rounded-full border text-sm ' + (conf === n ? 'border-accent bg-accent text-on-accent' : 'border-line text-ink-2 hover:bg-surface-2')}>{n}</button>
           ))}
           <span className="ml-2 text-xs text-ink-3">1 = shaky · 5 = solid</span>
         </div>
@@ -184,7 +184,9 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
     const id = window.location.hash.slice(1)
     if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 100)
   }, [])
-  const terms = glossary.filter((g) => lesson.glossary?.includes(g.id) || g.lessons?.includes(lesson.id))
+  const { terms: glossary } = useGlossary()
+  // The lesson's own `glossary` field is the single source of its terms; definitions load lazily.
+  const terms = glossary?.filter((g) => lesson.glossary?.includes(g.id)) ?? []
   return (
     <>
     <StageRail sections={sections} active={active} done={{ practice: c.eligible || undefined }} />
@@ -312,9 +314,9 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
               <li key={r.url}>
                 <a href={r.url} target="_blank" rel="noreferrer" className="card group block px-4 py-2.5 hover:border-accent">
                   <span className="text-sm font-medium text-ink group-hover:text-accent">{r.title} ↗</span>
-                  <span className="ml-2 rounded bg-surface-2 px-1.5 text-[10px] uppercase tracking-wide text-ink-3">{r.kind}</span>
+                  <span className="ml-2 rounded bg-surface-2 px-1.5 text-xs uppercase tracking-wide text-ink-3">{r.kind}</span>
                   {r.note && <span className="block text-xs text-ink-3">{r.note}</span>}
-                  <span className="block truncate font-mono text-[11px] text-ink-3">{r.url}</span>
+                  <span className="block truncate font-mono text-xs text-ink-3">{r.url}</span>
                 </a>
               </li>
             ))}

@@ -30,28 +30,6 @@ export const levelB5: Level = {
   ],
   projectIds: ['pc-job-processing', 'pc-redis-cache-layer', 'pc-rate-limiter'],
   status: 'planned',
-  contentPlan: `Level B5 is taught with the scalability simulator (\`scale\`, a queueing model with documented assumptions; numbers are synthetic, never presented as benchmarks) and the focused \`concept\` visuals. Every lesson asks the learner to predict where the bottleneck will move before running the simulation.
-
-### Visuals and labs by module
-- **m1 load balancing**: \`concept\` \`load-balancing\` (round robin, least connections, power of two choices); \`scale\` \`horizontal-scaling\`; \`arch\` design with replicated \`load-balancer\` and \`go-service\` nodes.
-- **m2 caching**: \`concept\` \`cache-patterns\` and \`cdn\`; \`scale\` \`add-cache\` (raise hit rate, watch DB utilization fall); \`dblab\` \`caching\`.
-- **m3 async processing**: \`concept\` \`message-queue\`; \`scale\` \`queue-backpressure\`; \`dist\` \`backpressure\`; \`concurrency\` \`worker-pool\` for the Go consumer side.
-- **m4 traffic control**: \`concept\` \`token-bucket\`; \`scale\` \`custom\` with a rate limiter in front of a saturated service.
-- **m5 scaling strategies**: \`scale\` \`single-server\` → \`horizontal-scaling\`; \`scale\` \`db-bottleneck\` to show scaling the app tier stops helping.
-- **m6 data partitioning**: \`concept\` \`consistent-hashing\`; \`dblab\` \`sharding\` with a skewed key.
-- **m7 capacity and performance**: \`scale\` \`custom\` (users, RPS, servers, CPU, cache hit rate, latency); \`net\` \`latency-numbers\` for budgets.
-
-### Go implementation exercises (graded by real Go, deterministic clocks injected)
-- m1: round-robin, least-connections and power-of-two-choices pickers behind one \`Picker\` interface (seeded rand).
-- m2: an LRU cache (\`Get/Put\` with eviction) using container/list; a TTL cache with an injected clock; request coalescing for concurrent misses.
-- m3: a bounded queue with \`TryEnqueue\` that rejects when full; a worker pool with a semaphore and context cancellation.
-- m4: token bucket \`Allow()\` with an injected clock; sliding-window counter; an HTTP middleware returning 429 with \`Retry-After\` (httptest).
-- m5: a stateless handler refactor that moves session state behind an interface.
-- m6: hash-mod-N vs consistent hashing — count how many keys move when a node is added.
-- m7: compute p50/p95/p99 from recorded latencies; a closed-loop vs open-loop load generator against an httptest server.
-
-### Cross-links
-Go track: worker pools and pipelines (l4-m14, l4-m16), semaphores and errgroup (l4-m29), caching and Redis (l5-m21, l5-m22), background jobs and queues (l5-m23, l5-m24), rate limiting (l5-m26), profiling (l6-m09–l6-m11), load testing (l7-m26), overload (l7-m27).`,
   modules: [
     {
       id: 'b5-m1-load-balancing',

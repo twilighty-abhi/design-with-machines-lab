@@ -86,7 +86,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           {hits.map((h, i) => (
             <li key={h.href + h.title + i} role="option" aria-selected={i === sel}>
               <button type="button" onMouseEnter={() => setSel(i)} onClick={() => go(h)} className={'flex w-full items-baseline gap-3 px-4 py-2 text-left ' + (i === sel ? 'bg-accent-soft/60' : '')}>
-                <span className="w-16 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-ink-3">{kindLabel[h.kind]}</span>
+                <span className="w-16 shrink-0 text-xs font-semibold uppercase tracking-wide text-ink-3">{kindLabel[h.kind]}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-sm text-ink">{h.title}</span>
                   <span className="block truncate text-xs text-ink-3">{h.subtitle}</span>
@@ -95,7 +95,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             </li>
           ))}
         </ul>
-        <div className="flex justify-between border-t border-line px-4 py-2 text-[11px] text-ink-3">
+        <div className="flex justify-between border-t border-line px-4 py-2 text-xs text-ink-3">
           <span>↑↓ navigate · ↵ open · esc close</span>
           {q.trim() && <button type="button" className="text-accent hover:underline" onClick={() => go()}>All results →</button>}
         </div>

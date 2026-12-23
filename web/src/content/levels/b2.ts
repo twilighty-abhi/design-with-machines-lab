@@ -30,28 +30,6 @@ export const levelB2: Level = {
   ],
   projectIds: ['pc-http-server-architecture'],
   status: 'planned',
-  contentPlan: `Level B2 is about structure, so most visuals are architecture diagrams and most Go work is refactoring toward clear boundaries. Every lesson pairs a diagram with a runnable stdlib-only Go program; services that would need a network use \`net/http/httptest\` on loopback.
-
-### Visuals and labs by module
-- **m1 foundations**: \`arch\` diagrams of the same feature drawn with high and low coupling (edges show who calls whom); the validator's findings are used to discuss hidden dependencies.
-- **m2 architecture styles**: \`arch\` designs for a monolith, a modular monolith (one \`go-service\` with internal modules) and microservices (several \`microservice\` nodes + \`kafka\`), with request \`flows\` showing how many network hops one checkout takes in each; \`http\` viz (middleware → handler → service → repository) for layered code.
-- **m3 domain design**: \`arch\` context map (bounded contexts as services, upstream/downstream edges labeled).
-- **m4 API design**: \`http\` viz with versioned routes (\`GET /v1/orders/{id}\`), \`arch\` comparison of REST vs gRPC vs events (\`https\`, \`grpc\`, \`kafka\` edges); \`dist\` experiment \`idempotency\` for retried POSTs; \`dist\` \`retries\` to show why non-idempotent APIs double-charge.
-- **m5 communication**: \`concept\` \`message-queue\`, \`dist\` \`backpressure\`, \`arch\` choreography vs orchestration.
-- **m6 twelve-factor**: \`cloud\` \`deployment-rollout\` (disposability, config from env), \`cloud\` \`cicd\` (build/release/run).
-- **m7–m8 documentation and evolution**: \`arch\` before/after designs for the strangler fig migration with a flow routed through a \`reverse-proxy\`.
-
-### Go implementation exercises (graded by real Go, \`test\` checks)
-- m1: break an import cycle by introducing an interface owned by the consumer; a test asserts the domain package compiles without the storage package.
-- m2: hexagonal \`OrderService\` with a \`Repository\` port; learners write the in-memory adapter that the given tests drive.
-- m3: an \`Order\` aggregate whose methods enforce invariants (no lines after submit, total never negative).
-- m4: cursor pagination encode/decode; an \`Idempotency-Key\` middleware that replays the stored response for a repeated key (httptest).
-- m5: an in-process event bus with at-least-once delivery and an idempotent subscriber.
-- m6: config loader from an injected \`map[string]string\` env with validation errors.
-- m8: a strangler router that sends migrated paths to the new handler and the rest to the legacy one.
-
-### Cross-links
-Go track: interfaces (l2-m17), package design (l3-m02), REST (l5-m02), clean and hexagonal architecture (l7-m01, l7-m03), DDD (l7-m02), microservices (l7-m07), gRPC/protobuf (l7-m09, l7-m10).`,
   modules: [
     {
       id: 'b2-m1-foundations',

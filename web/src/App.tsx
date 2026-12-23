@@ -1,14 +1,27 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout.tsx'
-import Dashboard from './pages/Dashboard.tsx'
-import { Glossary, Lab, NotFound, PlaygroundPage, Reference, Review, SearchPage, Settings } from './pages/Misc.tsx'
-import { ProjectDetail, ProjectList } from './pages/Projects.tsx'
-import { ChallengeDetail, ChallengeList } from './pages/Challenges.tsx'
-import { LabPage, LabsHub } from './pages/Labs.tsx'
 
+// Every page is its own chunk: the entry chunk carries only the shell (Layout, search over
+// titles, progress store) and the slim catalog. Data a page alone needs (projects,
+// challenges, glossary, reference, galleries, CodeMirror) arrives with that page.
+const Dashboard = lazy(() => import('./pages/Dashboard.tsx'))
 const Roadmap = lazy(() => import('./pages/Roadmap.tsx'))
 const LessonPage = lazy(() => import('./pages/LessonPage.tsx'))
+const ProjectList = lazy(() => import('./pages/Projects.tsx').then((m) => ({ default: m.ProjectList })))
+const ProjectDetail = lazy(() => import('./pages/Projects.tsx').then((m) => ({ default: m.ProjectDetail })))
+const ChallengeList = lazy(() => import('./pages/Challenges.tsx').then((m) => ({ default: m.ChallengeList })))
+const ChallengeDetail = lazy(() => import('./pages/Challenges.tsx').then((m) => ({ default: m.ChallengeDetail })))
+const LabsHub = lazy(() => import('./pages/Labs.tsx').then((m) => ({ default: m.LabsHub })))
+const LabPage = lazy(() => import('./pages/Labs.tsx').then((m) => ({ default: m.LabPage })))
+const Review = lazy(() => import('./pages/Review.tsx'))
+const Glossary = lazy(() => import('./pages/Glossary.tsx'))
+const Reference = lazy(() => import('./pages/Reference.tsx'))
+const SearchPage = lazy(() => import('./pages/SearchPage.tsx'))
+const Gallery = lazy(() => import('./pages/Gallery.tsx'))
+const PlaygroundPage = lazy(() => import('./pages/PlaygroundPage.tsx'))
+const Settings = lazy(() => import('./pages/Settings.tsx'))
+const NotFound = lazy(() => import('./pages/NotFound.tsx'))
 
 export default function App() {
   return (
@@ -24,7 +37,7 @@ export default function App() {
           <Route path="/glossary" element={<Glossary />} />
           <Route path="/reference" element={<Reference />} />
           <Route path="/search" element={<SearchPage />} />
-          <Route path="/lab" element={<Lab />} />
+          <Route path="/lab" element={<Gallery />} />
           <Route path="/labs" element={<LabsHub />} />
           <Route path="/labs/:id" element={<LabPage />} />
           <Route path="/challenges" element={<ChallengeList />} />

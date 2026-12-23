@@ -6,7 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b5-m3-async-processing',
   title: 'Queues and backpressure',
   minutes: 45,
-  glossary: ['sd-backpressure', 'sd-message-queue', 'sd-queue-based-load-leveling', 'sd-littles-law', 'sd-load-shedding', 'sd-dead-letter-queue', 'sd-consumer-lag'],
+  glossary: ['sd-backpressure', 'sd-message-queue', 'sd-queue-based-load-leveling', 'sd-littles-law', 'sd-load-shedding', 'sd-dead-letter-queue', 'sd-consumer-lag', 'sd-competing-consumers'],
   objectives: [
     'Explain what a queue buys (decoupling, burst absorption, retries) and what it cannot do (create capacity)',
     'Use Little\'s law to relate backlog, throughput and waiting time',

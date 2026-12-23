@@ -10,8 +10,17 @@ const errors = []
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message))
 page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()) })
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1 }
+const requested = []
+page.on('request', (r) => requested.push(r.url()))
 
-await page.goto(B + '/playground'); await page.getByRole('button', { name: 'Run ▸' }).click()
+// ---- code splitting: the dashboard must not pull page-only data or CodeMirror ----
+await page.goto(B + '/'); await page.getByText('Recently completed').waitFor({ timeout: 15000 })
+await page.waitForTimeout(500)
+const eager = requested.filter((u) => /\/assets\/(projects-all|glossary-all|challenges|reference|CodeEditor|lesson-search|plans)-/.test(u))
+ok(eager.length === 0, 'dashboard loads no page-only chunks' + (eager.length ? ': ' + eager.join(', ') : ''))
+
+await page.goto(B + '/playground'); await page.locator('.cm-content').waitFor({ timeout: 15000 }); ok(true, 'CodeMirror editor loads lazily')
+await page.getByRole('button', { name: 'Run ▸' }).click()
 await page.getByText('Hello, Gopher!').first().waitFor({ timeout: 30000 }); ok(true, 'playground runs real Go')
 
 await page.goto(B + '/lesson/l1-func-basics')
@@ -28,18 +37,24 @@ await ex.getByText('All checks passed').waitFor({ timeout: 30000 }); ok(true, 's
 
 // quiz: answer all mcq with first option, predict with wrong text
 const qcount = await page.locator('#quiz > div > div').count(); ok(qcount > 0, `quiz has ${qcount} questions`)
+// terms panel: the lesson's own glossary field, names from the lazily loaded glossary
+await page.locator('a[href^="/glossary#"]').first().waitFor({ timeout: 15000 }); ok(true, 'lesson glossary terms panel')
 
 await page.goto(B + '/lab')
 const items = page.locator('ul[aria-label="Visualizations"] button')
+await items.first().waitFor({ timeout: 15000 })
 const n = await items.count()
 for (let i = 0; i < n; i++) { await items.nth(i).click(); await page.waitForTimeout(250) }
 ok(n >= 40, `lab rendered ${n} visualizations`)
 
 await page.goto(B + '/projects'); await page.locator('a[href^="/projects/"]').first().click(); await page.getByRole('checkbox').first().check(); ok(true, 'project task checkbox')
-await page.goto(B + '/glossary'); ok((await page.locator('dt').count()) > 100, 'glossary terms')
-await page.goto(B + '/reference'); ok((await page.locator('section h2').count()) >= 8, 'reference sections')
-await page.goto(B + '/search?q=goroutine'); ok((await page.locator('main li').count()) > 3, 'search results')
-await page.goto(B + '/'); ok((await page.getByText('Recently completed').count()) === 1, 'dashboard loads')
+await page.goto(B + '/glossary'); await page.locator('dt').first().waitFor({ timeout: 15000 }); ok((await page.locator('dt').count()) > 100, 'glossary terms')
+// term -> lessons links are derived from lesson glossary fields
+await page.goto(B + '/glossary#goroutine'); await page.locator('#goroutine a[href^="/lesson/"]').first().waitFor({ timeout: 15000 }); ok(true, 'glossary term links to its lessons')
+await page.goto(B + '/reference'); await page.locator('section h2').first().waitFor({ timeout: 15000 }); ok((await page.locator('section h2').count()) >= 8, 'reference sections')
+await page.goto(B + '/search?q=goroutine'); await page.locator('main li').nth(3).waitFor({ timeout: 15000 }); ok(true, 'search results')
+await page.goto(B + '/search?q=pastebin'); await page.locator('main li a[href^="/challenges/"]').first().waitFor({ timeout: 15000 }); ok(true, 'search finds lazily loaded challenges')
+await page.goto(B + '/'); await page.getByText('Recently completed').waitFor({ timeout: 15000 }); ok(true, 'dashboard loads')
 await page.goto(B + '/lesson/does-not-exist'); await page.getByText('Lesson not found').waitFor({ timeout: 5000 }); ok(true, 'unknown lesson shows not-found')
 // ---- Track B / C ---------------------------------------------------------
 await page.goto(B + '/roadmap?track=sd'); await page.getByText('Computer Science & Networking Foundations').first().waitFor(); ok(true, 'system design roadmap')

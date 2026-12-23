@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { levels, prodStages, projects, tracks } from '../content/catalog.ts'
+import { levels, prodStages, projectIndex as projects, tracks } from '../content/catalog.ts'
 import type { Level, Module, TrackId } from '../types/content.ts'
 import { useProgress } from '../store/progress.ts'
 import { flatById, moduleById } from '../lib/course.ts'
@@ -127,6 +127,23 @@ function ModuleRow({ m, open, toggle, here }: { m: Module; open: boolean; toggle
   )
 }
 
+/** A level's authoring plan, loaded on demand: it only matters while the level has planned lessons. */
+function ContentPlan({ levelId }: { levelId: string }) {
+  const [plan, setPlan] = useState<string>()
+  useEffect(() => {
+    let live = true
+    import('../content/levels/plans.ts').then((m) => live && setPlan(m.contentPlans[levelId]), () => {})
+    return () => { live = false }
+  }, [levelId])
+  if (!plan) return null
+  return (
+    <details className="rounded-lg border border-dashed border-line px-4 py-3">
+      <summary className="cursor-pointer text-sm font-medium text-ink">Content plan for this level</summary>
+      <Markdown text={plan} className="mt-2 text-sm" />
+    </details>
+  )
+}
+
 function LevelSection({ level, open, setOpen, here }: { level: Level; open: Record<string, boolean>; setOpen: (id: string, v?: boolean) => void; here: Here }) {
   const s = useProgress()
   const all = level.modules.flatMap((m) => m.lessons)
@@ -186,12 +203,7 @@ function LevelSection({ level, open, setOpen, here }: { level: Level; open: Reco
                     {!levelProjects.length && <p className="text-sm text-ink-3">Defined with the level content.</p>}
                   </div>
                 </div>
-                {level.contentPlan && ready < all.length && (
-                  <details className="rounded-lg border border-dashed border-line px-4 py-3">
-                    <summary className="cursor-pointer text-sm font-medium text-ink">Content plan for this level</summary>
-                    <Markdown text={level.contentPlan} className="mt-2 text-sm" />
-                  </details>
-                )}
+                {ready < all.length && <ContentPlan levelId={level.id} />}
                 <div>
                   <Eyebrow>How the modules connect</Eyebrow>
                   <ModuleGraph level={level} hereModuleId={here.moduleId} onPick={(id) => { setOpen(id, true); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} />
