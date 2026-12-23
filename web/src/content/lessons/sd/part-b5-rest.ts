@@ -7,6 +7,7 @@ import { lesson as asyncStreamProcessing } from './b5/b5-async-stream-processing
 import { lesson as trafficLoadShedding } from './b5/b5-traffic-load-shedding.ts'
 import { lesson as stratVerticalHorizontal } from './b5/b5-strat-vertical-horizontal.ts'
 import { lesson as stratStatelessAutoscaling } from './b5/b5-strat-stateless-autoscaling.ts'
+import { lesson as partPartitionKeys } from './b5/b5-part-partition-keys.ts'
 
 // Level b5 all remaining lessons (issue #11), in curriculum order.
 export const lessons: Lesson[] = [
@@ -18,4 +19,5 @@ export const lessons: Lesson[] = [
   trafficLoadShedding,
   stratVerticalHorizontal,
   stratStatelessAutoscaling,
+  partPartitionKeys,
 ]
