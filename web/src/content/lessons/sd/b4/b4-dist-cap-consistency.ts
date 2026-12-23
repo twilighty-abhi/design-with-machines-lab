@@ -84,7 +84,7 @@ client 3:           |------- read x -------|      may return 0 or 1 (overlaps th
             { id: 'mon', kind: 'monitoring', label: 'Monitoring', x: 480, y: 560 },
           ],
           edges: [
-            { id: 'e0', from: 'client', to: 'dns', protocol: 'tcp' },
+            { id: 'e0', from: 'client', to: 'dns', protocol: 'udp' },
             { id: 'e1', from: 'client', to: 'lbEu', protocol: 'https' },
             { id: 'e2', from: 'client', to: 'lbUs', protocol: 'https' },
             { id: 'e3', from: 'lbEu', to: 'apiEu', protocol: 'http' },

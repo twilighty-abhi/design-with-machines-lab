@@ -404,7 +404,7 @@ export const lesson: Lesson = {
             { id: 'e2', from: 'lb', to: 'ing', protocol: 'https' },
             { id: 'e3', from: 'ing', to: 'orders', protocol: 'http', label: 'to ready endpoints only' },
             { id: 'e4', from: 'orders', to: 'db', protocol: 'sql' },
-            { id: 'e5', from: 'orders', to: 'dns', protocol: 'tcp', label: 'resolve db host' },
+            { id: 'e5', from: 'orders', to: 'dns', protocol: 'udp', label: 'resolve db host' },
             { id: 'e6', from: 'orders', to: 'mon', protocol: 'otlp', async: true },
           ],
           flows: [

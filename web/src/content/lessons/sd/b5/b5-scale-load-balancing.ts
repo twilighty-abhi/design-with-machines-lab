@@ -71,7 +71,7 @@ export const lesson: Lesson = {
             { id: 'mon', kind: 'monitoring', label: 'Metrics: per-backend latency, errors', x: 580, y: 520 },
           ],
           edges: [
-            { id: 'c-d', from: 'client', to: 'dns', protocol: 'tcp', label: 'resolve' },
+            { id: 'c-d', from: 'client', to: 'dns', protocol: 'udp', label: 'resolve' },
             { id: 'c-lb', from: 'client', to: 'lb', protocol: 'https' },
             { id: 'lb-app', from: 'lb', to: 'app', protocol: 'http' },
             { id: 'app-r', from: 'app', to: 'redis', protocol: 'redis' },

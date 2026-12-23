@@ -78,7 +78,7 @@ GET  /{code}              → 301/302 Location: <long url>   (404 if unknown or 
             { id: 'analytics', kind: 'worker', label: 'Analytics consumer', x: 720, y: 530 },
           ],
           edges: [
-            { id: 'u-d', from: 'user', to: 'dns', protocol: 'tcp', label: 'resolve' },
+            { id: 'u-d', from: 'user', to: 'dns', protocol: 'udp', label: 'resolve' },
             { id: 'u-lb', from: 'user', to: 'lb', protocol: 'https' },
             { id: 'lb-s', from: 'lb', to: 'svc', protocol: 'http' },
             { id: 's-r', from: 'svc', to: 'redis', protocol: 'redis' },
