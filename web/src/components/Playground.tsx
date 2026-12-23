@@ -1,0 +1,125 @@
+import { useEffect, useRef, useState } from 'react'
+import { Editor } from './Editor.tsx'
+import { formatGo, normOutput, runGo, runnerHealth, RunnerUnavailable, type Health, type RunResult } from '../lib/runner.ts'
+import { dayKey, useProgress } from '../store/progress.ts'
+
+export function RealBadge({ health }: { health: Health | null | undefined }) {
+  if (health === undefined) return null
+  return health?.ok ? (
+    <span className="inline-flex items-center gap-1 rounded-full border border-ok/40 px-2 py-0.5 text-[11px] font-medium text-ok" title="Compiled and executed by the real Go toolchain in an isolated sandbox (no network, limited CPU/memory/time).">
+      <span aria-hidden>●</span> Runs real Go · {health.go}
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1 rounded-full border border-err/40 px-2 py-0.5 text-[11px] font-medium text-err" title="The local Go runner is not reachable. Start it with scripts/start.sh.">
+      <span aria-hidden>○</span> Runner offline
+    </span>
+  )
+}
+
+export function useHealth() {
+  const [h, setH] = useState<Health | null | undefined>(undefined)
+  useEffect(() => { runnerHealth().then(setH) }, [])
+  return h
+}
+
+export function RunOutput({ result, error, running, expected }: { result?: RunResult; error?: string; running?: boolean; expected?: string }) {
+  if (running) return <div className="flex items-center gap-2 px-3 py-3 font-mono text-xs text-ink-3" role="status"><span className="h-2 w-2 animate-pulse rounded-full bg-accent" />Compiling and running…</div>
+  if (error) return <div className="px-3 py-3 text-sm text-err" role="alert">{error}</div>
+  if (!result) return <div className="px-3 py-3 text-xs text-ink-3">Output appears here. Press Run or Ctrl/⌘+Enter.</div>
+  const compileFailed = result.phase === 'compile' && !result.ok
+  const matches = expected !== undefined && !compileFailed ? normOutput(result.stdout) === normOutput(expected) : undefined
+  return (
+    <div className="text-sm" aria-live="polite">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-3 py-1.5 text-[11px] text-ink-3">
+        <span className={compileFailed || !result.ok ? 'text-err' : 'text-ok'}>
+          {compileFailed ? '✗ build failed' : result.timedOut ? '✗ timed out' : result.ok ? '✓ exited 0' : `✗ exit status ${result.exitCode}`}
+        </span>
+        <span>{result.durationMs} ms</span>
+        {matches !== undefined && <span className={matches ? 'text-ok' : 'text-warn'}>{matches ? '✓ matches expected output' : '≠ differs from expected output'}</span>}
+      </div>
+      {compileFailed && result.compileErrors.length > 0 && (
+        <ul className="space-y-0.5 px-3 py-2 font-mono text-xs text-err">
+          {result.compileErrors.map((e, i) => <li key={i}>./main.go:{e.line}:{e.col}: {e.msg}</li>)}
+        </ul>
+      )}
+      {result.stdout && <pre className="max-h-72 overflow-auto whitespace-pre-wrap px-3 py-2 font-mono text-[13px] text-ink">{result.stdout}{result.stdoutTruncated && '\n… output truncated'}</pre>}
+      {result.stderr && !(compileFailed && result.compileErrors.length) && <pre className="max-h-60 overflow-auto whitespace-pre-wrap border-t border-line px-3 py-2 font-mono text-xs text-err">{result.stderr}</pre>}
+      {!result.stdout && !result.stderr && !compileFailed && <div className="px-3 py-2 text-xs text-ink-3">(no output)</div>}
+    </div>
+  )
+}
+
+/** Editable, runnable Go program backed by the real sandboxed runner. Drafts autosave per draftKey. */
+export function Playground({ initialCode, draftKey, expectedOutput, title = 'main.go' }: { initialCode: string; draftKey: string; expectedOutput?: string; title?: string }) {
+  const draft = useProgress((s) => s.drafts[draftKey])
+  const saveDraft = useProgress((s) => s.saveDraft)
+  const clearDraft = useProgress((s) => s.clearDraft)
+  const [code, setCode] = useState(draft ?? initialCode)
+  const [result, setResult] = useState<RunResult>()
+  const [error, setError] = useState<string>()
+  const [running, setRunning] = useState(false)
+  const [stdin, setStdin] = useState('')
+  const [showStdin, setShowStdin] = useState(false)
+  const health = useHealth()
+  const abort = useRef<AbortController | null>(null)
+  const saveTimer = useRef<number | undefined>(undefined)
+
+  const onChange = (v: string) => {
+    setCode(v)
+    window.clearTimeout(saveTimer.current)
+    saveTimer.current = window.setTimeout(() => (v === initialCode ? clearDraft(draftKey) : saveDraft(draftKey, v)), 400)
+  }
+  const run = async () => {
+    abort.current?.abort()
+    const ac = new AbortController()
+    abort.current = ac
+    setRunning(true); setError(undefined)
+    try {
+      setResult(await runGo(code, stdin || undefined, ac.signal))
+      useProgress.setState((s) => ({ activeDays: { ...s.activeDays, [dayKey()]: true } }))
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') { setResult(undefined); setError((e as Error).message) }
+    } finally {
+      if (abort.current === ac) setRunning(false)
+    }
+  }
+  const format = async () => {
+    try {
+      const r = await formatGo(code)
+      if (r.error) setError('gofmt: ' + r.error)
+      else onChange(r.code)
+    } catch (e) {
+      setError(e instanceof RunnerUnavailable ? e.message : 'Format failed: ' + (e as Error).message)
+    }
+  }
+  const reset = () => { onChange(initialCode); setResult(undefined); setError(undefined) }
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-2/60 px-3 py-2">
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-xs text-ink-3">{title}</span>
+          {draft !== undefined && draft !== initialCode && <span className="text-[11px] text-ink-3">· edited (saved)</span>}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <RealBadge health={health} />
+          <button type="button" onClick={() => setShowStdin((v) => !v)} className="rounded-md px-2 py-1 text-xs text-ink-2 hover:bg-surface-2" aria-expanded={showStdin}>stdin</button>
+          <button type="button" onClick={format} className="rounded-md px-2 py-1 text-xs text-ink-2 hover:bg-surface-2">Format</button>
+          <button type="button" onClick={reset} className="rounded-md px-2 py-1 text-xs text-ink-2 hover:bg-surface-2">Reset</button>
+          <button type="button" onClick={run} disabled={running} className="rounded-md bg-accent px-3 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60 dark:text-bg">
+            {running ? 'Running…' : 'Run ▸'}
+          </button>
+        </div>
+      </div>
+      <div className="p-2"><Editor value={code} onChange={onChange} onRun={run} errors={result?.phase === 'compile' ? result.compileErrors : undefined} /></div>
+      {showStdin && (
+        <div className="px-3 pb-2">
+          <label className="text-xs text-ink-3">Standard input
+            <textarea value={stdin} onChange={(e) => setStdin(e.target.value)} rows={2} className="mt-1 w-full rounded-md border border-line bg-surface-2 p-2 font-mono text-xs text-ink" />
+          </label>
+        </div>
+      )}
+      <div className="border-t border-line bg-surface-2/30"><RunOutput result={result} error={error} running={running} expected={expectedOutput} /></div>
+    </div>
+  )
+}
