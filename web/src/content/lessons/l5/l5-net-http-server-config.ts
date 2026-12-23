@@ -1,5 +1,5 @@
 import type { Lesson } from '../../../types/content.ts'
-import { fence, go, md } from './md-l5a.ts'
+import { go, md } from './md-l5a.ts'
 
 export const lesson: Lesson = {
   id: 'l5-net-http-server-config',
