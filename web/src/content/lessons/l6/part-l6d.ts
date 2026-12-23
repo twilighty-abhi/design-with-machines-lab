@@ -11,6 +11,7 @@ import { lesson as toolingAnalyzers } from './l6-tooling-analyzers.ts'
 import { lesson as toolingGoFix } from './l6-tooling-go-fix.ts'
 import { lesson as cliFlagsSubcommands } from './l6-cli-flags-subcommands.ts'
 import { lesson as cliUnixCitizen } from './l6-cli-unix-citizen.ts'
+import { lesson as codegenGoGenerate } from './l6-codegen-go-generate.ts'
 
 // Level l6 modules 25–30 (issue #25).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -27,4 +28,5 @@ export const lessons: Lesson[] = [
   toolingGoFix,
   cliFlagsSubcommands,
   cliUnixCitizen,
+  codegenGoGenerate,
 ]
