@@ -10,6 +10,7 @@ import { lesson as reliabilityOverload } from './l7-reliability-overload.ts'
 import { lesson as deploymentStrategies } from './l7-deployment-strategies.ts'
 import { lesson as deploymentMigrations } from './l7-deployment-migrations.ts'
 import { lesson as incidentResponse } from './l7-incident-response.ts'
+import { lesson as postmortems } from './l7-postmortems.ts'
 
 // Level l7 modules 23–29 (issue #29).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -25,4 +26,5 @@ export const lessons: Lesson[] = [
   deploymentStrategies,
   deploymentMigrations,
   incidentResponse,
+  postmortems,
 ]
