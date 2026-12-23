@@ -497,7 +497,7 @@ inventory unavailable false`,
 	return tx.Commit()
 }`,
       bugLines: [11],
-      explanation: "In the monolith, billing wrote to the same database inside the same transaction, so a rollback undid everything. Now `Charge` is a network call to a service with its own database: rolling back the local transaction cannot undo a charge that may have succeeded remotely. You need a saga (compensating refund) or an outbox-driven flow.",
+      explanation: "In the monolith, billing wrote to the same database inside the same transaction, so a rollback undid everything. Now `Charge` is a network call to a service with its own database: rolling back the local transaction cannot undo a charge that may have succeeded remotely. The same gap exists on the success path: if `Charge` succeeds and `tx.Commit()` then fails, the customer is charged for an order that does not exist. You need a saga (compensating refund) or an outbox-driven flow.",
     },
   ],
   exercises: [
