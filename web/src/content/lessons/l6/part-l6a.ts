@@ -14,6 +14,7 @@ import { lesson as cleanupWeak } from './l6-gc-cleanup-weak.ts'
 import { lesson as allocRuntime } from './l6-allocation-runtime.ts'
 import { lesson as allocReducing } from './l6-allocation-reducing.ts'
 import { lesson as structLayout } from './l6-struct-layout.ts'
+import { lesson as falseSharing } from './l6-false-sharing.ts'
 
 // Level l6 modules 1–7 (issue #22).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -33,4 +34,5 @@ export const lessons: Lesson[] = [
   allocRuntime,
   allocReducing,
   structLayout,
+  falseSharing,
 ]
