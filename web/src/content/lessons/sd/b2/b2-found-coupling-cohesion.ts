@@ -410,7 +410,7 @@ func charge(id string, cents int, skipFraudCheck bool) error {
 	return gateway.Send(id, cents)
 }`,
       bugLines: [11],
-      explanation: "The `skipFraudCheck` flag steers the callee's internal logic, so every caller must know about the fraud check. Inside one small package this can be acceptable; exported, it becomes control coupling. Splitting into separate operations (or making the check a step the caller composes) removes it.",
+      explanation: "The `skipFraudCheck` flag steers the callee's internal logic, so every caller must know about the fraud check. Here `charge` is unexported, so the coupling stays inside one package and costs little; exported, it would spread that knowledge to callers everywhere. Splitting into separate operations (or making the check a step the caller composes) removes it.",
     },
   ],
   exercises: [
@@ -569,7 +569,7 @@ func TestDependencyOnlyPackagesAppear(t *testing.T) {
   goConnection: {
     lessons: ['l2-packages', 'l2-exported-identifiers', 'l2-internal-packages', 'l2-maps', 'l3-package-naming', 'l3-package-api', 'l7-packages-api-design'],
     note: md(
-      "Go gives you coupling controls at the language level: **unexported identifiers** stop content coupling inside a module, `internal/` directories stop it across modules, and the compiler **forbids import cycles**, so the package graph is always a DAG you can measure. Package names are part of cohesion: the Go blog's [Package names](https://go.dev/blog/package-names) advice to avoid `util`, `common` and `misc` is a cohesion rule. The example's `map` updates (`x := m[k]; x.Ce++; m[k] = x`) are needed because struct values in maps are not addressable.",
+      "Go gives you coupling controls at the language level: **unexported identifiers** stop other packages reaching into a package's internals, `internal/` directories stop packages outside the parent's tree (including other modules) from importing it at all, and the compiler **forbids import cycles**, so the package graph is always a DAG you can measure. Package names are part of cohesion: the Go blog's [Package names](https://go.dev/blog/package-names) advice to avoid `util`, `common` and `misc` is a cohesion rule. The example's `map` updates (`x := m[k]; x.Ce++; m[k] = x`) are needed because struct values in maps are not addressable.",
     ),
   },
   summary: [
