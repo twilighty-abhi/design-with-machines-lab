@@ -9,6 +9,7 @@ import { lesson as solid } from './l7-solid-in-go.ts'
 import { lesson as depInv } from './l7-dependency-inversion.ts'
 import { lesson as funcOpts } from './l7-functional-options.ts'
 import { lesson as pkgApi } from './l7-packages-api-design.ts'
+import { lesson as pkgEvolution } from './l7-packages-evolution.ts'
 
 // Level l7 modules 1–7 (issue #26).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -23,4 +24,5 @@ export const lessons: Lesson[] = [
   depInv,
   funcOpts,
   pkgApi,
+  pkgEvolution,
 ]
