@@ -245,8 +245,8 @@ func (c Client) Conn() string { // value receiver: c is a copy
 	return c.conn
 }`,
       explanation: md(
-        "With a value receiver every call gets a fresh copy of `once`, so `dial` runs on every call and the result is thrown away with the copy. `go vet` reports it:",
-        fence(`main.go:13:9: Conn passes lock by value: main.Client contains sync.Once contains sync.Mutex`, 'text'),
+        "With a value receiver every call gets a fresh copy of `once`, so `dial` runs on every call and the result is thrown away with the copy. `go vet` reports it (recorded output; `play` is the module name of the program):",
+        fence(`main.go:15:9: Conn passes lock by value: play.Client contains sync.Once contains sync.noCopy`, 'text'),
         "Use pointer receivers for types that contain `sync` values.",
       ),
     },
