@@ -7,7 +7,8 @@ import { lesson as eventualCrdts } from './b4/b4-cons-eventual-crdts.ts'
 import { lesson as multiLeaderLeaderless } from './b4/b4-repl-multi-leader-leaderless.ts'
 import { lesson as consistentHashing } from './b4/b4-repl-consistent-hashing.ts'
 import { lesson as raftLog } from './b4/b4-consensus-raft-log.ts'
+import { lesson as coordination } from './b4/b4-consensus-coordination.ts'
 
 // Level B4 remaining lessons (issue #9).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
-export const lessons: Lesson[] = [whyDistributed, failureModels, timeClocks, sessionGuarantees, eventualCrdts, multiLeaderLeaderless, consistentHashing, raftLog]
+export const lessons: Lesson[] = [whyDistributed, failureModels, timeClocks, sessionGuarantees, eventualCrdts, multiLeaderLeaderless, consistentHashing, raftLog, coordination]
