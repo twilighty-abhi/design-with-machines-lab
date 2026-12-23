@@ -1,8 +1,12 @@
 import type { Lesson } from '../../../types/content.ts'
 import { lesson as genericMethods } from './l6-generic-methods.ts'
+import { lesson as genericsAdvancedConstraints } from './l6-generics-advanced-constraints.ts'
+import { lesson as genericsImplementation } from './l6-generics-implementation.ts'
 
 // Level l6 modules 25–30 (issue #25).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
 export const lessons: Lesson[] = [
   genericMethods,
+  genericsAdvancedConstraints,
+  genericsImplementation,
 ]
