@@ -342,7 +342,7 @@ func run(t *testing.T, steps []int, attempts int) (*script, *http.Response, erro
 	t.Helper()
 	s := &script{steps: steps}
 	var waits []int
-	resp, err := GetWithRetry(&http.Client{Transport: s}, "http://api.test/x", attempts,
+	resp, err := GetWithRetry(&http.Client{Transport: s}, "http://api.example.com/x", attempts,
 		func(n int) time.Duration { waits = append(waits, n); return 0 })
 	return s, resp, err, waits
 }

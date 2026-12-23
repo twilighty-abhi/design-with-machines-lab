@@ -374,7 +374,7 @@ func newFake(status int, body string) *fakeRT {
 
 func TestOK(t *testing.T) {
 	rt := newFake(200, \`{"id":7,"name":"Ada"}\`)
-	u, err := FetchUser(&http.Client{Transport: rt}, "http://api.test/users/7")
+	u, err := FetchUser(&http.Client{Transport: rt}, "http://api.example.com/users/7")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -392,7 +392,7 @@ func TestOK(t *testing.T) {
 func TestNotFound(t *testing.T) {
 	rt := newFake(404, "no such user")
 	rt.status = 404
-	_, err := FetchUser(&http.Client{Transport: rt}, "http://api.test/users/9")
+	_, err := FetchUser(&http.Client{Transport: rt}, "http://api.example.com/users/9")
 	if err == nil {
 		t.Fatal("want an error for a 404")
 	}
@@ -406,7 +406,7 @@ func TestNotFound(t *testing.T) {
 
 func TestBadJSON(t *testing.T) {
 	rt := newFake(200, "<html>oops</html>")
-	if _, err := FetchUser(&http.Client{Transport: rt}, "http://api.test/users/1"); err == nil {
+	if _, err := FetchUser(&http.Client{Transport: rt}, "http://api.example.com/users/1"); err == nil {
 		t.Fatal("want a decode error")
 	}
 	if !rt.body.closed {
@@ -416,7 +416,7 @@ func TestBadJSON(t *testing.T) {
 
 func TestTransportError(t *testing.T) {
 	rt := &fakeRT{err: errors.New("connection refused")}
-	if _, err := FetchUser(&http.Client{Transport: rt}, "http://api.test/users/1"); err == nil {
+	if _, err := FetchUser(&http.Client{Transport: rt}, "http://api.example.com/users/1"); err == nil {
 		t.Fatal("want the transport error")
 	}
 }`,
