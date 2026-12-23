@@ -61,7 +61,7 @@ export const lesson: Lesson = {
     "### LogValuer limits",
     "`LogValue` is honored when the value is an attribute value, including inside groups. It is not consulted when the value is buried inside another struct, slice or map that the handler formats with `encoding/json` or `fmt`: `slog.Any(\"order\", Order{Buyer: u})` prints `Buyer`'s fields directly. Give the outer type a `LogValue` too, or log the pieces as separate attributes.",
     "### Testing a custom handler",
-    "`testing/slogtest` (Go 1.21) checks that a `Handler` follows the rules (groups, `WithAttrs`, empty attributes, resolving `LogValuer`s). `slogtest.Run(t, newHandler, result)` runs each rule as a subtest. The Go team's [handler-writing guide](https://github.com/golang/example/tree/master/slog-handler-guide) covers the full contract.",
+    "`testing/slogtest` (Go 1.21) checks that a `Handler` follows the rules (groups, `WithAttrs`, empty attributes, resolving `LogValuer`s). `slogtest.Run(t, newHandler, result)` (Go 1.22) runs each rule as a subtest. The Go team's [handler-writing guide](https://github.com/golang/example/tree/master/slog-handler-guide) covers the full contract.",
     "### Passing loggers around",
     "Prefer passing a `*slog.Logger` explicitly (a struct field set by the constructor) over hiding it in the context: the dependency is visible and tests can supply one that writes to a buffer. Put request-scoped *values* (request ID, trace ID) in the context and let a handler add them.",
     fence(`type Server struct {
