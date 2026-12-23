@@ -6,6 +6,7 @@ import { lesson as dataRaces } from './l4-data-races.ts'
 import { lesson as raceConditions } from './l4-race-conditions.ts'
 import { lesson as deadlocks } from './l4-deadlocks.ts'
 import { lesson as raceDetector } from './l4-race-detector.ts'
+import { lesson as contextCancel } from './l4-context-cancel.ts'
 
 // Level 4 modules 21–30 (issue #6).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -17,4 +18,5 @@ export const lessons: Lesson[] = [
   raceConditions,
   deadlocks,
   raceDetector,
+  contextCancel,
 ]
