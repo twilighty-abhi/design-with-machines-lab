@@ -48,7 +48,7 @@ func UserFrom(ctx context.Context) (*User, bool) {
 }`),
     "The key type is unexported, so only this package can set or read the value, and its type is enforced by the accessors. `context.WithValue` returns a **new** context; pass `r.WithContext(ctx)` to `next`. Lookups walk the chain of parent contexts, which is cheap for the handful of values a request carries.",
     "### Identify vs require",
-    "- **No credentials**: `authenticate` calls `next` unchanged (anonymous). `requireUser` then answers 401 on protected routes.\n- **Invalid or expired credentials**: answer 401 immediately, even on public routes. Silently treating a bad token as anonymous hides client bugs and expired sessions.\n- **Valid credentials**: attach the user and call `next`.",
+    "- **No credentials**: `authenticate` calls `next` unchanged (anonymous). `requireUser` then answers 401 on protected routes.\n- **Invalid or expired credentials**: answer 401 immediately, even on public routes. Silently treating a bad token as anonymous hides client bugs and expired sessions.\n- **The check itself failed** (session store down, database timeout): that's a server error, so answer 500 or 503, not 401. Otherwise an outage logs every user out and clients throw away valid tokens.\n\nEvery 401 must carry a `WWW-Authenticate` header naming the scheme (RFC 9110, section 15.5.2), e.g. `WWW-Authenticate: Bearer`.\n- **Valid credentials**: attach the user and call `next`.",
     "### One interface, several credential types",
     "Browsers send a session cookie; API clients send `Authorization: Bearer`. Define `type Authenticator interface { Authenticate(r *http.Request) (*User, error) }` and try implementations in order, or pick by which credential is present. The rest of the app only sees `*User`.",
     "### Where it sits in the chain",
@@ -100,6 +100,7 @@ func authenticate(next http.Handler) http.Handler {
 		}
 		u, ok := sessions[token]
 		if !ok {
+			w.Header().Set("WWW-Authenticate", ´Bearer error="invalid_token"´)
 			http.Error(w, errBadCredentials.Error(), http.StatusUnauthorized)
 			return
 		}
@@ -156,10 +157,10 @@ func main() {
   walkthrough: [
     { lines: [17, 22], text: "The unexported key type and a typed accessor. The `u != nil` check also guards against someone storing a nil `*User`." },
     { lines: [27, 27], text: "A map stands in for the session store or token verifier. Real code would call an `Authenticator` interface here." },
-    { lines: [29, 44], text: "`authenticate` identifies: no credentials means anonymous and continue; credentials that don't verify mean an immediate 401; valid credentials put the user into a derived context." },
-    { lines: [46, 55], text: "`requireUser` enforces: if no user is in the context, 401 with a `WWW-Authenticate` challenge. It never parses credentials itself." },
-    { lines: [57, 70], text: "`/news` works for everyone but personalizes when a user is present. `/me` wraps its handler with `requireUser`. `authenticate` wraps the whole mux so every route gets identification." },
-    { lines: [72, 82], text: "Guests and users both read news; only users see `/me`; a bad token is rejected even on the public route." },
+    { lines: [29, 45], text: "`authenticate` identifies: no credentials means anonymous and continue; credentials that don't verify mean an immediate 401 (with a `WWW-Authenticate` challenge; the `invalid_token` error code comes from RFC 6750, the Bearer token spec); valid credentials put the user into a derived context." },
+    { lines: [47, 56], text: "`requireUser` enforces: if no user is in the context, 401 with a `WWW-Authenticate` challenge. It never parses credentials itself." },
+    { lines: [58, 71], text: "`/news` works for everyone but personalizes when a user is present. `/me` wraps its handler with `requireUser`. `authenticate` wraps the whole mux so every route gets identification." },
+    { lines: [73, 83], text: "Guests and users both read news; only users see `/me`; a bad token is rejected even on the public route." },
   ],
   mistakes: [
     {
@@ -177,6 +178,7 @@ if errors.Is(err, ErrNoCredentials) {
 	return
 }
 if err != nil {
+	w.Header().Set("WWW-Authenticate", "Bearer")
 	http.Error(w, "invalid credentials", http.StatusUnauthorized)
 	return
 }`,
@@ -344,6 +346,7 @@ func authenticate(a Authenticator) func(http.Handler) http.Handler {
 				return
 			}
 			if err != nil {
+				w.Header().Set("WWW-Authenticate", "Bearer")
 				http.Error(w, "invalid credentials", http.StatusUnauthorized)
 				return
 			}
@@ -355,6 +358,7 @@ func authenticate(a Authenticator) func(http.Handler) http.Handler {
 func requireUser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := UserFrom(r.Context()); !ok {
+			w.Header().Set("WWW-Authenticate", "Bearer")
 			http.Error(w, "login required", http.StatusUnauthorized)
 			return
 		}
