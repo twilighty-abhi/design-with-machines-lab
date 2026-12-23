@@ -10,6 +10,7 @@ import { lesson as optimizationWorkflow } from './l6-optimization-workflow.ts'
 import { lesson as optimizationPgo } from './l6-optimization-pgo.ts'
 import { lesson as compilerPipeline } from './l6-compiler-pipeline.ts'
 import { lesson as compilerInspecting } from './l6-compiler-inspecting.ts'
+import { lesson as interfaceRepresentation } from './l6-interface-representation.ts'
 
 // Level l6 modules 8–16 (issue #23).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -25,4 +26,5 @@ export const lessons: Lesson[] = [
   optimizationPgo,
   compilerPipeline,
   compilerInspecting,
+  interfaceRepresentation,
 ]
