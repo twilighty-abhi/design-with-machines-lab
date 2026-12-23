@@ -140,8 +140,8 @@ serve returned ErrServerClosed: true`,
     { lines: [14, 24], text: "The server is a struct you configure. `ReadHeaderTimeout` is tiny here so the demo finishes quickly. `ErrorLog` discards the server's own log lines to keep the output clean." },
     { lines: [33, 39], text: "Instead of `ListenAndServe`, we listen on `127.0.0.1:0` (the OS picks a free port) and call `Serve(ln)` in a goroutine. Splitting listen and serve lets us know the address before serving, which is handy in tests too." },
     { lines: [41, 49], text: "A normal request succeeds as usual." },
-    { lines: [51, 56], text: "A raw TCP client sends a request line and one header but never the blank line that ends the headers. After 100 ms the server closes the connection without a response, so `io.ReadAll` returns 0 bytes well before a second." },
-    { lines: [58, 62], text: "`Shutdown` stops accepting, waits for active requests (none here), and returns nil. `Serve` returns `http.ErrServerClosed`, which is the expected value after a shutdown." },
+    { lines: [51, 57], text: "A raw TCP client sends a request line and one header but never the blank line that ends the headers. After 100 ms the server closes the connection without a response, so `io.ReadAll` returns 0 bytes well before a second." },
+    { lines: [59, 63], text: "`Shutdown` stops accepting, waits for active requests (none here), and returns nil. `Serve` returns `http.ErrServerClosed`, which is the expected value after a shutdown." },
   ],
   mistakes: [
     {

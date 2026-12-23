@@ -197,7 +197,7 @@ I'm a teapot 204`,
     },
     {
       kind: 'findbug',
-      prompt: 'This handler logs the request body and then decodes it. Decoding always fails with EOF. Click the line that causes it.',
+      prompt: 'This handler logs the request body and then decodes it. Decoding always fails with EOF. Click the line that must change.',
       code: `func create(w http.ResponseWriter, r *http.Request) {
 	raw, _ := io.ReadAll(r.Body)
 	log.Printf("body: %s", raw)

@@ -50,7 +50,7 @@ export const lesson: Lesson = {
     "### A logger per request",
     "Instead of passing the ID to every log call, a middleware can store a child logger in the context: `logger.With(\"request_id\", id)`. Handlers fetch it with an accessor, and every line they log carries the ID automatically. Structured logging with `log/slog` gets its own module later in this level.",
     "### Panics after the response started",
-    "If the handler already wrote part of a response before panicking, the recoverer's `http.Error` can't change the status (headers are gone). The client gets a truncated 200. Logging still records the panic, and the status wrapper shows what really happened.",
+    "If the handler already wrote part of a response before panicking, the recoverer's `http.Error` can't change the status (headers are gone): the client gets a 200 whose body is the partial output with `internal server error` appended, which looks like success. The error log still records the panic, and the access log shows the 200 that was really sent. Recoverers that track whether the response has started (with the status wrapper) can instead re-panic with `http.ErrAbortHandler` in that case, so the server drops the connection and the client sees a failure.",
   ),
   example: {
     runnable: true,
@@ -187,10 +187,10 @@ level=INFO msg=request id=req-2 method=GET path=/boom status=500 dur=0s
     { lines: [21, 33], text: "`requestID` reuses an incoming `X-Request-Id` or generates one, echoes it in the response header, and passes a request carrying a derived context to `next`." },
     { lines: [35, 52], text: "The status-capturing wrapper from the previous lesson." },
     { lines: [54, 72], text: "`logging` times the inner chain and writes one structured line with the request ID, method, path, status and duration. The duration is rounded only to keep this demo's output stable." },
-    { lines: [74, 90], text: "`recoverer` arms a deferred `recover` before calling `next`. A panic becomes an error log with the request ID and a 500. `http.ErrAbortHandler` is re-panicked so the server can abort the response as intended." },
-    { lines: [92, 101], text: "An `slog` text handler writing to stdout, with `ReplaceAttr` dropping the timestamp so the output is repeatable." },
-    { lines: [103, 113], text: "Two routes: one normal, one with a real runtime panic (writing to a nil map). The ID generator is a counter here; use `crypto/rand.Text()` in production." },
-    { lines: [115, 122], text: "The chain is built once. `/hello` logs a 200; `/boom` logs the panic, then the access line with status 500, and the client gets a clean 500 carrying the same request ID." },
+    { lines: [74, 89], text: "`recoverer` arms a deferred `recover` before calling `next`. A panic becomes an error log with the request ID and a 500. `http.ErrAbortHandler` is re-panicked so the server can abort the response as intended." },
+    { lines: [92, 100], text: "An `slog` text handler writing to stdout, with `ReplaceAttr` dropping the timestamp so the output is repeatable." },
+    { lines: [102, 112], text: "Two routes: one normal, one with a real runtime panic (writing to a nil map). The ID generator is a counter here; use `crypto/rand.Text()` in production." },
+    { lines: [114, 121], text: "The chain is built once. `/hello` logs a 200; `/boom` logs the panic, then the access line with status 500, and the client gets a clean 500 carrying the same request ID." },
   ],
   mistakes: [
     {
