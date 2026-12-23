@@ -14,7 +14,7 @@ import { SCENARIO_BY_ID, type Scenario } from './scenarios.ts'
 import { SessionsLab } from './SessionsLab.tsx'
 import { FIDELITY_NOTE, ScenarioInfo } from './ui.tsx'
 
-export function ScenarioBody({ sc }: { sc: Scenario }) {
+export function ScenarioBody({ sc, initialStep }: { sc: Scenario; initialStep?: number }) {
   const makeDb = useCallback(() => {
     const db = new Database(sc.db)
     sc.seed?.(db)
@@ -23,7 +23,7 @@ export function ScenarioBody({ sc }: { sc: Scenario }) {
   }, [sc])
   switch (sc.kind) {
     case 'sessions':
-      return <SessionsLab key={sc.id} steps={sc.steps} sessions={sc.sessions ?? ['A']} makeDb={makeDb} heap={sc.heap} defaultTab={sc.id === 'sql-execution' ? 'plan' : 'heap'} />
+      return <SessionsLab key={sc.id} steps={sc.steps} sessions={sc.sessions ?? ['A']} makeDb={makeDb} heap={sc.heap} defaultTab={sc.id === 'sql-execution' ? 'plan' : 'heap'} initialStep={initialStep} />
     case 'btree':
       return <BTreeLab />
     case 'growth':
@@ -39,7 +39,7 @@ export function ScenarioBody({ sc }: { sc: Scenario }) {
   }
 }
 
-export default function DbLabViz({ scenario }: DbLabVizProps) {
+export default function DbLabViz({ scenario, initialStep }: DbLabVizProps) {
   const sc = SCENARIO_BY_ID[scenario]
   if (!sc) {
     return (
@@ -53,7 +53,7 @@ export default function DbLabViz({ scenario }: DbLabVizProps) {
       <p className="mb-3 text-sm text-ink-2">
         {sc.summary} <span className="text-ink-3">Simulated: a teaching engine modeled on PostgreSQL behavior; not PostgreSQL.</span>
       </p>
-      <ScenarioBody sc={sc} />
+      <ScenarioBody key={initialStep ?? 0} sc={sc} initialStep={initialStep} />
       <ScenarioInfo sc={sc} />
     </VizFrame>
   )

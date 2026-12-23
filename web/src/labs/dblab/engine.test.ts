@@ -5,7 +5,7 @@
 import { BTree, numCmp } from './btree.ts'
 import { Database, resultText, type Entry, type PlanNode, type Result } from './engine.ts'
 import { parse, parseScript } from './sql.ts'
-import { SCENARIOS } from './scenarios.ts'
+import { SCENARIOS, startIndex } from './scenarios.ts'
 
 interface AssertLike {
   equal(a: unknown, b: unknown, msg?: string): void
@@ -430,6 +430,17 @@ for (const sc of SCENARIOS) {
     }
   })
 }
+
+test('initialStep: clamped start index, and replaying that many steps never errors unexpectedly', () => {
+  if (startIndex(undefined, 5) !== 0 || startIndex(-3, 5) !== 0 || startIndex(2.7, 5) !== 2 || startIndex(99, 5) !== 5 || startIndex(NaN, 5) !== 0) throw new Error('startIndex clamp')
+  for (const sc of SCENARIOS) {
+    if (sc.kind !== 'sessions' || !sc.steps) continue
+    const db = new Database(sc.db)
+    sc.seed?.(db)
+    if (sc.setup) db.run('setup', sc.setup)
+    for (const st of sc.steps.slice(0, startIndex(sc.steps.length, sc.steps.length))) db.run(st.session, st.sql)
+  }
+})
 
 console.log(`\n${passed} passed, ${failed} failed`)
 if (failed) (globalThis as unknown as { process: { exitCode: number } }).process.exitCode = 1

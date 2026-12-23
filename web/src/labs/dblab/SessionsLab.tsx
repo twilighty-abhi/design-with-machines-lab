@@ -6,7 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { StepControls, useStepper } from '../../viz/kit.tsx'
 import { Button, Segmented, cx, inputCls, noLig } from '../../viz/b/ui.tsx'
 import { Database, fmtValue, planText, resultText, FROZEN_XID, type Entry, type IsoLevel, type PlanNode, type Tuple } from './engine.ts'
-import type { Step } from './scenarios.ts'
+import { startIndex, type Step } from './scenarios.ts'
 import { BTreeSvg, Card, Md } from './ui.tsx'
 
 export interface LogEntry extends Entry {
@@ -38,7 +38,9 @@ export function SessionsLab({
   heap,
   defaultTab = 'heap',
   consoleMode = false,
+  initialStep,
 }: {
+  initialStep?: number
   steps?: Step[]
   sessions: string[]
   makeDb: () => Database
@@ -47,6 +49,14 @@ export function SessionsLab({
   consoleMode?: boolean
 }) {
   const s = useStepper(steps.length + 1, 2200)
+  // DbLabVizProps.initialStep: open with the first N guided steps already run (once, on mount).
+  const start = startIndex(initialStep, steps.length)
+  const [started, setStarted] = useState(false)
+  useEffect(() => {
+    if (started) return
+    setStarted(true)
+    if (start > 0) s.setIndex(start)
+  }, [started, start, s])
   const [allActions, setActions] = useState<Action[]>([])
   const [tabPick, setTab] = useState<Tab | null>(null)
   const tab = tabPick ?? defaultTab

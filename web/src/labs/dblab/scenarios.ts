@@ -529,3 +529,12 @@ export const SCENARIOS: Scenario[] = [
 ]
 
 export const SCENARIO_BY_ID = Object.fromEntries(SCENARIOS.map((s) => [s.id, s])) as Record<DbLabScenario, Scenario>
+
+/**
+ * Stepper position for DbLabVizProps.initialStep: the number of guided steps
+ * already run when the lab opens, clamped to 0..steps (non-integers floored).
+ */
+export function startIndex(initialStep: number | undefined, steps: number): number {
+  if (initialStep === undefined || !Number.isFinite(initialStep)) return 0
+  return Math.max(0, Math.min(steps, Math.floor(initialStep)))
+}
