@@ -1,11 +1,11 @@
 ---
 id: 52
 title: "Validate config snippets (Actions, Kubernetes, Dockerfile, Terraform, nginx) with real tools"
-status: open
+status: merged
 branch: content/validators
 base: main
 closes: [43]
-merge_commit:
+merge_commit: 715ebc3
 ---
 
 ## Summary
