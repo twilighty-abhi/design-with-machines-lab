@@ -25,13 +25,15 @@ export const lesson: Lesson = {
     spec: {
       kind: 'http',
       props: {
-        routes: ['GET /me', 'GET /public/news', 'POST /orders'],
+        routes: ['GET /news', 'GET /me'],
         middleware: ['logging', 'auth'],
-        withDB: true,
+        withDB: false,
+        auth: 'identify',
+        protected: ['GET /me'],
       },
     },
     caption: md(
-      "Step through with and without the Authorization header. When the header is missing, `auth` writes 401 and returns: the mux and handler never run, and `logging` still records the request on the way out. With the header, `auth` calls `next` and the handler can read the identified user from the request context.",
+      "Send `GET /news` and `GET /me` with each credential. **None**: `authenticate` calls `next` unchanged, so `/news` answers as a guest and `requireUser` stops `/me` with 401 `login required` and a `WWW-Authenticate: Bearer` challenge. **Bearer expired**: `authenticate` answers 401 `invalid credentials` itself, even on the public `/news`; the mux never runs and `logging` still records the request on the way out. **Bearer s-ada**: `authenticate` stores Ada in a derived context and passes `r.WithContext(ctx)` on, so `UserFrom(r.Context())` finds her in both handlers.",
     ),
   },
   internals: md(
