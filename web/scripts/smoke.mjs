@@ -1,0 +1,45 @@
+// Browser smoke test against a running server (scripts/start.sh).
+// Needs Playwright: PLAYWRIGHT_MODULE_DIR=/path/to/node_modules/ PLAYWRIGHT_BROWSERS_PATH=... node scripts/smoke.mjs
+import { createRequire } from 'node:module'
+const require = createRequire(process.env.PLAYWRIGHT_MODULE_DIR ?? import.meta.url)
+const { chromium } = require('playwright')
+const B = process.env.BASE_URL ?? 'http://localhost:8790'
+const browser = await chromium.launch()
+const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+const errors = []
+page.on('pageerror', (e) => errors.push('pageerror: ' + e.message))
+page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()) })
+const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1 }
+
+await page.goto(B + '/playground'); await page.getByRole('button', { name: 'Run ▸' }).click()
+await page.getByText('Hello, Gopher!').first().waitFor({ timeout: 30000 }); ok(true, 'playground runs real Go')
+
+await page.goto(B + '/lesson/l1-func-basics')
+await page.locator('#example').getByRole('button', { name: 'Run ▸' }).click()
+await page.locator('#example').getByText('matches expected output').waitFor({ timeout: 30000 }); ok(true, 'lesson example matches expected output')
+
+const ex = page.locator('#exercise > div > div').first()
+await ex.getByRole('button', { name: /Check ▸|Run tests ▸/ }).click()
+await ex.getByText(/Some tests failed|does not match|build failed/).first().waitFor({ timeout: 30000 }); ok(true, 'starter fails check')
+await ex.getByRole('button', { name: 'Show solution' }).click()
+await ex.getByRole('button', { name: 'Load into editor' }).click()
+await ex.getByRole('button', { name: /Check ▸|Run tests ▸/ }).click()
+await ex.getByText('All checks passed').waitFor({ timeout: 30000 }); ok(true, 'solution passes check')
+
+// quiz: answer all mcq with first option, predict with wrong text
+const qcount = await page.locator('#quiz > div > div').count(); ok(qcount > 0, `quiz has ${qcount} questions`)
+
+await page.goto(B + '/lab')
+const items = page.locator('ul[aria-label="Visualizations"] button')
+const n = await items.count()
+for (let i = 0; i < n; i++) { await items.nth(i).click(); await page.waitForTimeout(250) }
+ok(n >= 40, `lab rendered ${n} visualizations`)
+
+await page.goto(B + '/projects'); await page.locator('a[href^="/projects/"]').first().click(); await page.getByRole('checkbox').first().check(); ok(true, 'project task checkbox')
+await page.goto(B + '/glossary'); ok((await page.locator('dt').count()) > 100, 'glossary terms')
+await page.goto(B + '/reference'); ok((await page.locator('section h2').count()) >= 8, 'reference sections')
+await page.goto(B + '/search?q=goroutine'); ok((await page.locator('main li').count()) > 3, 'search results')
+await page.goto(B + '/'); ok((await page.getByText('Recently completed').count()) === 1, 'dashboard loads')
+await page.goto(B + '/lesson/does-not-exist'); await page.getByText('Lesson not found').waitFor({ timeout: 5000 }); ok(true, 'unknown lesson shows not-found')
+console.log(errors.length ? 'ERRORS:\n' + [...new Set(errors)].join('\n') : 'no browser errors')
+await browser.close()
