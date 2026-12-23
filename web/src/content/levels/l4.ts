@@ -24,7 +24,7 @@ export const level4: Level = {
     'All Level 4 lessons completed',
     'Average quiz score of 70% or better',
     'At least one exercise passed in every module',
-    'All exercises with goroutines pass under `go test -race`',
+    'The race-graded exercises (data races, race detector, race conditions) pass under `go test -race` with no race reported',
     'One Level 4 project finished',
   ],
   projectIds: [
