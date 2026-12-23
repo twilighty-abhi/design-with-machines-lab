@@ -250,6 +250,7 @@ func main() {
         "Complete `routes()`:",
         "- `GET /health` → `ok`, public.\n- An API group mounted at `/api/v1/` with **relative** patterns: `GET /ping` → `pong`. It requires the header `Authorization: Bearer good`, otherwise 401. Use `http.StripPrefix`.\n- An admin group under `/admin/`: `GET /admin/stats` → `stats`. It requires `requireRole(\"admin\")`, which checks the header `X-Role` and answers 403 if it isn't `admin`.",
         "`requireToken` is given. Write `requireRole` and wire the groups.",
+        "The `X-Role` header keeps the exercise small; it is **not** a real authorization scheme. Any client can send `X-Role: admin`. In a real service the role comes from the authenticated identity that the auth middleware resolved ([Authentication middleware](/lesson/l5-authn-middleware), [Roles, permissions and ownership](/lesson/l5-authz)).",
       ),
       starter: go`
 package main
