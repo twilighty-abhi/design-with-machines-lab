@@ -17,10 +17,10 @@ scan(lessonList); scan(levels); scan(projects); scan(glossary); scan(reference)
 // cluster-internal names (*.svc, *.cluster.local), the reserved .example/.test/.internal TLDs,
 // and link-local metadata addresses.
 const internalHost = (u: string) => {
-  const m = /^https?:\/\/([^/:?#]+)/.exec(u)
+  const m = /^https?:\/\/([^/?#]+)/.exec(u)
   if (!m) return false
-  const h = m[1].toLowerCase()
-  return !h.includes('.') || /\.(svc|cluster\.local|example|test|internal|invalid)$/.test(h) || /\.svc\./.test(h) || h.startsWith('169.254.')
+  const h = m[1].toLowerCase().replace(/^.*@/, '') // drop userinfo (SSRF examples like https://x.example@169.254.169.254/)
+  return !h.includes('.') || /\.(svc|cluster\.local|example|test|internal|invalid)$/.test(h) || /\.svc\./.test(h) || h.startsWith('169.254.') || /(^|\.)example\./.test(h)
 }
 const skip = (u: string) =>
   /localhost|127\.0\.0\.1|example\.(com|org|net)|proxy\.golang\.org,direct|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|\[2001:db8/.test(u) ||
@@ -34,7 +34,13 @@ const get = (u: string) => {
       // Some sites (e.g. Wikipedia) reject unknown bot user agents; retry with a curl-style one.
       for (const ua of ['go-academy-linkcheck', 'curl/8.5.0']) {
         try {
-          const r = await fetch(u, { redirect: 'follow', headers: { 'User-Agent': ua }, signal: AbortSignal.timeout(20000) })
+          let r = await fetch(u, { redirect: 'follow', headers: { 'User-Agent': ua }, signal: AbortSignal.timeout(20000) })
+          // Rate limited (Wikipedia, pkg.go.dev): back off and retry a few times.
+          for (let k = 0; r.status === 429 && k < 4; k++) {
+            const wait = Math.min(60, Number(r.headers.get('retry-after')) || 5 * 2 ** k)
+            await new Promise((res) => setTimeout(res, wait * 1000))
+            r = await fetch(u, { redirect: 'follow', headers: { 'User-Agent': ua }, signal: AbortSignal.timeout(20000) })
+          }
           if (r.status === 403 && ua !== 'curl/8.5.0') continue
           return { status: r.status, body: await r.text() }
         } catch (e) {

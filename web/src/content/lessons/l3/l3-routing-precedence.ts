@@ -333,7 +333,7 @@ func TestRouter(t *testing.T) {
     '405 is returned only when no pattern matches but some pattern would with another method; method-less subtrees prevent 405s.',
   ],
   furtherReading: [
-    { title: 'net/http: ServeMux (Precedence)', url: 'https://pkg.go.dev/net/http#hdr-Precedence', kind: 'package' },
+    { title: 'net/http: ServeMux (Precedence)', url: 'https://pkg.go.dev/net/http#hdr-Precedence-ServeMux', kind: 'package' },
     { title: 'Go blog: Routing Enhancements for Go 1.22', url: 'https://go.dev/blog/routing-enhancements', kind: 'blog', note: 'Explains why conflicts panic instead of using registration order.' },
     { title: 'Proposal: net/http enhanced ServeMux routing (#61410)', url: 'https://github.com/golang/go/issues/61410', kind: 'repo' },
   ],

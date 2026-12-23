@@ -402,6 +402,6 @@ func TestWalkAll(t *testing.T) {
   furtherReading: [
     { title: 'RFC 9457: Problem Details for HTTP APIs', url: 'https://www.rfc-editor.org/rfc/rfc9457.html', kind: 'spec' },
     { title: 'net/url: Values', url: 'https://pkg.go.dev/net/url#Values', kind: 'package' },
-    { title: 'Google API design guide: List pagination', url: 'https://cloud.google.com/apis/design/design_patterns#list_pagination', kind: 'official' },
+    { title: 'Google AIP-158: Pagination', url: 'https://google.aip.dev/158', kind: 'official' },
   ],
 }
