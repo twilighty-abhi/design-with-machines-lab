@@ -31,10 +31,16 @@ cd server && ../toolchain/go/bin/go run . # API + static on :8790
 cd web && npm run build                  # type-check + bundle to web/dist
 cd web && node scripts/verify-content.ts [id-prefix]   # verify lesson code with real Go
 cd web && node scripts/gen-lesson-index.ts            # regenerate src/content/generated/* after adding or changing lessons (--check in CI)
+cd web && npx tsc -b                                  # type-check app, vite config and web/scripts (tsconfig.scripts.json)
 ```
+CI: `.github/workflows/ci.yml` (tsc, build, index check, lab tests, verify-content, `go test` for server and
+examples, `-race`; the server job lifts Ubuntu's AppArmor userns restriction so bwrap works) and `links.yml`
+(weekly, non-blocking link check).
 
 ## Rules
-- Lesson loading: the app imports `src/content/catalog.ts` (no lesson bodies) and loads each lesson on demand via `src/content/loadLesson.ts`; only Node scripts import `src/content/index.ts`. A lesson must live in `src/content/lessons/<folder>/<lesson-id>.ts` and export `lesson`. After adding or editing lessons, run `node scripts/gen-lesson-index.ts`.
+- Lesson loading: the app imports `src/content/catalog.ts` (no lesson bodies) and loads each lesson on demand via `src/content/loadLesson.ts`; only Node scripts import `src/content/index.ts`. A lesson must live in `src/content/lessons/<folder>/<lesson-id>.ts` and export `lesson`. After adding or editing lessons, projects or challenges, run `node scripts/gen-lesson-index.ts`.
+- Bundle: every route in `App.tsx` is `React.lazy`. `catalog.ts` is the only always-loaded data (levels, the generated lesson/project index, tracks). Pages import the rest directly, so it ships with them: `projects-all.ts`, `challenges.ts`, `glossary-all.ts` (or `lib/glossary.ts`), `reference.ts`, `levels/plans.ts` (level `contentPlan`s). Don't import those from the shell (`Layout`, `lib/search.ts`, `lib/stats.ts`, `lib/course.ts`); search loads them lazily. `components/Editor.tsx` loads CodeMirror lazily.
+- Glossary: a lesson's `glossary` field is the single source of term ↔ lesson links; terms have no `lessons` field. `lib/glossary.ts` derives term → lessons from the lesson index.
 - Content: follow `docs/CONTENT-GUIDE.md`. Every code sample must pass `verify-content`. Never invent URLs,
   APIs or version facts. Distinguish spec guarantees from implementation details.
 - Never mark content complete by hand; status is derived from the lesson registry.
