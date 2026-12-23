@@ -289,7 +289,7 @@ return 0, false`,
     },
     {
       title: 'Adding an index to fix one slow query without checking writes',
-      explanation: "An index that makes a weekly report fast but sits on a column updated on every request turns HOT updates into non-HOT updates, adds an index write to every request, and grows WAL and replica lag. Check write frequency (`pg_stat_user_tables`) and consider a partial index, a covering index on a replica, or moving the report to an analytics store.",
+      explanation: "An index that makes a weekly report fast but sits on a column updated on every request turns HOT updates into non-HOT updates, adds an index write to every request, and grows WAL and replica lag. Check write frequency (`pg_stat_user_tables`) and consider a partial index, or moving the report to a logical replica or analytics store that carries its own indexes. A physical (streaming) standby cannot help here: it is a block-for-block copy of the primary, so every index it has must be built on the primary and pays the write cost there.",
     },
   ],
   bestPractices: [
