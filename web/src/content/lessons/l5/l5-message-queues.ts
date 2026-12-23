@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m24-message-queues',
   title: 'Message queues and delivery guarantees',
   minutes: 14,
+  glossary: ['sd-message-queue', 'sd-at-least-once', 'sd-visibility-timeout', 'sd-dead-letter-queue', 'sd-poison-message', 'sd-inbox-pattern', 'sd-consumer-group'],
   objectives: [
     'Explain what a broker adds over direct calls: decoupling, buffering and fan-out',
     'Distinguish at-most-once from at-least-once delivery by where the acknowledgement happens',

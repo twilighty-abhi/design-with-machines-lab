@@ -489,5 +489,5 @@ func TestMaxIdleDiscardsExtras(t *testing.T) {
     { title: 'PostgreSQL docs: max_connections', url: 'https://www.postgresql.org/docs/current/runtime-config-connection.html', kind: 'official' },
     { title: 'PgBouncer', url: 'https://www.pgbouncer.org/', kind: 'official' },
   ],
-  glossary: ['context', 'buffered-channel', 'select', 'semaphore'],
+  glossary: ['context', 'buffered-channel', 'select', 'semaphore', 'sd-connection-pool', 'sd-littles-law'],
 }

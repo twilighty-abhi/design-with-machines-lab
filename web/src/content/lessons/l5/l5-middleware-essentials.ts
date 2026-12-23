@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m07-middleware',
   title: 'Essential middleware',
   minutes: 14,
+  glossary: ['middleware', 'http-handler', 'slog', 'recover', 'cross-origin-protection', 'request-context'],
   objectives: [
     'Write middleware as func(http.Handler) http.Handler and chain it in a predictable order',
     'Assign a request ID, store it in the context with a typed key and echo it in a header',

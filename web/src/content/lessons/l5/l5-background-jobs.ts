@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m23-background-jobs',
   title: 'Background jobs',
   minutes: 16,
+  glossary: ['worker-pool', 'sd-skip-locked', 'sd-exponential-backoff', 'graceful-shutdown', 'context'],
   objectives: [
     'Explain why `go doWork(r.Context())` in a handler is broken in two different ways',
     'Detach work from a request with context.WithoutCancel while keeping its values',

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m22-redis',
   title: 'Redis with go-redis',
   minutes: 14,
+  glossary: ['sd-redis-persistence', 'sd-ttl', 'sd-cache-aside', 'sd-eviction-policy', 'sd-distributed-lock', 'sd-connection-pool'],
   objectives: [
     'Connect to Redis with github.com/redis/go-redis/v9 and configure timeouts',
     'Cache JSON values with GET and SET plus an expiry, and tell a miss (redis.Nil) from a failure',

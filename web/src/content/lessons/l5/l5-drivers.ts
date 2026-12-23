@@ -485,5 +485,5 @@ func TestDSNIPv6(t *testing.T) {
     { title: 'Package github.com/jackc/pgx/v5/pgxpool', url: 'https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool', kind: 'package' },
     { title: 'Go docs: Opening a database handle', url: 'https://go.dev/doc/database/open-handle', kind: 'official' },
   ],
-  glossary: ['init-function', 'blank-identifier', 'interface', 'import-path'],
+  glossary: ['init-function', 'blank-identifier', 'interface', 'import-path', 'sd-adapter'],
 }

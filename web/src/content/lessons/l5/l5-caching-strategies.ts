@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m21-caching',
   title: 'Caching strategies',
   minutes: 14,
+  glossary: ['sd-cache-aside', 'sd-ttl', 'sd-http-caching', 'sd-etag', 'sd-negative-caching', 'sd-cache-stampede', 'sd-jitter'],
   objectives: [
     'Implement cache-aside reads with a TTL in front of a slower store',
     'Choose between invalidate-on-write, write-through and TTL-only expiry',

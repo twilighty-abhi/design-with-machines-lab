@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m06-responses',
   title: 'Streaming responses',
   minutes: 12,
+  glossary: ['sd-sse', 'response-controller', 'request-context'],
   objectives: [
     'Explain response buffering and why streamed data needs an explicit flush',
     'Flush with http.ResponseController and handle http.ErrNotSupported',

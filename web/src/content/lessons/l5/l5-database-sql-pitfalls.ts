@@ -619,5 +619,5 @@ func TestFirstNameWithPrefixReleasesConnection(t *testing.T) {
     { title: 'Package database/sql: Null', url: 'https://pkg.go.dev/database/sql#Null', kind: 'package' },
     { title: 'Go docs: Managing connections', url: 'https://go.dev/doc/database/manage-connections', kind: 'official' },
   ],
-  glossary: ['sentinel-error', 'errors-is', 'defer'],
+  glossary: ['sentinel-error', 'errors-is', 'defer', 'sql-null', 'sd-connection-pool', 'request-context'],
 }

@@ -491,5 +491,5 @@ func TestForeignKeyAndCascade(t *testing.T) {
     { title: 'PostgreSQL docs: Error codes (SQLSTATE)', url: 'https://www.postgresql.org/docs/current/errcodes-appendix.html', kind: 'official' },
     { title: 'Use The Index, Luke: a guide to SQL indexing', url: 'https://use-the-index-luke.com/', kind: 'book' },
   ],
-  glossary: ['errors-as', 'sentinel-error'],
+  glossary: ['errors-as', 'sentinel-error', 'sd-normalization', 'sd-b-tree', 'sql-null'],
 }

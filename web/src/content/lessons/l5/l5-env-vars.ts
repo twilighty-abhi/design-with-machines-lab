@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m29-env-vars',
   title: 'Configuration from environment variables',
   minutes: 10,
+  glossary: ['sd-twelve-factor', 'strconv', 'sd-k8s-secret', 'sd-secrets-management'],
   objectives: [
     'Choose between os.Getenv and os.LookupEnv, and know when "empty" differs from "unset"',
     'Parse typed values with strconv and time.ParseDuration, reporting errors that name the variable',

@@ -28,6 +28,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m12-password-hashing',
   title: 'Hashing passwords correctly',
   minutes: 12,
+  glossary: ['sd-password-hashing', 'constant-time-compare'],
   objectives: [
     'Explain why passwords need a slow, salted hash rather than SHA-256',
     'Use bcrypt and argon2id from golang.org/x/crypto, and PBKDF2 from the standard library',

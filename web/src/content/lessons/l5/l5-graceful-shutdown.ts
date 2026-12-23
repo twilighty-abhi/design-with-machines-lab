@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m30-graceful-shutdown',
   title: 'Graceful shutdown of an HTTP service',
   minutes: 14,
+  glossary: ['graceful-shutdown', 'sd-connection-draining', 'sd-probe', 'context', 'waitgroup', 'sd-disposability'],
   objectives: [
     'Turn SIGTERM and Ctrl-C into context cancellation with signal.NotifyContext',
     'Drain in-flight requests with http.Server.Shutdown and a deadline',

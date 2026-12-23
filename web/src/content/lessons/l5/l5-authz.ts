@@ -655,5 +655,5 @@ func TestOnlyOwnerDeletes(t *testing.T) {
     { title: 'RFC 9110: 403 Forbidden and 404 Not Found', url: 'https://www.rfc-editor.org/rfc/rfc9110#name-403-forbidden', kind: 'spec' },
     { title: 'Package net/http: Request.PathValue', url: 'https://pkg.go.dev/net/http#Request.PathValue', kind: 'package' },
   ],
-  glossary: ['middleware', 'context', 'http-handler'],
+  glossary: ['middleware', 'context', 'http-handler', 'sd-rbac', 'sd-bola', 'path-value'],
 }

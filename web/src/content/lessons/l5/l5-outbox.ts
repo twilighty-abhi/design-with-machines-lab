@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m24-message-queues',
   title: 'The transactional outbox',
   minutes: 12,
+  glossary: ['sd-outbox', 'sd-dual-write', 'sd-inbox-pattern', 'sd-cdc', 'sql-tx', 'sd-at-least-once'],
   objectives: [
     'Explain why "write to the database, then publish to the broker" (a dual write) loses or invents events',
     'Store events in an outbox table in the same transaction as the business data',

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m05-requests',
   title: 'Decoding JSON bodies safely',
   minutes: 14,
+  glossary: ['json-marshal', 'json-v2', 'io-eof', 'errors-as', 'struct-tag'],
   objectives: [
     'Bound request bodies with http.MaxBytesReader and detect *http.MaxBytesError',
     'Reject unknown fields and trailing data after the JSON object',

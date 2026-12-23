@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m26-rate-limiting',
   title: 'Rate limiting middleware',
   minutes: 14,
+  glossary: ['sd-rate-limiting', 'sd-token-bucket', 'middleware', 'sd-sliding-window', 'sd-load-shedding'],
   objectives: [
     'Explain the token bucket: a refill rate for the average and a capacity for bursts',
     'Write per-client rate-limiting middleware that answers 429 with Retry-After',

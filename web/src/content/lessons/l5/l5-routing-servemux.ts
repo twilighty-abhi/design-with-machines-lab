@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m04-routing',
   title: 'Routing with the standard ServeMux',
   minutes: 14,
+  glossary: ['servemux', 'path-value', 'http-handler', 'net-http'],
   objectives: [
     'Write Go 1.22+ patterns with methods, wildcards {name}, {name...} and {$}',
     'Read wildcard values with Request.PathValue',

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m25-websockets',
   title: 'Broadcasting with a hub',
   minutes: 14,
+  glossary: ['sd-websocket', 'channel', 'fan-out-fan-in', 'data-race'],
   objectives: [
     'Own shared state (the set of connected clients) in a single hub goroutine instead of behind a mutex',
     'Fan a message out to many clients through per-client buffered channels',

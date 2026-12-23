@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m25-websockets',
   title: 'WebSockets in Go',
   minutes: 14,
+  glossary: ['sd-websocket', 'sd-backpressure', 'goroutine', 'channel'],
   objectives: [
     'Describe the HTTP/1.1 upgrade handshake and compute Sec-WebSocket-Accept',
     'Accept a WebSocket connection with github.com/coder/websocket',

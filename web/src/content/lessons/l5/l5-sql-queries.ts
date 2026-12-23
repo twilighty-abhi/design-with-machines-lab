@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m13-sql',
   title: 'Queries, joins and injection safety',
   minutes: 14,
+  glossary: ['sd-sql-injection', 'sql-placeholder', 'sd-cursor-pagination'],
   objectives: [
     'Write the SELECT, INSERT, UPDATE and DELETE statements a typical API needs',
     'Combine tables with INNER and LEFT joins and aggregate with GROUP BY',

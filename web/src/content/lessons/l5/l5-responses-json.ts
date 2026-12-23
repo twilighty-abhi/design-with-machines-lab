@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m06-responses',
   title: 'JSON responses and errors',
   minutes: 14,
+  glossary: ['json-marshal', 'sd-problem-details', 'net-http'],
   objectives: [
     'Explain the ResponseWriter order: headers, then WriteHeader, then body',
     'Write a writeJSON helper that encodes before writing, so encoding failures become clean 500s',

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m03-net-http',
   title: 'Handlers all the way down',
   minutes: 14,
+  glossary: ['http-handler', 'servemux', 'middleware', 'closure', 'method-value'],
   objectives: [
     'Implement http.Handler on your own types and use the http.HandlerFunc adapter',
     'Explain why ServeMux, middleware and the standard helpers are all just Handlers',

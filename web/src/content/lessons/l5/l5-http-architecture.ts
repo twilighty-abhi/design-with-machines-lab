@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m01-http-architecture',
   title: 'Anatomy of a Go backend',
   minutes: 14,
+  glossary: ['net-http', 'http-handler', 'middleware', 'servemux', 'sd-reverse-proxy', 'dependency-injection'],
   objectives: [
     'Trace a request from TCP accept through middleware, router and handler to storage and back',
     'Separate a backend into transport (HTTP), service (business rules) and storage layers',

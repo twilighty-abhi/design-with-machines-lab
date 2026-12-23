@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m05-requests',
   title: 'Reading request input',
   minutes: 12,
+  glossary: ['path-value', 'strconv', 'net-http'],
   objectives: [
     'Read path values, query parameters, headers and form fields from *http.Request',
     'Handle missing, repeated and malformed values with defaults and 400 responses',
