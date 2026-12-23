@@ -49,12 +49,26 @@ export interface ProjectProgress {
   notes?: string
 }
 
+export interface ChallengeProgress {
+  /** Learner's own answer per step key (e.g. 'estimation', 'api'). */
+  answers: Record<string, string>
+  /** Steps whose reference has been revealed (only allowed after an answer). */
+  revealed: Record<string, boolean>
+  /** Clarifying questions whose answer was revealed (by index). */
+  clarified: Record<number, boolean>
+  /** Rubric items self-assessed as met (by index). */
+  rubric: Record<number, boolean>
+  startedAt?: number
+  completedAt?: number
+}
+
 export type ThemePref = 'light' | 'dark' | 'system'
 
 interface State {
   version: 1
   lessons: Record<string, LessonProgress>
   projects: Record<string, ProjectProgress>
+  challenges: Record<string, ChallengeProgress>
   srs: Record<string, SrsCard>
   /** Active learning ms per local day, key YYYY-MM-DD. */
   activity: Record<string, number>
@@ -80,6 +94,11 @@ interface Actions {
   reviewLesson(id: string, score: number): void
   toggleProjectTask(projectId: string, key: string, totalTasks: number): void
   setProjectNotes(projectId: string, notes: string): void
+  saveChallengeAnswer(id: string, step: string, text: string): void
+  revealChallengeStep(id: string, step: string): void
+  revealClarification(id: string, index: number): void
+  toggleChallengeRubric(id: string, index: number): void
+  completeChallenge(id: string, done: boolean): void
   saveDraft(key: string, code: string): void
   clearDraft(key: string): void
   setTheme(t: ThemePref): void
@@ -98,6 +117,7 @@ const initial: State = {
   version: 1,
   lessons: {},
   projects: {},
+  challenges: {},
   srs: {},
   activity: {},
   activeDays: {},
@@ -106,6 +126,7 @@ const initial: State = {
   reduceMotion: false,
 }
 
+const blankChallenge = (): ChallengeProgress => ({ answers: {}, revealed: {}, clarified: {}, rubric: {} })
 const blank = (): LessonProgress => ({ timeMs: 0, quiz: {}, exercises: {} })
 
 export const useProgress = create<State & Actions>()(
@@ -223,6 +244,32 @@ export const useProgress = create<State & Actions>()(
             }
           }),
         setProjectNotes: (pid, notes) => set((s) => ({ projects: { ...s.projects, [pid]: { ...(s.projects[pid] ?? { tasks: {} }), notes } } })),
+        saveChallengeAnswer: (id, step, text) =>
+          set((s) => {
+            const c = s.challenges[id] ?? blankChallenge()
+            return { challenges: { ...s.challenges, [id]: { ...c, startedAt: c.startedAt ?? Date.now(), answers: { ...c.answers, [step]: text } } } }
+          }),
+        revealChallengeStep: (id, step) =>
+          set((s) => {
+            const c = s.challenges[id] ?? blankChallenge()
+            if (!c.answers[step]?.trim()) return {}
+            return { challenges: { ...s.challenges, [id]: { ...c, revealed: { ...c.revealed, [step]: true } } }, activeDays: { ...s.activeDays, [dayKey()]: true } }
+          }),
+        revealClarification: (id, i) =>
+          set((s) => {
+            const c = s.challenges[id] ?? blankChallenge()
+            return { challenges: { ...s.challenges, [id]: { ...c, clarified: { ...c.clarified, [i]: true } } } }
+          }),
+        toggleChallengeRubric: (id, i) =>
+          set((s) => {
+            const c = s.challenges[id] ?? blankChallenge()
+            return { challenges: { ...s.challenges, [id]: { ...c, rubric: { ...c.rubric, [i]: !c.rubric[i] } } } }
+          }),
+        completeChallenge: (id, done) =>
+          set((s) => {
+            const c = s.challenges[id] ?? blankChallenge()
+            return { challenges: { ...s.challenges, [id]: { ...c, completedAt: done ? (c.completedAt ?? Date.now()) : undefined } }, activeDays: { ...s.activeDays, [dayKey()]: true } }
+          }),
         saveDraft: (key, code) => set((s) => ({ drafts: { ...s.drafts, [key]: code } })),
         clearDraft: (key) =>
           set((s) => {
@@ -246,8 +293,8 @@ export const useProgress = create<State & Actions>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => {
         // persist data only, not functions
-        const { version, lessons, projects, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion } = s
-        return { version, lessons, projects, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion }
+        const { version, lessons, projects, challenges, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion } = s
+        return { version, lessons, projects, challenges, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion }
       },
     },
   ),
