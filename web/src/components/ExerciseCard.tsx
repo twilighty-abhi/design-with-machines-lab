@@ -1,0 +1,140 @@
+import { useRef, useState } from 'react'
+import type { Exercise } from '../types/content.ts'
+import { Editor } from './Editor.tsx'
+import { Markdown } from './Markdown.tsx'
+import { RealBadge, RunOutput, useHealth } from './Playground.tsx'
+import { normOutput, runGo, testGo, type RunResult } from '../lib/runner.ts'
+import { useProgress } from '../store/progress.ts'
+import { CodeBlock } from './CodeBlock.tsx'
+
+const kindLabel = { complete: 'Complete the code', challenge: 'Coding challenge', debug: 'Debugging' } as const
+const diffColor = { easy: 'text-ok', medium: 'text-warn', hard: 'text-err' } as const
+
+export function ExerciseCard({ ex, lessonId }: { ex: Exercise; lessonId: string }) {
+  const key = `ex:${lessonId}:${ex.id}`
+  const draft = useProgress((s) => s.drafts[key])
+  const rec = useProgress((s) => s.lessons[lessonId]?.exercises[ex.id])
+  const { saveDraft, recordExercise, revealSolution } = useProgress.getState()
+  const [code, setCode] = useState(draft ?? ex.starter)
+  const [result, setResult] = useState<RunResult>()
+  const [verdict, setVerdict] = useState<boolean>()
+  const [error, setError] = useState<string>()
+  const [busy, setBusy] = useState(false)
+  const [hints, setHints] = useState(0)
+  const [showSolution, setShowSolution] = useState(false)
+  const health = useHealth()
+  const t = useRef<number | undefined>(undefined)
+
+  const onChange = (v: string) => {
+    setCode(v)
+    window.clearTimeout(t.current)
+    t.current = window.setTimeout(() => saveDraft(key, v), 400)
+  }
+
+  const check = async () => {
+    setBusy(true); setError(undefined)
+    try {
+      let r: RunResult, pass: boolean
+      if (ex.check.type === 'output') {
+        r = await runGo(code)
+        pass = r.ok && normOutput(r.stdout) === normOutput(ex.check.expected)
+      } else {
+        r = await testGo(code, ex.check.testCode)
+        pass = r.ok && (r.tests?.length ?? 0) > 0 && r.tests!.every((x) => x.passed)
+      }
+      setResult(r); setVerdict(pass)
+      recordExercise(lessonId, ex.id, pass, code)
+    } catch (e) {
+      setError((e as Error).message); setResult(undefined); setVerdict(undefined)
+    } finally { setBusy(false) }
+  }
+
+  const attempted = (rec?.attempts ?? 0) > 0
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="border-b border-line px-4 py-3">
+        <div className="mb-1 flex flex-wrap items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-ink-3">
+          <span>{kindLabel[ex.kind]}</span>
+          <span aria-hidden>·</span>
+          <span className={diffColor[ex.difficulty]}>{ex.difficulty}</span>
+          {rec?.passed && <span className="rounded-full bg-ok/10 px-2 py-0.5 normal-case text-ok">✓ passed{rec.solutionRevealed ? ' (after viewing solution)' : ''}</span>}
+        </div>
+        <h4 className="font-semibold text-ink">{ex.title}</h4>
+        <Markdown text={ex.prompt} className="text-[0.95rem]" />
+        {ex.check.type === 'output' && (
+          <details className="mt-1 text-sm">
+            <summary className="cursor-pointer text-xs text-ink-3">Expected output</summary>
+            <pre className="mt-1 rounded-lg border border-line bg-surface-2/60 p-2 font-mono text-[13px] text-ink">{ex.check.expected}</pre>
+          </details>
+        )}
+        {ex.check.type === 'test' && (
+          <details className="mt-1 text-sm">
+            <summary className="cursor-pointer text-xs text-ink-3">Tests your code must pass</summary>
+            <div className="mt-1"><CodeBlock code={ex.check.testCode} title="main_test.go" /></div>
+          </details>
+        )}
+        {ex.expectedOutputDescription && <Markdown text={ex.expectedOutputDescription} className="text-sm" />}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-2/50 px-3 py-2">
+        <RealBadge health={health} />
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" onClick={() => { onChange(ex.starter); setResult(undefined); setVerdict(undefined) }} className="rounded-md px-2 py-1 text-xs text-ink-2 hover:bg-surface-2">Reset</button>
+          <button type="button" onClick={check} disabled={busy} className="rounded-md bg-accent px-3 py-1 text-xs font-semibold text-white disabled:opacity-60 dark:text-bg">
+            {busy ? 'Checking…' : ex.check.type === 'test' ? 'Run tests ▸' : 'Check ▸'}
+          </button>
+        </div>
+      </div>
+      <div className="p-2"><Editor value={code} onChange={onChange} onRun={check} errors={result?.phase === 'compile' ? result.compileErrors : undefined} label={`Exercise editor: ${ex.title}`} /></div>
+
+      {(busy || result || error) && (
+        <div className="border-t border-line">
+          {verdict !== undefined && (
+            <p className={'px-3 pt-2 text-sm font-semibold ' + (verdict ? 'text-ok' : 'text-err')} role="status">
+              {verdict ? '✓ All checks passed — nice work.' : ex.check.type === 'test' ? '✗ Some tests failed.' : '✗ Output does not match yet.'}
+            </p>
+          )}
+          {result?.tests && result.tests.length > 0 && (
+            <ul className="px-3 pt-2 text-sm">
+              {result.tests.map((tc) => (
+                <li key={tc.name} className="py-0.5">
+                  <span className={tc.passed ? 'text-ok' : 'text-err'}>{tc.passed ? '✓' : '✗'}</span> <span className="font-mono text-xs">{tc.name}</span>
+                  {!tc.passed && tc.output && <pre className="ml-4 whitespace-pre-wrap font-mono text-xs text-ink-2">{tc.output.trim()}</pre>}
+                </li>
+              ))}
+            </ul>
+          )}
+          <RunOutput result={result?.tests?.length ? { ...result, stdout: '' } : result} error={error} running={busy} expected={ex.check.type === 'output' ? ex.check.expected : undefined} />
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-start gap-2 border-t border-line px-3 py-2.5">
+        {ex.hints.length > 0 && (
+          <button type="button" disabled={hints >= ex.hints.length} onClick={() => setHints((h) => h + 1)} className="rounded-md border border-line px-2.5 py-1 text-xs text-ink-2 hover:bg-surface-2 disabled:opacity-40">
+            {hints === 0 ? 'Show a hint' : hints < ex.hints.length ? 'Next hint' : 'No more hints'} ({hints}/{ex.hints.length})
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={!attempted}
+          title={attempted ? 'Reveal the reference solution' : 'Make at least one attempt first'}
+          onClick={() => { if (!showSolution) revealSolution(lessonId, ex.id); setShowSolution((v) => !v) }}
+          className="rounded-md border border-line px-2.5 py-1 text-xs text-ink-2 hover:bg-surface-2 disabled:opacity-40"
+        >
+          {showSolution ? 'Hide solution' : attempted ? 'Show solution' : 'Solution unlocks after an attempt'}
+        </button>
+      </div>
+      {hints > 0 && (
+        <ol className="space-y-1 px-4 pb-3 text-sm">
+          {ex.hints.slice(0, hints).map((h, i) => <li key={i} className="rounded-lg bg-accent-soft/40 px-3 py-1.5"><span className="mr-1 text-xs font-semibold text-accent">Hint {i + 1}</span><Markdown text={h} className="inline text-sm" /></li>)}
+        </ol>
+      )}
+      {showSolution && (
+        <div className="space-y-2 px-3 pb-3">
+          <CodeBlock code={ex.solution} title="reference solution" />
+          <button type="button" onClick={() => onChange(ex.solution)} className="text-xs text-accent hover:underline">Load into editor</button>
+        </div>
+      )}
+    </div>
+  )
+}
