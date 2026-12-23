@@ -1,0 +1,53 @@
+/** Client for the sandboxed Go runner (server/). Real execution only — no simulation here. */
+
+export interface CompileError { line: number; col: number; msg: string }
+export interface TestResult { name: string; passed: boolean; output: string }
+export interface RunResult {
+  ok: boolean
+  stdout: string
+  stderr: string
+  exitCode: number
+  timedOut: boolean
+  durationMs: number
+  compileErrors: CompileError[]
+  stdoutTruncated?: boolean
+  tests?: TestResult[]
+  phase: 'compile' | 'run'
+}
+export interface Health { ok: boolean; go: string; sandbox: string }
+
+export class RunnerUnavailable extends Error {}
+
+async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal })
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') throw e
+    throw new RunnerUnavailable('Cannot reach the Go runner. Start it with scripts/start.sh (or scripts/dev.sh).')
+  }
+  if (res.status === 429) throw new Error('Too many runs at once — wait a moment and try again.')
+  if (!res.ok) {
+    const t = await res.text().catch(() => '')
+    if (res.status === 404 || res.status === 502 || res.status === 503 || res.status === 504) throw new RunnerUnavailable('The Go runner is not running. Start it with scripts/start.sh (or scripts/dev.sh).')
+    throw new Error(`Runner error ${res.status}: ${t.slice(0, 300)}`)
+  }
+  return res.json() as Promise<T>
+}
+
+export const runGo = (code: string, stdin?: string, signal?: AbortSignal) => post<RunResult>('/api/run', { code, mode: 'run', stdin }, signal)
+export const testGo = (code: string, testCode: string, signal?: AbortSignal) => post<RunResult>('/api/run', { code, mode: 'test', testCode }, signal)
+export const formatGo = (code: string) => post<{ code: string; error?: string }>('/api/format', { code })
+
+let healthCache: Promise<Health | null> | undefined
+export function runnerHealth(force = false): Promise<Health | null> {
+  if (!healthCache || force)
+    healthCache = fetch('/api/health')
+      .then((r) => (r.ok ? (r.json() as Promise<Health>) : null))
+      .catch(() => null)
+  return healthCache
+}
+
+/** Same normalization as scripts/verify-content.ts. */
+export const normOutput = (s: string) =>
+  s.replace(/\r/g, '').split('\n').map((l) => l.replace(/\s+$/, '')).join('\n').replace(/\n+$/, '')
