@@ -15,6 +15,7 @@ import { lesson as middlewareResponseWrapping } from './l5-middleware-response-w
 import { lesson as validation } from './l5-validation.ts'
 import { lesson as authnBasics } from './l5-authn-basics.ts'
 import { lesson as authnMiddleware } from './l5-authn-middleware.ts'
+import { lesson as sessions } from './l5-sessions.ts'
 
 // Level l5 modules 1–10 (issue #19).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -35,4 +36,5 @@ export const lessons: Lesson[] = [
   validation,
   authnBasics,
   authnMiddleware,
+  sessions,
 ]
