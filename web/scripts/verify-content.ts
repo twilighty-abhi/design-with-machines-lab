@@ -16,7 +16,7 @@
  * Exit code 1 on any failure.
  */
 import { execFile } from 'node:child_process'
-import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -40,10 +40,21 @@ const env = {
 }
 
 type Res = { code: number; stdout: string; stderr: string }
+
+/** Warm the build cache once, so a cold cache does not make the first `go run`s time out. */
+async function warmCache(): Promise<void> {
+  const marker = join(cacheDir, 'warm-std')
+  if (existsSync(marker)) return
+  mkdirSync(cacheDir, { recursive: true })
+  process.stdout.write('warming the Go build cache (go build std, first run only)...\n')
+  const r = await sh(['build', 'std'], resolve(here, '..'), 15 * 60_000)
+  if (r.code === 0) writeFileSync(marker, new Date().toISOString())
+}
 function sh(args: string[], cwd: string, timeout = 30000): Promise<Res> {
   return new Promise((res) => {
     execFile(GO, args, { cwd, env, timeout, maxBuffer: 4 << 20 }, (err, stdout, stderr) => {
-      res({ code: err ? ((err as { code?: number }).code ?? 1) : 0, stdout, stderr })
+      const killed = !!(err as { killed?: boolean } | null)?.killed
+      res({ code: err ? ((err as { code?: number }).code ?? 1) : 0, stdout, stderr: killed ? `timed out after ${timeout / 1000}s (go ${args.join(' ')})\n` + stderr : stderr })
     })
   })
 }
@@ -133,6 +144,7 @@ const targets = lessonList.filter((l) => !filter || l.id.includes(filter))
 const ids = new Set<string>()
 for (const l of lessonList) { if (ids.has(l.id)) failures.push(`✗ duplicate lesson id ${l.id}`); ids.add(l.id) }
 
+await warmCache()
 const POOL = 4
 let i = 0
 await Promise.all(Array.from({ length: POOL }, async () => {
