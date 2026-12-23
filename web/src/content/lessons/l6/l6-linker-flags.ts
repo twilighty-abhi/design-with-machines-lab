@@ -39,7 +39,7 @@ version: v1.4.2`, 'text'),
     "The argument is `importpath.name=value`; for package main the import path is `main`, for others the full path (`-X example.com/app/internal/build.Version=v1.4.2`). From the `cmd/link` docs and recorded behavior:",
     "- It works only on a **package-level `string` variable**, uninitialized or initialized to a constant string. On another type it fails: `main.count: cannot set with -X: not a var of type string (type:int)`.\n- On a **constant**, or a variable initialized by a function call (`var v = strings.ToUpper(\"dev\")`), it has no effect and gives **no error**: the initializer runs at startup and overwrites the value.\n- A **misspelled name** is silently ignored too: `-X main.versoin=v1` left `version: dev`.",
     "### -s -w: strip symbols and DWARF",
-    "`-s` omits the symbol table and `-w` omits DWARF debug information. Recorded for a small program:",
+    "`-s` omits the symbol table and `-w` omits DWARF debug information. Since Go 1.22, `-s` implies `-w` unless you write `-w=0`, so `-s -w` is redundant but common and harmless. Recorded for a small program:",
     fence(`2434370  app    (default)
 1560736  app2   (-ldflags "-s -w" -trimpath)`, 'text'),
     "About a third smaller. **Panic stack traces still show function names and line numbers**, because the runtime uses its own PC-line tables, which are never stripped. What you lose is the ability to debug the binary with Delve or gdb and to inspect it with `go tool nm`. Many teams strip release builds and keep an unstripped copy for post-mortem debugging.",
