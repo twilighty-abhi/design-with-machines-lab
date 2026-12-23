@@ -6,6 +6,8 @@ import { lesson as channelDirections } from './l4-channel-directions.ts'
 import { lesson as workerPool } from './l4-worker-pool.ts'
 import { lesson as workerPoolErrors } from './l4-worker-pool-errors.ts'
 import { lesson as fanOutFanIn } from './l4-fan-out-fan-in.ts'
+import { lesson as pipelines } from './l4-pipelines.ts'
+import { lesson as pipelineCancellation } from './l4-pipeline-cancellation.ts'
 
 // Level 4 modules 11–20 (issue #5).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -17,4 +19,6 @@ export const lessons: Lesson[] = [
   workerPool,
   workerPoolErrors,
   fanOutFanIn,
+  pipelines,
+  pipelineCancellation,
 ]
