@@ -7,6 +7,7 @@ import { lesson as packagesInit } from './l2-packages-init.ts'
 import { lesson as exportedIdentifiers } from './l2-exported-identifiers.ts'
 import { lesson as internalPackages } from './l2-internal-packages.ts'
 import { lesson as modulesDeps } from './l2-modules-deps.ts'
+import { lesson as modulesVersions } from './l2-modules-versions.ts'
 
 // Level 2 modules 13–19 (issue #2).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -19,4 +20,5 @@ export const lessons: Lesson[] = [
   exportedIdentifiers,
   internalPackages,
   modulesDeps,
+  modulesVersions,
 ]
