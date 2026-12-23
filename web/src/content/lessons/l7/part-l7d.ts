@@ -6,6 +6,7 @@ import { lesson as perfMonitoring } from './l7-perf-monitoring.ts'
 import { lesson as loadTestingMethod } from './l7-load-testing-method.ts'
 import { lesson as loadGenerator } from './l7-load-generator.ts'
 import { lesson as reliabilitySlos } from './l7-reliability-slos.ts'
+import { lesson as reliabilityOverload } from './l7-reliability-overload.ts'
 
 // Level l7 modules 23–29 (issue #29).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -17,4 +18,5 @@ export const lessons: Lesson[] = [
   loadTestingMethod,
   loadGenerator,
   reliabilitySlos,
+  reliabilityOverload,
 ]
