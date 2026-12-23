@@ -33,6 +33,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m26-panic-recover',
   title: 'panic and stack unwinding',
   minutes: 12,
+  glossary: ['panic', 'defer', 'call-stack', 'recover'],
   objectives: [
     'List the common run-time panics and what triggers them',
     'Describe how a panic unwinds the stack, running deferred calls on the way',

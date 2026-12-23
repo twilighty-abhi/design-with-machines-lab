@@ -32,6 +32,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m12-value-pointer-semantics',
   title: 'Types that must not be copied',
   minutes: 10,
+  glossary: ['copylocks', 'go-vet', 'mutex', 'waitgroup', 'value-receiver'],
   objectives: [
     'Explain why copying a `sync.Mutex` (or a struct containing one) after first use is a bug',
     'List the standard library types that must not be copied and how each fails',

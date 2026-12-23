@@ -49,6 +49,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m08-nested-structs',
   title: 'Shallow copies and deep copies',
   minutes: 12,
+  glossary: ['shallow-copy', 'pass-by-value', 'slice-aliasing', 'pointer', 'copy-builtin'],
   objectives: [
     'Predict exactly what struct assignment copies: inline fields yes, pointees and backing data no',
     'Explain why `slices.Clone` and `maps.Clone` are shallow',

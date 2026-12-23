@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m02-slices',
   title: 'Slices: dynamic views over arrays',
   minutes: 25,
+  glossary: ['slice', 'array', 'backing-array', 'len-and-cap', 'append', 'make'],
   objectives: [
     'Explain the difference between an array type like `[5]int` and a slice type like `[]int`',
     'Create slices with literals, `make`, and slice expressions `a[low:high]`',

@@ -33,6 +33,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m07-structs',
   title: 'Constructors and useful zero values',
   minutes: 12,
+  glossary: ['useful-zero-value', 'zero-value', 'composite-literal', 'functional-options', 'struct'],
   objectives: [
     'Write `NewT` constructor functions that set defaults and validate input',
     'Return `(T, error)` or `(*T, error)` from constructors that can fail',

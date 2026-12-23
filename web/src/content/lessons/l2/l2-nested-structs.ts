@@ -41,6 +41,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m08-nested-structs',
   title: 'Nesting structs and composite fields',
   minutes: 12,
+  glossary: ['struct', 'composite-literal', 'selector', 'pointer', 'comparable'],
   objectives: [
     'Model a domain with structs containing structs, slices of structs, maps and pointer fields',
     'Write nested composite literals, using type elision where Go allows it',

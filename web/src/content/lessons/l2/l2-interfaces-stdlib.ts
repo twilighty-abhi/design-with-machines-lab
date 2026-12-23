@@ -38,6 +38,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m17-interfaces',
   title: 'Interfaces in the standard library',
   minutes: 12,
+  glossary: ['io-reader', 'io-writer', 'stringer', 'io-eof', 'bufio', 'interface'],
   objectives: [
     'State the contracts of io.Reader and io.Writer, including how n and err interact',
     'Compose readers and writers with io.Copy, io.MultiWriter, io.LimitReader and bufio.Scanner',

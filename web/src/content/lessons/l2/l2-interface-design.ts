@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m18-implicit-implementation',
   title: 'Designing interfaces from the consumer side',
   minutes: 12,
+  glossary: ['consumer-side-interface', 'accept-interfaces', 'interface', 'test-double', 'io-reader'],
   objectives: [
     'Define interfaces in the package that uses them, containing only the methods it calls',
     'Apply "accept interfaces, return concrete types" to constructors and functions',

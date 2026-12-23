@@ -42,6 +42,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m26-panic-recover',
   title: 'recover and when to use it',
   minutes: 12,
+  glossary: ['recover', 'panic', 'defer', 'named-result', 'goroutine', 'middleware'],
   objectives: [
     'Stop a panic with recover called directly in a deferred function',
     'Convert a panic into an error through a named result parameter',

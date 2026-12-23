@@ -31,6 +31,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m21-type-switches',
   title: 'Type switches',
   minutes: 12,
+  glossary: ['type-switch', 'type-assertion', 'interface-value', 'nil-interface', 'switch'],
   objectives: [
     'Write a type switch with switch v := x.(type)',
     'Predict the static type of the bound variable in each case',

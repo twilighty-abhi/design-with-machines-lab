@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m20-type-assertions',
   title: 'Type assertions',
   minutes: 12,
+  glossary: ['type-assertion', 'comma-ok', 'interface-value', 'type-switch', 'nil-interface'],
   objectives: [
     'Extract the concrete value from an interface with x.(T)',
     'Use the comma-ok form to test a dynamic type without panicking',

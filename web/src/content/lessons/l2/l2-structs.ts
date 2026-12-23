@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m07-structs',
   title: 'Structs',
   minutes: 25,
+  glossary: ['struct', 'composite-literal', 'selector', 'comparable', 'zero-value', 'struct-padding'],
   objectives: [
     'Declare struct types and build values with keyed composite literals',
     'Rely on the zero value of a struct and design types whose zero value is useful',

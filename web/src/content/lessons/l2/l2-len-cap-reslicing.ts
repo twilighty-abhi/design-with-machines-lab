@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m04-len-cap',
   title: 'Reslicing and the full slice expression',
   minutes: 14,
+  glossary: ['full-slice-expression', 'len-and-cap', 'backing-array', 'slice-aliasing', 'slice', 'append'],
   objectives: [
     'Compute `len` and `cap` of `s[i:j]` and `s[i:j:k]` without running the code',
     'Extend a slice up to its capacity with `s[:cap(s)]`, and know the bounds that panic',

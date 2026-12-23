@@ -20,6 +20,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m01-arrays',
   title: 'When arrays are the right tool',
   minutes: 8,
+  glossary: ['array', 'comparable', 'map', 'slice'],
   objectives: [
     'Use arrays as composite map keys (grid coordinates, count signatures)',
     'Work with fixed-size results such as `sha256.Sum256`, and slice them when an API needs `[]byte`',

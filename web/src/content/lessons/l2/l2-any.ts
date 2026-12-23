@@ -22,6 +22,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m19-empty-interface-any',
   title: 'any and the empty interface',
   minutes: 10,
+  glossary: ['any', 'interface', 'type-switch', 'type-assertion', 'reflection', 'boxing'],
   objectives: [
     'Explain why every type satisfies interface{} and that any is an alias for it',
     'Predict what is copied when a value is stored in an any',

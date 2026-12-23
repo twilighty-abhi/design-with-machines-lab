@@ -34,6 +34,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m24-custom-errors',
   title: 'Custom error types',
   minutes: 14,
+  glossary: ['custom-error-type', 'errors-as', 'nil-interface', 'pointer-receiver', 'error'],
   objectives: [
     'Define struct types that implement error and carry structured fields',
     'Implement Unwrap so a custom error participates in error chains',

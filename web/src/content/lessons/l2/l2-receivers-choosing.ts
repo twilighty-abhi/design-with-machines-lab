@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m11-pointer-receivers',
   title: 'Choosing a receiver type',
   minutes: 10,
+  glossary: ['pointer-receiver', 'value-receiver', 'receiver', 'copylocks', 'method-set'],
   objectives: [
     'Apply a checklist to choose value or pointer receivers: mutation, no-copy fields, size, reference kinds',
     'Keep receivers consistent per type, and predict the effect on method sets and interfaces',
