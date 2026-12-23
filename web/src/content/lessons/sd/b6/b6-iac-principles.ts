@@ -501,7 +501,7 @@ export const lesson: Lesson = {
     "### The loop",
     "1. **Refresh**: for every resource in state, read the real object and update the recorded attributes. Differences between the old state and reality are **drift**. Resources the tool has no state for are invisible to it.\n2. **Diff**: compare configuration with the refreshed state, resource by resource and attribute by attribute.\n3. **Plan**: turn the diff into actions: `+` create (in config, not in state), `-` destroy (in state, not in config), `~` update in place, and `-/+` replace when an attribute cannot be changed in place (the provider marks it \"forces replacement\", e.g. a bucket's name). Dependencies between resources (`aws_s3_bucket.assets.id` referenced by the versioning resource) order the actions as a graph.\n4. **Apply**: call the APIs in dependency order, then write the new state. Running it again with no config change produces an empty plan: declarative tools are **idempotent**.",
     "### State is critical data",
-    "State maps code to real objects, may contain secrets (generated passwords, connection strings), and must have a single writer at a time. Store it in a remote backend with encryption, versioning and **locking** (Terraform's S3 backend supports `use_lockfile = true` since 1.10; other backends lock natively), so two `apply`s never run at once. Never hand-edit it; use `terraform state mv`/`rm` or `import` blocks.",
+    "State maps code to real objects, may contain secrets (generated passwords, connection strings), and must have a single writer at a time. Store it in a remote backend with encryption, versioning and **locking** (Terraform's S3 backend supports `use_lockfile = true`, added in 1.10 and generally available since 1.11; other backends lock natively), so two `apply`s never run at once. Never hand-edit it; use `terraform state mv`/`rm` or `import` blocks.",
     "### Declarative vs imperative",
     "A script of API calls (`aws s3api create-bucket ...`) is imperative: it says *how*, and running it twice fails or creates duplicates. A declarative config says *what*; the tool computes the how from the current state. Pulumi and the AWS CDK let you write the desired state in a general-purpose language (Go, TypeScript, Python), but the engine underneath is still declarative: the program produces a resource graph that is diffed against state.",
   ),
@@ -512,7 +512,7 @@ export const lesson: Lesson = {
   source = "../../modules/bucket"
   name   = "example-hello-assets-prod"
   env    = "prod"
-}`, 'hcl'),
+}`, 'hcl fragment'),
     "Separate state per environment (and per large system) limits the **blast radius** of a mistaken apply and keeps plans fast. Very large single states make every plan slow and every apply risky.",
     "### Immutable infrastructure",
     "Declarative tools can patch resources in place, but for servers the more robust pattern is to replace them: bake a new machine or container image and roll it out, rather than SSH-ing in to change packages. Lesson b6-iac-gitops covers this and GitOps, which applies the same desired-state loop continuously instead of on demand.",

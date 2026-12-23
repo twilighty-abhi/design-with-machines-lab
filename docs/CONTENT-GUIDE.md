@@ -49,6 +49,42 @@ would (or may) heap-allocate in the model you are teaching; when escape analysis
   `package main` that tests functions the learner writes; the program still needs a `func main()`.
   For `debug` exercises the starter contains the bug(s) (a compile error is acceptable there).
 
+## Config snippets
+Kubernetes manifests, GitHub Actions workflows, Dockerfiles, Terraform, nginx, Caddy, compose files,
+Prometheus rules and other config in fenced blocks (and in lab data) must be valid for the real tool.
+- Tag the fence with the language: `yaml`, `dockerfile`, `hcl`, `nginx`, `json`, `ini`, `nft` ...
+  The snippet's kind (Kubernetes, Actions, compose, rules ...) is detected from its content.
+- Write complete documents where you can (a Kubernetes object with `apiVersion`/`kind`, a workflow with
+  `on:` and `jobs:`, a Dockerfile that starts with `FROM` and only copies from stages it defines).
+- **Fragments.** When a block is deliberately partial (a container excerpt, one job, a single stage),
+  add `fragment` after the language in the fence: ```` ```yaml fragment ```` (with the `fence()` helper:
+  `fence(code, 'yaml fragment')`). The renderer ignores the word; the validator then wraps Kubernetes and
+  Actions fragments into a minimal document before checking them, relaxes the stage rules for
+  Dockerfile fragments, and runs only `terraform fmt` on HCL fragments. Use it only when completing the
+  snippet would hurt the lesson. An unmarked partial snippet is an error.
+- `right` code in common mistakes is checked too (partial code there is treated as a fragment);
+  `wrong` code and quiz code are not, since they are often broken on purpose.
+
+Run the validator (from `web/`):
+```
+node scripts/validate-snippets.ts             # everything; exit 1 if any snippet is invalid
+node scripts/validate-snippets.ts b6-         # only snippet ids containing "b6-"
+node scripts/validate-snippets.ts --list      # list snippets with their detected kind
+node scripts/validate-snippets.ts --online    # also fetch each action's action.yml at the pinned ref,
+                                              # so missing versions and unknown inputs are errors
+```
+It uses whichever of these it finds on `PATH` and lists the ones it skipped:
+`kubeconform` (Kubernetes 1.38.0 schemas, strict; CRDs such as Gateway API, Argo CD and Flux from the
+datreeio CRDs-catalog), `actionlint` (+ `shellcheck` for `run:` scripts), `hadolint`, `terraform`
+(`fmt -check`, then `init -backend=false` + `validate`; downloads providers), `nginx` (≥ 1.25.1, for
+`nginx -t`; server-block excerpts are wrapped in `http {}`), `caddy`, `promtool`, `otelcol` (the
+OpenTelemetry Collector core distribution), `docker` (`docker compose config` only, no daemon),
+`yamllint` and `nft` (`nft -c` needs CAP_NET_ADMIN, so it is usually skipped). Schemas and Terraform
+providers are cached in `.cache/snippets` (the AWS provider is ~800 MB); set `SNIPPETS_CACHE` to put
+them elsewhere, and `SNIPPETS_TMPDIR` for the scratch files. Tools can live anywhere, e.g.
+`PATH=/path/to/validator-bin:$PATH node scripts/validate-snippets.ts`. Lab config generated at runtime
+is listed in `LAB_GENERATORS` in the script; keep it in step when a lab changes what it generates.
+
 ## Links
 Only real URLs you have verified exist (fetch them with curl -sI / -sL if unsure). Prefer: go.dev/doc,
 go.dev/ref/spec (with #anchors that exist), go.dev/tour, go.dev/blog, pkg.go.dev, gobyexample.com,

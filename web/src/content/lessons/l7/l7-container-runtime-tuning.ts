@@ -52,14 +52,14 @@ export const lesson: Lesson = {
         memory: 512Mi
     env:
       - name: GOMEMLIMIT
-        value: "460MiB"   # ~90% of the 512Mi limit`, 'yaml'),
+        value: "460MiB"   # ~90% of the 512Mi limit`, 'yaml fragment'),
     "Here Go 1.25+ picks `GOMAXPROCS=2` from the CPU limit. Many teams run **without** CPU limits (only requests) to avoid throttling altogether. In that case the default is the node's CPU count. That's fine for throughput, but on large nodes consider setting `GOMAXPROCS` to roughly the request so the runtime's parallelism matches what the scheduler guarantees.",
     "If you'd rather compute the memory limit than hard-code it, the Downward API can expose the container's limit as an environment variable for your `main` to read:",
     fence(`env:
   - name: MEMORY_LIMIT_BYTES
     valueFrom:
       resourceFieldRef:
-        resource: limits.memory`, 'yaml'),
+        resource: limits.memory`, 'yaml fragment'),
     "### Minimal signal handling",
     fence(`func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
