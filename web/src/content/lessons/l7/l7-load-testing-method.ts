@@ -42,7 +42,7 @@ export const options = {
     },
   },
 };`, 'js'),
-    fence(`echo "GET http://orders.staging.internal:8080/orders/42" | \\
+    fence(`echo "GET http://orders.staging.example.com:8080/orders/42" | \\
   vegeta attack -rate=200/s -duration=5m | vegeta report`, 'text'),
     "Illustrative output in vegeta's report format (the numbers are made up for this lesson, not from a real run):",
     fence(`Requests      [total, rate, throughput]         60000, 200.00, 199.96

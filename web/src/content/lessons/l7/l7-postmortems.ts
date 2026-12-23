@@ -408,6 +408,6 @@ func TestValidateEmpty(t *testing.T) {
     { title: 'Google SRE book: Postmortem Culture: Learning from Failure', url: 'https://sre.google/sre-book/postmortem-culture/', kind: 'book' },
     { title: 'Google SRE book: Example postmortem', url: 'https://sre.google/sre-book/example-postmortem/', kind: 'book' },
     { title: 'Google SRE workbook: Postmortem Culture', url: 'https://sre.google/workbook/postmortem-culture/', kind: 'book' },
-    { title: 'Etsy Code as Craft: Blameless PostMortems and a Just Culture', url: 'https://www.etsy.com/codeascraft/blameless-postmortems', kind: 'blog' },
+    { title: 'PagerDuty Postmortem Documentation', url: 'https://postmortems.pagerduty.com/', kind: 'official' },
   ],
 }
