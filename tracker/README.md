@@ -3,6 +3,8 @@
 The repo is not pushed yet, so issues and pull requests live here as Markdown files.
 When the repo is on GitHub they can be recreated there (e.g. `gh issue create -F tracker/issues/0001-*.md`).
 
+Issues and pull requests are numbered in separate sequences (like GitLab issues and merge requests): issue #4 and PR #14 are unrelated numbers; a PR names the issues it closes in `closes`.
+
 ## Layout
 - `issues/NNNN-slug.md`: one issue per unit of work. Front matter: `id`, `title`, `status` (open | in-progress | closed), `labels`, `branch`, `closed_by`.
 - `prs/NNNN-slug.md`: one pull request per branch. Front matter: `id`, `title`, `status` (open | merged | closed), `branch`, `base`, `closes`, `merge_commit`.
