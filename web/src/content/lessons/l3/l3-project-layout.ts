@@ -30,7 +30,7 @@ export const lesson: Lesson = {
   },
   internals: md(
     "### Enforced by the go command",
-    "- **One directory, one package.** All non-test `.go` files in a directory must declare the same package name (tests may add a `_test` package).\n- **Import path = module path + directory.** `example.com/todo/internal/store` lives in `internal/store/`. The package *name* is the `package` clause, conventionally the last path element.\n- **`internal/`.** A package whose path contains an `internal` element can be imported only by code in the tree rooted at the parent of that `internal` directory. The check runs at build time ([go help internal](https://pkg.go.dev/cmd/go#hdr-Internal_Directories), since Go 1.4 for all code).\n- **`testdata/`, `_x`, `.x`.** Patterns like `./...` skip directories named `testdata` or `vendor`, names starting with `_` or `.`, and nested directories that have their own `go.mod`.\n- **Binary names.** `go build` and `go install` name a binary after the last element of its import path, so `cmd/todo` becomes `todo` (a trailing major version element like `/v2` is skipped).",
+    "- **One directory, one package.** All non-test `.go` files in a directory must declare the same package name (tests may add a `_test` package).\n- **Import path = module path + directory.** `example.com/todo/internal/store` lives in `internal/store/`. The package *name* is the `package` clause, conventionally the last path element.\n- **`internal/`.** A package whose path contains an `internal` element can be imported only by code in the tree rooted at the parent of that `internal` directory. The check runs at build time ([go help internal](https://pkg.go.dev/cmd/go#hdr-Internal_packages), since Go 1.4 for all code).\n- **`testdata/`, `_x`, `.x`.** Patterns like `./...` skip directories named `testdata` or `vendor`, names starting with `_` or `.`, and nested directories that have their own `go.mod`.\n- **Binary names.** `go build` and `go install` name a binary after the last element of its import path, so `cmd/todo` becomes `todo` (a trailing major version element like `/v2` is skipped).",
     "### Convention, not enforcement",
     "`cmd/`, `pkg/`, `api/` and friends mean nothing to the compiler. `cmd/` is a widely followed convention for binaries. `pkg/` adds a path element to every import and says nothing that the absence of `internal/` doesn't already say, so the official guide doesn't use it.",
     "Here is the error the go command gives when another module (`example.com/other`) imports a package under `example.com/todo/internal/` (recorded output, Go 1.27.5):",
@@ -357,7 +357,7 @@ func TestCanImport(t *testing.T) {
   ],
   furtherReading: [
     { title: 'Organizing a Go module', url: 'https://go.dev/doc/modules/layout', kind: 'official' },
-    { title: 'go command: Internal Directories', url: 'https://pkg.go.dev/cmd/go#hdr-Internal_Directories', kind: 'official' },
+    { title: 'go command: Internal packages', url: 'https://pkg.go.dev/cmd/go#hdr-Internal_packages', kind: 'official' },
     { title: 'How to Write Go Code', url: 'https://go.dev/doc/code', kind: 'official' },
     { title: 'Go 1.4 release notes: internal packages', url: 'https://go.dev/doc/go1.4#internalpackages', kind: 'official' },
   ],
