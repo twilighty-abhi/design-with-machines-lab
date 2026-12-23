@@ -3,6 +3,7 @@ import { lesson as cachingStrategies } from './l5-caching-strategies.ts'
 import { lesson as inMemoryCache } from './l5-in-memory-cache.ts'
 import { lesson as redis } from './l5-redis.ts'
 import { lesson as backgroundJobs } from './l5-background-jobs.ts'
+import { lesson as messageQueues } from './l5-message-queues.ts'
 
 // Level l5 modules 21–30 (issue #21).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -11,4 +12,5 @@ export const lessons: Lesson[] = [
   inMemoryCache,
   redis,
   backgroundJobs,
+  messageQueues,
 ]
