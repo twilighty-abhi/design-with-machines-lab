@@ -12,6 +12,7 @@ import { lesson as timeouts } from './l4-timeouts.ts'
 import { lesson as gracefulShutdown } from './l4-graceful-shutdown.ts'
 import { lesson as errgroupSemaphore } from './l4-errgroup-semaphore.ts'
 import { lesson as synctest } from './l4-synctest.ts'
+import { lesson as goroutineLeaks } from './l4-goroutine-leaks.ts'
 
 // Level 4 modules 21–30 (issue #6).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -29,4 +30,5 @@ export const lessons: Lesson[] = [
   gracefulShutdown,
   errgroupSemaphore,
   synctest,
+  goroutineLeaks,
 ]
