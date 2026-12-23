@@ -13,6 +13,7 @@ import { lesson as tracingReading } from './l7-tracing-reading.ts'
 import { lesson as metricsTypes } from './l7-metrics-types.ts'
 import { lesson as metricsPrometheus } from './l7-metrics-prometheus.ts'
 import { lesson as otelSetup } from './l7-otel-setup.ts'
+import { lesson as otelInstrumentation } from './l7-otel-instrumentation.ts'
 
 // Level l7 modules 8–14 (issue #27).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -31,4 +32,5 @@ export const lessons: Lesson[] = [
   metricsTypes,
   metricsPrometheus,
   otelSetup,
+  otelInstrumentation,
 ]
