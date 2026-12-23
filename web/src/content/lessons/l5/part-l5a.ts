@@ -4,6 +4,7 @@ import { lesson as restResources } from './l5-rest-resources.ts'
 import { lesson as restConventions } from './l5-rest-conventions.ts'
 import { lesson as netHttpHandlers } from './l5-net-http-handlers.ts'
 import { lesson as netHttpServerConfig } from './l5-net-http-server-config.ts'
+import { lesson as routingServemux } from './l5-routing-servemux.ts'
 
 // Level l5 modules 1–10 (issue #19).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -13,4 +14,5 @@ export const lessons: Lesson[] = [
   restConventions,
   netHttpHandlers,
   netHttpServerConfig,
+  routingServemux,
 ]
