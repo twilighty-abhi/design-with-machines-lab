@@ -8,9 +8,11 @@ const NAV = [
   { to: '/', label: 'Dashboard', icon: '◧', end: true },
   { to: '/roadmap', label: 'Roadmap', icon: '◇' },
   { to: '/projects', label: 'Projects', icon: '▣' },
+  { to: '/challenges', label: 'Design challenges', icon: '✎' },
+  { to: '/labs', label: 'Labs', icon: '⚗' },
   { to: '/review', label: 'Review', icon: '↻' },
   { to: '/playground', label: 'Playground', icon: '▷' },
-  { to: '/lab', label: 'Visual lab', icon: '◎' },
+  { to: '/lab', label: 'Visual gallery', icon: '◎' },
   { to: '/glossary', label: 'Glossary', icon: 'Aa' },
   { to: '/reference', label: 'Quick reference', icon: '≡' },
   { to: '/settings', label: 'Settings', icon: '⚙' },
@@ -29,7 +31,7 @@ function useThemeEffect() {
   useEffect(() => { document.documentElement.classList.toggle('reduce-motion', reduce) }, [reduce])
 }
 
-const kindLabel: Record<Hit['kind'], string> = { lesson: 'Lesson', planned: 'Planned', module: 'Module', level: 'Level', project: 'Project', glossary: 'Term', reference: 'Reference', exercise: 'Exercise' }
+const kindLabel: Record<Hit['kind'], string> = { challenge: 'Challenge', lab: 'Lab', lesson: 'Lesson', planned: 'Planned', module: 'Module', level: 'Level', project: 'Project', glossary: 'Term', reference: 'Reference', exercise: 'Exercise' }
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [q, setQ] = useState('')

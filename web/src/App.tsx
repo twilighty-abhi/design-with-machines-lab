@@ -4,6 +4,8 @@ import { Layout } from './components/Layout.tsx'
 import Dashboard from './pages/Dashboard.tsx'
 import { Glossary, Lab, NotFound, PlaygroundPage, Reference, Review, SearchPage, Settings } from './pages/Misc.tsx'
 import { ProjectDetail, ProjectList } from './pages/Projects.tsx'
+import { ChallengeDetail, ChallengeList } from './pages/Challenges.tsx'
+import { LabPage, LabsHub } from './pages/Labs.tsx'
 
 const Roadmap = lazy(() => import('./pages/Roadmap.tsx'))
 const LessonPage = lazy(() => import('./pages/LessonPage.tsx'))
@@ -23,6 +25,10 @@ export default function App() {
           <Route path="/reference" element={<Reference />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/lab" element={<Lab />} />
+          <Route path="/labs" element={<LabsHub />} />
+          <Route path="/labs/:id" element={<LabPage />} />
+          <Route path="/challenges" element={<ChallengeList />} />
+          <Route path="/challenges/:id" element={<ChallengeDetail />} />
           <Route path="/playground" element={<PlaygroundPage />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />

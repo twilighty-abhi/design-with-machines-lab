@@ -15,6 +15,11 @@ import { Viz } from '../viz/index.tsx'
 import { galleryA } from '../viz/gallery-a.tsx'
 import { galleryB } from '../viz/gallery-b.tsx'
 import { galleryC } from '../viz/gallery-c.tsx'
+import { archGallery } from '../labs/arch/gallery.ts'
+import { distGallery } from '../labs/dist/gallery.ts'
+import { dbGallery } from '../labs/dblab/gallery.ts'
+import { scaleGallery } from '../labs/scale/gallery.ts'
+import { cloudGallery } from '../labs/cloud/gallery.ts'
 
 function useHashScroll() {
   const loc = useLocation()
@@ -199,7 +204,7 @@ export function SearchPage() {
 
 // ---------------------------------------------------------------- Lab (visualization gallery)
 export function Lab() {
-  const items = [...galleryA, ...galleryB, ...galleryC]
+  const items = [...galleryA, ...galleryB, ...galleryC, ...archGallery, ...distGallery, ...dbGallery, ...scaleGallery, ...cloudGallery]
   const [sel, setSel] = useState(0)
   const it = items[sel]
   return (
@@ -253,8 +258,8 @@ export function Settings() {
   const [msg, setMsg] = useState<string>()
   useEffect(() => { runnerHealth(true).then(setHealth) }, [])
   const exportData = () => {
-    const { version, lessons, projects, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion } = useProgress.getState()
-    const blob = new Blob([JSON.stringify({ version, lessons, projects, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion }, null, 2)], { type: 'application/json' })
+    const { version, lessons, projects, challenges, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion } = useProgress.getState()
+    const blob = new Blob([JSON.stringify({ version, lessons, projects, challenges, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion }, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = `go-academy-progress-${new Date().toISOString().slice(0, 10)}.json`
