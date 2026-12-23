@@ -9,6 +9,7 @@ import { lesson as fanOutFanIn } from './l4-fan-out-fan-in.ts'
 import { lesson as pipelines } from './l4-pipelines.ts'
 import { lesson as pipelineCancellation } from './l4-pipeline-cancellation.ts'
 import { lesson as syncOverview } from './l4-sync-overview.ts'
+import { lesson as mutex } from './l4-mutex.ts'
 
 // Level 4 modules 11–20 (issue #5).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -23,4 +24,5 @@ export const lessons: Lesson[] = [
   pipelines,
   pipelineCancellation,
   syncOverview,
+  mutex,
 ]
