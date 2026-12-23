@@ -235,7 +235,7 @@ invalid id`,
 fmt.Println(errors.Is(err, ErrNotFound)) // false`,
       right: `err := fmt.Errorf("load user: %w", ErrNotFound)
 fmt.Println(errors.Is(err, ErrNotFound)) // true`,
-      explanation: "`%v` only formats the message; the result has no `Unwrap` method, so the chain is broken. Nothing warns you: the program prints `load user: not found false`. Use `%w` when callers should be able to detect the cause.",
+      explanation: "`%v` only formats the message; the result has no `Unwrap` method, so the chain is broken. Nothing warns you: the message still reads `load user: not found`, but `errors.Is` returns `false`. Use `%w` when callers should be able to detect the cause.",
     },
     {
       title: 'Comparing a possibly wrapped error with ==',

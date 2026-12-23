@@ -150,7 +150,7 @@ export const lesson: Lesson = {
     "### Standard library guarantees",
     "- `fmt.Errorf` with exactly one `%w` returns an error with an `Unwrap() error` method returning that operand. With several `%w` verbs (Go 1.20) the result has `Unwrap() []error` instead. Without `%w` there is no `Unwrap` at all.\n- The `%w` operand must implement `error`; otherwise `go vet` reports it and the output contains `%!w(...)`. A nil operand is formatted as `%!w(<nil>)`.\n- `errors.Join(errs...)` (Go 1.20) discards nil arguments, returns `nil` if nothing is left, and otherwise returns an error with `Unwrap() []error`. Its `Error()` joins the messages with newlines.\n- `errors.Unwrap(err)` calls only `Unwrap() error`; for a multi-error it returns `nil`. `errors.Is`, `errors.As` and `errors.AsType` handle both forms, searching depth-first.",
     "### Implementation detail",
-    "The message is formatted **eagerly** when `fmt.Errorf` runs, and stored as a string next to the wrapped error(s), so wrapping costs one allocation and some formatting; the hot path is the success case, which costs nothing. `errors.Join` stores a copy of the non-nil errors in a slice and builds its message lazily, on each `Error()` call. Neither records a stack trace.",
+    "The message is formatted **eagerly** when `fmt.Errorf` runs, and stored as a string next to the wrapped error(s), so wrapping costs some formatting and a couple of small allocations (the message string and the wrapper); the hot path is the success case, which costs nothing. `errors.Join` stores a copy of the non-nil errors in a slice and builds its message lazily, on each `Error()` call. Neither records a stack trace.",
   ),
   deepDive: md(
     "### `%w` or `%v`: is the cause part of your API?",
