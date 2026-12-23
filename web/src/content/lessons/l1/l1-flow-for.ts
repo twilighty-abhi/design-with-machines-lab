@@ -5,6 +5,7 @@ export const lesson: Lesson = {
 	moduleId: 'l1-m7-control-flow',
 	title: 'for loops, break and continue',
 	minutes: 14,
+	glossary: ['for-loop', 'label', 'loop-variable', 'short-variable-declaration'],
 	objectives: [
 		'Write all three forms of Go’s only loop: three-clause, condition-only and infinite',
 		'Use break and continue, and labeled break/continue for nested loops',

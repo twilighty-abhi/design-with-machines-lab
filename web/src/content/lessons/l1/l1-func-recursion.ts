@@ -29,6 +29,7 @@ export const lesson: Lesson = {
 	moduleId: 'l1-m8-functions',
 	title: 'Recursion',
 	minutes: 12,
+	glossary: ['recursion', 'call-stack', 'goroutine-stack'],
 	objectives: [
 		'Write recursive functions with a correct base case and a shrinking recursive case',
 		'Picture the call stack growing and unwinding during recursion',

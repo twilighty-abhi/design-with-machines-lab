@@ -5,6 +5,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m2-setup',
   title: 'Go modules',
   minutes: 14,
+  glossary: ['module', 'module-path', 'go-mod', 'go-sum', 'go-mod-tidy', 'import-path', 'mvs', 'toolchain-directive'],
   objectives: [
     'Distinguish modules, packages and import paths',
     'Read every line of a go.mod file, including the go and toolchain directives',

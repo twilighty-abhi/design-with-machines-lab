@@ -5,6 +5,7 @@ export const lesson: Lesson = {
 	moduleId: 'l1-m7-control-flow',
 	title: 'switch',
 	minutes: 12,
+	glossary: ['switch', 'fallthrough', 'type-switch', 'label'],
 	objectives: [
 		'Write expression switches with case lists, a default, and an init statement',
 		'Use a tagless switch as a cleaner if/else-if chain',

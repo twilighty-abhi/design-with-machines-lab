@@ -42,6 +42,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m3-first-program',
   title: 'Printing, formatting and comments',
   minutes: 14,
+  glossary: ['fmt-verbs', 'stringer', 'doc-comment', 'go-doc', 'go-vet', 'io-writer'],
   objectives: [
     'Choose between Print, Println, Printf and the S/F variants',
     'Use the core formatting verbs: %v %+v %#v %T %d %s %q %f %x and width/precision flags',

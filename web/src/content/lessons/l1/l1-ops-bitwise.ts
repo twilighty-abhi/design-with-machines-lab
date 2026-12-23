@@ -5,6 +5,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m6-operators',
   title: 'Bitwise operators',
   minutes: 12,
+  glossary: ['bit-clear', 'operator-precedence', 'iota', 'untyped-constant'],
   objectives: [
     'Use &, |, ^, &^ and the unary ^ (bitwise NOT) on integers',
     'Shift with << and >>, knowing arithmetic vs logical right shift and signed shift counts (Go 1.13+)',

@@ -53,6 +53,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m4-variables',
   title: 'Zero values',
   minutes: 10,
+  glossary: ['zero-value', 'nil', 'useful-zero-value', 'struct', 'composite-literal'],
   objectives: [
     'List the zero value of every kind of type',
     'Explain why Go guarantees initialized memory and what problem that removes',

@@ -63,6 +63,7 @@ export const lesson: Lesson = {
 	moduleId: 'l1-m7-control-flow',
 	title: 'range',
 	minutes: 14,
+	glossary: ['range', 'iterator', 'loop-variable', 'rune', 'utf-8', 'blank-identifier'],
 	objectives: [
 		'Range over integers, strings, slices/arrays and maps, knowing exactly what each yields',
 		'Explain why ranging a string yields runes at byte offsets',

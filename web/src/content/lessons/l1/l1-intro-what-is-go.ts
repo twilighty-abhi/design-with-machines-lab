@@ -5,6 +5,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m1-intro',
   title: 'What Go is and why it exists',
   minutes: 12,
+  glossary: ['goroutine', 'concurrency', 'garbage-collector', 'gofmt', 'multiple-return-values'],
   objectives: [
     'State where Go came from and the problems it was designed to solve',
     'Describe the core design principles: simplicity, fast builds, built-in concurrency, explicit errors',
