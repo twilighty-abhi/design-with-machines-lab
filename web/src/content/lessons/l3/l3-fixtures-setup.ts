@@ -385,7 +385,7 @@ func TestNewTestStore(t *testing.T) {
     { title: 'Package testing: T.Cleanup', url: 'https://pkg.go.dev/testing#T.Cleanup', kind: 'package' },
     { title: 'Package testing: Main (TestMain)', url: 'https://pkg.go.dev/testing#hdr-Main', kind: 'package' },
     { title: 'Go 1.24 release notes: testing', url: 'https://go.dev/doc/go1.24#testingpkgtesting', kind: 'official' },
-    { title: 'Go 1.14 release notes: testing (Cleanup)', url: 'https://go.dev/doc/go1.14#testing', kind: 'official' },
+    { title: 'Go 1.14 release notes: testing (Cleanup)', url: 'https://go.dev/doc/go1.14#testingpkgtesting', kind: 'official' },
   ],
   glossary: ['go-test', 'test-helper'],
 }
