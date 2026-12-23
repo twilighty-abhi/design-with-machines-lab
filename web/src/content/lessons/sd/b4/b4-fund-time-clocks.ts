@@ -157,11 +157,11 @@ func main() {
 	_, c := p3.event("c: local")
 	_, c2 := p3.event("c2: local")
 	lb, b := p2.recv("b: recv a", la, a)
-	_, d := p1.recv("d: recv b", lb, b)
+	ld, d := p1.recv("d: recv b", lb, b)
 
 	fmt.Println("a", relation(a, d), "d")
 	fmt.Println("c", relation(c, b), "b")
-	fmt.Println("c2 has L=2 and b has L=2, but c2", relation(c2, b), "b")
+	fmt.Printf("c2 has L=2 < d's L=%d, but c2 %s d\\n", ld, relation(c2, d))
 }`,
     expectedOutput: `P1 a: send    L=1 V=[1 0 0]
 P3 c: local   L=1 V=[0 0 1]
@@ -170,7 +170,7 @@ P2 b: recv a  L=2 V=[1 1 0]
 P1 d: recv b  L=3 V=[2 1 0]
 a happens before d
 c is concurrent with b
-c2 has L=2 and b has L=2, but c2 is concurrent with b`,
+c2 has L=2 < d's L=3, but c2 is concurrent with d`,
   },
   walkthrough: [
     { lines: [5, 15], text: "A vector clock is a slice with one counter per process. `leq` is the partial order: a ≤ b when no entry of a is larger." },
@@ -179,7 +179,7 @@ c2 has L=2 and b has L=2, but c2 is concurrent with b`,
     { lines: [36, 42], text: "Every local event or send increments the Lamport counter and the process's own vector entry. A copy of the vector is returned so later events do not alias it." },
     { lines: [44, 50], text: "On receive: Lamport takes the max with the message's counter; the vector takes the elementwise max; then the receive itself is an event, so both increment." },
     { lines: [57, 61], text: "P1 sends a to P2; P3 does two unrelated local events; P2 receives a (b); P1 receives b (d)." },
-    { lines: [63, 65], text: "a → d is detected. c and b are concurrent. The last line shows why Lamport clocks are not enough: c2 and b have the **same** Lamport value 2, and in general equal or ordered Lamport values say nothing about concurrency. Only the vectors reveal it." },
+    { lines: [63, 65], text: "a → d is detected. c and b are concurrent. The last line shows why Lamport clocks are not enough: L(c2) = 2 < L(d) = 3, yet c2 did not happen before d. A smaller Lamport value is consistent with both happens-before and concurrency (only *equal* values on different processes rule out causality). Only the vectors tell the two cases apart." },
   ],
   failureExperiment: {
     spec: { kind: 'dist', props: { experiment: 'cap', nodes: 3 } },

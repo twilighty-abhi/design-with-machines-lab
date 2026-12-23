@@ -397,7 +397,7 @@ charges: 4`,
     },
     {
       kind: 'mcq',
-      prompt: "A saga reserved stock, charged a card, then failed to book shipping. Which compensation sequence is correct?",
+      prompt: "A saga reserved stock, charged a card, then failed to book shipping. Following the lesson's default rule, which compensation sequence is correct?",
       options: [
         'Release stock, then refund',
         'Refund, then release stock',

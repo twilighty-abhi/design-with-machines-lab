@@ -306,7 +306,7 @@ func main() {
       kind: 'complete',
       difficulty: 'medium',
       prompt: md(
-        "Implement `Load(env map[string]string) (Config, error)`. The environment is **injected** (a map here, `os.Environ` in `main`) so it can be tested.",
+        "Implement `Load(env map[string]string) (Config, error)`. The environment is **injected** (a map here; in `main`, one built from `os.Environ()`) so it can be tested.",
         fence(`PORT              optional, default 8080; an integer in 1..65535
 DATABASE_URL      required
 LOG_LEVEL         optional, default "info"; one of debug, info, warn, error
