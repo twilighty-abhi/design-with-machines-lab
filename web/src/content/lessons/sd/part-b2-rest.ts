@@ -5,6 +5,8 @@ import { lesson as foundModularityDependencies } from './b2/b2-found-modularity-
 import { lesson as archCleanDependencyRule } from './b2/b2-arch-clean-dependency-rule.ts'
 import { lesson as docAdrs } from './b2/b2-doc-adrs.ts'
 import { lesson as docC4Diagrams } from './b2/b2-doc-c4-diagrams.ts'
+import { lesson as evoStranglerFig } from './b2/b2-evo-strangler-fig.ts'
+import { lesson as evoFitnessFunctions } from './b2/b2-evo-fitness-functions.ts'
 
 // Level B2 remaining lessons (issue #7), in curriculum order.
 export const lessons: Lesson[] = [
@@ -14,4 +16,6 @@ export const lessons: Lesson[] = [
   archCleanDependencyRule,
   docAdrs,
   docC4Diagrams,
+  evoStranglerFig,
+  evoFitnessFunctions,
 ]
