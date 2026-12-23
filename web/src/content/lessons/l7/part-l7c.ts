@@ -1,10 +1,12 @@
 import type { Lesson } from '../../../types/content.ts'
 import { lesson as c1 } from './l7-logging-production.ts'
 import { lesson as c2 } from './l7-docker-basics.ts'
+import { lesson as c3 } from './l7-docker-multistage.ts'
 
 // Level l7 modules 15–22 (issue #28).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
 export const lessons: Lesson[] = [
   c1,
   c2,
+  c3,
 ]
