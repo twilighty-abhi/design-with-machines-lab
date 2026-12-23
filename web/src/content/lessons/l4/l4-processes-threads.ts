@@ -81,7 +81,7 @@ func main() {
   },
   walkthrough: [
     { lines: [9, 11], text: "`squares` is ordinary memory in the process's address space. Nothing is copied when goroutines use it: like threads, they all see the same backing array." },
-    { lines: [13, 20], text: "Five goroutines are started. Each writes a **different** element, so no two of them touch the same memory location. That is what makes this safe without a lock. (Goroutines and `sync.WaitGroup` get their own lessons in module 3; here they stand in for threads.)" },
+    { lines: [13, 20], text: "Five goroutines are started. Each writes a **different** element, so no two of them touch the same memory location. That is what makes this safe without a lock. (Goroutines get their own lessons in module 3 and `sync.WaitGroup` in module 20; here they stand in for threads.)" },
     { lines: [21, 21], text: "`wg.Wait()` blocks `main` until all five have called `Done`. It also guarantees that their writes are visible to `main` afterwards." },
     { lines: [23, 27], text: "`main` reads the results the other goroutines wrote directly into shared memory: `[0 1 4 9 16] 30`. Between two separate processes this would need a pipe, socket or file." },
   ],
@@ -107,7 +107,7 @@ for range 100 {
 	}()
 }
 wg.Wait()`,
-      explanation: "Threads and goroutines share memory; nothing protects a variable just because it is used from different goroutines. Unsynchronized writes to the same variable are a **data race** and lose updates. Either give each goroutine its own memory (as in the example) or synchronize. Module 18 covers races in depth.",
+      explanation: "Threads and goroutines share memory; nothing protects a variable just because it is used from different goroutines. Unsynchronized writes to the same variable are a **data race** and lose updates. Either give each goroutine its own memory (as in the example) or synchronize. The [data races lesson](/lesson/l4-data-races) covers them in depth.",
     },
     {
       title: 'Believing more threads always means more speed',
@@ -119,7 +119,7 @@ wg.Wait()`,
 for _, f := range files {
 	exec.Command("./resize", f).Start()
 }`,
-      right: `// goroutines inside one process, bounded by a WaitGroup
+      right: `// goroutines inside one process, joined with a WaitGroup
 var wg sync.WaitGroup
 for _, f := range files {
 	wg.Add(1)
