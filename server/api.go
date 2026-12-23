@@ -126,7 +126,7 @@ func (a *API) run(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, res)
 	case errors.Is(err, ErrBadRequest):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
-	case errors.Is(err, ErrSandboxUnavailable):
+	case errors.Is(err, ErrSandboxUnavailable), errors.Is(err, ErrRaceUnavailable):
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": err.Error()})
 	case errors.Is(err, context.DeadlineExceeded):
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "runner busy, try again"})

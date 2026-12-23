@@ -247,8 +247,9 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
           {lesson.example.runnable ? (
             <>
               <p className="mb-2 text-sm text-ink-3">Edit and run it. Your changes are saved; Reset restores the original.</p>
-              <Playground initialCode={lesson.example.code} draftKey={`lesson:${lesson.id}`} expectedOutput={lesson.example.nondeterministic ? undefined : lesson.example.expectedOutput} title={lesson.example.filename} />
+              <Playground initialCode={lesson.example.code} draftKey={`lesson:${lesson.id}`} expectedOutput={lesson.example.nondeterministic ? undefined : lesson.example.expectedOutput} title={lesson.example.filename} race={lesson.example.race} expectRace={lesson.example.expectRace} />
               {lesson.example.nondeterministic && <p className="mt-2 text-xs text-ink-3">This program's output can differ between runs.</p>}
+              {lesson.example.race && <p className="mt-2 text-xs text-ink-3">Runs with the race detector on (<code>go run -race</code>).{lesson.example.expectRace ? ' This program races on purpose: expect a DATA RACE report and exit status 66.' : ''}</p>}
             </>
           ) : (
             <>

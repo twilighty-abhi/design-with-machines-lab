@@ -20,7 +20,7 @@ import (
 
 func main() {
 	cpu := flag.Uint64("cpu", 10, "RLIMIT_CPU seconds")
-	as := flag.Uint64("as", 1<<30, "RLIMIT_AS bytes")
+	as := flag.Uint64("as", 1<<30, "RLIMIT_AS bytes (0: leave unlimited, for race mode in a cgroup)")
 	fsize := flag.Uint64("fsize", 16<<20, "RLIMIT_FSIZE bytes")
 	nofile := flag.Uint64("nofile", 64, "RLIMIT_NOFILE")
 	nproc := flag.Uint64("nproc", 64, "RLIMIT_NPROC (tasks in this sandbox)")
@@ -49,6 +49,9 @@ func main() {
 		{4 /* RLIMIT_CORE */, 0},
 	}
 	for _, l := range limits {
+		if l.res == syscall.RLIMIT_AS && l.val == 0 {
+			continue
+		}
 		rl := syscall.Rlimit{Cur: l.val, Max: l.val}
 		if l.res == syscall.RLIMIT_CPU && l.val > 0 {
 			// SIGXCPU at the soft limit, SIGKILL one second later.

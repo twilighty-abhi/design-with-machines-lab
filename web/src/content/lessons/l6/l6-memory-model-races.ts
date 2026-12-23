@@ -36,21 +36,39 @@ export const lesson: Lesson = {
     "### gc implementation detail: what the compiler may do",
     "Within a goroutine the compiler may reorder, merge or delete memory accesses as long as that goroutine can't tell. Example: in `for !stop { n++ }` with a plain `bool stop` written by another goroutine, the compiler may load `stop` once and keep it in a register, so the loop never ends. (When we ran exactly that program with Go 1.27.5 on amd64 it happened to stop. That is luck, not a guarantee, and a different compiler version or a slightly different loop body can change it.)",
     "### The race detector",
-    "`go test -race` / `go run -race` instrument every memory access and report pairs of accesses with no happens-before edge *that actually occurred during the run*. It has no false positives but can't find races on paths your tests don't execute. It costs roughly 5–10× memory and 2–20× CPU. It requires cgo (`CGO_ENABLED=1` and a C toolchain); this course's sandbox has neither, so the report below is the documented format, not recorded output:",
+    "`go test -race` / `go run -race` instrument every memory access and report pairs of accesses with no happens-before edge *that actually occurred during the run*. It has no false positives but can't find races on paths your tests don't execute. It costs roughly 5–10× memory and 2–20× CPU. It requires cgo (`CGO_ENABLED=1` and a C toolchain); this course's runner has both, behind the **Race detector** switch. A classic: using a sleep as if it were synchronization.",
+    fence(`package main
+
+import (
+	"fmt"
+	"time"
+)
+
+func main() {
+	ready := false
+	go func() {
+		ready = true
+	}()
+	time.Sleep(10 * time.Millisecond) // not synchronization
+	fmt.Println("ready:", ready)
+}`),
+    "It prints `ready: true` every time, yet under `go run -race` it reports (**recorded output** from this course's runner, Go 1.27.5; paste it into the playground with the race detector on to reproduce):",
     fence(`==================
 WARNING: DATA RACE
-Write at 0x00c000014110 by goroutine 7:
+Read at 0x00c00009602f by main goroutine:
+  main.main()
+      /work/main.go:14 +0xe8
+
+Previous write at 0x00c00009602f by goroutine 8:
   main.main.func1()
-      /tmp/main.go:12 +0x44
+      /work/main.go:11 +0x2e
 
-Previous read at 0x00c000014110 by main goroutine:
+Goroutine 8 (finished) created at:
   main.main()
-      /tmp/main.go:16 +0x88
-
-Goroutine 7 (running) created at:
-  main.main()
-      /tmp/main.go:11 +0x7a
-==================`, 'text'),
+      /work/main.go:10 +0xa4
+==================
+Found 1 data race(s)`, 'text'),
+    "The goroutine had **finished** 10 ms before the read, and the detector still reports it: it doesn't measure time, it checks for a happens-before edge, and `time.Sleep` creates none. The program exits with status 66.",
   ),
   deepDive: md(
     "### \"Benign\" races",
@@ -60,6 +78,7 @@ Goroutine 7 (running) created at:
   ),
   example: {
     runnable: true,
+    race: true,
     code: `package main
 
 import (
@@ -117,7 +136,7 @@ settings: fast 100`,
   },
   walkthrough: [
     { lines: [17, 28], text: "Eight goroutines each add 1000. `hits.Add(1)` is an atomic read-modify-write, so no increment is lost; with `hits++` on a plain `int64` the total would usually come out below 8000 and the race detector would report it." },
-    { lines: [30, 40], text: "Each goroutine writes only `sums[w]`, its own element. Distinct slice elements are distinct memory locations, so this is race-free without any lock. `wg.Wait` then orders all writes before the print." },
+    { lines: [30, 40], text: "Each goroutine writes only `sums[w]`, its own element. Distinct slice elements are distinct memory locations, so this is race-free without any lock. `wg.Wait` then orders all writes before the print. The example runs with the race detector on and exits 0 with no report: the detector agrees that all three patterns are race-free." },
     { lines: [42, 50], text: "The writer builds `next` completely, then stores the pointer. Readers `Load` the pointer and get a fully initialized `Settings`. The rule that keeps this safe: never modify a `Settings` after publishing it." },
   ],
   mistakes: [
@@ -170,7 +189,7 @@ func handle() { requests.Add(1) }`,
   ],
   bestPractices: [
     "Aim for zero data races; don't classify races as benign.",
-    "Run `go test -race` in CI (on a platform with cgo) and exercise concurrent paths in tests so the detector can see them.",
+    "Run `go test -race` in CI (on a platform with cgo and a C compiler) and exercise concurrent paths in tests so the detector can see them.",
     "Use typed atomics (`atomic.Int64`, `atomic.Bool`, `atomic.Pointer[T]`) rather than the older function forms on plain integers.",
     "Use a mutex whenever an invariant spans more than one variable.",
     "Prefer designs without sharing: per-goroutine state, ownership transfer over channels, immutable snapshots.",
@@ -265,7 +284,7 @@ func main() {
       difficulty: 'easy',
       prompt: md(
         "`Stats` is updated by many request goroutines at once. Its `n` field is a plain `int64`, so `Hit` races and loses updates.",
-        "Fix it by changing `n` to an **`atomic.Int64`** (package `sync/atomic`) and updating `Hit` and `Count` to use `Add` and `Load`. The test hammers `Hit` from 8 goroutines and also reads `s.n.Load()` directly.",
+        "Fix it by changing `n` to an **`atomic.Int64`** (package `sync/atomic`) and updating `Hit` and `Count` to use `Add` and `Load`. The test hammers `Hit` from 8 goroutines, also reads `s.n.Load()` directly, and runs under `go test -race`, so any remaining race fails it.",
       ),
       starter: `package main
 
@@ -331,6 +350,7 @@ func main() {
       ],
       check: {
         type: 'test',
+        race: true,
         testCode: `package main
 
 import (
