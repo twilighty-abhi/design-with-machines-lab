@@ -10,6 +10,7 @@ import { lesson as communicationChoosing } from './l7-communication-choosing.ts'
 import { lesson as communicationResilience } from './l7-communication-resilience.ts'
 import { lesson as tracingConcepts } from './l7-tracing-concepts.ts'
 import { lesson as tracingReading } from './l7-tracing-reading.ts'
+import { lesson as metricsTypes } from './l7-metrics-types.ts'
 
 // Level l7 modules 8–14 (issue #27).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -25,4 +26,5 @@ export const lessons: Lesson[] = [
   communicationResilience,
   tracingConcepts,
   tracingReading,
+  metricsTypes,
 ]
