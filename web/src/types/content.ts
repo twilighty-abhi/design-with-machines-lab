@@ -203,6 +203,22 @@ export interface Lesson {
 }
 
 /** A lesson listed in the roadmap. `ready` lessons have full content in the lesson registry. */
+/**
+ * The small, always-loaded part of a written lesson (generated into
+ * src/content/generated/lesson-index.ts by scripts/gen-lesson-index.ts).
+ * The full Lesson body is loaded on demand (src/content/loadLesson.ts).
+ */
+export interface LessonSummary {
+  id: string
+  title: string
+  minutes: number
+  skills: SkillId[]
+  objectives: string[]
+  quizCount: number
+  exerciseIds: string[]
+  glossary?: string[]
+}
+
 export interface LessonMeta {
   id: string
   title: string
