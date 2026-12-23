@@ -14,7 +14,7 @@ export const lesson: Lesson = {
     'Use a hash tree (Merkle tree) to find divergent keys between two replicas cheaply',
   ],
   skills: ['distributed', 'databases'],
-  glossary: ['sd-multi-leader-replication', 'sd-leaderless-replication', 'sd-quorum', 'sd-read-repair', 'sd-hinted-handoff', 'sd-last-writer-wins', 'sd-crdt', 'sd-vector-clock', 'sd-gossip'],
+  glossary: ['sd-multi-leader-replication', 'sd-leaderless-replication', 'sd-quorum', 'sd-read-repair', 'sd-hinted-handoff', 'sd-last-writer-wins', 'sd-crdt', 'sd-vector-clock', 'sd-gossip', 'sd-sloppy-quorum', 'sd-anti-entropy', 'sd-merkle-tree'],
   intro: md(
     "Single-leader replication (`b4-dist-replication-quorums`) has one weakness: every write goes through one node. If that node is in another region, writes pay the round trip; if it is unreachable, writes stop until failover.",
     "Two families remove the single write path. **Multi-leader** replication lets several nodes (typically one per region, or every offline device) accept writes and replicate to each other asynchronously. **Leaderless** replication, popularised by Amazon's Dynamo, lets the client (or any coordinator node) send each write to several replicas directly and declares success when enough acknowledge. Both buy write availability and locality, and both must deal with the same consequence: **concurrent writes to the same data on different nodes**.",

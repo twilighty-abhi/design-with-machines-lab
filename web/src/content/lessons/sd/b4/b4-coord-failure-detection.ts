@@ -13,7 +13,7 @@ export const lesson: Lesson = {
     'Explain gossip dissemination, why it spreads in about log N rounds, and how SWIM detects failures',
   ],
   skills: ['distributed', 'reliability'],
-  glossary: ['sd-heartbeat', 'sd-gossip', 'sd-partial-failure', 'sd-timeout', 'sd-health-check', 'sd-failover', 'sd-split-brain'],
+  glossary: ['sd-heartbeat', 'sd-gossip', 'sd-partial-failure', 'sd-timeout', 'sd-health-check', 'sd-failover', 'sd-split-brain', 'sd-swim', 'sd-phi-accrual'],
   intro: md(
     "Almost every mechanism in this level starts with \"when a node fails...\": failover promotes a follower, Raft elects a new leader, a lease expires, a load balancer stops sending traffic, a consistent-hash ring hands a node's keys to its successor. Something has to decide that a node has failed, and over an asynchronous network nothing can decide that for certain. A slow node and a dead node look the same.",
     "**Failure detectors** therefore produce **suspicion**, not truth. This lesson covers the classic heartbeat-and-timeout detector, the adaptive **phi-accrual** detector, and **gossip** protocols that spread membership and liveness information through large clusters without a central monitor.",

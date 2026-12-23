@@ -14,7 +14,7 @@ export const lesson: Lesson = {
     'Handle hot keys, which no hashing scheme fixes',
   ],
   skills: ['distributed', 'data-structures', 'scalability'],
-  glossary: ['sd-consistent-hashing', 'sd-virtual-node', 'sd-sharding', 'sd-partition-key', 'sd-rebalancing', 'sd-hot-key', 'sd-hot-spot'],
+  glossary: ['sd-consistent-hashing', 'sd-virtual-node', 'sd-sharding', 'sd-partition-key', 'sd-rebalancing', 'sd-hot-key', 'sd-hot-spot', 'sd-rendezvous-hashing'],
   intro: md(
     "Replication copies the same data to several nodes; **partitioning** (sharding) splits data so each node holds only part of it. Every request then needs to find the node that owns its key, and every time a node is added or removed, some keys must move.",
     "The obvious mapping, `hash(key) % N`, is perfectly balanced and terrible to change: going from 3 to 4 nodes moves about three quarters of all keys. **Consistent hashing** (Karger et al., 1997) maps both keys and nodes onto a circle so that adding a node moves only the keys it takes over, about 1/N of them. With **virtual nodes**, the load also stays balanced. It is how Dynamo, Cassandra and many caches and load balancers place data.",

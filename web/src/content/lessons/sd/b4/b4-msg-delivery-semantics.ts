@@ -14,7 +14,7 @@ export const lesson: Lesson = {
     'Build effectively-once processing from at-least-once delivery plus idempotence or atomic offset commits',
   ],
   skills: ['distributed', 'backend'],
-  glossary: ['sd-at-most-once', 'sd-at-least-once', 'sd-exactly-once', 'sd-idempotency', 'sd-message-queue', 'sd-log-based-broker', 'sd-inbox-pattern', 'sd-dead-letter-queue', 'sd-consumer-lag'],
+  glossary: ['sd-at-most-once', 'sd-at-least-once', 'sd-exactly-once', 'sd-idempotency', 'sd-message-queue', 'sd-log-based-broker', 'sd-inbox-pattern', 'sd-dead-letter-queue', 'sd-consumer-lag', 'sd-visibility-timeout'],
   intro: md(
     "Messaging systems advertise delivery guarantees: at-most-once, at-least-once, exactly-once. The first two are about **delivery**; the interesting one is really about **effects**. A network cannot guarantee that a message is delivered exactly once to a consumer that may crash, because acknowledgements can be lost just like requests (`b4-fund-failure-models`). What systems can guarantee is that the **effect** of each message is applied exactly once, by combining retries with deduplication or with atomic commits.",
     "This lesson walks the path of one message, marks every loss and duplication point, and shows which ordering of steps produces which guarantee, including what Kafka's \"exactly-once semantics\" covers and where your own code takes over.",

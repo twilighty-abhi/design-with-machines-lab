@@ -14,7 +14,7 @@ export const lesson: Lesson = {
     'Recognise what CRDTs cannot do: invariants that need coordination',
   ],
   skills: ['distributed', 'data-structures'],
-  glossary: ['sd-crdt', 'sd-eventual-consistency', 'sd-last-writer-wins', 'sd-vector-clock', 'sd-multi-leader-replication', 'sd-leaderless-replication', 'sd-gossip'],
+  glossary: ['sd-crdt', 'sd-eventual-consistency', 'sd-last-writer-wins', 'sd-vector-clock', 'sd-multi-leader-replication', 'sd-leaderless-replication', 'sd-gossip', 'sd-or-set', 'sd-anti-entropy'],
   intro: md(
     "When replicas accept writes without coordinating (multi-leader and leaderless replication, offline-first apps, AP mode during a partition), two replicas can change the same data at the same time. Neither saw the other's update, so neither is \"newer\". When they exchange state they must **merge**, and how they merge decides whether data is lost.",
     "There are three broad strategies: pick a winner (**last-writer-wins**), keep both and let someone decide (**siblings**), or use data types whose merge is designed so that every concurrent update survives (**CRDTs**, conflict-free replicated data types). This lesson builds the third, and shows exactly where it stops working.",

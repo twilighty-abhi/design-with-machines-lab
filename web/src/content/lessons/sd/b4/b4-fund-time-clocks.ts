@@ -14,7 +14,7 @@ export const lesson: Lesson = {
     'Describe hybrid logical clocks and Spanner\'s TrueTime and what each guarantees',
   ],
   skills: ['distributed', 'cs-foundations'],
-  glossary: ['sd-clock-skew', 'sd-lamport-clock', 'sd-vector-clock', 'sd-last-writer-wins', 'sd-causal-consistency', 'sd-lease'],
+  glossary: ['sd-clock-skew', 'sd-lamport-clock', 'sd-vector-clock', 'sd-last-writer-wins', 'sd-causal-consistency', 'sd-lease', 'sd-happens-before', 'sd-hybrid-logical-clock'],
   intro: md(
     "On one machine, \"what happened first?\" has an easy answer: the CPU executed one instruction before another. Across machines it does not. Each server has its own quartz oscillator that drifts, synchronization over a network is only as good as the network's delay, and clocks can jump forwards or backwards when they are corrected.",
     "Yet distributed systems constantly need order: which write is newer, whether a lease has expired, whether this reply answers that request. This lesson separates three ideas: **physical time** (what the wall clock says, useful but untrustworthy for ordering), **logical time** (counters that capture cause and effect without any clock), and **hybrid** approaches that combine both.",

@@ -14,7 +14,7 @@ export const lesson: Lesson = {
     'Simulate N/W/R quorums in Go and implement a quorum read that picks the newest version',
   ],
   skills: ['distributed', 'system-design'],
-  glossary: ['sd-leader-follower', 'sd-multi-leader-replication', 'sd-leaderless-replication', 'sd-quorum', 'sd-read-repair', 'sd-hinted-handoff', 'sd-split-brain', 'sd-failover', 'sd-replication-lag'],
+  glossary: ['sd-leader-follower', 'sd-multi-leader-replication', 'sd-leaderless-replication', 'sd-quorum', 'sd-read-repair', 'sd-hinted-handoff', 'sd-split-brain', 'sd-failover', 'sd-replication-lag', 'sd-anti-entropy', 'sd-sloppy-quorum'],
   intro: md(
     "Replication keeps copies of the same data on several nodes so the system survives node failures and serves more reads. The hard part is keeping the copies in agreement while nodes crash, restart and lose messages.",
     "**Leader-follower** (single-leader) replication sends every write through one node, which orders writes and streams them to followers. It is simple to reason about, and it is how PostgreSQL, MySQL, MongoDB replica sets and Kafka partitions replicate. Its weak point is the leader: when it fails, someone must promote a follower without losing data or ending up with two leaders.",
