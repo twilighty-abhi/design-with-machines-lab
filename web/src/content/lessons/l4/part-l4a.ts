@@ -4,6 +4,7 @@ import { lesson as lesson2 } from './l4-concurrency-vs-parallelism.ts'
 import { lesson as lesson3 } from './l4-csp-philosophy.ts'
 import { lesson as lesson4 } from './l4-goroutines-intro.ts'
 import { lesson as lesson5 } from './l4-goroutines-closures.ts'
+import { lesson as lesson6 } from './l4-goroutine-stacks.ts'
 
 // Level 4 modules 1–10 (issue #4).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -13,4 +14,5 @@ export const lessons: Lesson[] = [
   lesson3, // l4-csp-philosophy
   lesson4, // l4-goroutines-intro
   lesson5, // l4-goroutines-closures
+  lesson6, // l4-goroutine-stacks
 ]
