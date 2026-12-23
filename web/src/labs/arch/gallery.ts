@@ -46,7 +46,7 @@ const platform: ArchDesign = {
     { id: 'w', kind: 'worker', label: 'mailer (consumer group)', x: 700, y: 500, replicas: 2 },
     { id: 'kapi', kind: 'kube-apiserver', label: 'Kubernetes API server', x: 470, y: 100, replicas: 3 },
     { id: 'etcd', kind: 'etcd', label: 'etcd', x: 720, y: 100, replicas: 3 },
-    { id: 'sm', kind: 'secret-manager', label: 'Secret manager', x: 900, y: 300, replicas: 2 },
+    { id: 'sm', kind: 'secret-manager', label: 'Secret manager', x: 900, y: 190, replicas: 2 },
     { id: 'mon', kind: 'monitoring', label: 'Monitoring', x: 900, y: 500 },
   ],
   edges: [

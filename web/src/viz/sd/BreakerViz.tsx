@@ -118,7 +118,7 @@ function StateDiagram(p: { state: BState | null; from: BState | null; reduced: b
   const moved = p.state && p.from && p.state !== p.from ? `${p.from}>${p.state}` : null
   const edges: { k: string; d: string; label: string; lx: number; ly: number }[] = [
     { k: 'closed>open', d: 'M118 52 L242 52', label: `${p.threshold} failures in a row`, lx: 180, ly: 44 },
-    { k: 'open>half-open', d: 'M282 92 L214 150', label: 'cooldown elapsed', lx: 285, ly: 130 },
+    { k: 'open>half-open', d: 'M282 92 L214 150', label: 'cooldown elapsed', lx: 200, ly: 112 },
     { k: 'half-open>closed', d: 'M146 150 L82 92', label: `probe ok ×${p.probes}`, lx: 72, ly: 130 },
     { k: 'half-open>open', d: 'M222 160 Q300 150 304 96', label: 'probe fails', lx: 300, ly: 170 },
   ]
