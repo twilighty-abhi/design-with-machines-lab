@@ -53,6 +53,18 @@ export interface ExecStep {
   heap?: ExecHeapObject[]
   /** Cumulative program stdout so far. */
   output?: string
+  /**
+   * Optional scope panel: the lexical blocks visible at this step, OUTERMOST
+   * first (e.g. package, func main, if, for). An inner name that repeats an
+   * outer one is shown as shadowing it.
+   */
+  scope?: ExecScopeBlock[]
+}
+export interface ExecScopeBlock {
+  /** Block label, e.g. `package main`, `func main`, `if block`, `for i`. */
+  block: string
+  /** Names declared in this block that are in scope at this step. */
+  names: string[]
 }
 export interface ExecVizProps {
   code: string
@@ -168,12 +180,17 @@ export type ConcurrencyScenario =
   | 'pipeline' // stage1 -> stage2 -> stage3
   | 'fan-in' // multiple producers merged
   | 'scheduler' // G-M-P model: goroutines on run queues across P's, GOMAXPROCS
+  | 'rwmutex' // readers share an RWMutex, a writer excludes them, a waiting writer blocks new readers
+  | 'pipeline-cancel' // consumer stops early; without a done channel the stages leak (toggle: done-channel fix)
+  | 'done-broadcast' // close(done) wakes N waiting workers at once
 export interface ConcurrencyVizProps {
   scenario: ConcurrencyScenario
   /** Initial goroutine/worker count where relevant. User can change it. */
   workers?: number
   /** Buffer size for buffered scenarios. */
   buffer?: number
+  /** Initial state of the scenario's fix toggle (e.g. start with the WaitGroup fix applied). */
+  fix?: boolean
 }
 
 // ---------------------------------------------------------------------------
@@ -186,6 +203,14 @@ export interface HttpVizProps {
   middleware?: string[]
   /** Whether the handler performs a DB query step. */
   withDB?: boolean
+  /**
+   * How the `auth` middleware behaves. 'header' (default): 401 when the
+   * Authorization header is missing. 'identify': no credentials → continue
+   * anonymously; invalid credentials → 401; valid → user in the context.
+   */
+  auth?: 'header' | 'identify'
+  /** With auth 'identify': route patterns wrapped in requireUser (401 for anonymous callers). */
+  protected?: string[]
 }
 
 // ---------------------------------------------------------------------------
@@ -326,5 +351,92 @@ export type VizSpec =
   | { kind: 'concept'; props: ConceptVizProps }
   | { kind: 'net'; props: NetVizProps }
   | { kind: 'cloud'; props: CloudVizProps }
+  | { kind: 'modgraph'; props: ModGraphVizProps }
+  | { kind: 'visibility'; props: VisibilityVizProps }
+  | { kind: 'structjson'; props: StructJsonVizProps }
+  | { kind: 'ifacelayout'; props: IfaceLayoutVizProps }
 
 export type VizKind = VizSpec['kind']
+
+// ===========================================================================
+// More Go-track visualizations (appended; keep new kinds at the end)
+// ===========================================================================
+
+// modgraph — module requirement graph with Minimal Version Selection: walks
+// the graph from the main module and selects, per module path, the highest
+// required version. `/vN` major versions are separate module paths.
+export interface ModGraphModule {
+  path: string
+  version: string
+  /** Requirements as `path@version`, e.g. `example.com/c@v1.3.0`. */
+  requires?: string[]
+}
+export interface ModGraph {
+  /** Main module path, e.g. `example.com/app`. */
+  main: string
+  /** The main module's own requirements (`path@version`). */
+  requires: string[]
+  /** Every module version in the graph, including ones nobody requires (shown faded). */
+  modules: ModGraphModule[]
+  /** Optional `go get` the learner can toggle: requirements added to (or raised in) the main go.mod. */
+  upgrade?: { command: string; add: string[] }
+}
+export type ModGraphPreset = 'quote' | 'basic' | 'major'
+export interface ModGraphVizProps {
+  /** Built-in graph. Ignored when `graph` is given. Default 'basic'. */
+  preset?: ModGraphPreset
+  graph?: ModGraph
+  title?: string
+}
+
+// visibility — which identifiers and packages a package may use: exported vs
+// unexported names, and the `internal/` import rule.
+export interface VisPackage {
+  /** Full import path, e.g. `example.com/shop/internal/db`. */
+  path: string
+  /** Declared identifiers: `Name`, or `Type.field` / `Type.Method` for fields and methods. */
+  idents?: string[]
+}
+export type VisibilityPreset = 'exported' | 'internal'
+export interface VisibilityVizProps {
+  /** Built-in example. Ignored when `packages` is given. Default 'exported'. */
+  preset?: VisibilityPreset
+  /** Main module path, e.g. `example.com/shop`. */
+  module?: string
+  packages?: VisPackage[]
+  /** Guided steps: importing package + the reference it makes, e.g. `example.com/shop/cart.Cart.discount`. */
+  tour?: { from: string; ref: string }[]
+}
+
+// structjson — struct fields ⇄ JSON object keys via `json` struct tags
+// (renaming, `-`, `omitempty`, `omitzero`, `string`), marshal and unmarshal.
+export interface JsonField {
+  name: string
+  /** Go type as written, e.g. `string`, `int`, `[]string`, `*Address`, `time.Time`. */
+  type: string
+  /** Full raw tag (without backquotes), e.g. `json:"name,omitempty"`. */
+  tag?: string
+  /** The field's value as encoding/json would encode it: `"Ada"`, `0`, `null`, `[]`, `{"City":"Oslo"}`. */
+  value: string
+  /** For struct-typed fields: is the value the zero value (for `omitzero`)? Auto-detected for other types. */
+  zero?: boolean
+}
+export type StructJsonPreset = 'tags' | 'omit' | 'decode'
+export interface StructJsonVizProps {
+  /** Built-in example. Ignored when `fields` is given. Default 'tags'. */
+  preset?: StructJsonPreset
+  typeName?: string
+  fields?: JsonField[]
+  /** JSON object to decode in unmarshal mode. */
+  input?: string
+  /** Initial direction. Default 'marshal'. */
+  mode?: 'marshal' | 'unmarshal'
+}
+
+// ifacelayout — the two-word interface value: eface (_type, data) for `any`,
+// iface (itab, data) for non-empty interfaces; itab contents; nil vs
+// interface holding a nil pointer. gc implementation detail, labeled as such.
+export type IfaceLayoutPreset = 'eface-iface' | 'nil-pointer'
+export interface IfaceLayoutVizProps {
+  preset?: IfaceLayoutPreset
+}

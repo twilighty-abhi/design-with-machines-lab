@@ -1,5 +1,6 @@
 /** Demo specs for the viz-B components, rendered on the /lab page. */
 import type { VizSpec } from '../types/viz.ts'
+import { galleryD } from './gallery-d.tsx'
 
 export const galleryB: { title: string; spec: VizSpec }[] = [
   { title: 'Map — default contents', spec: { kind: 'map', props: { initial: { alice: 31, bob: 27, carol: 45 } } } },
@@ -50,4 +51,6 @@ export const galleryB: { title: string; spec: VizSpec }[] = [
   { title: 'DB — pool with SetMaxOpenConns(3)', spec: { kind: 'db', props: { maxOpen: 3, scenario: 'pool' } } },
   { title: 'DB — transaction commit / rollback', spec: { kind: 'db', props: { scenario: 'transaction' } } },
   { title: 'HTTP — authenticate identifies, requireUser enforces', spec: { kind: 'http', props: { routes: ['GET /news', 'GET /me'], middleware: ['logging', 'auth'], withDB: false, auth: 'identify', protected: ['GET /me'] } } },
+  // newer Go-track kinds, kept in their own file
+  ...galleryD,
 ]

@@ -28,6 +28,10 @@ const registry: Record<VizKind, ComponentType<any>> = {
   concept: lazy(() => import('../labs/scale/ConceptViz.tsx')),
   net: lazy(() => import('../labs/cloud/NetViz.tsx')),
   cloud: lazy(() => import('../labs/cloud/CloudViz.tsx')),
+  modgraph: lazy(() => import('./ModGraphViz.tsx')),
+  visibility: lazy(() => import('./VisibilityViz.tsx')),
+  structjson: lazy(() => import('./StructJsonViz.tsx')),
+  ifacelayout: lazy(() => import('./IfaceLayoutViz.tsx')),
 }
 
 export function Viz({ spec }: { spec: VizSpec }) {
