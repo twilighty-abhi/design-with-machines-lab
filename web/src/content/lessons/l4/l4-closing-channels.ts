@@ -189,7 +189,7 @@ func main() {
     },
     {
       kind: 'findbug',
-      prompt: 'This program sometimes panics with "send on closed channel". Click the line that should not be there.',
+      prompt: 'This program panics (with "send on closed channel" or "close of closed channel", depending on timing). Click the line that should not be there.',
       code: `func main() {
 	out := make(chan int)
 	var wg sync.WaitGroup
