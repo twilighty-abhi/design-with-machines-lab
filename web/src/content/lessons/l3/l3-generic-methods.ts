@@ -146,7 +146,7 @@ export const lesson: Lesson = {
   ),
   deepDive: md(
     "### Generic method or generic function?",
-    "A generic method reads better when the operation clearly belongs to the type and callers chain it: `list.Map(f).Filter(g)`. A package-level generic function is still the right choice when the operation involves several types equally (`Union(a, b)`), when it should work on any type meeting a constraint rather than one specific type (`slices.Map`-style helpers over `~[]E`), or when the code must build with Go versions before 1.27.",
+    "A generic method reads better when the operation clearly belongs to the type and callers chain it: `list.Map(f).Filter(g)`. A package-level generic function is still the right choice when the operation involves several types equally (`Union(a, b)`), when it should work on any type meeting a constraint rather than one specific type (`slices.Index`-style helpers over `~[]E`), or when the code must build with Go versions before 1.27.",
     "### rand.N, before and after",
     fence(`r := rand.New(rand.NewPCG(1, 2))
 d := r.N(10 * time.Second) // Go 1.27: generic method, Int = time.Duration

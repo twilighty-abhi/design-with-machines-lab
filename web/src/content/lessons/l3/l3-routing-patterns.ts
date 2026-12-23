@@ -132,7 +132,7 @@ GET /files/                      200 file path=""`,
       right: `mux.HandleFunc("GET /b/{bucket}", h)`,
       explanation: md(
         "Wildcards must be whole segments. Registration panics at startup:",
-        fence(`parsing "/b_{bucket}": at offset 1: bad wildcard segment (must start with '{')`, 'text'),
+        fence(`parsing "GET /b_{bucket}": at offset 5: bad wildcard segment (must start with '{')`, 'text'),
         "If you really need a prefix inside a segment, capture the full segment and use `strings.CutPrefix` in the handler.",
       ),
     },
@@ -142,7 +142,7 @@ GET /files/                      200 file path=""`,
       right: `mux.HandleFunc("GET /meta/files/{path...}", h)`,
       explanation: md(
         "The remainder wildcard has to end the pattern:",
-        fence(`parsing "/files/{path...}/meta": at offset 7: {...} wildcard not at end`, 'text'),
+        fence(`parsing "GET /files/{path...}/meta": at offset 11: {...} wildcard not at end`, 'text'),
       ),
     },
     {

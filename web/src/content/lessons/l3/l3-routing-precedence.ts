@@ -34,11 +34,11 @@ export const lesson: Lesson = {
     "Pattern **P1 is more specific than P2** if P1 matches a strict subset of P2's requests. In practice:",
     "- A literal segment beats a wildcard in the same position: `/posts/latest` beats `/posts/{id}`.\n- A single wildcard beats a remainder or subtree: `/posts/{id}` beats `/posts/{rest...}` and `/posts/`.\n- With equal paths, a pattern with a method beats one without: `GET /posts/{id}` beats `/posts/{id}`.\n- Special case: a pattern **with a host** beats one without, regardless of path. `api.local/` wins over `GET /posts/{id}` for requests to `api.local`.",
     "### Conflicts",
-    "Two patterns **conflict** if some request matches both and neither is more specific. `Handle` panics when you register the second one, with a message explaining why:",
-    fence(`/{a}/x and /y/{b} both match some paths, like "/y/x".
+    "Two patterns **conflict** if some request matches both and neither is more specific. `Handle` panics when you register the second one (here `/y/{b}` after `/{a}/x`), with a message explaining why:",
+    fence(`/y/{b} and /{a}/x both match some paths, like "/y/x".
 But neither is more specific than the other.
-/{a}/x matches "/a/x", but /y/{b} doesn't.
-/y/{b} matches "/y/b", but /{a}/x doesn't.`, 'text'),
+/y/{b} matches "/y/b", but /{a}/x doesn't.
+/{a}/x matches "/a/x", but /y/{b} doesn't.`, 'text'),
     "A subtler case mixes method and path: `GET /posts/{id}` and `/posts/latest`. The second has the more specific path, the first the more specific method, so neither wins:",
     fence(`/posts/latest matches more methods than GET /posts/{id}, but has a more specific path pattern`, 'text'),
     "Fix it by making one strictly more specific: `GET /posts/latest` is more specific than `GET /posts/{id}` on both counts. Identical patterns registered twice also panic.",

@@ -142,9 +142,9 @@ internal/
   walkthrough: [
     { lines: [11, 20], text: "The sandbox has no project on disk, so the layout is an in-memory file system (`fstest.MapFS`, covered in the files module). Keys are slash-separated paths; parent directories are implied." },
     { lines: [22, 33], text: "`role` encodes the rules from this lesson: `testdata` is skipped by the go tool, every `cmd/<name>` directory is a `package main` that links into a binary named `<name>`, and `internal/` packages are private to the module." },
-    { lines: [35, 38], text: "`fs.WalkDir` visits entries in lexical order, so the output is deterministic. Returning the incoming `err` stops the walk if a directory can't be read." },
-    { lines: [39, 47], text: "Indentation is the path depth. Directories get a trailing `/` and, where a rule applies, a comment explaining what the go command does with them." },
-    { lines: [49, 51], text: "Even in a demo, the error returned by `WalkDir` is checked rather than dropped." },
+    { lines: [36, 39], text: "`fs.WalkDir` visits entries in lexical order, so the output is deterministic. Returning the incoming `err` stops the walk if a directory can't be read." },
+    { lines: [40, 47], text: "Indentation is the path depth. Directories get a trailing `/` and, where a rule applies, a comment explaining what the go command does with them." },
+    { lines: [50, 52], text: "Even in a demo, the error returned by `WalkDir` is checked rather than dropped." },
   ],
   mistakes: [
     {
