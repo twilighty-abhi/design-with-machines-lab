@@ -23,7 +23,7 @@ export const lesson: Lesson = {
   ),
   internals: md(
     "### Spec guarantees",
-    "- **Constraints are interfaces.** An interface used as a constraint describes a *type set*: methods, union terms (`int | float64`) and approximation terms (`~int` means every type whose underlying type is `int`).\n- **Self-reference (1.26).** A generic type may refer to itself in its type parameter list, so a constraint can require `Compare(T) int` where `T` is the type being constrained. For a generic *function*, `[T interface{ Less(T) bool }]` was always allowed; the 1.26 change lets you name that constraint as a reusable generic type.\n- **Generic aliases (1.24).** `type A[P C] = T` declares an alias with type parameters. `A[int]` is **identical** to `T` with `P = int`, not a new type. You cannot declare methods on a generic alias.\n- **Inference.** Type arguments are inferred from function arguments, from constraints such as `S ~[]E` (the core of `S` determines `E`), and when a generic function is assigned to or converted to a variable of matching function type. Go 1.27 generalized that last rule to all such contexts. Results are **never** used to infer type parameters.\n- **Partial instantiation.** Type arguments are positional and only trailing ones can be omitted: `Convert[float64](7)` fixes the first parameter and infers the rest.\n- **Untyped constants.** When several untyped constants meet one type parameter, the most general kind wins (int < rune < float < complex), so `cmp.Compare(1, 2.5)` instantiates `float64` (rule since Go 1.21).",
+    "- **Constraints are interfaces.** An interface used as a constraint describes a *type set*: methods, union terms (`int | float64`) and approximation terms (`~int` means every type whose underlying type is `int`).\n- **Self-reference (1.26).** A generic type may refer to itself in its type parameter list, so a constraint can require `Compare(T) int` where `T` is the type being constrained. For a generic *function*, `[T interface{ Less(T) bool }]` was always allowed; the 1.26 change lets you name that constraint as a reusable generic type.\n- **Generic aliases (1.24).** `type A[P C] = T` declares an alias with type parameters. `A[int]` is **identical** to `T` with `P = int`, not a new type. You cannot declare methods on a generic alias.\n- **Inference.** Type arguments are inferred from function arguments, from constraints such as `S ~[]E` (once `S` is known, its underlying slice type determines `E`), and when a generic function is assigned to or converted to a variable of matching function type. Go 1.27 generalized that last rule to all such contexts. Results are **never** used to infer type parameters.\n- **Partial instantiation.** Type arguments are positional and only trailing ones can be omitted: `Convert[float64](7)` fixes the first parameter and infers the rest.\n- **Untyped constants.** When several untyped constants meet one type parameter, the most general kind wins (int < rune < float < complex), so `cmp.Compare(1, 2.5)` instantiates `float64` (rule since Go 1.21).",
     "### Core types are gone from the spec (1.25)",
     "Older material explains generic operations via *core types*: \"you can range over a type parameter only if its type set has a core type\". The Go 1.25 spec dropped that concept and states each operation's rule directly (for example, which type sets allow indexing, `make` or `range`). The behavior didn't change; only the wording did. If an article mentions core types, it predates 1.25.",
     "### gc implementation detail",
@@ -39,7 +39,11 @@ export const lesson: Lesson = {
     fence(`// Moving a type without breaking callers:
 package oldpkg
 
-import "example.com/newpkg"
+import (
+	"cmp"
+
+	"example.com/newpkg"
+)
 
 // Deprecated: use newpkg.Tree.
 type Tree[K cmp.Ordered, V any] = newpkg.Tree[K, V]`),

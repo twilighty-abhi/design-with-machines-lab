@@ -6,7 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b5-m3-async-processing',
   title: 'Queues and backpressure',
   minutes: 45,
-  glossary: ['sd-backpressure', 'sd-message-queue', 'sd-queue-based-load-leveling', 'sd-littles-law', 'sd-load-shedding', 'sd-dead-letter-queue', 'sd-consumer-lag'],
+  glossary: ['sd-backpressure', 'sd-message-queue', 'sd-queue-based-load-leveling', 'sd-littles-law', 'sd-load-shedding', 'sd-dead-letter-queue', 'sd-consumer-lag', 'sd-competing-consumers'],
   objectives: [
     'Explain what a queue buys (decoupling, burst absorption, retries) and what it cannot do (create capacity)',
     'Use Little\'s law to relate backlog, throughput and waiting time',
@@ -274,13 +274,15 @@ for range 8 {
     {
       title: 'Blocking forever on a full queue',
       wrong: `q.jobs <- job // handler goroutine waits as long as it takes`,
-      right: `select {
+      right: `ctx, cancel := context.WithTimeout(r.Context(), 100*time.Millisecond)
+defer cancel()
+select {
 case q.jobs <- job:
-case <-r.Context().Done():
+case <-ctx.Done():
 	http.Error(w, "busy, retry later", http.StatusServiceUnavailable)
 	return
 }`,
-      explanation: "A blocking send with no deadline turns a slow consumer into stuck HTTP handlers, exhausted connections and timeouts upstream. If nothing can ever receive, Go reports `fatal error: all goroutines are asleep - deadlock!`; in a server with other goroutines alive, it simply hangs. Always bound the wait with a context or use `select` with `default`.",
+      explanation: "A blocking send with no deadline turns a slow consumer into stuck HTTP handlers, exhausted connections and timeouts upstream. If nothing can ever receive, Go reports `fatal error: all goroutines are asleep - deadlock!`; in a server with other goroutines alive, it simply hangs. Always bound the wait with a context deadline or use `select` with `default`. The request context alone is not enough: it ends only when the client disconnects (or a server timeout fires), which may be much later than you want a handler to wait.",
     },
     {
       title: 'Closing a channel while producers may still send',

@@ -61,7 +61,7 @@ export const lesson: Lesson = {
     "### LogValuer limits",
     "`LogValue` is honored when the value is an attribute value, including inside groups. It is not consulted when the value is buried inside another struct, slice or map that the handler formats with `encoding/json` or `fmt`: `slog.Any(\"order\", Order{Buyer: u})` prints `Buyer`'s fields directly. Give the outer type a `LogValue` too, or log the pieces as separate attributes.",
     "### Testing a custom handler",
-    "`testing/slogtest` (Go 1.21) checks that a `Handler` follows the rules (groups, `WithAttrs`, empty attributes, resolving `LogValuer`s). `slogtest.Run(t, newHandler, result)` runs each rule as a subtest. The Go team's [handler-writing guide](https://github.com/golang/example/tree/master/slog-handler-guide) covers the full contract.",
+    "`testing/slogtest` (Go 1.21) checks that a `Handler` follows the rules (groups, `WithAttrs`, empty attributes, resolving `LogValuer`s). `slogtest.Run(t, newHandler, result)` (Go 1.22) runs each rule as a subtest. The Go team's [handler-writing guide](https://github.com/golang/example/tree/master/slog-handler-guide) covers the full contract.",
     "### Passing loggers around",
     "Prefer passing a `*slog.Logger` explicitly (a struct field set by the constructor) over hiding it in the context: the dependency is visible and tests can supply one that writes to a buffer. Put request-scoped *values* (request ID, trace ID) in the context and let a handler add them.",
     fence(`type Server struct {
@@ -152,10 +152,10 @@ func main() {
     { lines: [9, 18], text: "`User` implements `slog.LogValuer`. Whenever a `User` is an attribute value, the handler logs `LogValue()`'s result, a group with only the ID. The e-mail and token can't leak through this path." },
     { lines: [20, 32], text: "The wrapper embeds the real handler (so `Enabled` is promoted) and overrides `Handle`: if the context carries a request ID, it appends an attribute, then delegates." },
     { lines: [34, 40], text: "`WithAttrs` and `WithGroup` re-wrap the inner handler's result. Without these, `base.With(...)` on line 52 would return a plain `JSONHandler` and the request ID would never appear." },
-    { lines: [42, 52], text: "Build the handler chain once: JSON handler (time removed for stable output) inside the wrapper. `With` returns a derived logger; every record it writes starts with `service=checkout`." },
-    { lines: [54, 59], text: "`slog.Group` nests attributes into an object. The `user` attribute is resolved through `LogValue`, so the output is `{\"id\":42}`." },
-    { lines: [61, 63], text: "`InfoContext` passes `ctx` to the handler, which adds `request_id`. The plain `Info` calls above use `context.Background()`, so they have none." },
-    { lines: [65, 66], text: "`WithGroup(\"db\")` opens a group: the record's own attributes land inside `db`, while `service`, added before the group was opened, stays at the top level." },
+    { lines: [42, 53], text: "Build the handler chain once: JSON handler (time removed for stable output) inside the wrapper. `With` returns a derived logger; every record it writes starts with `service=checkout`." },
+    { lines: [55, 60], text: "`slog.Group` nests attributes into an object. The `user` attribute is resolved through `LogValue`, so the output is `{\"id\":42}`." },
+    { lines: [62, 64], text: "`InfoContext` passes `ctx` to the handler, which adds `request_id`. The plain `Info` calls above use `context.Background()`, so they have none." },
+    { lines: [66, 67], text: "`WithGroup(\"db\")` opens a group: the record's own attributes land inside `db`, while `service`, added before the group was opened, stays at the top level." },
   ],
   mistakes: [
     {

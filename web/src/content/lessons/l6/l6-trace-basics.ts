@@ -208,7 +208,7 @@ trace bytes > 0: true`,
     { lines: [25, 30], text: "Two regions: `WithRegion` wraps a function; `StartRegion`/`End` brackets statements. Both must start and end on the same goroutine." },
     { lines: [33, 40], text: "`trace.Start` streams the binary trace to any `io.Writer`. `trace.IsEnabled` reports whether tracing is active, useful to skip expensive annotation work otherwise." },
     { lines: [42, 47], text: "Four goroutines (via `WaitGroup.Go`, Go 1.25+) each handle one order. In the trace viewer they would appear as four goroutines, each with a task and two regions." },
-    { lines: [49, 50], text: "The results are deterministic; the trace bytes are not (timestamps), so the program only checks that data was written. In real code you write to a file and open it with `go tool trace`." },
+    { lines: [50, 51], text: "The results are deterministic; the trace bytes are not (timestamps), so the program only checks that data was written. In real code you write to a file and open it with `go tool trace`." },
   ],
   mistakes: [
     {

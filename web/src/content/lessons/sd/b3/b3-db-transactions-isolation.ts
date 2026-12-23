@@ -327,7 +327,7 @@ if errors.As(err, &pgErr) && pgErr.Code == "40001" {
     },
     {
       title: 'Assuming REPEATABLE READ prevents every anomaly',
-      explanation: "In PostgreSQL, REPEATABLE READ is snapshot isolation: no non-repeatable reads and no phantoms, but **write skew** is allowed (two transactions read overlapping data and write different rows). If correctness depends on a condition across several rows (\"at least one doctor on call\", \"no overlapping bookings\"), use SERIALIZABLE, lock the rows you check with `FOR UPDATE`, or encode the rule as a constraint (an exclusion constraint for overlaps).",
+      explanation: "In PostgreSQL, REPEATABLE READ is snapshot isolation: no non-repeatable reads and no phantoms, but **write skew** is allowed (two transactions read overlapping data and write different rows). If correctness depends on a condition across several rows (\"at least one doctor on call\", \"no overlapping bookings\"), use SERIALIZABLE, lock the rows you check with `FOR UPDATE` (this works only when those rows already exist, like the on-call doctors; it cannot lock a booking that has not been inserted yet), or encode the rule as a constraint (an exclusion constraint for overlaps).",
     },
   ],
   bestPractices: [

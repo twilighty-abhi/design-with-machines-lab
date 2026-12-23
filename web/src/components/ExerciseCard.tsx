@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { Exercise } from '../types/content.ts'
 import { Editor } from './Editor.tsx'
 import { Markdown } from './Markdown.tsx'
-import { RealBadge, RunOutput, useHealth } from './Playground.tsx'
+import { RaceToggle, RealBadge, RunOutput, useHealth } from './Playground.tsx'
 import { normOutput, runGo, testGo, type RunResult } from '../lib/runner.ts'
 import { useProgress } from '../store/progress.ts'
 import { CodeBlock } from './CodeBlock.tsx'
@@ -23,6 +23,10 @@ export function ExerciseCard({ ex, lessonId }: { ex: Exercise; lessonId: string 
   const [hints, setHints] = useState(0)
   const [showSolution, setShowSolution] = useState(false)
   const health = useHealth()
+  const raceRequired = ex.check.type === 'test' && !!ex.check.race
+  const [raceOn, setRaceOn] = useState(false)
+  const race = (raceRequired || raceOn) && !!health?.race
+  const raceMissing = raceRequired && health !== undefined && !health?.race
   const t = useRef<number | undefined>(undefined)
 
   const onChange = (v: string) => {
@@ -36,10 +40,10 @@ export function ExerciseCard({ ex, lessonId }: { ex: Exercise; lessonId: string 
     try {
       let r: RunResult, pass: boolean
       if (ex.check.type === 'output') {
-        r = await runGo(code)
+        r = await runGo(code, undefined, undefined, race)
         pass = r.ok && normOutput(r.stdout) === normOutput(ex.check.expected)
       } else {
-        r = await testGo(code, ex.check.testCode)
+        r = await testGo(code, ex.check.testCode, undefined, race)
         pass = r.ok && (r.tests?.length ?? 0) > 0 && r.tests!.every((x) => x.passed)
       }
       setResult(r); setVerdict(pass)
@@ -70,17 +74,20 @@ export function ExerciseCard({ ex, lessonId }: { ex: Exercise; lessonId: string 
         )}
         {ex.check.type === 'test' && (
           <details className="mt-1 text-sm">
-            <summary className="cursor-pointer text-xs text-ink-3">Tests your code must pass</summary>
+            <summary className="cursor-pointer text-xs text-ink-3">Tests your code must pass{ex.check.race ? ' (run with go test -race)' : ''}</summary>
             <div className="mt-1"><CodeBlock code={ex.check.testCode} title="main_test.go" /></div>
           </details>
         )}
         {ex.expectedOutputDescription && <Markdown text={ex.expectedOutputDescription} className="text-sm" />}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-2/50 px-3 py-2">
-        <RealBadge health={health} />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <RealBadge health={health} />
+          <RaceToggle health={health} on={raceOn} onChange={setRaceOn} locked={raceRequired} />
+        </div>
         <div className="flex flex-wrap gap-1.5">
           <button type="button" onClick={() => { onChange(ex.starter); setResult(undefined); setVerdict(undefined) }} className="rounded-md px-2 py-1 text-xs text-ink-2 hover:bg-surface-2">Reset</button>
-          <button type="button" onClick={check} disabled={busy} className="rounded-md bg-accent px-3 py-1 text-xs font-semibold text-white disabled:opacity-60 dark:text-bg">
+          <button type="button" onClick={check} disabled={busy || raceMissing} title={raceMissing ? 'This exercise is graded with the race detector, which this runner does not offer.' : undefined} className="rounded-md bg-accent px-3 py-1 text-xs font-semibold text-white disabled:opacity-60 dark:text-bg">
             {busy ? 'Checking…' : ex.check.type === 'test' ? 'Run tests ▸' : 'Check ▸'}
           </button>
         </div>

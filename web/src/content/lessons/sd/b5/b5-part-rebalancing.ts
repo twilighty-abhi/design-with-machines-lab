@@ -236,7 +236,7 @@ ring load with 1 point per node:    29699 31351 8430 12243 18277`,
     { lines: [25, 51], text: "A consistent-hash ring. Each node is placed at `vnodes` positions; `Owner` binary-searches the sorted positions for the first one at or after the key's hash, wrapping to the start." },
     { lines: [53, 82], text: "Fixed partitions: keys always hash to one of 256 partitions. Initially partitions are dealt round-robin to the nodes; when a node is added it takes partitions from nodes holding more than their new share, until it owns its share." },
     { lines: [84, 114], text: "100,000 keys, growing from 4 to 5 nodes. Hash mod N moves **80%** of keys. The ring moves 18.6%, and the fixed-partition table exactly 20%: both close to the ideal 1/5, the share the new node should own." },
-    { lines: [115, 121], text: "Balance: with 100 virtual nodes each node owns roughly 19–22% of keys. With a single point per node, arcs are random lengths: one node owns 31% and another 8%." },
+    { lines: [115, 121], text: "Balance: with 100 virtual nodes each node owns roughly 18.5–22% of keys. With a single point per node, arcs are random lengths: one node owns 31% and another 8%." },
   ],
   failureExperiment: {
     spec: { kind: 'concept', props: { concept: 'consistent-hashing' } },
@@ -251,7 +251,7 @@ ring load with 1 point per node:    29699 31351 8430 12243 18277`,
   mistakes: [
     {
       title: 'Using hash mod N for a cache cluster that autoscales',
-      explanation: "Every scale event remaps about (N−1)/N of keys, so most of the cache misses at once: a self-inflicted stampede on the database. Use consistent hashing or fixed slots for distributed caches.",
+      explanation: "Every scale event remaps most keys (about N/(N+1) of them when growing from N to N+1 nodes), so most of the cache misses at once: a self-inflicted stampede on the database. Use consistent hashing or fixed slots for distributed caches.",
     },
     {
       title: 'Too few fixed partitions',

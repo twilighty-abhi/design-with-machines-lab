@@ -213,7 +213,7 @@ func (l *Library) Return(c Copy) error`,
 	return s.lend(m, barcode)
 }`,
       bugLines: [6],
-      explanation: "The use case interprets a legacy code itself, duplicating (and contradicting) the ACL: `toMember` might map `X` to suspended too, but this check would reject only non-`A`. Call `toMember` first and use `m.Status`.",
+      explanation: "The use case interprets a legacy code itself, duplicating the ACL's job. The two will drift: if the ACL later maps a new code (say `R` for reinstated) to `Active`, this check still rejects it, and an unknown code is reported as `ErrSuspended` instead of failing as `ErrUnknownCode`. Call `toMember` first and decide with `m.Status` (or `m.CanBorrow`).",
     },
     {
       kind: 'predict',

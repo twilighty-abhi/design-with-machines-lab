@@ -246,7 +246,7 @@ func (c Client) Conn() string { // value receiver: c is a copy
 	return c.conn
 }`,
       explanation: md(
-        "With a value receiver every call gets a fresh copy of `once`, so `dial` runs on every call and the result is thrown away with the copy. `go vet` reports it (recorded output; `play` is the module name of the program):",
+        "With a value receiver every call gets a fresh copy of `once`, so `dial` runs on every call and its result is stored only in the copy, never in the real `Client`. `go vet` reports it (recorded output; `play` is the module name of the program):",
         fence(`main.go:15:9: Conn passes lock by value: play.Client contains sync.Once contains sync.noCopy`, 'text'),
         "Use pointer receivers for types that contain `sync` values.",
       ),
@@ -454,7 +454,7 @@ func TestSettingOnce(t *testing.T) {
       kind: 'debug',
       difficulty: 'medium',
       prompt: md(
-        "`Client.Conn` is supposed to dial lazily, once per client, and reuse the connection afterwards. Instead `dial` runs on every call and `Conn` returns an empty string. Find and fix the bug without removing the `sync.Once`.",
+        "`Client.Conn` is supposed to dial lazily, once per client, and reuse the connection afterwards. Instead `dial` runs on every call, so each call returns a new connection (`conn-1`, then `conn-2`, ...). Find and fix the bug without removing the `sync.Once`.",
         "The test calls `Conn` three times on one client and expects `conn-1` each time with exactly one dial.",
       ),
       starter: `package main

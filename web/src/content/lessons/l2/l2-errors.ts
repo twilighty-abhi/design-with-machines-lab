@@ -235,7 +235,7 @@ invalid id`,
 fmt.Println(errors.Is(err, ErrNotFound)) // false`,
       right: `err := fmt.Errorf("load user: %w", ErrNotFound)
 fmt.Println(errors.Is(err, ErrNotFound)) // true`,
-      explanation: "`%v` only formats the message; the result has no `Unwrap` method, so the chain is broken. Nothing warns you: the program prints `load user: not found false`. Use `%w` when callers should be able to detect the cause.",
+      explanation: "`%v` only formats the message; the result has no `Unwrap` method, so the chain is broken. Nothing warns you: the message still reads `load user: not found`, but `errors.Is` returns `false`. Use `%w` when callers should be able to detect the cause.",
     },
     {
       title: 'Comparing a possibly wrapped error with ==',
@@ -254,7 +254,7 @@ errors.As(err, target)`,
       right: `var target *MyErr
 errors.As(err, &target)`,
       explanation: md(
-        "`errors.As` needs a pointer to the variable it should fill. `go vet` reports it, and at run time it panics:",
+        "`errors.As` needs a pointer to the variable it should fill. `go vet` reports it when `MyErr`'s `Error` method has a pointer receiver (the usual case; with a value receiver `*MyErr` is itself a valid target type, so vet stays silent), and at run time it always panics because the pointer is nil:",
         fence(`main.go:15:14: second argument to errors.As must be a non-nil pointer to either a type that implements error, or to any interface type
 panic: errors: target must be a non-nil pointer`, 'text'),
       ),

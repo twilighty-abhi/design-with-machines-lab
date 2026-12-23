@@ -6,6 +6,7 @@
  *
  * Checks, per lesson:
  *  - runnable examples compile with `go vet` clean and print expectedOutput exactly
+ *    (`race`: built with CGO_ENABLED=1 -race; `expectRace`: must exit 66 with a DATA RACE report)
  *  - predict questions print exactly their answer
  *  - findbug / mcq code is not executed
  *  - every exercise solution passes its check (output or go test)
@@ -51,9 +52,9 @@ async function warmCache(): Promise<void> {
   const r = await sh(['build', 'std'], resolve(here, '..'), 15 * 60_000)
   if (r.code === 0) writeFileSync(marker, new Date().toISOString())
 }
-function sh(args: string[], cwd: string, timeout = 30000): Promise<Res> {
+function sh(args: string[], cwd: string, timeout = 30000, race = false, bin = GO): Promise<Res> {
   return new Promise((res) => {
-    execFile(GO, args, { cwd, env, timeout, maxBuffer: 4 << 20 }, (err, stdout, stderr) => {
+    execFile(bin, args, { cwd, env: race ? { ...env, CGO_ENABLED: '1' } : env, timeout, maxBuffer: 4 << 20 }, (err, stdout, stderr) => {
       const killed = !!(err as { killed?: boolean } | null)?.killed
       res({ code: err ? ((err as { code?: number }).code ?? 1) : 0, stdout, stderr: killed ? `timed out after ${timeout / 1000}s (go ${args.join(' ')})\n` + stderr : stderr })
     })
@@ -69,16 +70,20 @@ async function withDir<T>(files: Record<string, string>, f: (dir: string) => Pro
   try { return await f(dir) } finally { rmSync(dir, { recursive: true, force: true }) }
 }
 
-async function runProgram(code: string): Promise<Res & { vet: string }> {
+async function runProgram(code: string, race = false): Promise<Res & { vet: string }> {
   return withDir({ 'main.go': code }, async (dir) => {
     const vet = await sh(['vet', '.'], dir)
-    const r = await sh(['run', '.'], dir, 20000)
-    return { ...r, vet: vet.code ? vet.stderr : '' }
+    if (!race) return { ...(await sh(['run', '.'], dir, 20000)), vet: vet.code ? vet.stderr : '' }
+    // Race: build, then run the binary itself so its exit status (66 on a race) is exact.
+    const b = await sh(['build', '-race', '-o', 'prog', '.'], dir, 120000, true)
+    if (b.code !== 0) return { ...b, vet: '' }
+    return { ...(await sh([], dir, 20000, true, join(dir, 'prog'))), vet: vet.code ? vet.stderr : '' }
   })
 }
-async function runTests(code: string, test: string): Promise<Res> {
-  return withDir({ 'main.go': code, 'main_test.go': test }, (dir) => sh(['test', '-count=1', '.'], dir, 30000))
+async function runTests(code: string, test: string, race = false): Promise<Res> {
+  return withDir({ 'main.go': code, 'main_test.go': test }, (dir) => sh(['test', '-count=1', ...(race ? ['-race'] : []), '.'], dir, race ? 120000 : 30000, race))
 }
+const raced = (r: Res) => r.code === 66 && r.stderr.includes('WARNING: DATA RACE')
 
 const failures: string[] = []
 const warnings: string[] = []
@@ -104,8 +109,11 @@ async function checkLesson(l: Lesson) {
   const jobs: Promise<void>[] = []
   // example
   if (l.example.runnable) {
-    jobs.push(runProgram(l.example.code).then((r) => {
-      if (r.code !== 0) fail(l, `example failed:\n${r.stderr}`)
+    const ex = l.example
+    if (ex.expectRace && !ex.race) fail(l, 'example sets expectRace without race')
+    jobs.push(runProgram(ex.code, !!ex.race).then((r) => {
+      if (ex.expectRace && !raced(r)) fail(l, `example should report a data race (exit 66), got exit ${r.code}:\n${r.stderr}`)
+      else if (!ex.expectRace && r.code !== 0) fail(l, `example failed:\n${r.stderr}`)
       else if (r.vet) fail(l, `example go vet:\n${r.vet}`)
       else if (l.example.expectedOutput !== undefined && !l.example.nondeterministic && norm(r.stdout) !== norm(l.example.expectedOutput))
         fail(l, `example output mismatch\n--- expected\n${l.example.expectedOutput}\n--- got\n${r.stdout}`)
@@ -130,7 +138,7 @@ async function checkLesson(l: Lesson) {
         const r = await runProgram(code)
         return { pass: r.code === 0 && norm(r.stdout) === norm(ex.check.expected), detail: r.stderr || r.stdout }
       }
-      const r = await runTests(code, ex.check.testCode)
+      const r = await runTests(code, ex.check.testCode, !!ex.check.race)
       return { pass: r.code === 0, detail: r.stdout + r.stderr }
     }
     jobs.push(check(ex.solution).then((r) => { if (!r.pass) fail(l, `exercise ${ex.id} solution does not pass:\n${r.detail}`) }))

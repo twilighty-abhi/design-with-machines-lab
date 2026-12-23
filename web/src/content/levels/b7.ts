@@ -30,27 +30,6 @@ export const levelB7: Level = {
   ],
   projectIds: ['pc-otel-instrumentation'],
   status: 'planned',
-  contentPlan: `Level B7 combines failure experiments in the simulators with runnable Go implementations of each resilience mechanism. Security lessons use \`arch\` designs annotated with trust boundaries and the \`http\` viz with auth middleware; no lesson ships attack tooling, only defensive code and tests.
-
-### Visuals and labs by module
-- **m1 resilience**: \`dist\` \`retries\` (retry storms, backoff with jitter); \`scale\` \`custom\` (a slow dependency exhausts the caller's workers without timeouts; bulkheads contain it); \`arch\` multi-AZ design with replicated nodes.
-- **m2 observability**: \`arch\` design with \`monitoring\` node and \`otlp\` edges from each \`go-service\` to a collector; \`http\` viz showing trace context propagation through middleware.
-- **m3 operations**: \`scale\` \`custom\` to produce an SLO burn; incident timelines as Markdown tables.
-- **m4 chaos**: \`dist\` \`leader-election\`, \`leader-follower\`, \`backpressure\` used as chaos experiments (kill, partition, slow a node) with written hypotheses.
-- **m5 identity**: \`http\` viz with \`auth\` middleware; \`arch\` OAuth 2.0 authorization-code flow (client, authorization server as \`external-api\`, resource server).
-- **m6 secrets and transport**: \`net\` \`tls-handshake\`; \`cloud\` \`k8s-architecture\` for where Secrets live.
-- **m7 secure design**: \`arch\` designs with trust boundaries for STRIDE walk-throughs; \`cloud\` \`cicd\` for supply-chain controls.
-
-### Go implementation exercises (graded by real Go, injected clocks and seeded randomness)
-- m1: \`Retry\` with capped exponential backoff and full jitter (sleep func injected); a circuit breaker state machine (closed → open → half-open); a bulkhead with a semaphore.
-- m2: a metrics recorder (counter, histogram buckets) and a RED middleware (httptest); W3C \`traceparent\` header parse/propagate.
-- m3: error budget and multi-window burn-rate calculation from request counts.
-- m5: HMAC-signed session cookie verify with constant-time comparison; a JWT claims validator (exp, nbf, aud, iss) on pre-decoded claims; RBAC policy check.
-- m6: secret loading from a mounted file with redaction via slog.LogValuer.
-- m7: object-level authorization check (BOLA) in a handler; input size limits with http.MaxBytesReader.
-
-### Cross-links
-Go track: context and timeouts (l4-m26, l4-m27), tracing, metrics and OpenTelemetry (l7-m12–l7-m14), structured logging (l7-m15), security and secrets (l7-m21, l7-m23), vulnerability management (l7-m22), reliability and incidents (l7-m27, l7-m29), authn/authz (l5-m09–l5-m11).`,
   modules: [
     {
       id: 'b7-m1-resilience',

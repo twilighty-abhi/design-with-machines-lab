@@ -1,12 +1,21 @@
 import { Link } from 'react-router-dom'
 import { useProgress } from '../store/progress.ts'
-import { prodStages, projects, tracks } from '../content/catalog.ts'
+import { prodStages, projectIndex as projects, tracks } from '../content/catalog.ts'
 import type { TrackId } from '../types/content.ts'
 import {
   badges, challengeStats, completion, dueReviews, exerciseStats, quizStats, rankOf, recommendNext, skillMap, streakOf, totalTime, weakSkills, xpOf,
 } from '../lib/stats.ts'
 import { flatById, flatLessons } from '../lib/course.ts'
+import { useLessonState } from '../lib/useLesson.ts'
 import { ButtonLink, Card, Eyebrow, ProgressBar, StatusDot, fmtDuration } from '../components/ui.tsx'
+
+/** The first objectives of a lesson. They live in the lesson body, so this loads that lesson's chunk (the one the learner opens next). */
+function LessonObjectives({ id }: { id: string }) {
+  const { lesson, error } = useLessonState(id)
+  if (error) return null
+  if (!lesson) return <div className="mt-1 h-10 animate-pulse rounded bg-surface-2" aria-label="Loading objectives" />
+  return <ul className="mt-1 space-y-0.5 text-xs text-ink-2">{lesson.objectives.slice(0, 3).map((o) => <li key={o} className="flex gap-1.5"><span aria-hidden className="text-accent">→</span>{o}</li>)}</ul>
+}
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -194,7 +203,7 @@ export default function Dashboard() {
             {objectives.length ? objectives.map((f) => (
               <div key={f.meta.id} className="mb-3 last:mb-0">
                 <Link to={`/lesson/${f.meta.id}`} className="text-sm font-medium text-ink hover:text-accent">{f.meta.title}</Link>
-                <ul className="mt-1 space-y-0.5 text-xs text-ink-2">{f.summary!.objectives.slice(0, 3).map((o) => <li key={o} className="flex gap-1.5"><span aria-hidden className="text-accent">→</span>{o}</li>)}</ul>
+                <LessonObjectives id={f.meta.id} />
               </div>
             )) : <p className="text-sm text-ink-3">Start a lesson to see its objectives here.</p>}
           </Card>

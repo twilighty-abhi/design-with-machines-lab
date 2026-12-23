@@ -3,37 +3,27 @@ import { fence, md } from './md-l4c.ts'
 
 const report = `==================
 WARNING: DATA RACE
-Read at 0x00c000012128 by goroutine 8:
+Read at 0x00c000094028 by goroutine 9:
   main.(*Stats).Record()
-      /home/you/stats/main.go:13 +0x3c
+      /work/main.go:13 +0x31
   main.main.func1()
-      /home/you/stats/main.go:21 +0x1d
-  sync.(*WaitGroup).Go.func1()
-      /usr/local/go/src/sync/waitgroup.go:258 +0x5d
+      /work/main.go:21 +0x2c
 
-Previous write at 0x00c000012128 by goroutine 7:
+Previous write at 0x00c000094028 by goroutine 8:
   main.(*Stats).Record()
-      /home/you/stats/main.go:13 +0x4e
+      /work/main.go:13 +0x44
   main.main.func1()
-      /home/you/stats/main.go:21 +0x1d
-  sync.(*WaitGroup).Go.func1()
-      /usr/local/go/src/sync/waitgroup.go:258 +0x5d
+      /work/main.go:21 +0x2c
 
-Goroutine 8 (running) created at:
+Goroutine 9 (running) created at:
   sync.(*WaitGroup).Go()
-      /usr/local/go/src/sync/waitgroup.go:238 +0x9d
-  main.main()
-      /home/you/stats/main.go:20 +0x9b
+      /go/src/sync/waitgroup.go:238 +0x72
 
-Goroutine 7 (finished) created at:
+Goroutine 8 (finished) created at:
   sync.(*WaitGroup).Go()
-      /usr/local/go/src/sync/waitgroup.go:238 +0x9d
-  main.main()
-      /home/you/stats/main.go:20 +0x9b
+      /go/src/sync/waitgroup.go:238 +0x72
 ==================
-hits: 2
-Found 1 data race(s)
-exit status 66`
+Found 1 data race(s)`
 
 export const lesson: Lesson = {
   id: 'l4-race-detector',
@@ -66,15 +56,15 @@ go build -race -o app . # an instrumented binary for staging or load tests`, 'te
   },
   internals: md(
     "### Requirements (from the official docs)",
-    "- `-race` requires **cgo** and, on non-Darwin systems, an installed C compiler. Supported platforms include linux/amd64, linux/arm64, linux/ppc64le, linux/s390x, linux/loong64, freebsd/amd64, netbsd/amd64, darwin/amd64, darwin/arm64 and windows/amd64.\n- Without cgo the go command refuses. This course's sandbox has no C toolchain, so running there prints (real output, Go 1.27.5):",
+    "- `-race` requires **cgo** and, on non-Darwin systems, an installed C compiler. Supported platforms include linux/amd64, linux/arm64, linux/ppc64le, linux/s390x, linux/loong64, freebsd/amd64, netbsd/amd64, darwin/amd64, darwin/arm64 and windows/amd64.\n- Without cgo the go command refuses (real output, Go 1.27.5):",
     fence(`go: -race requires cgo; enable cgo by setting CGO_ENABLED=1`, 'text'),
-    "So in this lesson the runnable example runs **without** the detector, and the race report below is shown as static text. Run the example on your own machine with `go run -race .` to see a real one.",
+    "This course's runner has a C compiler, so it can build with the detector: the example on this page runs with the **Race detector** switch on (it builds with `CGO_ENABLED=1 -race`, like `go run -race .`). Switch it off and run again to see the same program without instrumentation: same output, no report, exit status 0.",
     "### How it works (implementation)",
     "The compiler instruments every memory read and write (and every synchronization operation) with calls into a runtime library based on LLVM's ThreadSanitizer. It keeps vector clocks per goroutine and *shadow memory* recording recent accesses to each 8-byte word. When an access conflicts with an earlier one from another goroutine and the clocks show no happens-before edge between them, it prints a report. Go 1.19 moved to ThreadSanitizer v3 on most platforms: 1.5 to 2 times faster, half the memory, and no limit on the number of goroutines.",
     "### Reading a report",
-    "For the example program on this page, a `go run -race .` produces a report like this. It is **not captured from a real run** (no C toolchain was available where this course was built); it is reconstructed in the detector's documented format, and addresses, offsets and goroutine numbers will differ on your machine:",
+    "This is the report the example on this page produced on stderr (**recorded output** from this course's runner, Go 1.27.5; the sandbox builds in `/work` with the toolchain at `/go`). Run the example to get your own: addresses, offsets and goroutine numbers change from run to run.",
     fence(report, 'text'),
-    "1. **`Read at ... by goroutine 8`**: the access that completed the race, with its stack. Here `Record` at line 13, `s.hits++`.\n2. **`Previous write at ... by goroutine 7`**: the earlier conflicting access. Same address, same line: two goroutines both doing `s.hits++`.\n3. **`Goroutine N created at`**: where each goroutine was started (`main.go:20`, the `wg.Go` call). Essential when the racing code is a shared helper called from many places.\n4. The program keeps running after a report, then exits with status **66** (configurable) instead of 0. Under `go test -race`, the affected test fails with `race detected during execution of test`.",
+    "1. **`Read at ... by goroutine 9`**: the access that completed the race, with its stack. Here `Record` at line 13, `s.hits++`, called from the closure on line 21.\n2. **`Previous write at ... by goroutine 8`**: the earlier conflicting access. Same address, same line: two goroutines both doing `s.hits++` (a read and a write each).\n3. **`Goroutine N created at`**: where each goroutine was started. Here the stack ends at `sync.(*WaitGroup).Go`, the method that runs the `go` statement for you; often the caller's frames follow (in the exercise's report below, `TestCheckAll` appears under it). Essential when the racing code is a shared helper called from many places.\n4. The program keeps running after a report: stdout still shows `hits: 2`. At exit it prints `Found 1 data race(s)` and exits with status **66** (configurable with `GORACE=exitcode=N`) instead of 0. Under `go test -race`, the affected test fails with `race detected during execution of test`.",
   ),
   deepDive: md(
     "### Making it find more",
@@ -87,6 +77,8 @@ go build -race -o app . # an instrumented binary for staging or load tests`, 'te
   example: {
     runnable: true,
     nondeterministic: true,
+    race: true,
+    expectRace: true,
     code: `package main
 
 import (
@@ -116,8 +108,8 @@ func main() {
   },
   walkthrough: [
     { lines: [8, 14], text: "`Record` increments a plain `int` with no lock. Correct for one goroutine, a data race for two." },
-    { lines: [19, 23], text: "Two goroutines call `Record`. With only two increments they rarely overlap, so the program almost always prints `hits: 2`. Run it a few times here: it looks fine." },
-    { lines: [24, 25], text: "Reading `s.hits` after `wg.Wait()` is not itself a race (Wait orders it after both goroutines). The race is between the two `s.hits++` on line 13, which nothing orders. `go run -race .` reports it on the first run, whatever the output. Fix it with a `sync.Mutex` in `Stats` or an `atomic.Int64`." },
+    { lines: [19, 23], text: "Two goroutines call `Record`. With only two increments they rarely overlap, so the program almost always prints `hits: 2`. Switch the race detector off and run it a few times: it looks fine." },
+    { lines: [24, 25], text: "Reading `s.hits` after `wg.Wait()` is not itself a race (Wait orders it after both goroutines). The race is between the two `s.hits++` on line 13, which nothing orders. With the detector on, it is reported on the first run, whatever the output, and the exit status is 66. Fix it with a `sync.Mutex` in `Stats` or an `atomic.Int64`, then run again: no report, exit status 0." },
   ],
   mistakes: [
     {
@@ -220,16 +212,22 @@ func (s *Stats) Hits() int {
       kind: 'debug',
       difficulty: 'medium',
       prompt: md(
-        "`CheckAll` checks URLs concurrently and should return, for each URL, its own error (`ErrInsecure` for `http://` URLs, nil otherwise). Instead, results get mixed up between URLs. Running the tests with `-race` on a machine with cgo reports (excerpt, reconstructed in the detector's format):",
+        "`CheckAll` checks URLs concurrently and should return, for each URL, its own error (`ErrInsecure` for `http://` URLs, nil otherwise). Instead, results get mixed up between URLs. The tests run with `go test -race`, and on the starter code the detector reports (excerpt, recorded from this course's runner; in a test binary, package `main` is named after the module, `play`):",
         fence(`WARNING: DATA RACE
-Write at 0x00c000014090 by goroutine 9:
-  main.CheckAll.func1()
-      main.go:31 +0x5e
+Write at 0x00c0000a22c0 by goroutine 10:
+  play.CheckAll.func1()
+      /work/main.go:31 +0x78
 
-Previous write at 0x00c000014090 by goroutine 8:
-  main.CheckAll.func1()
-      main.go:31 +0x5e`, 'text'),
-        "Line 31 is `err = check(u)`. Every goroutine writes the same `err` variable, and by the time a goroutine copies it into `errs[i]` another one may have overwritten it. Fix the race so each goroutine uses its own error value. Keep `recordMetric`.",
+Previous write at 0x00c0000a22c0 by goroutine 13:
+  play.CheckAll.func1()
+      /work/main.go:31 +0x78
+
+Goroutine 10 (running) created at:
+  sync.(*WaitGroup).Go()
+      /go/src/sync/waitgroup.go:238 +0x72
+  play.TestCheckAll()
+      /work/main_test.go:11 +0x148`, 'text'),
+        "Line 31 is `err = check(u)`. Every goroutine writes the same `err` variable, and by the time a goroutine copies it into `errs[i]` another one may have overwritten it. Fix the race so each goroutine uses its own error value. Keep `recordMetric`. The check passes only when the results are right **and** the race detector reports nothing.",
       ),
       starter: `package main
 
@@ -325,6 +323,7 @@ func main() {
       ],
       check: {
         type: 'test',
+        race: true,
         testCode: `package main
 
 import (
@@ -348,7 +347,7 @@ func TestCheckAll(t *testing.T) {
 	}
 }`,
       },
-      expectedOutputDescription: '`TestCheckAll` passes.',
+      expectedOutputDescription: '`TestCheckAll` passes under `go test -race`, with no data race reported.',
     },
   ],
   summary: [
@@ -356,6 +355,7 @@ func TestCheckAll(t *testing.T) {
     'Reports show both conflicting accesses and where each goroutine was created; the program exits with status 66.',
     'No false positives, but only races in executed code are found: coverage and real concurrency in tests matter.',
     'It needs cgo and a C compiler on supported platforms, and costs roughly 5–10x memory and 2–20x time.',
+    'Any report fails the run: exit status 66 for a program, a failed test under go test -race.',
     'It does not find race conditions, deadlocks or leaks.',
   ],
   furtherReading: [

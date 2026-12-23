@@ -143,7 +143,7 @@ runtime.throw({0x4a8e1e?, 0x8f3c71941e0?})
 runtime.checkptrArithmetic(0x4512df?, {0x8f3c7238ea0, 0x1, 0x70?})
 	.../src/runtime/checkptr.go:69 +0x9c
 main.main()`, 'text'),
-    "Running your tests with `-race` in CI gets you this checking for free on platforms where the race detector works.",
+    "Running your tests with `-race` in CI gets you this checking for free on platforms where the race detector works. Recorded on the course machine: `go run -race .` on the same program stops with the identical `fatal error: checkptr: pointer arithmetic result points to invalid allocation`, because `-race` implies `-d=checkptr`.",
     "### go fix unsafefuncs (Go 1.27)",
     "Go 1.27's `go fix` includes an `unsafefuncs` modernizer that rewrites `unsafe.Pointer(uintptr(ptr) + uintptr(n))` into `unsafe.Add(ptr, n)`. The two are equivalent, but `Add` can't be split into a stored `uintptr` by a later edit, which is the most common way pattern 3 code goes wrong.",
   ),

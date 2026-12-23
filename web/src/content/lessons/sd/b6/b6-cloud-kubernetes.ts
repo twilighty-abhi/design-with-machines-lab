@@ -451,7 +451,7 @@ draining  liveness=200 ok readiness=503 not ready endpoints=excluded`,
   walkthrough: [
     { lines: [12, 14], text: "Readiness is a single `atomic.Bool`: probe handlers run on their own goroutines, concurrently with whatever flips the flag (startup code, the signal handler), so plain `bool` would be a data race." },
     { lines: [16, 19], text: "**Liveness** answers only \"can this process still serve HTTP at all?\". It deliberately checks nothing external: if the database is down, restarting this container will not fix it, and restarting every pod at once makes things worse." },
-    { lines: [21, 28], text: "**Readiness** answers \"should I get traffic now?\". `503 Service Unavailable` is any status outside 200–399, so the kubelet records a failure; after `failureThreshold` failures the pod's endpoint is marked not ready." },
+    { lines: [21, 28], text: "**Readiness** answers \"should I get traffic now?\". `503 Service Unavailable` is outside the 200–399 success range, so the kubelet records a failure; after `failureThreshold` failures the pod's endpoint is marked not ready." },
     { lines: [30, 38], text: "A tiny probe client standing in for the kubelet: it performs a GET and reports status code and body." },
     { lines: [40, 46], text: "Go 1.22+ method patterns (`GET /healthz`) on a `ServeMux`, served by `httptest.NewServer` on a real loopback port." },
     { lines: [48, 56], text: "For each phase we probe both endpoints and show what the EndpointSlice controller would do with the readiness result." },

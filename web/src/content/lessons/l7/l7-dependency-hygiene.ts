@@ -187,7 +187,7 @@ go test ./...`,
     },
     {
       title: 'Forgetting the toolchain and base images',
-      explanation: "Modules are current, but the service is built with an old Go point release (stdlib vulnerabilities) on a months-old base image (stale CA certificates). Include the `go`/`toolchain` lines, the CI Go version and Dockerfile `FROM` lines in the same routine, as the Dependabot config above does.",
+      explanation: "Modules are current, but the service is built with an old Go point release (stdlib vulnerabilities) on a months-old base image (stale CA certificates). Include the `go`/`toolchain` lines, the CI Go version and Dockerfile `FROM` lines in the same routine. The Dependabot config above covers the `FROM` lines (the `docker` ecosystem) and action versions; check whether your bot also bumps the `go`/`toolchain` lines and the `go-version` your CI installs, and bump them by hand if not.",
     },
   ],
   bestPractices: [

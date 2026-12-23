@@ -5,7 +5,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m5-types',
   title: 'Strings, bytes and runes',
   minutes: 16,
-  glossary: ['string', 'byte', 'rune', 'utf-8', 'strings-builder', 'conversion'],
+  glossary: ['string', 'byte', 'rune', 'utf-8', 'strings-builder', 'conversion', 'basic-types', 'len-and-cap'],
   objectives: [
     'Describe a Go string as an immutable sequence of bytes, conventionally UTF-8',
     'Distinguish byte (uint8) from rune (int32) and know both are aliases',

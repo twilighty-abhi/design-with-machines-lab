@@ -135,7 +135,7 @@ blames handler: true`,
     { lines: [14, 20], text: "`Add(value, skip)` records the current stack against a key; `skip = 1` drops `Open` itself so the stack starts at its caller. `Remove` deletes the entry when the resource is released." },
     { lines: [31, 34], text: "`pprof.Profiles()` lists every profile sorted by name: the seven built-in ones (including Go 1.27's `goroutineleak`) and the custom one." },
     { lines: [36, 41], text: "Five connections are opened from `handler`, three are closed. The other two are a resource leak." },
-    { lines: [43, 47], text: "`WriteTo(w, 1)` writes the legacy text format: a header with the total, then each stack with its count. The program prints only the header and a check, because the stack lines contain addresses that differ between builds. With `net/http/pprof` installed, the same profile is served at `/debug/pprof/example.com/app.conns` and works with `go tool pprof`." },
+    { lines: [43, 48], text: "`WriteTo(w, 1)` writes the legacy text format: a header with the total, then each stack with its count. The program prints only the header and a check, because the stack lines contain addresses that differ between builds. With `net/http/pprof` installed, the same profile is served at `/debug/pprof/example.com/app.conns` and works with `go tool pprof`." },
   ],
   mistakes: [
     {

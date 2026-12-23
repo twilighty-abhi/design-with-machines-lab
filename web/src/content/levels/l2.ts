@@ -29,27 +29,6 @@ export const level2: Level = {
   ],
   projectIds: ['p-expense-tracker', 'p-contact-manager', 'p-json-db', 'p-task-manager', 'p-inventory-manager'],
   status: 'planned',
-  contentPlan: `Level 2 is authored in five groups, in this order. Every lesson follows the standard 13-part format and every code sample passes \`verify-content\` on Go 1.27.
-
-### 1. Collections (modules 1–6) — authored first
-- **Visuals:** \`slice\` viz for arrays vs slices, backing arrays, len/cap, reslicing, append-triggered reallocation and copy; \`exec\` traces for aliasing bugs (two slices sharing one backing array); \`map\` viz (labeled conceptual model, not the exact Swiss-table layout used since Go 1.24) for hashing, comma-ok, delete and random iteration order.
-- **Exercises:** \`predict\` questions on len/cap after append; \`debug\` exercises for aliasing and nil-map writes; \`challenge\` exercises (word frequency, dedupe, grouping) graded with \`test\` checks.
-
-### 2. Structs and pointers (modules 7–12)
-- **Visuals:** \`exec\` traces showing struct values copied on assignment and call, pointers as arrows to the same variable, and value vs pointer receivers mutating (or not) the caller's data. Heap placement is shown only where escape analysis would decide it, and labeled as such.
-- **Exercises:** \`complete\` exercises (constructors, JSON field tags verified with encoding/json output), \`findbug\` questions on value-receiver mutation, \`predict\` on struct copies.
-
-### 3. Methods, packages and modules (modules 13–16)
-- **Visuals:** \`interface\`-style method-set table for T vs *T (reused in group 4); \`toolchain\` viz to show how packages compile and link inside a module.
-- **Exercises:** \`mcq\` concept checks on exported identifiers and import paths; \`complete\` exercises on method values. Multi-package layouts are shown as static code (the sandbox runs single-file programs).
-
-### 4. Interfaces (modules 17–22)
-- **Visuals:** \`interface\` viz throughout: connecting concrete types to interfaces, value vs pointer receiver method sets, the (type, data) pair, nil interface vs interface holding a nil pointer, assertions and type switches.
-- **Exercises:** \`test\`-checked \`challenge\` exercises (Shape/Stringer/io.Writer implementations), \`debug\` exercise on the typed-nil-in-interface trap, \`predict\` on type switches and embedding promotion.
-
-### 5. Errors and panics (modules 23–26)
-- **Visuals:** \`exec\` traces of an error propagating up the call stack with wrapping, and of panic unwinding through deferred calls to a recover.
-- **Exercises:** \`test\`-checked exercises asserting on \`errors.Is\` / \`errors.As\` results; \`findbug\` on ignored errors and shadowed \`err\`; \`debug\` exercise turning a panic into a returned error.`,
   modules: [
     {
       id: 'l2-m01-arrays',

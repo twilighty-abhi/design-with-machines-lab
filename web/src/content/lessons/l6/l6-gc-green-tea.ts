@@ -37,8 +37,9 @@ export const lesson: Lesson = {
     "### Checking which collector a binary uses",
     "A non-default experiment is recorded in the binary's build info:",
     fence(`$ GOEXPERIMENT=nogreenteagc go build -o old .
-$ go version -m old | grep -i experiment
+$ go version old
 old: go1.27.5-X:nogreenteagc
+$ go version -m old | grep GOEXPERIMENT
 	build	GOEXPERIMENT=nogreenteagc`, 'text'),
     "Recorded with Go 1.27.5. A default build has no `GOEXPERIMENT` line, so Green Tea is in use.",
   ),

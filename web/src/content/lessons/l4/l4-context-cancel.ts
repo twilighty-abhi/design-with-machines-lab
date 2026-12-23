@@ -130,7 +130,7 @@ worker 2 context canceled true`,
   },
   walkthrough: [
     { lines: [10, 23], text: "An infinite generator. Each send is inside a `select` with `<-ctx.Done()`, so even when nobody is receiving, the goroutine can notice cancellation and return. `defer close(out)` tells consumers it's finished." },
-    { lines: [25, 33], text: "A blocking wait with an escape hatch: whichever is ready first wins. On cancellation it returns `ctx.Err()`, so the caller learns *why* it stopped." },
+    { lines: [26, 34], text: "A blocking wait with an escape hatch: whichever is ready first wins. On cancellation it returns `ctx.Err()`, so the caller learns *why* it stopped." },
     { lines: [37, 44], text: "`main` consumes three values and stops reading. Without cancellation, the generator would block forever on its next send: a goroutine leak." },
     { lines: [45, 49], text: "`cancel()` closes `ctx.Done()`. The generator's `select` takes that case, returns, and its deferred `close(out)` ends the drain loop. Now we know the goroutine has exited. `ctx.Err()` is `context canceled`." },
     { lines: [51, 61], text: "Three workers, each with its own child context derived from `parent`. They block in `waitForJob` because nobody sends jobs. Each goroutine calls its own `cancelChild` when done, as required." },
@@ -361,11 +361,21 @@ func run(ctx context.Context, ticks chan struct{}) chan result {
 	return out
 }
 
+// send fails the test instead of hanging when Count is not receiving.
+func send(t *testing.T, ticks chan struct{}) {
+	t.Helper()
+	select {
+	case ticks <- struct{}{}:
+	case <-time.After(2 * time.Second):
+		t.Fatal("Count is not receiving from ticks")
+	}
+}
+
 func TestCountClosed(t *testing.T) {
 	ticks := make(chan struct{})
 	out := run(context.Background(), ticks)
-	ticks <- struct{}{}
-	ticks <- struct{}{}
+	send(t, ticks)
+	send(t, ticks)
 	close(ticks)
 	select {
 	case r := <-out:
@@ -383,7 +393,7 @@ func TestCountCancelled(t *testing.T) {
 	ticks := make(chan struct{})
 	out := run(ctx, ticks)
 	for range 3 {
-		ticks <- struct{}{}
+		send(t, ticks)
 	}
 	cancel()
 	select {

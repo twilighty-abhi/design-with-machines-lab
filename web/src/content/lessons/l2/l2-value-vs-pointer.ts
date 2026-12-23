@@ -87,9 +87,9 @@ export const lesson: Lesson = {
   ),
   deepDive: md(
     "### time.Time: a value done right",
-    "`time.Time` has value receivers everywhere. `t.Add(d)`, `t.UTC()`, `t.Truncate(d)` all return new times. The docs say programs \"should typically store and pass them as values, not pointers\". It contains a pointer to a `*Location`, but that location is immutable, so sharing it doesn't break the value semantic.",
+    "`time.Time` has value receivers everywhere. `t.Add(d)`, `t.UTC()`, `t.Truncate(d)` all return new times. The docs say programs \"should typically store and pass them as values, not pointers\". It contains a `*Location` pointer, but locations are never mutated after creation, so sharing it doesn't break the value semantic.",
     "### os.File: an entity done right",
-    "`os.Open` returns `*os.File`, every method has a pointer receiver, and there is no way to obtain a meaningful `os.File` value. Copying a `File` struct would produce two objects that both think they own one file descriptor.",
+    "`os.Open` returns `*os.File`, every method has a pointer receiver, and there is no way to obtain a meaningful `os.File` value. There is one file descriptor, so a copy could never be an independent file. (The `os.File` struct itself holds only a pointer to its real state; the source notes this extra indirection stops clients from overwriting that state, which could make the finalizer close the wrong descriptor.)",
     "### The hybrid trap",
     "A struct with value receivers but a slice field is only *shallowly* a value. Methods that modify the slice's elements leak changes into every copy:",
     fence(`type Polygon struct{ Pts []Point }

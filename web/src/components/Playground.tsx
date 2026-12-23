@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Editor } from './Editor.tsx'
-import { formatGo, normOutput, runGo, runnerHealth, RunnerUnavailable, type Health, type RunResult } from '../lib/runner.ts'
+import { formatGo, normOutput, raceReported, runGo, runnerHealth, RunnerUnavailable, type Health, type RunResult } from '../lib/runner.ts'
 import { dayKey, useProgress } from '../store/progress.ts'
 
 export function RealBadge({ health }: { health: Health | null | undefined }) {
@@ -16,24 +16,48 @@ export function RealBadge({ health }: { health: Health | null | undefined }) {
   )
 }
 
+/**
+ * "Race detector" switch, shown only when the runner supports race mode. `locked` keeps it on
+ * (content that is graded under -race). If race is wanted but unavailable, says so instead.
+ */
+export function RaceToggle({ health, on, onChange, locked }: { health: Health | null | undefined; on: boolean; onChange: (v: boolean) => void; locked?: boolean }) {
+  if (!health?.ok) return null
+  if (!health.race) {
+    return locked || on ? (
+      <span className="text-[11px] text-warn" title={health.raceError}>Needs the race detector, which this runner does not offer{health.raceError ? ` (${health.raceError})` : ''}</span>
+    ) : null
+  }
+  return (
+    <label
+      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs text-ink-2 hover:bg-surface-2"
+      title={locked ? 'Graded with go test -race: a data race fails the check.' : 'Build with -race (CGO_ENABLED=1). A detected data race prints a report and exits with status 66.'}
+    >
+      <input type="checkbox" checked={on || !!locked} disabled={locked} onChange={(e) => onChange(e.target.checked)} className="accent-[var(--accent)]" />
+      Race detector
+    </label>
+  )
+}
+
 export function useHealth() {
   const [h, setH] = useState<Health | null | undefined>(undefined)
   useEffect(() => { runnerHealth().then(setH) }, [])
   return h
 }
 
-export function RunOutput({ result, error, running, expected }: { result?: RunResult; error?: string; running?: boolean; expected?: string }) {
+export function RunOutput({ result, error, running, expected, expectRace }: { result?: RunResult; error?: string; running?: boolean; expected?: string; expectRace?: boolean }) {
   if (running) return <div className="flex items-center gap-2 px-3 py-3 font-mono text-xs text-ink-3" role="status"><span className="h-2 w-2 animate-pulse rounded-full bg-accent" />Compiling and running…</div>
   if (error) return <div className="px-3 py-3 text-sm text-err" role="alert">{error}</div>
   if (!result) return <div className="px-3 py-3 text-xs text-ink-3">Output appears here. Press Run or Ctrl/⌘+Enter.</div>
   const compileFailed = result.phase === 'compile' && !result.ok
   const matches = expected !== undefined && !compileFailed ? normOutput(result.stdout) === normOutput(expected) : undefined
+  const raced = !compileFailed && raceReported(result)
   return (
     <div className="text-sm" aria-live="polite">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-3 py-1.5 text-[11px] text-ink-3">
         <span className={compileFailed || !result.ok ? 'text-err' : 'text-ok'}>
-          {compileFailed ? '✗ build failed' : result.timedOut ? '✗ timed out' : result.ok ? '✓ exited 0' : `✗ exit status ${result.exitCode}`}
+          {compileFailed ? '✗ build failed' : result.timedOut ? '✗ timed out' : result.ok ? '✓ exited 0' : raced ? '✗ data race detected (exit status 66)' : `✗ exit status ${result.exitCode}`}
         </span>
+        {expectRace && !compileFailed && <span className={raced ? 'text-ok' : 'text-warn'}>{raced ? '✓ race reported, as expected' : '≠ expected a race report (is the race detector on?)'}</span>}
         <span>{result.durationMs} ms</span>
         {matches !== undefined && <span className={matches ? 'text-ok' : 'text-warn'}>{matches ? '✓ matches expected output' : '≠ differs from expected output'}</span>}
       </div>
@@ -50,7 +74,7 @@ export function RunOutput({ result, error, running, expected }: { result?: RunRe
 }
 
 /** Editable, runnable Go program backed by the real sandboxed runner. Drafts autosave per draftKey. */
-export function Playground({ initialCode, draftKey, expectedOutput, title = 'main.go' }: { initialCode: string; draftKey: string; expectedOutput?: string; title?: string }) {
+export function Playground({ initialCode, draftKey, expectedOutput, title = 'main.go', race: raceDefault, expectRace }: { initialCode: string; draftKey: string; expectedOutput?: string; title?: string; race?: boolean; expectRace?: boolean }) {
   const draft = useProgress((s) => s.drafts[draftKey])
   const saveDraft = useProgress((s) => s.saveDraft)
   const clearDraft = useProgress((s) => s.clearDraft)
@@ -61,6 +85,8 @@ export function Playground({ initialCode, draftKey, expectedOutput, title = 'mai
   const [stdin, setStdin] = useState('')
   const [showStdin, setShowStdin] = useState(false)
   const health = useHealth()
+  const [raceOn, setRaceOn] = useState(!!raceDefault)
+  const race = raceOn && !!health?.race
   const abort = useRef<AbortController | null>(null)
   const saveTimer = useRef<number | undefined>(undefined)
 
@@ -75,7 +101,7 @@ export function Playground({ initialCode, draftKey, expectedOutput, title = 'mai
     abort.current = ac
     setRunning(true); setError(undefined)
     try {
-      setResult(await runGo(code, stdin || undefined, ac.signal))
+      setResult(await runGo(code, stdin || undefined, ac.signal, race))
       useProgress.setState((s) => ({ activeDays: { ...s.activeDays, [dayKey()]: true } }))
     } catch (e) {
       if ((e as Error).name !== 'AbortError') { setResult(undefined); setError((e as Error).message) }
@@ -103,6 +129,7 @@ export function Playground({ initialCode, draftKey, expectedOutput, title = 'mai
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <RealBadge health={health} />
+          <RaceToggle health={health} on={raceOn} onChange={setRaceOn} />
           <button type="button" onClick={() => setShowStdin((v) => !v)} className="rounded-md px-2 py-1 text-xs text-ink-2 hover:bg-surface-2" aria-expanded={showStdin}>stdin</button>
           <button type="button" onClick={format} className="rounded-md px-2 py-1 text-xs text-ink-2 hover:bg-surface-2">Format</button>
           <button type="button" onClick={reset} className="rounded-md px-2 py-1 text-xs text-ink-2 hover:bg-surface-2">Reset</button>
@@ -119,7 +146,7 @@ export function Playground({ initialCode, draftKey, expectedOutput, title = 'mai
           </label>
         </div>
       )}
-      <div className="border-t border-line bg-surface-2/30"><RunOutput result={result} error={error} running={running} expected={expectedOutput} /></div>
+      <div className="border-t border-line bg-surface-2/30"><RunOutput result={result} error={error} running={running} expected={expectedOutput} expectRace={expectRace && race} /></div>
     </div>
   )
 }

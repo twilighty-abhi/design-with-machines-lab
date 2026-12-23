@@ -30,27 +30,6 @@ export const levelB6: Level = {
   ],
   projectIds: ['pc-k8s-deployment'],
   status: 'planned',
-  contentPlan: `Level B6 is taught with the cloud infrastructure lab (\`cloud\`, animated models of processes, containers, Kubernetes objects and delivery pipelines, labeled as simulations) and the networking visuals from B1. The sandbox cannot run Docker or Kubernetes, so manifests and Dockerfiles are shown as static code with links to kubernetes.io and docs.docker.com, and runnable Go exercises cover the application side (signals, probes, proxies, config).
-
-### Visuals and labs by module
-- **m1 Linux**: \`cloud\` \`linux-processes\` (fork/exec, PID 1, signals, zombies); \`net\` \`osi-layers\` and \`tcp-handshake\` for sockets.
-- **m2 containers**: \`cloud\` \`containers\` (namespaces + cgroups + overlay layers) and \`container-networking\` (veth pairs, bridge, NAT, port publishing).
-- **m3 Kubernetes**: \`cloud\` \`k8s-architecture\` (API server, etcd, scheduler, controllers, kubelet), \`pods\`, \`deployment-rollout\` (maxSurge/maxUnavailable, failing readiness halts a rollout).
-- **m4 traffic**: \`cloud\` \`services\`, \`ingress\`, \`service-discovery\`, \`reverse-proxy\`; \`net\` \`dns-resolution\` for cluster DNS.
-- **m5 delivery**: \`cloud\` \`cicd\` and \`deployment-rollout\` (canary vs blue-green).
-- **m6 IaC**: \`cloud\` \`iac\` (desired state → plan → apply → drift).
-- **m7 cloud building blocks**: \`arch\` reference designs with \`cdn\`, \`load-balancer\`, \`go-service\` replicas, managed \`postgres\` and \`object-storage\` across availability zones (zone noted in node config).
-
-### Go implementation exercises (graded by real Go)
-- m1: handle SIGTERM via an injected signal channel and drain in-flight work before exit; read limits from an injected cgroup file content.
-- m2: parse a minimal image manifest and compute which layers are shared between two images.
-- m3: liveness vs readiness handlers where readiness fails during startup and shutdown (httptest); config from mounted-file contents with reload.
-- m4: a reverse proxy with \`httputil.ReverseProxy\` that strips a path prefix and adds X-Forwarded headers (httptest backends); a round-robin resolver over a static endpoint list.
-- m5: a canary router that sends a deterministic percentage of user ids to the new version.
-- m6: a desired-vs-actual reconciler that outputs a plan (create/update/delete) — the core idea behind IaC tools and Kubernetes controllers.
-
-### Cross-links
-Go track: processes and threads (l4-m01), graceful shutdown (l4-m28, l5-m30), cross-compilation (l6-m19), Docker and containerized Go (l7-m16, l7-m17), Kubernetes (l7-m18), CI/CD and GitHub Actions (l7-m19, l7-m20), deployment strategies (l7-m28).`,
   modules: [
     {
       id: 'b6-m1-linux',

@@ -216,7 +216,7 @@ queue empty: a consumer added now has nothing to replay`,
     { lines: [9, 21], text: "A topic is a slice of partitions. `Produce` hashes the key to choose the partition, so every event for `order-1` goes to the same partition in order. (Kafka's default partitioner uses murmur2; FNV-1a from the standard library keeps the example short.)" },
     { lines: [23, 37], text: "A consumer group is just **offsets**. `Poll` returns everything after the group's offset and commits the new position. Nothing is removed from the log." },
     { lines: [39, 55], text: "The broker-style queue: `Deliver` removes the next ready message; the consumer must ack (do nothing more here) or `Nack`, which puts it back near its original position." },
-    { lines: [57, 75], text: "Six events for three orders. Each order's events stay together and ordered in one partition. `billing` reads every partition. `analytics` reads partition 1 with **its own** offsets, rewinds to 0 and reads the same three records again: replay. `billing` meanwhile has nothing new, because its offset is at the end." },
+    { lines: [57, 76], text: "Six events for three orders. Each order's events stay together and ordered in one partition. `billing` reads every partition. `analytics` reads partition 1 with **its own** offsets, rewinds to 0 and reads the same three records again: replay. `billing` meanwhile has nothing new, because its offset is at the end." },
     { lines: [77, 103], text: "Two competing workers take one message each per round. `email-1` fails on its first attempt and is requeued, so `email-2` is completed **before** `email-1`: redelivery changes processing order. Once everything is acked the queue is empty; a consumer that joins now has nothing to read." },
   ],
   failureExperiment: {
@@ -461,5 +461,5 @@ func TestAssign(t *testing.T) {
     { title: 'RabbitMQ: Streams', url: 'https://www.rabbitmq.com/docs/streams', kind: 'official' },
     { title: 'Kafka 4.2 documentation: Design', url: 'https://kafka.apache.org/42/design/design/', kind: 'official' },
   ],
-  glossary: ['sd-log-based-broker', 'sd-message-queue', 'sd-consumer-group', 'sd-consumer-lag', 'sd-competing-consumers', 'sd-at-least-once', 'sd-dead-letter-queue', 'sd-poison-message'],
+  glossary: ['sd-log-based-broker', 'sd-message-queue', 'sd-consumer-group', 'sd-consumer-lag', 'sd-competing-consumers', 'sd-at-least-once', 'sd-dead-letter-queue', 'sd-poison-message', 'sd-pub-sub'],
 }

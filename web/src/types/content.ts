@@ -67,6 +67,13 @@ export interface CodeExample {
   expectedOutput?: string
   /** Set when output is nondeterministic (goroutine order, map order, time). */
   nondeterministic?: boolean
+  /** Build and run with the race detector (`CGO_ENABLED=1 go run -race`); the playground starts with it on. */
+  race?: true
+  /**
+   * With `race`: the program races on purpose. The expected outcome is exit status 66 with a
+   * `WARNING: DATA RACE` report on stderr; stdout is still compared with `expectedOutput` when given.
+   */
+  expectRace?: true
   /** Optional filename to display, default main.go. */
   filename?: string
 }
@@ -126,7 +133,8 @@ export type Question = McqQuestion | PredictQuestion | FindBugQuestion
  */
 export type ExerciseCheck =
   | { type: 'output'; expected: string }
-  | { type: 'test'; testCode: string }
+  /** `race`: graded with `go test -race` (CGO_ENABLED=1); a reported data race fails the test. */
+  | { type: 'test'; testCode: string; race?: true }
 
 export interface Exercise {
   id: string
@@ -213,9 +221,9 @@ export interface LessonSummary {
   title: string
   minutes: number
   skills: SkillId[]
-  objectives: string[]
   quizCount: number
   exerciseIds: string[]
+  /** Glossary term ids, copied from Lesson.glossary (the single source of term -> lesson links). */
   glossary?: string[]
 }
 
@@ -299,8 +307,7 @@ export interface GlossaryTerm {
   id: string
   term: string
   definition: Md
-  /** Lesson ids where it's taught. */
-  lessons?: string[]
+  /** Lessons that teach a term are derived from each Lesson's `glossary` field (lib/glossary.ts). */
   related?: string[]
   link?: string
 }

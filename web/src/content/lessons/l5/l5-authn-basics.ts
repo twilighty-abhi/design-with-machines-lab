@@ -71,17 +71,22 @@ func main() {
     "Treat API keys like passwords: show the key to the user once, store only `sha256(key)`. A leaked database then doesn't leak working keys. Because API keys are long random strings, a fast hash like SHA-256 is enough. **Passwords** are short and guessable, so they need a slow, salted hash (bcrypt, scrypt, argon2id), covered in the password-hashing module. Prefix keys (`sk_live_...`) so leaked keys are easy to spot by secret scanners.",
     "### Cookies for browser sessions",
     "After a successful login the server creates a session and sets a cookie. The flags matter:",
-    "- `HttpOnly`: JavaScript can't read it, so an XSS bug can't simply exfiltrate it.\n- `Secure`: sent only over HTTPS.\n- `SameSite=Lax` (or `Strict`): not sent on cross-site subrequests and POSTs, a strong CSRF mitigation.\n- `Path=/`, a bounded `Max-Age`, and no `Domain` unless subdomains need it. The `__Host-` name prefix makes browsers enforce `Secure`, `Path=/` and no `Domain`.",
+    "- `HttpOnly`: JavaScript can't read it, so an XSS bug can't simply exfiltrate it.\n- `Secure`: sent only over HTTPS.\n- `SameSite=Lax` (or `Strict`): not sent on cross-site subrequests and POSTs, a strong CSRF mitigation. A \"site\" includes sibling subdomains, though, so for state-changing endpoints pair it with `http.CrossOriginProtection` (see [Essential middleware](/lesson/l5-middleware-essentials)).\n- `Path=/`, a bounded `Max-Age`, and no `Domain` unless subdomains need it. The `__Host-` name prefix makes browsers enforce `Secure`, `Path=/` and no `Domain`.",
     "In Go, build an `http.Cookie` and call `http.SetCookie(w, c)`; read it back with `r.Cookie(name)`.",
   ),
   deepDive: md(
     "### The login flow",
-    "1. `POST /login` with credentials over HTTPS.\n2. Look up the user; verify the password hash (constant-time by construction in bcrypt/argon2 libraries). Return the **same** error and similar timing for \"no such user\" and \"wrong password\", so attackers can't enumerate accounts.\n3. Rate-limit attempts per account and per IP.\n4. Create a **new** session ID (never reuse one from before login, which prevents session fixation) and set the cookie.\n5. Logout deletes the session server-side and expires the cookie (`MaxAge: -1`).",
+    "1. `POST /login` with credentials over HTTPS.\n2. Look up the user; verify the password hash (`bcrypt.CompareHashAndPassword` compares in constant time; with `x/crypto/argon2`, which only derives keys, compare the derived key with `subtle.ConstantTimeCompare` yourself). Return the **same** error and similar timing for \"no such user\" and \"wrong password\", so attackers can't enumerate accounts.\n3. Rate-limit attempts per account and per IP.\n4. Create a **new** session ID (never reuse one from before login, which prevents session fixation) and set the cookie.\n5. Logout deletes the session server-side and expires the cookie (`MaxAge: -1`).",
     "### Basic auth",
     "`r.BasicAuth()` parses `Authorization: Basic base64(user:pass)`. It's acceptable for internal tools over HTTPS, compared in constant time, but it sends the password on every request and browsers cache it; prefer sessions or tokens for real users.",
     fence(`user, pass, ok := r.BasicAuth()
-if !ok || subtle.ConstantTimeCompare([]byte(user), []byte(wantUser)) != 1 ||
-	subtle.ConstantTimeCompare([]byte(pass), []byte(wantPass)) != 1 {
+// Hash to fixed-length digests and evaluate both comparisons (no ||
+// short-circuit), so timing reveals neither lengths nor which part was wrong.
+uh, ph := sha256.Sum256([]byte(user)), sha256.Sum256([]byte(pass))
+wu, wp := sha256.Sum256([]byte(wantUser)), sha256.Sum256([]byte(wantPass))
+userOK := subtle.ConstantTimeCompare(uh[:], wu[:])
+passOK := subtle.ConstantTimeCompare(ph[:], wp[:])
+if !ok || userOK&passOK != 1 {
 	w.Header().Set("WWW-Authenticate", ´Basic realm="admin"´)
 	http.Error(w, "unauthorized", http.StatusUnauthorized)
 	return

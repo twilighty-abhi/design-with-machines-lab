@@ -33,8 +33,8 @@ export const lesson: Lesson = {
     fence(`# Postmortem: Checkout failures for discount codes (2026-03-14)
 Severity: SEV2   Status: action items in progress   Author: sam
 Impact: 12% of checkouts (those with discount codes) failed with HTTP 500
-        for 19 minutes (14:02-14:21 UTC); ~2,300 orders; 31% of the
-        monthly checkout error budget.
+        for 19 minutes (14:02-14:21 UTC); ~2,300 orders; about 5% of
+        the monthly checkout error budget (99.9% SLO).
 Trigger: orders v1.42 rollout reached 100% at 14:02.
 Contributing factors:
   - DiscountRules zero value had a nil map; v1.42 wrote to it on a new path.

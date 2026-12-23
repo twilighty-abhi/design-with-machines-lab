@@ -29,22 +29,6 @@ export const level6: Level = {
   ],
   projectIds: ['p-task-scheduler', 'p-high-perf-http', 'p-di-framework', 'p-logging-library', 'p-dev-cli'],
   status: 'planned',
-  contentPlan: `### How Level 6 will be built
-
-Every lesson separates three layers explicitly: **spec guarantee** (go.dev/ref/spec, go.dev/ref/mem), **standard library contract** (pkg.go.dev docs) and **gc toolchain / runtime implementation detail** (may change between releases). Version-specific facts are stated with their release (e.g. Swiss-table maps 1.24, Green Tea GC default 1.26, generic methods 1.27).
-
-### Module groups, visualizations and exercises
-1. **Memory model, stack/heap, escape analysis, allocation (m01–m03, m06)** — \`exec\` traces with stack frames and heap objects, marking where escape analysis moves a value to the heap; \`concurrency\` *race* and *mutex* scenarios for happens-before. Exercises: *predict* (does it escape?), *debug* (data race fixed with sync/atomic), *test*-graded *challenge* that removes allocations verified with \`testing.AllocsPerRun\`.
-2. **Garbage collection (m04–m05)** — \`gc\` viz with all presets: *basic* (roots, mark, sweep), *cycle* (unreachable cycles are collected), *slice-leak* (a small subslice keeps a large backing array alive; fix with \`slices.Clone\`). Exercises: *mcq* on GOGC/GOMEMLIMIT trade-offs, *debug* a retention leak.
-3. **Struct layout and alignment (m07–m08)** — \`exec\` memory frames showing field offsets and padding (programs print \`unsafe.Sizeof/Alignof/Offsetof\`, so output is real). Exercises: *complete* a field reordering, *predict* sizes on amd64.
-4. **Profiling, tracing and optimization (m09–m13)** — non-runnable walkthroughs of pprof/trace output (the sandbox can't serve pprof UIs), plus runnable benchmarks with \`b.Loop\`. Exercises: *challenge* optimize a function under a benchmark budget; *mcq* reading flame graphs.
-5. **Compiler, interfaces, reflection, runtime (m14–m16, m22, m24)** — \`interface\` viz for itab/data pairs and nil-interface pitfalls, \`map\` viz annotated with the Swiss-table group model (labeled conceptual), \`concurrency\` *scheduler* scenario for G-M-P. Exercises: *predict* on interface equality and nil, *findbug* on reflection settability.
-6. **unsafe, build constraints, cross-compilation, cgo, assembly, linker (m17–m21, m23)** — \`toolchain\` viz extended to GOOS/GOARCH and link steps; mostly non-runnable examples (cgo and assembly need a C toolchain / extra files). Exercises: *mcq* and *findbug* (unsafe.Pointer rules), one runnable \`-ldflags -X\` style version-variable exercise graded by output.
-7. **Advanced generics and concurrency (m25–m26)** — \`exec\` traces of generic instantiation; \`concurrency\` *worker-pool*, *fan-in* and *mutex* scenarios for sharding and lock-free patterns. Exercises: *test*-graded *challenge* (generic container with a generic method), *debug* a sync.Pool misuse.
-8. **Plugins, tooling, CLIs, code generation (m27–m30)** — no viz (text + code); exercises graded by *test* (an analyzer-like AST walk with go/ast over a source string; a flag-based CLI parser).
-
-### Authoring order
-m02–m06 (memory and GC — highest leverage) → m09–m13 (profiling) → m01 (memory model) → m15, m24 (interfaces and runtime internals) → m07–m08 → m25–m26 → m14, m16–m23 → m27–m30. Every runnable sample passes \`scripts/verify-content.ts\`; anything needing network, cgo, assembly files or a profiler UI is marked \`runnable: false\` with a reason.`,
   modules: [
     {
       id: 'l6-m01-memory-model',

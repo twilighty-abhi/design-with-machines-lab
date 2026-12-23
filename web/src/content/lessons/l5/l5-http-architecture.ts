@@ -119,6 +119,10 @@ func (a *API) getUser(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "no such user", http.StatusNotFound)
 		return
 	}
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(u)
 }
@@ -158,10 +162,10 @@ func main() {
   walkthrough: [
     { lines: [13, 34], text: "The **storage layer**: a map guarded by a mutex. Handlers run on many goroutines at once, so the lock is required even though this demo is sequential. A real version would run SQL instead." },
     { lines: [36, 45], text: "The **service layer** depends on the `UserStore` interface, not on `MemStore`. It has no `http` import: the same `Profile` method could serve a CLI or a gRPC API." },
-    { lines: [47, 63], text: "The **transport layer** translates HTTP into a service call and back: parse the path value, map `ErrNotFound` to 404, encode success as JSON. Each error branch `return`s right after writing." },
-    { lines: [65, 76], text: "`logRequests` is middleware: it wraps the whole mux, so it sees every request, even ones that end up as 404 or 405. `routes()` returns the root handler." },
-    { lines: [78, 81], text: "`main` wires concrete types together: store → service → API. This is the only function that knows them all." },
-    { lines: [83, 87], text: "Instead of opening a port, the demo calls the root handler directly with `httptest.NewRecorder` and `httptest.NewRequest`. A real server would pass `h` to `http.Server` and the flow through middleware, mux and handler would be identical." },
+    { lines: [47, 67], text: "The **transport layer** translates HTTP into a service call and back: parse the path value, map `ErrNotFound` to 404 and any other service error to 500, encode success as JSON. Each error branch `return`s right after writing." },
+    { lines: [69, 80], text: "`logRequests` is middleware: it wraps the whole mux, so it sees every request, even ones that end up as 404 or 405. `routes()` returns the root handler." },
+    { lines: [82, 85], text: "`main` wires concrete types together: store → service → API. This is the only function that knows them all." },
+    { lines: [87, 91], text: "Instead of opening a port, the demo calls the root handler directly with `httptest.NewRecorder` and `httptest.NewRequest`. A real server would pass `h` to `http.Server` and the flow through middleware, mux and handler would be identical." },
   ],
   mistakes: [
     {

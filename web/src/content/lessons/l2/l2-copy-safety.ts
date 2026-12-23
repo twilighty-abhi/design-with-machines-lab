@@ -246,7 +246,7 @@ s := b.String() // copy the result, not the builder`,
     },
     {
       kind: 'predict',
-      prompt: 'Two goroutines? No: one goroutine, two mutexes. What does this print? (vet would complain; the program still runs.)',
+      prompt: 'One goroutine, three mutexes, and no copies. What does this print?',
       code: `package main
 
 import (
@@ -272,7 +272,7 @@ func main() {
 }`,
       answer: `false
 true false`,
-      explanation: "`b` points at `a`, so locking `b.mu` locks `a.mu`: `TryLock` fails. `d` is a fresh, unlocked box, so its `TryLock` succeeds; `c.mu` is locked, so its `TryLock` fails. (This version copies no locks, so it is actually vet-clean.)",
+      explanation: "`b` points at `a`, so locking `b.mu` locks `a.mu`: `TryLock` fails. `d` is a fresh, unlocked box, so its `TryLock` succeeds; `c.mu` is locked, so its `TryLock` fails. Only pointers are copied here, so `go vet` has nothing to report.",
     },
     {
       kind: 'findbug',

@@ -403,7 +403,7 @@ func TestAddOne(t *testing.T) {
   summary: [
     '`chan<- T` is send-only, `<-chan T` is receive-only; the arrow shows which way data flows.',
     '`chan T` converts implicitly to either direction; nothing converts back.',
-    'Send-only channels can be closed; receive-only channels cannot be closed, sent on, or (send-only) received from.',
+    'Send-only channels can be sent on and closed, but not received from; receive-only channels can be received from (and ranged over), but not sent on or closed.',
     'Directions are compile-time only: same channel, zero run-time cost.',
     'Return `<-chan T` from producers and take directional parameters to make ownership a type error, not a convention.',
   ],

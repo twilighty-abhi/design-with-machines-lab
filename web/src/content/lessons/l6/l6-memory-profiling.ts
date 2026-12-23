@@ -132,7 +132,7 @@ still live ~1 MiB: true`,
     { lines: [21, 34], text: "`joinBuilder` reserves its buffer once with `Grow` and writes into it. `strconv.Itoa` of a small number returns a preallocated string, and `b.String()` doesn't copy: one allocation." },
     { lines: [37, 39], text: "`testing.AllocsPerRun` runs the function (plus one warm-up) and reports the average mallocs per run. It works outside tests too, which makes it a handy allocation budget." },
     { lines: [41, 48], text: "Bracket a workload with `runtime.GC()` and `ReadMemStats`. `joinSprintf`'s results are discarded immediately; the 1 KiB slices are kept in a global." },
-    { lines: [49, 52], text: "`TotalAlloc` (everything ever allocated) grew by several MiB, but `HeapAlloc` (live after GC) only by about the 1 MiB that `keep` holds. The program prints thresholds instead of raw numbers because exact byte counts vary slightly between runs." },
+    { lines: [49, 53], text: "`TotalAlloc` (everything ever allocated) grew by several MiB, but `HeapAlloc` (live after GC) only by about the 1 MiB that `keep` holds. The program prints thresholds instead of raw numbers because exact byte counts vary slightly between runs." },
   ],
   mistakes: [
     {

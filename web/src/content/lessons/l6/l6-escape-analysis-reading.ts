@@ -145,7 +145,8 @@ any(byte(n))           0 allocs`,
       right: `// Check the call site's line too:
 // ./main.go:43:47: moved to heap: u   (escapes here)
 // a caller that only uses the result locally
-// may report: &User{...} does not escape`,
+// gets no "moved to heap" line at its call site:
+// the inlined u stays in the caller's frame`,
       explanation: "Escape analysis runs after inlining. A small constructor whose result escapes on its own can be inlined into a caller where the value doesn't escape, so the caller allocates nothing. Look at the call site's report, or compile with `-l` when you want to study one function in isolation.",
     },
     {

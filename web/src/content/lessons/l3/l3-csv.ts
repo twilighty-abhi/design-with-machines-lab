@@ -256,7 +256,7 @@ func main() {
     },
     {
       kind: 'findbug',
-      prompt: 'The exported file is often empty or cut off. Click the line that should have been followed by another call.',
+      prompt: 'The exported file is often empty or cut off. Click the line that a missing call should come right before.',
       code: `func export(w io.Writer, rows [][]string) error {
 	cw := csv.NewWriter(w)
 	for _, row := range rows {

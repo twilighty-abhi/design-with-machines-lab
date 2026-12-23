@@ -99,6 +99,8 @@ export const lesson: Lesson = {
     "- **Create on login with a fresh ID** from `crypto/rand`. Reusing an ID that existed before login enables *session fixation*: an attacker plants a known ID in the victim's browser, the victim logs in, and the attacker's ID is now authenticated.\n- **Rotate** the ID on privilege changes (login, sudo mode, password change).\n- **Expire**: an idle timeout (e.g. 30 minutes since last use) plus an absolute timeout (e.g. 12 hours since login).\n- **Logout** deletes the server-side session and sets the cookie with `MaxAge: -1`.",
     "### Revocation",
     "Server-side: delete the session and it's gone on the next request. Signed client state: valid until it expires unless you keep a server-side deny-list or a per-user \"sessions valid after\" timestamp, which reintroduces a lookup. This tradeoff is the heart of the sessions vs JWT debate in the next lesson.",
+    "### Cookies mean CSRF",
+    "Whichever design you pick, the browser attaches the cookie automatically, including to requests another site triggers. Set the flags from [Authentication fundamentals](/lesson/l5-authn-basics) (`HttpOnly`, `Secure`, `SameSite=Lax`) and protect state-changing endpoints against cross-site request forgery, for example with `http.CrossOriginProtection` (Go 1.25+, see [Essential middleware](/lesson/l5-middleware-essentials)) or a per-session CSRF token stored in the session.",
   ),
   deepDive: md(
     "### Libraries",

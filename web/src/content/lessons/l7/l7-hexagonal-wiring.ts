@@ -342,8 +342,8 @@ run: port in use`,
 	defer cache.Close()
 	return serve(db, cache)
 }`,
-      bugLines: [8],
-      explanation: "The early `return err` happens before `defer db.Close()` is registered. Move the `defer db.Close()` up to right after the successful `sql.Open`.",
+      bugLines: [8, 10],
+      explanation: "The early `return err` on line 8 happens before `defer db.Close()` (line 10) is registered. Move the `defer db.Close()` up to right after the successful `sql.Open`.",
     },
   ],
   exercises: [
