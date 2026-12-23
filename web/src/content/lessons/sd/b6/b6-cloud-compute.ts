@@ -156,6 +156,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m7-cloud-building-blocks',
   title: 'Compute: VMs, containers and serverless',
   minutes: 14,
+  glossary: ['sd-serverless', 'sd-cold-start', 'sd-container', 'sd-autoscaling'],
   objectives: [
     'Place VMs, managed containers and serverless functions on a spectrum of control versus operational effort',
     'Explain cold starts and the per-instance concurrency model, and estimate instance counts with Little\'s law',

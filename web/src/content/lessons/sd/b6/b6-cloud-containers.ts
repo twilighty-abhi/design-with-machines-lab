@@ -338,6 +338,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m2-containers',
   title: 'Containers from first principles',
   minutes: 45,
+  glossary: ['sd-container', 'sd-namespace', 'sd-cgroup', 'sd-container-image', 'sd-pid-1'],
   objectives: [
     'Explain a container as an ordinary Linux process isolated by namespaces and limited by cgroups',
     'Describe how layered, content-addressed images work and why layer order matters for build caching',

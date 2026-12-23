@@ -325,6 +325,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m7-cloud-building-blocks',
   title: 'Managed services and shared responsibility',
   minutes: 12,
+  glossary: ['sd-shared-responsibility', 'sd-pitr', 'sd-availability-zone'],
   objectives: [
     'State what a managed database, cache or queue takes off your plate and what remains yours',
     'Apply the shared responsibility model to a concrete service and name the customer-side duties that never move',

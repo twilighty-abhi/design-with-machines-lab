@@ -285,6 +285,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m6-iac',
   title: 'GitOps and immutable infrastructure',
   minutes: 12,
+  glossary: ['sd-gitops', 'sd-immutable-infrastructure', 'sd-drift', 'sd-reconciliation-loop', 'sd-iac'],
   objectives: [
     'Explain GitOps: Git as the source of truth, pulled and continuously reconciled by an in-cluster agent',
     'Describe sync, prune and self-heal, and how rollback becomes a git revert',

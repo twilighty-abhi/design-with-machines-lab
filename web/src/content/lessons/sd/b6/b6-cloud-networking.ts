@@ -340,6 +340,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m7-cloud-building-blocks',
   title: 'Cloud networking',
   minutes: 14,
+  glossary: ['sd-vpc', 'sd-security-group', 'sd-nat-gateway', 'sd-availability-zone', 'sd-load-balancer'],
   objectives: [
     'Explain regions and availability zones and design a service to survive the loss of one zone',
     'Lay out a VPC with public, private and data subnets per zone, and plan CIDR ranges that do not overlap',

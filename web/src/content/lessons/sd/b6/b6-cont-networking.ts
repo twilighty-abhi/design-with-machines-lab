@@ -409,6 +409,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m2-containers',
   title: 'Container networking',
   minutes: 16,
+  glossary: ['sd-veth-pair', 'sd-linux-bridge', 'sd-cni', 'sd-nat', 'sd-namespace', 'sd-conntrack'],
   objectives: [
     'Explain how a network namespace, a veth pair and a bridge give a container its own IP and connect it to others',
     'Trace a packet through port publishing (DNAT) and outbound masquerading (SNAT) with connection tracking',

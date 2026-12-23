@@ -472,6 +472,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m6-iac',
   title: 'Infrastructure as code',
   minutes: 16,
+  glossary: ['sd-iac', 'sd-drift', 'sd-immutable-infrastructure'],
   objectives: [
     'Explain declarative desired state and how a tool turns it into a plan of create, update, replace and delete actions',
     'Describe the role of the state file, refresh and locking, and what drift is',
