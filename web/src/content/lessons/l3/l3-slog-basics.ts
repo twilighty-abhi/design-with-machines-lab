@@ -28,7 +28,7 @@ export const lesson: Lesson = {
     "### Implementation detail",
     "`Logger.Info` first asks the handler `Enabled(ctx, level)`. If the level is disabled it returns before building a `Record`, so disabled debug logs are cheap, though the *arguments* are still evaluated by Go before the call. `Record` stores the first few attributes inline to avoid allocations, and `slog.Value` holds small values (ints, bools, durations, short strings) without boxing them in an `interface{}`. That's why `LogAttrs` with typed constructors like `slog.Int` is the fastest form.",
     "### go vet",
-    "`go vet` includes a `slog` analyzer that flags mismatched key-value arguments at compile time (see the mistakes below).",
+    "`go vet` includes a `slog` analyzer that flags mismatched key-value arguments before the program ever runs (see the mistakes below).",
   ),
   deepDive: md(
     "### Changing the level at run time",
