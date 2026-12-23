@@ -650,7 +650,7 @@ export const lesson: Lesson = {
   },
   internals: md(
     "### API, SDK, exporter",
-    "- **API** (`go.opentelemetry.io/otel`, `.../otel/trace`, `.../otel/metric`): interfaces such as `trace.Tracer`, `trace.Span`, `metric.Meter`. With no SDK installed, every call is a cheap no-op, which is why libraries can depend on it safely.\n- **SDK** (`go.opentelemetry.io/otel/sdk/trace`, `.../sdk/metric`): `TracerProvider` and `MeterProvider` implementations with a **resource** (who is emitting: `service.name`, `service.version`, `deployment.environment`...), a **sampler**, span processors (normally the batching one) and metric readers.\n- **Exporters** (`.../exporters/otlp/otlptrace/otlptracegrpc`, `.../otlpmetric/otlpmetricgrpc` and HTTP variants) speak OTLP. Their endpoint and headers can come from the standard environment variables (`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES`).",
+    "- **API** (`go.opentelemetry.io/otel`, `.../otel/trace`, `.../otel/metric`): interfaces such as `trace.Tracer`, `trace.Span`, `metric.Meter`. With no SDK installed, every call is a cheap no-op, which is why libraries can depend on it safely.\n- **SDK** (`go.opentelemetry.io/otel/sdk/trace`, `.../sdk/metric`): `TracerProvider` and `MeterProvider` implementations with a **resource** (who is emitting: `service.name`, `service.version`, `deployment.environment.name`...), a **sampler**, span processors (normally the batching one) and metric readers.\n- **Exporters** (`.../exporters/otlp/otlptrace/otlptracegrpc`, `.../otlpmetric/otlpmetricgrpc` and HTTP variants) speak OTLP. Their endpoint and headers can come from the standard `OTEL_EXPORTER_OTLP_*` environment variables (e.g. `OTEL_EXPORTER_OTLP_ENDPOINT`), and `resource.Default()` reads `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES`.",
     "### Spans: name, kind, attributes, status",
     "- **Name**: low-cardinality. For HTTP servers the semantic conventions use `{method} {route}`, e.g. `GET /orders/{id}`, never the raw path with the id in it.\n- **Kind**: `Server` for handling an incoming request, `Client` for an outgoing call, `Producer`/`Consumer` for messaging, `Internal` otherwise. Backends use kinds to draw service maps.\n- **Attributes** use semantic-convention keys: `http.request.method`, `http.route`, `http.response.status_code`, `server.address`, `db.system`... High-cardinality values (order id, user id) are fine on **spans**, unlike metric attributes.\n- **Status** is `Unset`, `Ok` or `Error`. The HTTP conventions say a **server** span is an error only for `5xx` (a `404` is the client's problem), while a **client** span is an error for `4xx` and `5xx`. Call `span.RecordError(err)` to attach the error as an event and `span.SetStatus(codes.Error, msg)` to mark it; they are separate calls.\n- Always `defer span.End()`: a span that never ends is never exported.",
     "### Metric instruments",
@@ -658,7 +658,7 @@ export const lesson: Lesson = {
 
     "The stable HTTP metric is `http.server.request.duration`, a histogram in **seconds**, whose attributes include method, route and status code. From that one histogram you get all three RED signals: its count is the **R**ate, the count with `5xx` status is the **E**rrors, and the buckets are the **D**uration distribution.",
     "### Propagation",
-    "Inside a process the current span travels in `context.Context`, so **every function on the request path must take and pass `ctx`**. Across processes a **propagator** injects it into headers and extracts it on the other side. The default for OTel is W3C Trace Context: `traceparent: 00-<32 hex trace-id>-<16 hex parent-id>-<2 hex flags>`, where the parent id is the **caller's span id** and flag bit 0 means *sampled*. `tracestate` carries vendor-specific data, and the separate **Baggage** header carries application key/values (which every downstream service can read, so never put secrets in it).",
+    "Inside a process the current span travels in `context.Context`, so **every function on the request path must take and pass `ctx`**. Across processes a **propagator** injects it into headers and extracts it on the other side. OpenTelemetry's standard default (`OTEL_PROPAGATORS=tracecontext,baggage`) is W3C Trace Context, but in Go the global propagator is a **no-op until `main` calls `otel.SetTextMapPropagator`** (as in the setup below), a common reason traces silently break at service boundaries. The W3C format is `traceparent: 00-<32 hex trace-id>-<16 hex parent-id>-<2 hex flags>`, where the parent id is the **caller's span id** and flag bit 0 means *sampled*. `tracestate` carries vendor-specific data, and the separate **Baggage** header carries application key/values (which every downstream service can read, so never put secrets in it).",
   ),
   deepDive: md(
     "### What the real API looks like (Go)",
@@ -765,7 +765,7 @@ exported spans (in end order):
   },
   production: md(
     "### Checklist for a Go service",
-    "- Set `service.name`, `service.version` and `deployment.environment` on the resource; without `service.name` most backends show `unknown_service`.\n- Wrap the server with `otelhttp.NewHandler` (or gRPC's stats handler) and every outgoing client with `otelhttp.NewTransport`; instrument `database/sql` and messaging clients the same way.\n- Use the **batch** span processor, never the synchronous one, in production. Call `Shutdown` with a timeout on `SIGTERM` so the last batch is flushed.\n- Sample at the head with `ParentBased(TraceIDRatioBased(p))` and keep errors and slow traces with tail sampling in the Collector.\n- Put `trace_id` and `span_id` into every log line (from `trace.SpanContextFromContext(ctx)`), so a log search leads to the trace.",
+    "- Set `service.name`, `service.version` and `deployment.environment.name` (older semantic-convention versions called it `deployment.environment`) on the resource; without `service.name` most backends show `unknown_service`.\n- Wrap the server with `otelhttp.NewHandler` (or gRPC's stats handler) and every outgoing client with `otelhttp.NewTransport`; instrument `database/sql` and messaging clients the same way.\n- Use the **batch** span processor, never the synchronous one, in production. Call `Shutdown` with a timeout on `SIGTERM` so the last batch is flushed.\n- Sample at the head with `ParentBased(TraceIDRatioBased(p))` and keep errors and slow traces with tail sampling in the Collector.\n- Put `trace_id` and `span_id` into every log line (from `trace.SpanContextFromContext(ctx)`), so a log search leads to the trace.",
     "### A minimal Collector pipeline",
     fence(`receivers:
   otlp:
@@ -801,11 +801,12 @@ service:
       title: 'Naming spans and metrics after the raw URL',
       wrong: `ctx, span := tracer.Start(ctx, r.Method+" "+r.URL.Path) // "GET /orders/81723"
 requests.Add(ctx, 1, metric.WithAttributes(attribute.String("path", r.URL.Path)))`,
-      right: `ctx, span := tracer.Start(ctx, r.Method+" "+r.Pattern, // "GET /orders/{id}"
+      right: `// registered as mux.HandleFunc("/orders/{id}", ...), so r.Pattern is "/orders/{id}"
+ctx, span := tracer.Start(ctx, r.Method+" "+r.Pattern, // "GET /orders/{id}"
 	trace.WithSpanKind(trace.SpanKindServer))
 span.SetAttributes(attribute.String("shop.order_id", r.PathValue("id"))) // detail on the span
 requests.Add(ctx, 1, metric.WithAttributes(attribute.String("http.route", r.Pattern)))`,
-      explanation: "Every distinct path becomes a separate span name and a separate metric series. Span grouping in the backend breaks, and the metrics backend's series count grows with traffic until it falls over. Name by route pattern (`r.Pattern` is set by `http.ServeMux` since Go 1.23) and put the id in a span attribute.",
+      explanation: "Every distinct path becomes a separate span name and a separate metric series. Span grouping in the backend breaks, and the metrics backend's series count grows with traffic until it falls over. Name by route pattern (`r.Pattern` is set by `http.ServeMux` since Go 1.23) and put the id in a span attribute. If you register patterns with a method (`\"GET /orders/{id}\"`), `r.Pattern` already includes it: use it as the span name directly, and strip the method for `http.route`.",
     },
     {
       title: 'Starting a span and never ending it',
