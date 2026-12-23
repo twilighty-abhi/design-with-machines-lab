@@ -459,19 +459,13 @@ import (
 	"testing/synctest"
 )
 
-// counter sends start, start+1, ... until ctx is cancelled, then closes.
-func counter(ctx context.Context, start int) <-chan int {
-	ch := make(chan int)
-	go func() {
-		defer close(ch)
-		for i := start; ; i++ {
-			select {
-			case ch <- i:
-			case <-ctx.Done():
-				return
-			}
-		}
-	}()
+// busy is an upstream that always has more values ready and is never
+// closed, so a forwarder that ignores ctx always gets stuck sending.
+func busy(start, n int) <-chan int {
+	ch := make(chan int, n)
+	for i := range n {
+		ch <- start + i
+	}
 	return ch
 }
 
@@ -493,7 +487,7 @@ func TestMergeAll(t *testing.T) {
 func TestMergeStopsOnCancel(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
-		out := Merge(ctx, counter(ctx, 0), counter(ctx, 1000))
+		out := Merge(ctx, busy(0, 50), busy(1000, 50))
 		for range 3 {
 			<-out // the consumer only wants three values
 		}
