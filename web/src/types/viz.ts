@@ -223,7 +223,7 @@ export interface ArchNode {
   id: string
   kind: ArchComponentKind
   label: string
-  /** Canvas position in px (canvas is 1000×600 logical units). */
+  /** Centre of the node on the canvas, in px (canvas is 1000×600 logical units). */
   x: number
   y: number
   /** Number of instances (>1 removes it as a single point of failure where applicable). */
