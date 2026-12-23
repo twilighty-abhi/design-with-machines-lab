@@ -546,7 +546,7 @@ DATABASE_URL=postgres://app@db:5432/app`,
     },
     {
       kind: 'mcq',
-      prompt: "Two containers on Docker's **default** bridge network try to reach each other as `http://db:5432`. What happens?",
+      prompt: "Two containers on Docker's **default** bridge network try to reach each other by name (the app connects to `db:5432`). What happens?",
       options: [
         'It works: Docker DNS resolves container names on every network',
         'Name resolution fails: the default bridge has no embedded DNS for container names; use a user-defined network',

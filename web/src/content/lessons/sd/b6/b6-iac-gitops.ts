@@ -244,7 +244,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/example/hello-deploy.git
+    repoURL: https://git.example.com/platform/hello-deploy.git
     targetRevision: main
     path: overlays/production
   destination:
@@ -262,7 +262,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 1m
-  url: https://github.com/example/hello-deploy
+  url: https://git.example.com/platform/hello-deploy
   ref:
     branch: main
 ---
