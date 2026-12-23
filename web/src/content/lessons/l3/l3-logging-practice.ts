@@ -1,5 +1,5 @@
 import type { Lesson } from '../../../types/content.ts'
-import { fence, md } from './md-l3d.ts'
+import { md } from './md-l3d.ts'
 
 export const lesson: Lesson = {
   id: 'l3-logging-practice',
