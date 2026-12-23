@@ -72,6 +72,17 @@ MSG
   fi
 fi
 
+# --- Race mode (optional) ---------------------------------------------------
+# `go run -race` needs cgo (gcc + libc headers), and the runner bounds race runs
+# with a per-run cgroup via `systemd-run --user` (see DECISIONS.md D-019).
+race_ok=1
+command -v gcc >/dev/null || { race_ok=0; echo "race mode: gcc is missing (e.g. sudo apt install gcc libc6-dev); race runs stay disabled." >&2; }
+[[ -e /usr/include/stdlib.h ]] || { race_ok=0; echo "race mode: libc headers are missing (e.g. sudo apt install libc6-dev)." >&2; }
+if ! systemd-run --user --scope --quiet -p MemoryMax=64M true 2>/dev/null; then
+  race_ok=0; echo "race mode: 'systemd-run --user --scope' with MemoryMax does not work here (needs a systemd user manager with memory delegation)." >&2
+fi
+[[ $race_ok == 1 ]] && log "race mode prerequisites OK (gcc, libc headers, systemd user scopes)"
+
 # --- Web dependencies -------------------------------------------------------
 log "npm ci in web/"
 (cd "$ROOT/web" && npm ci)

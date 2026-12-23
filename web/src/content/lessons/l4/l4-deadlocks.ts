@@ -33,7 +33,7 @@ export const lesson: Lesson = {
     "### The four conditions (Coffman)",
     "A deadlock needs all four: **mutual exclusion** (a resource has one holder), **hold and wait** (holding one resource while waiting for another), **no preemption** (nobody can take a lock away from its holder), and **circular wait** (A waits for B, B waits for A). Go's mutexes give you the first three by design, so the practical defense is breaking **circular wait**: acquire locks in one global order.",
     "### The runtime's detector (gc implementation)",
-    "The scheduler counts goroutines that could make progress. When none can, it calls `fatal error: all goroutines are asleep - deadlock!` and prints every goroutine with its wait reason. Recorded output (Go 1.27.5, file paths trimmed) for two opposite transfers that lock accounts in opposite orders:",
+    "The scheduler counts goroutines that could make progress. When none can, it aborts with `fatal error: all goroutines are asleep - deadlock!` and prints every goroutine with its wait reason. Recorded output (Go 1.27.5, file paths trimmed) for two opposite transfers that lock accounts in opposite orders:",
     fence(`fatal error: all goroutines are asleep - deadlock!
 
 goroutine 1 [sync.WaitGroup.Wait]:
@@ -131,7 +131,7 @@ gave up after 50ms: the sender is stuck forever`,
     { lines: [22, 28], text: "Lock first, sleep a millisecond (holding it, to make the dangerous window as wide as possible), lock second, update both. Without the ordering, two opposite transfers would each grab one lock and wait for the other: the exact report shown in Internals." },
     { lines: [31, 40], text: "Ten concurrent transfers in opposite directions. With ordering they serialize on account `a` and always finish: `a` gains 5×20 and loses 5×10." },
     { lines: [42, 49], text: "A partial deadlock: the goroutine sends on an unbuffered channel nobody reads. It blocks forever." },
-    { lines: [50, 55], text: "`main` is not blocked (it has a timer), so the runtime never reports anything. Only the timeout makes the hang visible. In a server, that goroutine would leak silently." },
+    { lines: [50, 55], text: "`main` waits in a `select` that includes a pending timer, so the runtime does not consider the program dead and reports nothing. Only the timeout makes the hang visible. Here the stuck goroutine vanishes when `main` returns; in a server it would leak silently." },
   ],
   mistakes: [
     {

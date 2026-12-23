@@ -134,7 +134,7 @@ func main() {
 }`,
       explanation: md(
         "`Go` takes a `func()`. `worker(i)` *calls* `worker` immediately; if it returns nothing, the compiler stops you:",
-        fence(`./main.go:14:8: worker(1) (no value) used as value`, 'text'),
+        fence(`./main.go:13:9: worker(i) (no value) used as value`, 'text'),
         "If `worker` happened to return a `func()`, it would compile and run the setup synchronously, which is worse. Wrap the call in a closure.",
       ),
     },

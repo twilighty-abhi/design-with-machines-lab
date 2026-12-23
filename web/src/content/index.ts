@@ -41,7 +41,15 @@ import { lessons as p_l7a } from './lessons/l7/part-l7a.ts'
 import { lessons as p_l7b } from './lessons/l7/part-l7b.ts'
 import { lessons as p_l7c } from './lessons/l7/part-l7c.ts'
 import { lessons as p_l7d } from './lessons/l7/part-l7d.ts'
+import { levels as catalogLevels } from './catalog.ts'
+import { contentPlans } from './levels/plans.ts'
 export * from './catalog.ts'
+export { projects } from './projects-all.ts'
+export { glossary } from './glossary-all.ts'
+export { challenges } from './challenges.ts'
+export { reference } from './reference.ts'
+/** The catalog's levels with their authoring plans re-attached (the app loads plans lazily). */
+export const levels = catalogLevels.map((lv) => (contentPlans[lv.id] ? { ...lv, contentPlan: contentPlans[lv.id] } : lv))
 
 export const lessonList: Lesson[] = [...l1a, ...l1b, ...l1c, ...extra, ...l2a, ...l2b, ...l2c, ...l4a, ...l4b, ...l4c, ...sdB1, ...sdB34, ...sdB258, ...sdB67, ...sdB2Rest, ...sdB3Rest, ...sdB4Rest, ...p_b5, ...p_b6, ...p_b7, ...p_b8, ...p_l3a, ...p_l3b, ...p_l3c, ...p_l3d, ...p_l5a, ...p_l5b, ...p_l5c, ...p_l6a, ...p_l6b, ...p_l6c, ...p_l6d, ...p_l7a, ...p_l7b, ...p_l7c, ...p_l7d]
 export const lessonsById: Record<string, Lesson> = Object.fromEntries(lessonList.map((l) => [l.id, l]))

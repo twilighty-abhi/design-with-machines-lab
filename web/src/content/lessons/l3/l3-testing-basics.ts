@@ -215,7 +215,7 @@ if cfg.Port != 8080 {
 }()
 <-done`,
       explanation: md(
-        "`FailNow` stops the goroutine that calls it, not the test, so the test function keeps running. `go vet` (and therefore `go test`) flags it:",
+        "`FailNow` stops the goroutine that calls it, not the test, so the test function keeps running. `go vet` flags it (this `testinggoroutine` check is not in the subset of vet checks that `go test` runs automatically, so run `go vet` yourself or in CI):",
         fence(`bad_test.go:14:4: call to (*testing.T).Fatal from a non-test goroutine`, 'text'),
         "Report with `t.Error` from other goroutines, or send the result back on a channel and check it in the test goroutine.",
       ),
@@ -228,7 +228,7 @@ if cfg.Port != 8080 {
         "After `Test` the next character must not be a lowercase letter (`Test_mean` or plain `Test` are fine). `go test` refuses to build:",
         fence(`./bad_test.go:5:6: Testmean has malformed name: first letter after 'Test' must not be lowercase
 FAIL	example.com/stats [build failed]`, 'text'),
-        "A different trap is silent: a test in a file not ending in `_test.go`, or with the wrong signature such as `func TestMean(t testing.T)`, is not a test, and `go vet` reports the signature.",
+        "A wrong signature is rejected too: `func TestMean(t testing.T)` makes `go test` stop with `wrong signature for TestMean, must be: func TestMean(t *testing.T)`. The silent trap is a test in a file whose name does not end in `_test.go`: `go test` never sees it, so it never runs.",
       ),
     },
     {

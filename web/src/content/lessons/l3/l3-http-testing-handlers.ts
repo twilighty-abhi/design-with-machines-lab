@@ -136,7 +136,7 @@ func main() {
     { lines: [11, 17], text: "The handler depends on a one-method `Store` interface, not on a database. A `map` type satisfies it, which makes the fake one line long." },
     { lines: [19, 31], text: "`routes` returns the whole router as an `http.Handler`. Tests exercise this, so routing and `PathValue` are covered too." },
     { lines: [36, 51], text: "A table of cases, each served through `app.ServeHTTP` with a fresh recorder. In a `_test.go` file this loop body would be a `t.Run` subtest calling `t.Errorf` instead of printing." },
-    { lines: [54, 63], text: "`httptest.NewServer` runs the same handler behind a real listener on loopback. A `POST` to a GET-only route exercises the real stack and gets the mux's automatic 405 with an `Allow: GET, HEAD` header." },
+    { lines: [54, 64], text: "`httptest.NewServer` runs the same handler behind a real listener on loopback. A `POST` to a GET-only route exercises the real stack and gets the mux's automatic 405 with an `Allow: GET, HEAD` header." },
   ],
   mistakes: [
     {

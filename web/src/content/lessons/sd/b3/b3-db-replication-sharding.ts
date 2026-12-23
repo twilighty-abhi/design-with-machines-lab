@@ -14,7 +14,7 @@ export const lesson: Lesson = {
     'Implement a consistent-hash ring with virtual nodes and a lag-aware read router in Go',
   ],
   skills: ['databases', 'distributed', 'scalability'],
-  glossary: ['sd-read-replica', 'sd-replication-lag', 'sd-sharding', 'sd-partition-key', 'sd-consistent-hashing', 'sd-virtual-node', 'sd-table-partitioning', 'sd-failover', 'sd-hot-key', 'sd-rebalancing'],
+  glossary: ['sd-read-replica', 'sd-replication-lag', 'sd-sharding', 'sd-partition-key', 'sd-consistent-hashing', 'sd-virtual-node', 'sd-table-partitioning', 'sd-failover', 'sd-hot-key', 'sd-rebalancing', 'sd-leader-follower'],
   intro: md(
     "One database server eventually runs out of something: CPU for queries, disk I/O for writes, memory for the working set, or simply disk space. There are two different ways to add machines, and they solve different problems.",
     "**Replication** keeps a full copy of the data on several servers. It adds **read capacity** (send queries to replicas) and **availability** (promote a replica if the primary dies), but every write still goes through one primary, so it does not add write capacity.",

@@ -331,7 +331,7 @@ day 28: consumed 76% -> caution: smaller canaries, extra review`,
     { lines: [31, 41], text: "`Gate` is the written policy turned into code: freeze at 100%, slow down at 75%, otherwise ship. Keeping it this boring is the point: the decision was made before anyone was under pressure." },
     { lines: [44, 46], text: "A time-based view of the same SLO: 0.1% of 28 days is about 40 minutes of full outage." },
     { lines: [48, 54], text: "28 days of 1 million requests with 300 background failures each. The budget is 28,000 failed requests. Halfway through, 30% of the budget for the requests served so far is used: ship normally." },
-    { lines: [56, 62], text: "Two incidents. The bad deploy on day 16 adds 9,000 failures, 33% of the whole window's budget, over the 20% threshold, so a postmortem is required. The day-21 outage (4,300 failures in total that day, about 15%) is below it." },
+    { lines: [56, 62], text: "Two incidents. The bad deploy on day 16 adds 9,000 failures (9,300 that day with the background errors), 33% of the whole window's budget, over the 20% threshold, so a postmortem is required. The day-21 outage (4,300 failures in total that day, about 15%) is below it." },
     { lines: [63, 64], text: "At the end of the window 76% is consumed: releases continue, but under the policy's cautious rules until old failures roll out of the window." },
   ],
   failureExperiment: {

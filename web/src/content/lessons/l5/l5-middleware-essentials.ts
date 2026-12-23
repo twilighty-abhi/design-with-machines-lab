@@ -51,9 +51,9 @@ export const lesson: Lesson = {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			origin := r.Header.Get("Origin")
+			w.Header().Add("Vary", "Origin") // the response depends on Origin, allowed or not
 			if allowed[origin] {
 				w.Header().Set("Access-Control-Allow-Origin", origin)
-				w.Header().Add("Vary", "Origin")
 			}
 			if r.Method == http.MethodOptions && r.Header.Get("Access-Control-Request-Method") != "" {
 				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE")
@@ -65,7 +65,7 @@ export const lesson: Lesson = {
 		})
 	}
 }`),
-    "Echo specific allowed origins rather than `*` when credentials (cookies) are involved; browsers reject `*` with credentials. `Vary: Origin` keeps caches from serving one origin's response to another.",
+    "Echo specific allowed origins rather than `*` when credentials (cookies) are involved; browsers reject `*` with credentials. `Vary: Origin` goes on every response, not only allowed ones, so caches never serve one origin's response (with or without the allow header) to another.",
     "### Request IDs from upstream",
     "If a trusted proxy or gateway already assigns `X-Request-Id`, reuse it so logs line up across services; otherwise generate one. Validate its length and characters before echoing it into headers and logs.",
   ),

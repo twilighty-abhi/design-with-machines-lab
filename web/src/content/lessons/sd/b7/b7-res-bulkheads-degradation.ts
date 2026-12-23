@@ -430,7 +430,7 @@ export const lesson: Lesson = {
   moduleId: 'b7-m1-resilience',
   title: 'Bulkheads, fallbacks and graceful degradation',
   minutes: 14,
-  glossary: ['sd-bulkhead', 'sd-graceful-degradation', 'sd-fallback', 'sd-fail-open-closed', 'sd-load-shedding'],
+  glossary: ['sd-bulkhead', 'sd-graceful-degradation', 'sd-fallback', 'sd-fail-open-closed', 'sd-load-shedding', 'sd-cascading-failure'],
   objectives: [
     'Explain how one slow dependency exhausts a shared pool of workers, connections or goroutines',
     'Isolate dependencies with per-dependency bulkheads (bounded concurrency) built from a semaphore',

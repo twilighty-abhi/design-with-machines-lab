@@ -28,25 +28,6 @@ export const levelB8: Level = {
   ],
   projectIds: ['pc-capstone-platform'],
   status: 'planned',
-  contentPlan: `Level B8 teaches a method and then applies it to worked designs. Each worked-design lesson walks the 14 steps of the matching design challenge (content/challenges.ts) at teaching pace: the learner first sketches their own design in the architecture designer, then the lesson shows a reference \`arch\` design with request \`flows\` and the validator's findings, and explicitly discusses at least two alternatives.
-
-### Visuals and labs by module
-- **m1 method**: \`arch\` designs evolved step by step (v1 single server → v2 replicated → v3 cached/partitioned); \`scale\` \`custom\` to sanity-check estimates; \`net\` \`latency-numbers\` for latency budgets.
-- **m2 foundational designs**: URL shortener (\`concept\` \`consistent-hashing\`, \`scale\` \`add-cache\`), rate limiter (\`concept\` \`token-bucket\`), key-value store (\`dist\` \`quorum\`, \`dist\` \`leader-follower\`).
-- **m3 real-time and social**: chat (\`arch\` with \`websocket\` edges and \`kafka\`), news feed (\`scale\` \`queue-backpressure\` for fan-out on write), notifications (\`dist\` \`idempotency\`, \`dist\` \`retries\`).
-- **m4 storage, media and search**: file storage (\`arch\` with \`object-storage\` and presigned uploads), video streaming (\`concept\` \`cdn\`), autocomplete (\`arch\` with \`search\` and \`redis\`).
-- **m5 transactions and coordination**: payments (\`dist\` \`saga\`, \`dist\` \`idempotency\`, \`dblab\` \`transactions-acid\`), ride sharing (\`concept\` \`consistent-hashing\` for geo partitions), job scheduler (\`dist\` \`leader-election\`, \`dist\` \`distributed-lock\`).
-- **m6 critique**: \`arch\` designs with planted flaws; the learner lists issues before revealing the validator findings and the reference critique.
-
-### Go implementation exercises (graded by real Go)
-- m1: an estimation helper that converts DAU, actions/user and payload size into QPS, peak QPS and storage/year (table-driven tests on stated assumptions).
-- m2: base62 encode/decode of 64-bit ids; a Snowflake-style id generator with an injected clock; a sliding-window-log limiter.
-- m3: an in-memory chat hub delivering per-conversation ordered messages; feed merge of k sorted timelines with a heap; notification dedup by idempotency key.
-- m4: chunking a file into content-addressed blocks (SHA-256) and computing the delta to upload; a trie with top-k suggestions per prefix.
-- m5: a double-entry ledger that rejects unbalanced transactions and duplicate idempotency keys; geohash encode and neighbor lookup for nearby drivers; a min-heap scheduler with leases that re-queues expired jobs.
-
-### Cross-links
-Every worked design links to its challenge and to the B2–B7 lessons it uses. Go track: projects p-url-shortener, p-url-shortener-analytics, p-notification-service, p-realtime-collab, p-distributed-jobs and p-task-scheduler implement related systems.`,
   modules: [
     {
       id: 'b8-m1-method',

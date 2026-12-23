@@ -1,0 +1,136 @@
+# Continuous integration for Go Academy.
+#
+# Toolchain: scripts/setup.sh downloads the pinned Go (go1.27.5), checks its sha256
+# against go.dev, and runs `npm ci` in web/. The toolchain directory is cached by version.
+#
+# Sandbox: the server tests drive the real bubblewrap sandbox and FAIL (not skip) when
+# bwrap cannot create user namespaces. GitHub's Ubuntu 24.04 runners restrict unprivileged
+# user namespaces through AppArmor (kernel.apparmor_restrict_unprivileged_userns=1), so the
+# `server` job lifts that restriction with sysctl on the throwaway runner VM. On a runner
+# where that is not possible (no sudo, or a container without user namespaces) those tests
+# cannot run.
+#
+# External links are checked by links.yml (weekly and on demand), not here: they are
+# network-flaky and must not block a merge.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: go1.27.5
+  NODE_VERSION: '22'
+
+jobs:
+  web:
+    name: Web (types, build, index, lab tests)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Cache Go toolchain
+        uses: actions/cache@v6
+        with:
+          path: toolchain
+          key: go-toolchain-${{ env.GO_VERSION }}-linux-amd64
+      - name: Set up toolchain and npm ci
+        run: scripts/setup.sh
+      - name: Type-check (app, vite config, web/scripts)
+        working-directory: web
+        run: npx tsc -b
+      - name: Build
+        working-directory: web
+        run: npx vite build
+      - name: Generated lesson index is up to date
+        working-directory: web
+        run: node scripts/gen-lesson-index.ts --check
+      - name: Lab engine tests
+        run: for t in web/src/labs/*/*.test.ts web/src/viz/c/sim.test.ts; do echo "==> $t"; node "$t"; done
+
+  content:
+    name: Verify content with real Go
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Cache Go toolchain
+        uses: actions/cache@v6
+        with:
+          path: toolchain
+          key: go-toolchain-${{ env.GO_VERSION }}-linux-amd64
+      - name: Cache Go build cache for verify-content
+        uses: actions/cache@v6
+        with:
+          path: .cache/verify
+          key: verify-${{ env.GO_VERSION }}-${{ github.sha }}
+          restore-keys: verify-${{ env.GO_VERSION }}-
+      - name: Set up toolchain and npm ci
+        run: scripts/setup.sh
+      - name: verify-content (every lesson, glossary ids)
+        working-directory: web
+        run: node scripts/verify-content.ts
+
+  server:
+    name: Go tests (server, examples, race mode)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Cache Go toolchain
+        uses: actions/cache@v6
+        with:
+          path: toolchain
+          key: go-toolchain-${{ env.GO_VERSION }}-linux-amd64
+      - name: Install bubblewrap and allow user namespaces
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          # Ubuntu 24.04 restricts unprivileged user namespaces via AppArmor; bwrap needs them.
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+      - name: Set up toolchain
+        # setup.sh also runs npm ci in web/ and checks that bwrap can create namespaces.
+        run: scripts/setup.sh
+      - name: go vet + go test (server)
+        working-directory: server
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          export GOROOT="$PWD/../toolchain/go"
+          "$GOROOT/bin/go" vet ./...
+          "$GOROOT/bin/go" test -count=1 ./...
+      - name: go vet + go test (examples)
+        run: examples/test.sh
+      - name: Race mode (server and examples built with -race)
+        # -race needs cgo, so a C compiler: gcc is preinstalled on the Ubuntu runners.
+        env:
+          CGO_ENABLED: '1'
+          GOTOOLCHAIN: local
+        run: |
+          export GOROOT="$PWD/toolchain/go"
+          (cd server && "$GOROOT/bin/go" test -race -count=1 ./...)
+          for d in $(find examples -name go.mod -exec dirname {} \; | sort); do
+            echo "==> $d"
+            (cd "$d" && GOFLAGS=-mod=mod GOPROXY=off "$GOROOT/bin/go" test -race -count=1 ./...)
+          done

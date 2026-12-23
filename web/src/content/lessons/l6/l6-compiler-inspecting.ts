@@ -79,14 +79,18 @@ export const lesson: Lesson = {
 ./main.go:23:17: inlining call to sum
 ./main.go:23:45: inlining call to third
 ./main.go:23:13: inlining call to fmt.Println
+./main.go:23:17: inlining call to add
 ./main.go:9:10: xs does not escape
 ./main.go:17:41: &point{...} escapes to heap
+./main.go:19:12: xs does not escape
 ./main.go:22:15: &point{...} does not escape
 ./main.go:23:13: ... argument does not escape
 ./main.go:23:17: ~r0 escapes to heap
 ./main.go:23:23: []int{...} does not escape
-./main.go:23:36: p.x escapes to heap`, 'text'),
-    "- `can inline f` means `f`'s body is cheap enough (budget **80** in the gc compiler); `inlining call to f` marks each call site where it happened.\n- `&point{...} escapes to heap` at line 17 is about `newPoint` compiled **standalone**: the pointer is returned, so the object must outlive the frame. At line 22, after inlining into `main`, the **same** allocation `does not escape`. Inlining often removes allocations.\n- `~r0 escapes to heap` and `p.x escapes to heap` are the values converted to `any` for `fmt.Println`; boxing into an interface can allocate (the interface lessons cover this).",
+./main.go:23:36: p.x escapes to heap
+./main.go:23:45: ~r0 escapes to heap
+./main.go:23:51: []int{...} does not escape`, 'text'),
+    "- `can inline f` means `f`'s body is cheap enough (budget **80** in the gc compiler); `inlining call to f` marks each call site where it happened.\n- `&point{...} escapes to heap` at line 17 is about `newPoint` compiled **standalone**: the pointer is returned, so the object must outlive the frame. At line 22, after inlining into `main`, the **same** allocation `does not escape`. Inlining often removes allocations.\n- Line 23:17 shows `add` inlined a second time: once `sum` is inlined into `main`, its call to `add` comes along.\n- The two `~r0 escapes to heap` lines (the results of `sum` and `third`) and `p.x escapes to heap` are the values converted to `any` for `fmt.Println`; boxing into an interface can allocate (the interface lessons cover this).",
     "`-m=2` adds the reasons and costs:",
     fence(`./main.go:7:6: can inline add with cost 4 as: func(int, int) int { return a + b }
 ./main.go:9:6: can inline sum with cost 32 as: func([]int) int { total := 0; for loop; return total }

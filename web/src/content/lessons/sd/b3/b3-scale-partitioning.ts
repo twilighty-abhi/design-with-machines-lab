@@ -274,7 +274,7 @@ hash MODULUS 4: [2501 2499 2499 2501]`,
     { lines: [69, 86], text: "Three monthly partitions receive 100 events per day; February has fewer rows because it has fewer days. An insert for day 95 fails: no partition accepts it and there is no default yet." },
     { lines: [87, 88], text: "A query for 10 to 20 February touches one partition; one spanning the month boundary touches two. This is plan-time pruning." },
     { lines: [90, 94], text: "After adding a default partition, day 95 is accepted. The February query still skips the default (fully covered), but a query reaching into April must scan it: once rows pile up in a default partition, every query near the edge pays for it." },
-    { lines: [96, 99], text: "Retention by dropping a partition removes 3,100 rows in one metadata operation. The equivalent `DELETE` would write a new tuple header per row and leave dead tuples for `VACUUM`." },
+    { lines: [96, 99], text: "Retention by dropping a partition removes 3,100 rows in one metadata operation. The equivalent `DELETE` would stamp `xmax` on every row's tuple header, write WAL for each, and leave dead tuples for `VACUUM`." },
     { lines: [101, 105], text: "Hash partitioning spreads 10,000 keys almost exactly evenly across four partitions, but a range query on the key would now have to visit all four." },
   ],
   failureExperiment: {

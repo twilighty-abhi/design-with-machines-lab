@@ -390,7 +390,7 @@ func (c *Config) Refresh() {
       prompt: 'What does `go vet`\'s copylocks analyzer report?',
       options: [
         'Mutexes that are locked but never unlocked',
-        'Values containing a sync.Locker (Mutex, RWMutex, WaitGroup, ...) being copied: by value receivers, parameters, assignments, range variables',
+        'Values containing a lock (Mutex, RWMutex, WaitGroup, Once, atomics, ...) being copied: by value receivers, parameters, assignments, range variables',
         'Lock ordering violations between two mutexes',
         'Data races at run time',
       ],

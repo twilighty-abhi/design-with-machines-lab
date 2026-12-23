@@ -28,7 +28,7 @@ export const lesson: Lesson = {
   },
   internals: md(
     "### Why the runtime can't save you",
-    "A goroutine blocked on a channel send is not garbage: the channel is still referenced by the goroutine itself. The runtime's deadlock detector fires only when **every** goroutine is blocked, so in any program with other live goroutines (a server, a test runner) a leaked stage produces no error at all. (Go 1.27 adds a `goroutineleak` profile that can find many such leaks after the fact; module 30 covers it.)",
+    "A goroutine blocked on a channel send is not garbage: the channel is still referenced by the goroutine itself. The runtime's deadlock detector fires only when **every** goroutine is blocked, so in any program with other live goroutines (a server, a test runner) a leaked stage produces no error at all. (Go 1.27 makes the `goroutineleak` profile generally available; it can find many such leaks after the fact, and module 30 covers it.)",
     "### The rule",
     "Every blocking operation in a stage must have a way out. In practice that means each send becomes a select:",
     fence(`select {
@@ -178,7 +178,7 @@ cancel()`,
       right: `ctx, cancel := context.WithCancel(parent)
 defer cancel()
 results := square(ctx, count(ctx))`,
-      explanation: "Every early return skips the cancel. `go vet`'s lostcancel check catches the case where the cancel function is never used at all, but not every missed path. `defer cancel()` right after creating the context covers them all, and calling cancel twice is harmless.",
+      explanation: "Every early return skips the cancel. `go vet`'s lostcancel check flags this exact code (`the cancel function is not used on all paths (possible context leak)`), but it is a static heuristic that only sees paths inside one function. `defer cancel()` right after creating the context covers every path, and calling cancel twice is harmless.",
     },
     {
       title: 'Draining instead of cancelling',
@@ -277,7 +277,7 @@ func main() {
 }`,
       answer: `1
 closed: context canceled`,
-      explanation: "After `cancel()`, the generator's select has two ready cases whenever main is receiving: the send and `ctx.Done()`. Select picks randomly, so a few more values may slip through, but each pass has an even chance of taking Done, so it soon returns and closes the channel, which ends the range. `ctx.Err()` reports `context canceled`. The lesson: cancellation is prompt, not instantaneous; consumers must not assume zero values arrive after cancel.",
+      explanation: "After `cancel()`, the generator's select has two ready cases whenever main is receiving: the send and `ctx.Done()`. Select picks randomly, so a few more values may slip through, but each pass has an even chance of taking Done, so it soon returns and closes the channel, which ends the range. `ctx.Err()` reports `context canceled`. The lesson: cancellation is prompt, not instantaneous; consumers must not assume that no more values arrive after cancel.",
     },
   ],
   exercises: [

@@ -226,7 +226,7 @@ n=100 speed-up 9.2`,
       options: [
         'Perfect linear scaling',
         'Only network bandwidth limits',
-        'Significant coherence cost: throughput peaked between 16 and 32 nodes and is now retrograde',
+        'Significant coherence cost: throughput peaked somewhere between 8 and 32 nodes (around 16) and is now retrograde',
         'The load balancer is round robin',
       ],
       answer: 2,

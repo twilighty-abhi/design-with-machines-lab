@@ -93,7 +93,7 @@ export const lesson: Lesson = {
 	}
 	// flush telemetry, close DB pools, etc.
 }`),
-    "Alternatively, put the delay in the manifest with a `preStop` hook. The `sleep` action needs no shell in the image (beta and enabled by default since Kubernetes v1.30); an `exec` hook running `sleep` would fail on distroless:",
+    "Alternatively, put the delay in the manifest with a `preStop` hook. The `sleep` action needs no shell in the image (enabled by default since Kubernetes v1.30); an `exec` hook running `sleep` would fail on distroless:",
     fence(`lifecycle:
   preStop:
     sleep:

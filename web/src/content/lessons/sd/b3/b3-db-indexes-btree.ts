@@ -289,7 +289,7 @@ return 0, false`,
     },
     {
       title: 'Adding an index to fix one slow query without checking writes',
-      explanation: "An index that makes a weekly report fast but sits on a column updated on every request turns HOT updates into non-HOT updates, adds an index write to every request, and grows WAL and replica lag. Check write frequency (`pg_stat_user_tables`) and consider a partial index, a covering index on a replica, or moving the report to an analytics store.",
+      explanation: "An index that makes a weekly report fast but sits on a column updated on every request turns HOT updates into non-HOT updates, adds an index write to every request, and grows WAL and replica lag. Check write frequency (`pg_stat_user_tables`) and consider a partial index, or moving the report to a logical replica or analytics store that carries its own indexes. A physical (streaming) standby cannot help here: it is a block-for-block copy of the primary, so every index it has must be built on the primary and pays the write cost there.",
     },
   ],
   bestPractices: [
@@ -310,7 +310,7 @@ return 0, false`,
         "`WHERE created_at > $1 ORDER BY country`",
       ],
       answer: 1,
-      explanation: "Equality on the leading columns (`country`, `city`) plus a range on the next column (`created_at`) bounds the scan to one contiguous slice of the index. Option C can use `country` but then must check `created_at` on every entry for that country; option A lacks the leading column (only skip scan could help).",
+      explanation: "Equality on the leading columns (`country`, `city`) plus a range on the next column (`created_at`) bounds the scan to one contiguous slice of the index. Option C bounds the scan only by `country`: without a constraint on `city`, `created_at` is checked on every entry for that country (PostgreSQL 18's skip scan can sometimes jump between `city` values, but only when there are few of them); option A lacks the leading column (only skip scan could help).",
     },
     {
       kind: 'predict',

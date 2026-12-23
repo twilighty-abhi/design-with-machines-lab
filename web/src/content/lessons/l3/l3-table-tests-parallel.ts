@@ -116,7 +116,7 @@ old_test.go:10: checking "b"                old_test.go:10: checking "b"`, 'text
 }`),
     "`t.Cleanup` is usually simpler, and it also works from helpers that create the fixture.",
     "### What parallel tests demand",
-    "Rows must not share mutable state without synchronisation: no shared counters, no shared `bytes.Buffer`, no package-level variables the code under test modifies. `t.Setenv` and `t.Chdir` change process-wide state, so they panic in a parallel test. Running `go test -race` adds the race detector, which is the best way to find sharing you didn't intend (it needs cgo, so it is not available in this playground).",
+    "Rows must not share mutable state without synchronisation: no shared counters, no shared `bytes.Buffer`, no package-level variables the code under test modifies. `t.Setenv` and `t.Chdir` change process-wide state, so they panic in a parallel test. Running `go test -race` adds the race detector, which is the best way to find sharing you didn't intend (it needs cgo; [The race detector](/lesson/l4-race-detector) covers it in Level 4).",
   ),
   example: {
     runnable: false,

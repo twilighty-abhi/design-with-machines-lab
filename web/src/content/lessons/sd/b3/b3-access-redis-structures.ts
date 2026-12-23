@@ -67,8 +67,8 @@ PEXPIRE rl:user:7 60000
 EXEC
 
 # durable work queue with a consumer group
+XGROUP CREATE jobs mailers $ MKSTREAM   # create the group first: $ = only entries added after this
 XADD jobs * type email to 7
-XGROUP CREATE jobs mailers $ MKSTREAM
 XREADGROUP GROUP mailers worker-1 COUNT 10 BLOCK 5000 STREAMS jobs >
 XACK jobs mailers 1767225600000-0`, 'text'),
     "The rate-limit transaction above records the request before counting, so a rejected request still occupies a slot until it ages out; the exercise implements the stricter variant (count first, record only allowed requests), which in Redis needs a Lua script so the check and the add are atomic.",

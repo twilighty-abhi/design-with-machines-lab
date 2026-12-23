@@ -96,3 +96,25 @@ Architecture and product decisions, newest last. Each entry: context → decisio
 ## D-018 Track C is a project path
 - Production System Engineering is an ordered set of stages of combined projects (`tracks.ts` `prodStages`,
   `projects-prod.ts`), each citing both Go and system design lessons.
+
+## D-019 Race mode runs in a cgroup scope, not under RLIMIT_AS
+- **Context**: lessons on data races need `go run -race` / `go test -race`. gcc and libc6-dev are now installed.
+  The run sandbox bounds memory with RLIMIT_AS = 1 GiB, but a race binary (ThreadSanitizer) maps ~100 TiB of
+  shadow address space: measured, it segfaults at start under **any** RLIMIT_AS from 1 GiB to 128 TiB, and under
+  any RLIMIT_DATA from 64 MiB to 128 TiB (TSan's mappings are private and writable, so DATA counts them too).
+- **Decision**: race mode is opt-in per request (`race: true`). The binary is built with `CGO_ENABLED=1 -race`
+  and linked **statically** (`-linkmode=external -extldflags=-static`, `-tags=netgo,osusergo`), so the run sandbox
+  stays exactly as before (only `/prog`); only the compile sandbox gains a read-only `/usr` for gcc. The run drops
+  RLIMIT_AS and instead executes bwrap inside `systemd-run --user --scope` with `MemoryMax=768M`,
+  `MemorySwapMax=0`, `TasksMax=64`, `CPUQuota=200%`, `OOMPolicy=continue`; every other limit is unchanged. At most
+  two race jobs run at once. A startup probe runs a racy program through this exact path and must see exit 66 and
+  a report; otherwise race mode is off (`/api/health` `race:false`, requests get 503). Never a race run without
+  the cgroup.
+- **Rejected**: RLIMIT_DATA (measured, kills TSan like AS does); no memory limit with only GOMEMLIMIT, fewer tasks
+  and a shorter timeout (GOMEMLIMIT is a soft GC target and does not cover TSan's shadow memory, so a memory bomb
+  could take the machine's RAM within the timeout); dynamic linking with libc bind-mounted into the run sandbox
+  (more host files visible to user code, for no gain).
+- **Consequences**: race mode needs a systemd user manager with memory delegation (Ubuntu default). A race run
+  costs ~3× the RSS of its heap, so a 768 MiB cap leaves ~240 MiB of heap (measured). `GORACE=atexit_sleep_ms=0`
+  removes the race runtime's 1 s exit sleep. Course content can mark examples and test exercises with `race`
+  (and examples with `expectRace`), and `verify-content` builds those with `-race`.

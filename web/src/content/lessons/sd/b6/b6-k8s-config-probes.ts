@@ -439,7 +439,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m3-kubernetes',
   title: 'Configuration, secrets, probes and resources',
   minutes: 16,
-  glossary: ['sd-configmap', 'sd-k8s-secret', 'sd-probe', 'sd-resource-requests-limits', 'sd-qos-class'],
+  glossary: ['sd-configmap', 'sd-k8s-secret', 'sd-probe', 'sd-resource-requests-limits', 'sd-qos-class', 'sd-health-check', 'sd-cgroup'],
   objectives: [
     'Inject configuration with ConfigMaps as environment variables or mounted files, and know which ones update live',
     'Explain what a Kubernetes Secret does and does not protect, and how to harden it',

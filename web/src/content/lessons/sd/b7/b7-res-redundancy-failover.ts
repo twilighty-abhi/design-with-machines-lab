@@ -405,7 +405,7 @@ export const lesson: Lesson = {
   moduleId: 'b7-m1-resilience',
   title: 'Redundancy, failover and multi-region',
   minutes: 16,
-  glossary: ['sd-failover', 'sd-active-passive', 'sd-active-active', 'sd-static-stability', 'sd-split-brain', 'sd-fencing-token', 'sd-availability-zone'],
+  glossary: ['sd-failover', 'sd-active-passive', 'sd-active-active', 'sd-static-stability', 'sd-split-brain', 'sd-fencing-token', 'sd-availability-zone', 'sd-spof'],
   objectives: [
     'Find single points of failure in a design and remove them with redundancy',
     'Compute availability of serial and redundant components, and know the independence assumption behind the math',
@@ -525,7 +525,7 @@ old leader write: rejected: stale epoch`,
     { lines: [31, 42], text: "A **fencing** check: the store remembers the highest epoch it has seen and rejects any write carrying an older one." },
     { lines: [45, 48], text: "The downtime table for a 30-day month: 7 h 12 min at 99%, 43 min 12 s at 99.9%, about 4 min 19 s at 99.99%." },
     { lines: [50, 53], text: "A chain of single components is less available than any of them (99.79%). Duplicating the app and the database raises it to about 99.99%, under two big assumptions: independent failures, and an instant, always-successful failover. Real numbers are lower." },
-    { lines: [55, 68], text: "Failure detection: count **consecutive** failed health checks and promote only at the threshold. The single failure at checks 2-3 resets on check 4 and does not trigger a failover; checks 5-7 do, once. The new primary gets epoch 2." },
+    { lines: [55, 68], text: "Failure detection: count **consecutive** failed health checks and promote only at the threshold. The two failures at checks 2-3 are reset by the healthy check 4 and do not trigger a failover; checks 5-7 do, once. The new primary gets epoch 2." },
     { lines: [70, 72], text: "The new leader writes with epoch 2 and is accepted. The old leader, which may only have been paused, tries to write with epoch 1 and is rejected, preventing split brain." },
   ],
   failureExperiment: {

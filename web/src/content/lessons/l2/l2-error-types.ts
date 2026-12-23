@@ -232,7 +232,7 @@ func f() error { return MyErr{Code: 1} }`,
 }`,
       explanation: md(
         "`%v` on an error calls `Error()`, which calls `Sprintf`, which calls `Error()`... `go vet` catches it:",
-        fence(`main.go:7:61: fmt.Sprintf format %v with arg e causes recursive (*play.MyErr).Error method call`, 'text'),
+        fence(`main.go:7:61: fmt.Sprintf format %v with arg e causes recursive (*command-line-arguments.MyErr).Error method call`, 'text'),
         "and at run time the program dies with `fatal error: stack overflow`. Format the fields, not the receiver.",
       ),
     },

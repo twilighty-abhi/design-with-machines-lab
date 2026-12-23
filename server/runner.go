@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -41,6 +42,16 @@ type Limits struct {
 	GoMaxProcs  int
 	TmpfsBytes  uint64
 	Concurrency int
+
+	// Race mode (RunRequest.Race). The race detector (ThreadSanitizer) reserves
+	// ~100 TiB of virtual address space for shadow memory, so RLIMIT_AS cannot
+	// be used. Instead each race run gets its own cgroup v2 scope from the
+	// systemd user manager (see DECISIONS.md D-019).
+	RaceCompileTimeout time.Duration
+	RaceMemoryMax      uint64 // cgroup memory.max (RSS + page cache, shadow memory included); swap is 0
+	RaceTasksMax       int    // cgroup pids.max, on top of RLIMIT_NPROC
+	RaceCPUQuota       string // cgroup cpu.max, as a systemd CPUQuota= value
+	RaceConcurrency    int    // race jobs at once (each also holds a normal job slot)
 }
 
 var defaultLimits = Limits{
@@ -59,6 +70,12 @@ var defaultLimits = Limits{
 	GoMaxProcs:     2,
 	TmpfsBytes:     16 << 20,
 	Concurrency:    4,
+
+	RaceCompileTimeout: 60 * time.Second,
+	RaceMemoryMax:      768 << 20,
+	RaceTasksMax:       64,
+	RaceCPUQuota:       "200%",
+	RaceConcurrency:    2,
 }
 
 // RunRequest is the body of POST /api/run.
@@ -67,6 +84,8 @@ type RunRequest struct {
 	Mode     string `json:"mode"` // "run" | "test"
 	TestCode string `json:"testCode,omitempty"`
 	Stdin    string `json:"stdin,omitempty"`
+	// Race builds with CGO_ENABLED=1 -race and runs in a memory-capped cgroup.
+	Race bool `json:"race,omitempty"`
 }
 
 // RunResult is the response of POST /api/run.
@@ -91,6 +110,10 @@ var ErrBadRequest = errors.New("bad request")
 // ErrSandboxUnavailable means bwrap cannot be used; we never run unsandboxed.
 var ErrSandboxUnavailable = errors.New("sandbox unavailable")
 
+// ErrRaceUnavailable means race mode was requested but cannot be contained
+// (no gcc, no systemd user manager, no cgroup delegation) or is still being probed.
+var ErrRaceUnavailable = errors.New("race detector unavailable")
+
 // Executor runs Go code. The bwrap implementation is the only one today; the
 // interface leaves room for a WASM or remote sandbox (DECISIONS.md D-002).
 type Executor interface {
@@ -104,6 +127,9 @@ type Health struct {
 	Sandbox string `json:"sandbox"` // "bwrap" | "none"
 	OK      bool   `json:"ok"`
 	Error   string `json:"error,omitempty"`
+	// Race reports whether POST /api/run accepts race:true.
+	Race      bool   `json:"race"`
+	RaceError string `json:"raceError,omitempty"`
 }
 
 // BwrapRunner compiles with the pinned toolchain and runs inside bubblewrap.
@@ -122,6 +148,13 @@ type BwrapRunner struct {
 	mu         sync.Mutex
 	sandboxErr error
 	probedAt   time.Time
+
+	systemdRun string
+	raceSem    chan struct{}
+	raceMu     sync.Mutex
+	raceErr    error // nil = race mode works
+	raceAt     time.Time
+	raceBusy   bool // a race probe is running
 }
 
 // NewBwrapRunner prepares directories, builds the sandbox helper and probes
@@ -148,7 +181,10 @@ func NewBwrapRunner(toolchain, workdir string, lim Limits, log *slog.Logger) (*B
 		helper:    filepath.Join(workdir, "bin", "sandboxexec"),
 		lim:       lim,
 		sem:       make(chan struct{}, max(1, lim.Concurrency)),
+		raceSem:   make(chan struct{}, max(1, lim.RaceConcurrency)),
 		log:       log,
+		raceErr:   errors.New("race mode is still being checked"),
+		raceBusy:  true,
 	}
 	// Stale job dirs from a crash are removed; the build cache is kept.
 	_ = os.RemoveAll(r.jobsDir)
@@ -165,6 +201,12 @@ func NewBwrapRunner(toolchain, workdir string, lim Limits, log *slog.Logger) (*B
 		r.bwrap = "/usr/bin/bwrap"
 	}
 	r.probe()
+	if r.systemdRun, err = exec.LookPath("systemd-run"); err != nil {
+		r.systemdRun = "/usr/bin/systemd-run"
+	}
+	// The race probe compiles the race runtime (slow on a cold cache), so it
+	// runs in the background; Health reports race:false until it succeeds.
+	go r.probeRace()
 	return r, nil
 }
 
@@ -252,8 +294,98 @@ func (r *BwrapRunner) Health() Health {
 	h := Health{Go: r.goVersion, Sandbox: "bwrap", OK: true}
 	if err := r.sandboxError(); err != nil {
 		h.Sandbox, h.OK, h.Error = "none", false, err.Error()
+		h.RaceError = "sandbox unavailable"
+		return h
+	}
+	if err := r.raceError(); err != nil {
+		h.RaceError = err.Error()
+	} else {
+		h.Race = true
 	}
 	return h
+}
+
+// raceProbeCode must report exactly one data race.
+const raceProbeCode = `package main
+
+import "fmt"
+
+func main() {
+	n := 0
+	done := make(chan bool)
+	go func() { n++; done <- true }()
+	n++
+	<-done
+	fmt.Println("probe", n)
+}
+`
+
+// probeRace compiles and runs a racy program through the real race path and
+// requires the race report and exit status 66. Without it race mode stays off:
+// there is no race mode without the cgroup memory limit.
+func (r *BwrapRunner) probeRace() {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	var err error
+	if _, lerr := os.Stat("/usr/bin/gcc"); lerr != nil {
+		err = errors.New("gcc not found at /usr/bin/gcc (install gcc and libc6-dev)")
+	} else if r.sandboxError() != nil {
+		err = errors.New("sandbox unavailable")
+	} else {
+		var res *RunResult
+		// A cold build cache compiles the race runtime with cgo: allow minutes.
+		res, err = r.run(ctx, RunRequest{Mode: "run", Code: raceProbeCode, Race: true}, 4*time.Minute)
+		if err == nil && (res.ExitCode != 66 || !strings.Contains(res.Stderr, "WARNING: DATA RACE")) {
+			out := res.Stderr
+			if len(out) > 600 {
+				out = out[:600]
+			}
+			err = fmt.Errorf("race probe: phase %s, exit %d: %s", res.Phase, res.ExitCode, strings.TrimSpace(out))
+		}
+	}
+	if err != nil {
+		r.log.Error("race mode unavailable", "err", err)
+	} else {
+		r.log.Info("race mode ok", "memoryMax", r.lim.RaceMemoryMax, "systemd-run", r.systemdRun)
+	}
+	r.raceMu.Lock()
+	r.raceErr, r.raceAt, r.raceBusy = err, time.Now(), false
+	r.raceMu.Unlock()
+}
+
+// raceError returns nil when race mode is usable. A failed probe is retried in
+// the background at most every 60 s.
+func (r *BwrapRunner) raceError() error {
+	r.raceMu.Lock()
+	defer r.raceMu.Unlock()
+	if r.raceErr != nil && !r.raceBusy && time.Since(r.raceAt) > 60*time.Second {
+		r.raceBusy = true
+		go r.probeRace()
+	}
+	return r.raceErr
+}
+
+// systemdScopeArgs wraps a command in a transient cgroup v2 scope of the
+// user's systemd manager. systemd-run execs the command in place (same pid,
+// same process group), so timeouts and Pdeathsig work as without it.
+// OOMPolicy=continue: the kernel OOM killer SIGKILLs the biggest process in the
+// scope (the program), and bwrap reports exit status 137.
+func (r *BwrapRunner) systemdScopeArgs() []string {
+	return []string{r.systemdRun, "--user", "--scope", "--quiet", "--collect",
+		"--description=golearn race job",
+		"-p", "MemoryMax=" + strconv.FormatUint(r.lim.RaceMemoryMax, 10),
+		"-p", "MemorySwapMax=0",
+		"-p", "TasksMax=" + strconv.Itoa(r.lim.RaceTasksMax),
+		"-p", "CPUQuota=" + r.lim.RaceCPUQuota,
+		"-p", "OOMPolicy=continue",
+		"--"}
+}
+
+// systemdEnv is the only environment systemd-run gets: enough to find the
+// user manager's bus. bwrap (--clearenv) passes none of it to the sandbox.
+func systemdEnv() []string {
+	rt := fmt.Sprintf("/run/user/%d", os.Getuid())
+	return []string{"XDG_RUNTIME_DIR=" + rt, "DBUS_SESSION_BUS_ADDRESS=unix:path=" + rt + "/bus"}
 }
 
 // baseSandboxArgs: fresh namespaces of every kind (incl. network), empty
@@ -291,8 +423,22 @@ func (r *BwrapRunner) runSandboxArgs(prog string) []string {
 }
 
 // compileSandboxArgs: read-only toolchain, writable job dir and build cache.
-func (r *BwrapRunner) compileSandboxArgs(jobDir string) []string {
+// Race mode also needs the C toolchain (gcc, as, ld, libc headers and static
+// libc), so /usr is bound read-only and /lib, /lib64, /bin recreated.
+func (r *BwrapRunner) compileSandboxArgs(jobDir string, race bool) []string {
 	a := r.baseSandboxArgs()
+	cgo, path := "0", "/go/bin"
+	if race {
+		cgo, path = "1", "/go/bin:/usr/bin"
+		a = append(a, "--ro-bind", "/usr", "/usr")
+		for _, d := range []string{"/lib", "/lib64", "/bin"} {
+			if target, err := os.Readlink(d); err == nil {
+				a = append(a, "--symlink", target, d) // merged /usr: /lib -> usr/lib
+			} else if _, err := os.Stat(d); err == nil {
+				a = append(a, "--ro-bind", d, d)
+			}
+		}
+	}
 	a = append(a,
 		"--ro-bind", r.goroot, "/go",
 		"--bind", jobDir, "/work",
@@ -304,9 +450,9 @@ func (r *BwrapRunner) compileSandboxArgs(jobDir string) []string {
 	)
 	for _, kv := range [][2]string{
 		{"GOROOT", "/go"}, {"GOCACHE", "/cache"}, {"GOPATH", "/tmp/gopath"},
-		{"GOPROXY", "off"}, {"GOFLAGS", "-mod=mod"}, {"CGO_ENABLED", "0"},
+		{"GOPROXY", "off"}, {"GOFLAGS", "-mod=mod"}, {"CGO_ENABLED", cgo},
 		{"GOTOOLCHAIN", "local"}, {"GOTELEMETRY", "off"}, {"GOWORK", "off"}, {"GOENV", "off"},
-		{"HOME", "/tmp"}, {"TMPDIR", "/work/.gotmp"}, {"GOTMPDIR", "/work/.gotmp"}, {"PATH", "/go/bin"},
+		{"HOME", "/tmp"}, {"TMPDIR", "/work/.gotmp"}, {"GOTMPDIR", "/work/.gotmp"}, {"PATH", path},
 	} {
 		a = append(a, "--setenv", kv[0], kv[1])
 	}
@@ -358,11 +504,40 @@ func (r *BwrapRunner) Run(ctx context.Context, req RunRequest) (*RunResult, erro
 	if err := r.sandboxError(); err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrSandboxUnavailable, err)
 	}
+	if req.Race {
+		if err := r.raceError(); err != nil {
+			return nil, fmt.Errorf("%w: %v", ErrRaceUnavailable, err)
+		}
+	}
+	return r.run(ctx, req, 0)
+}
+
+// run does the work of Run after validation; compileTimeout 0 means the default.
+func (r *BwrapRunner) run(ctx context.Context, req RunRequest, compileTimeout time.Duration) (*RunResult, error) {
+	if req.Mode == "" {
+		req.Mode = "run"
+	}
+	// Race jobs take their own slot first, so queued race jobs never hold
+	// normal slots while they wait.
+	if req.Race {
+		select {
+		case r.raceSem <- struct{}{}:
+			defer func() { <-r.raceSem }()
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
 	select {
 	case r.sem <- struct{}{}:
 		defer func() { <-r.sem }()
 	case <-ctx.Done():
 		return nil, ctx.Err()
+	}
+	if compileTimeout == 0 {
+		compileTimeout = r.lim.CompileTimeout
+		if req.Race {
+			compileTimeout = r.lim.RaceCompileTimeout
+		}
 	}
 
 	jobDir, err := os.MkdirTemp(r.jobsDir, "job-")
@@ -387,17 +562,25 @@ func (r *BwrapRunner) Run(ctx context.Context, req RunRequest) (*RunResult, erro
 	res := &RunResult{Phase: "compile", CompileErrors: []CompileError{}}
 
 	// Compile (inside the sandbox, no network).
-	buildArgs := []string{"build", "-o", "prog", "."}
+	buildArgs := []string{"build"}
 	if req.Mode == "test" {
-		buildArgs = []string{"test", "-c", "-o", "prog", "."}
+		buildArgs = []string{"test", "-c"}
 	}
-	args := r.compileSandboxArgs(jobDir)
+	if req.Race {
+		// Static linking keeps the run sandbox free of libc and ld.so; netgo and
+		// osusergo keep glibc's NSS (which cannot work statically) out of the binary.
+		buildArgs = append(buildArgs, "-race", "-tags=netgo,osusergo",
+			"-ldflags=-linkmode=external -extldflags=-static")
+	}
+	buildArgs = append(buildArgs, "-o", "prog", ".")
+	args := []string{r.bwrap}
+	args = append(args, r.compileSandboxArgs(jobDir, req.Race)...)
 	args = append(args, "/sandboxexec",
 		"-cpu", "60", "-as", strconv.FormatUint(8<<30, 10), "-fsize", strconv.FormatUint(512<<20, 10),
 		"-nofile", "1024", "-nproc", "512", "--", "/go/bin/go")
 	args = append(args, buildArgs...)
 	start := time.Now()
-	cr := r.exec(ctx, args, "", r.lim.CompileTimeout, 256<<10)
+	cr := r.exec(ctx, args, nil, "", compileTimeout, 256<<10)
 	res.CompileMs = time.Since(start).Milliseconds()
 	if cr.err != nil {
 		return nil, cr.err
@@ -409,9 +592,9 @@ func (r *BwrapRunner) Run(ctx context.Context, req RunRequest) (*RunResult, erro
 		res.TimedOut = cr.timedOut
 		res.CompileErrors = parseCompileErrors(out)
 		if cr.timedOut {
-			res.Stderr += fmt.Sprintf("\n[compile timed out after %s]", r.lim.CompileTimeout)
+			res.Stderr += fmt.Sprintf("\n[compile timed out after %s]", compileTimeout)
 		}
-		r.log.Info("job", "mode", req.Mode, "phase", "compile", "ok", false, "errors", len(res.CompileErrors), "compileMs", res.CompileMs)
+		r.log.Info("job", "mode", req.Mode, "race", req.Race, "phase", "compile", "ok", false, "errors", len(res.CompileErrors), "compileMs", res.CompileMs)
 		return res, nil
 	}
 
@@ -427,17 +610,31 @@ func (r *BwrapRunner) Run(ctx context.Context, req RunRequest) (*RunResult, erro
 	if req.Mode == "test" {
 		cpu = uint64(timeout / time.Second)
 	}
-	args = r.runSandboxArgs(filepath.Join(jobDir, "prog"))
+	addressMem := r.lim.AddressMem
+	var env []string
+	args = []string{r.bwrap}
+	if req.Race {
+		// The cgroup bounds real memory; RLIMIT_AS would kill TSan at start.
+		addressMem = 0
+		env = systemdEnv()
+		args = append(r.systemdScopeArgs(), args...)
+	}
+	args = append(args, r.runSandboxArgs(filepath.Join(jobDir, "prog"))...)
+	if req.Race {
+		// The race runtime sleeps 1 s at exit by default (atexit_sleep_ms) to
+		// catch late reports from other threads; a Go program's exit does not need it.
+		args = slices.Insert(args, len(args)-1, "--setenv", "GORACE", "atexit_sleep_ms=0")
+	}
 	args = append(args, "/sandboxexec",
 		"-cpu", strconv.FormatUint(cpu, 10),
-		"-as", strconv.FormatUint(r.lim.AddressMem, 10),
+		"-as", strconv.FormatUint(addressMem, 10),
 		"-fsize", strconv.FormatUint(r.lim.FileSize, 10),
 		"-nofile", strconv.FormatUint(r.lim.OpenFiles, 10),
 		"-nproc", strconv.FormatUint(r.lim.Tasks, 10),
 		"--")
 	args = append(args, progArgs...)
 	start = time.Now()
-	rr := r.exec(ctx, args, req.Stdin, timeout, r.lim.MaxOutputBytes)
+	rr := r.exec(ctx, args, env, req.Stdin, timeout, r.lim.MaxOutputBytes)
 	res.DurationMs = time.Since(start).Milliseconds()
 	if rr.err != nil {
 		return nil, rr.err
@@ -449,6 +646,8 @@ func (r *BwrapRunner) Run(ctx context.Context, req RunRequest) (*RunResult, erro
 		res.Stderr += fmt.Sprintf("\n[program killed: wall-clock limit of %s exceeded]", timeout)
 	} else if rr.overflow {
 		res.Stderr += fmt.Sprintf("\n[program stopped: output exceeded %d bytes]", r.lim.MaxOutputBytes)
+	} else if req.Race && rr.exitCode == 128+int(syscall.SIGKILL) {
+		res.Stderr += fmt.Sprintf("\n[program killed (SIGKILL): most likely the race-mode memory limit of %d MiB, which includes the race detector's shadow memory]", r.lim.RaceMemoryMax>>20)
 	}
 	res.OK = !rr.timedOut && !rr.overflow && rr.exitCode == 0
 	if req.Mode == "test" {
@@ -459,7 +658,7 @@ func (r *BwrapRunner) Run(ctx context.Context, req RunRequest) (*RunResult, erro
 			}
 		}
 	}
-	r.log.Info("job", "mode", req.Mode, "phase", "run", "ok", res.OK, "exit", res.ExitCode,
+	r.log.Info("job", "mode", req.Mode, "race", req.Race, "phase", "run", "ok", res.OK, "exit", res.ExitCode,
 		"timedOut", res.TimedOut, "durationMs", res.DurationMs, "compileMs", res.CompileMs)
 	return res, nil
 }
@@ -472,14 +671,18 @@ type execResult struct {
 	err            error
 }
 
-// exec starts bwrap in its own process group and kills the whole group on
-// timeout, output overflow, or request cancellation. bwrap's pid namespace
-// init dies with it (--die-with-parent), taking every sandboxed process along.
-func (r *BwrapRunner) exec(ctx context.Context, args []string, stdin string, timeout time.Duration, maxOut int) execResult {
+// exec starts argv (bwrap, possibly behind systemd-run) in its own process
+// group and kills the whole group on timeout, output overflow, or request
+// cancellation. bwrap's pid namespace init dies with it (--die-with-parent),
+// taking every sandboxed process along.
+func (r *BwrapRunner) exec(ctx context.Context, argv, env []string, stdin string, timeout time.Duration, maxOut int) execResult {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	cmd := exec.Command(r.bwrap, args...)
-	cmd.Env = []string{} // nothing from the server's environment
+	cmd := exec.Command(argv[0], argv[1:]...)
+	if env == nil {
+		env = []string{}
+	}
+	cmd.Env = env // nothing from the server's environment
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL}
 	if stdin != "" {
 		cmd.Stdin = strings.NewReader(stdin)

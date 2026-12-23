@@ -180,11 +180,11 @@ func main() {
 	}
 	fmt.Println("views:", views)
 
-	// A pipeline sends several commands in one round trip; TxPipeline wraps
-	// them in MULTI/EXEC so they run together.
+	// TxPipeline sends both commands in one round trip inside MULTI/EXEC.
+	// ExpireNX (Redis 7+) sets the TTL only once, so the window stays fixed.
 	pipe := rdb.TxPipeline()
 	hits := pipe.Incr(ctx, "rl:203.0.113.7")
-	pipe.Expire(ctx, "rl:203.0.113.7", time.Minute)
+	pipe.ExpireNX(ctx, "rl:203.0.113.7", time.Minute)
 	if _, err := pipe.Exec(ctx); err != nil {
 		log.Fatal(err)
 	}
@@ -196,7 +196,7 @@ func main() {
     { lines: [35, 42], text: "On a miss, load from the source of truth and `SET` the JSON with a 10-minute expiry. A failed `SET` is logged, not returned: the cache is an optimization, so the user still gets their answer." },
     { lines: [44, 55], text: "One client per process: it owns the connection pool. Short read and write timeouts bound how long a sick Redis can delay a request; `Ping` makes misconfiguration fail at startup instead of on the first request." },
     { lines: [63, 68], text: "`INCR` increments atomically on the server and returns the new value as `int64`. Doing `GET`, `+1`, `SET` in Go would lose updates when two instances race." },
-    { lines: [70, 78], text: "A transactional pipeline sends `INCR` and `EXPIRE` in one round trip and runs them as a unit, a common fixed-window rate-limit counter. `hits.Val()` is only meaningful after `Exec` returns." },
+    { lines: [70, 78], text: "A transactional pipeline sends `INCR` and `EXPIRE ... NX` in one round trip and runs them as a unit: a common fixed-window rate-limit counter. The `NX` matters: a plain `EXPIRE` on every request would push the expiry forward each time, so a client that never pauses for a full minute would keep one ever-growing counter. `hits.Val()` is only meaningful after `Exec` returns." },
   ],
   mistakes: [
     {
@@ -316,7 +316,7 @@ false true`,
       prompt: 'This pipeline should print the number of requests in the current window, but it always prints 0. Click the buggy line.',
       code: `pipe := rdb.TxPipeline()
 hits := pipe.Incr(ctx, key)
-pipe.Expire(ctx, key, time.Minute)
+pipe.ExpireNX(ctx, key, time.Minute)
 fmt.Println("requests:", hits.Val())
 if _, err := pipe.Exec(ctx); err != nil {
 	return err

@@ -12,7 +12,7 @@ import { Quiz } from '../components/Quiz.tsx'
 import { ExerciseCard } from '../components/ExerciseCard.tsx'
 import { Viz } from '../viz/index.tsx'
 import { Eyebrow, Empty, ButtonLink } from '../components/ui.tsx'
-import { glossary } from '../content/catalog.ts'
+import { useGlossary } from '../lib/glossary.ts'
 
 type SectionDef = [id: string, label: string]
 
@@ -198,7 +198,9 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
     const id = window.location.hash.slice(1)
     if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 100)
   }, [])
-  const terms = glossary.filter((g) => lesson.glossary?.includes(g.id) || g.lessons?.includes(lesson.id))
+  const { terms: glossary } = useGlossary()
+  // The lesson's own `glossary` field is the single source of its terms; definitions load lazily.
+  const terms = glossary?.filter((g) => lesson.glossary?.includes(g.id)) ?? []
   let n = 0
   return (
     <div className="mx-auto flex max-w-6xl gap-10">
@@ -247,8 +249,9 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
           {lesson.example.runnable ? (
             <>
               <p className="mb-2 text-sm text-ink-3">Edit and run it. Your changes are saved; Reset restores the original.</p>
-              <Playground initialCode={lesson.example.code} draftKey={`lesson:${lesson.id}`} expectedOutput={lesson.example.nondeterministic ? undefined : lesson.example.expectedOutput} title={lesson.example.filename} />
+              <Playground initialCode={lesson.example.code} draftKey={`lesson:${lesson.id}`} expectedOutput={lesson.example.nondeterministic ? undefined : lesson.example.expectedOutput} title={lesson.example.filename} race={lesson.example.race} expectRace={lesson.example.expectRace} />
               {lesson.example.nondeterministic && <p className="mt-2 text-xs text-ink-3">This program's output can differ between runs.</p>}
+              {lesson.example.race && <p className="mt-2 text-xs text-ink-3">Runs with the race detector on (<code>go run -race</code>).{lesson.example.expectRace ? ' This program races on purpose: expect a DATA RACE report and exit status 66.' : ''}</p>}
             </>
           ) : (
             <>

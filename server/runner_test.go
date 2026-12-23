@@ -132,16 +132,20 @@ func TestInfiniteLoopTimesOut(t *testing.T) {
 	}
 }
 
-func TestSleepTimesOut(t *testing.T) {
+func TestSleepTimesOut(t *testing.T) { testSleepTimesOut(t, false) }
+
+func testSleepTimesOut(t *testing.T, race bool) {
 	// Not CPU-bound, so only the wall clock can stop it.
-	res := run(t, RunRequest{Code: prog(`time.Sleep(time.Hour)`, "time")})
+	res := run(t, RunRequest{Race: race, Code: prog(`time.Sleep(time.Hour)`, "time")})
 	if !res.TimedOut {
 		t.Fatalf("res = %+v", res)
 	}
 }
 
-func TestNoNetwork(t *testing.T) {
-	res := run(t, RunRequest{Code: prog(`
+func TestNoNetwork(t *testing.T) { testNoNetwork(t, false) }
+
+func testNoNetwork(t *testing.T, race bool) {
+	res := run(t, RunRequest{Race: race, Code: prog(`
 	c, err := net.DialTimeout("tcp", "1.1.1.1:80", 3*time.Second)
 	if err == nil { c.Close(); fmt.Println("CONNECTED"); return }
 	fmt.Println("dial error:", err)
@@ -160,9 +164,11 @@ func TestNoNetwork(t *testing.T) {
 	}
 }
 
-func TestFilesystemIsolation(t *testing.T) {
+func TestFilesystemIsolation(t *testing.T) { testFilesystemIsolation(t, false) }
+
+func testFilesystemIsolation(t *testing.T, race bool) {
 	home, _ := os.UserHomeDir()
-	res := run(t, RunRequest{Code: prog(`
+	res := run(t, RunRequest{Race: race, Code: prog(`
 	for _, p := range []string{"/etc/passwd", "/etc/hostname", "`+home+`", "`+home+`/.ssh", "/home", "/usr/bin/sh", "/bin/sh", "/proc/1/root/etc/passwd"} {
 		_, err := os.Stat(p)
 		fmt.Println("stat", p, err == nil)
@@ -200,8 +206,10 @@ func TestFilesystemIsolation(t *testing.T) {
 	}
 }
 
-func TestEnvironmentIsClean(t *testing.T) {
-	res := run(t, RunRequest{Code: prog(`for _, e := range os.Environ() { fmt.Println(e) }`, "fmt", "os")})
+func TestEnvironmentIsClean(t *testing.T) { testEnvironmentIsClean(t, false) }
+
+func testEnvironmentIsClean(t *testing.T, race bool) {
+	res := run(t, RunRequest{Race: race, Code: prog(`for _, e := range os.Environ() { fmt.Println(e) }`, "fmt", "os")})
 	got := map[string]bool{}
 	for _, l := range strings.Split(strings.TrimSpace(res.Stdout), "\n") {
 		k, _, _ := strings.Cut(l, "=")
@@ -210,6 +218,10 @@ func TestEnvironmentIsClean(t *testing.T) {
 	for k := range got {
 		switch k {
 		case "HOME", "TMPDIR", "GOMAXPROCS", "GOMEMLIMIT":
+		case "GORACE":
+			if !race {
+				t.Errorf("GORACE set outside race mode")
+			}
 		default:
 			t.Errorf("unexpected env var %q", k)
 		}
@@ -232,8 +244,10 @@ func TestMemoryBombKilled(t *testing.T) {
 	}
 }
 
-func TestExecBombContained(t *testing.T) {
-	res := run(t, RunRequest{Code: prog(`
+func TestExecBombContained(t *testing.T) { testExecBombContained(t, false) }
+
+func testExecBombContained(t *testing.T, race bool) {
+	res := run(t, RunRequest{Race: race, Code: prog(`
 	for _, p := range []string{"/bin/sh", "sh", "/usr/bin/env"} {
 		err := exec.Command(p, "-c", "echo pwned").Run()
 		fmt.Println(p, err != nil)
@@ -243,10 +257,12 @@ func TestExecBombContained(t *testing.T) {
 	}
 }
 
-func TestForkBombContained(t *testing.T) {
+func TestForkBombContained(t *testing.T) { testForkBombContained(t, false) }
+
+func testForkBombContained(t *testing.T, race bool) {
 	// Re-executing itself is the only fork bomb available; RLIMIT_NPROC caps
 	// the sandbox's tasks and the timeout kills whatever is left.
-	res := run(t, RunRequest{Code: prog(`
+	res := run(t, RunRequest{Race: race, Code: prog(`
 	started := 0
 	for i := 0; i < 1000; i++ {
 		c := exec.Command("/proc/self/exe")
@@ -263,8 +279,10 @@ func TestForkBombContained(t *testing.T) {
 	}
 }
 
-func TestOutputFloodTruncated(t *testing.T) {
-	res := run(t, RunRequest{Code: prog(`
+func TestOutputFloodTruncated(t *testing.T) { testOutputFloodTruncated(t, false) }
+
+func testOutputFloodTruncated(t *testing.T, race bool) {
+	res := run(t, RunRequest{Race: race, Code: prog(`
 	line := strings.Repeat("x", 1023) + "\n"
 	for { fmt.Print(line) }`, "fmt", "strings")})
 	if !res.StdoutTruncated || len(res.Stdout) != defaultLimits.MaxOutputBytes || res.OK {
@@ -275,8 +293,10 @@ func TestOutputFloodTruncated(t *testing.T) {
 	}
 }
 
-func TestFileSizeLimit(t *testing.T) {
-	res := run(t, RunRequest{Code: prog(`
+func TestFileSizeLimit(t *testing.T) { testFileSizeLimit(t, false) }
+
+func testFileSizeLimit(t *testing.T, race bool) {
+	res := run(t, RunRequest{Race: race, Code: prog(`
 	err := os.WriteFile("/tmp/big", make([]byte, 64<<20), 0o644)
 	fmt.Println("big write error:", err != nil)`, "fmt", "os")})
 	if !strings.Contains(res.Stdout, "big write error: true") {

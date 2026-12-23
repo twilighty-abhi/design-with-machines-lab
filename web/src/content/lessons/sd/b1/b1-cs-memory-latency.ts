@@ -204,16 +204,16 @@ What you should see: round trips multiply, storage misses add, and geography bea
 orders := fetchOrders(ctx, id) // 1 RTT, independent of user
 recs := fetchRecs(ctx, id)     // 1 RTT, independent of both`,
 			right: `var g errgroup.Group
-g.Go(func() error { user, err = fetchUser(ctx, id); return err })
-g.Go(func() error { orders, err2 = fetchOrders(ctx, id); return err2 })
-g.Go(func() error { recs, err3 = fetchRecs(ctx, id); return err3 })
+g.Go(func() (err error) { user, err = fetchUser(ctx, id); return })
+g.Go(func() (err error) { orders, err = fetchOrders(ctx, id); return })
+g.Go(func() (err error) { recs, err = fetchRecs(ctx, id); return })
 err := g.Wait() // ~1 RTT total`,
-			explanation: 'Independent calls in series add their latencies. Issued concurrently, the request costs roughly the slowest call. (Each goroutine needs its own error variable; `errgroup` lives in `golang.org/x/sync`.)',
+			explanation: 'Independent calls in series add their latencies. Issued concurrently, the request costs roughly the slowest call. (Each closure returns its own named `err`, so the goroutines never share an error variable; each result variable is written by exactly one goroutine and read only after `Wait`. `errgroup` lives in `golang.org/x/sync`.)',
 		},
 		{
 			title: 'One query per item (N+1)',
 			wrong: `for _, id := range ids {
-	p, _ := db.QueryRow("SELECT ... WHERE id = $1", id) // N round trips
+	err := db.QueryRow("SELECT ... WHERE id = $1", id).Scan(&p) // N round trips
 	// ...
 }`,
 			right: `rows, _ := db.Query("SELECT ... WHERE id = ANY($1)", ids) // 1 round trip`,

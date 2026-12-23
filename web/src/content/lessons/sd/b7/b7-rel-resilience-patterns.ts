@@ -458,7 +458,7 @@ export const lesson: Lesson = {
   moduleId: 'b7-m1-resilience',
   title: 'Timeouts, retries and circuit breakers',
   minutes: 55,
-  glossary: ['sd-timeout', 'sd-retry', 'sd-exponential-backoff', 'sd-jitter', 'sd-circuit-breaker', 'sd-retry-storm', 'sd-retry-budget'],
+  glossary: ['sd-timeout', 'sd-retry', 'sd-exponential-backoff', 'sd-jitter', 'sd-circuit-breaker', 'sd-retry-storm', 'sd-retry-budget', 'sd-cascading-failure'],
   objectives: [
     'Explain why every remote call needs a deadline and how context deadlines propagate in Go',
     'Implement retries with capped exponential backoff and full jitter, and decide what is safe to retry',

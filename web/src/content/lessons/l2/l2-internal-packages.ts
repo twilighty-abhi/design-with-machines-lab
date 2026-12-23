@@ -36,7 +36,7 @@ export const lesson: Lesson = {
     "### What it is and isn't",
     "It's an **API boundary**, not a security mechanism: anyone can copy the code. What it guarantees is that no other module can *import* it, so you can rename, restructure or delete internal packages without a major version bump.",
     "### API surface",
-    "A package's API is everything exported, **including** exported methods of unexported types and exported variables whose type is unexported, because callers can reach them. The example below shows the same view pkg.go.dev and `go doc` give, so you can spot accidental exports.",
+    "A package's API is everything exported, **including** exported methods of unexported types and exported variables whose type is unexported, because callers can reach them. The example below strips a package down to its exported declarations with `go/ast`, so you can spot accidental exports. (It is stricter than `go doc` and pkg.go.dev, which hide methods of unexported types even though callers can still call them.)",
   ),
   deepDive: md(
     "### A typical module layout (static)",

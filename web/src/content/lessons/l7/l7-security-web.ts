@@ -144,7 +144,7 @@ func main() {
 200 <p>mallory said: &lt;script&gt;steal(document.cookie)&lt;/script&gt;</p><a href="#ZgotmplZ">profile</a>`,
   },
   walkthrough: [
-    { lines: [12, 15], text: "An `html/template` with values in three contexts: HTML text (`Author`, `Text`) and a URL attribute (`Link`). The escaping for each is chosen when the template is parsed, from its HTML structure." },
+    { lines: [12, 15], text: "An `html/template` with three values in two contexts: HTML text (`Author`, `Text`) and a URL attribute (`Link`). The escaping for each is chosen when the template is parsed, from its HTML structure." },
     { lines: [19, 27], text: "`http.MaxBytesReader` wraps the body so that reading more than 64 bytes fails. Real limits are larger (a few KB to MB, depending on the endpoint), but every endpoint that reads a body should have one." },
     { lines: [28, 35], text: "A stored-XSS attempt. In a real app these fields would come from the database, written earlier by an attacker." },
     { lines: [36, 37], text: "Wrapping the whole mux in `CrossOriginProtection` protects every state-changing route at once, including routes added later." },

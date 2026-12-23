@@ -152,7 +152,7 @@ http req=r2 status=404 err="checkout for bob: order 9: not found"`,
   quiz: [
     {
       kind: 'predict',
-      prompt: '`Secret` has a `String` method that redacts. Which lines leak the password?',
+      prompt: '`Secret` has a `String` method that redacts. What does this program print, and which lines leak the password?',
       code: `package main
 
 import "fmt"

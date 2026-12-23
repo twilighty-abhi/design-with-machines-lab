@@ -137,7 +137,7 @@ type ITab struct {
     "An assertion to a concrete type, `x.(Rect)`, compares the first word against the address of `Rect`'s type descriptor (or itab), so it is a single comparison. An assertion to another interface, `x.(io.Writer)`, needs an itab lookup via `getitab`. Type switches with many concrete cases use the cached `Hash` to jump quickly.",
     "### Equality, step by step",
     "`a == b` for interfaces: compare the first words (type identity); if equal and non-nil, call the type's equality function on the two data pointers. If the type has no equality function (slices, maps, functions, or structs containing them), the runtime panics: `runtime error: comparing uncomparable type []int`. The same happens when such a value is used as a key in a `map[any]V`: `runtime error: hash of unhashable type []int`.",
-    "### Empty interfaces with methods sets of zero",
+    "### Why `any` has no itab",
     "`any` uses the `eface` form because there is no method table to point to; a conversion from a non-empty interface to `any` just replaces the itab pointer with `itab.Type`.",
   ),
   example: {

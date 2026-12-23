@@ -160,8 +160,12 @@ if err := tx.Commit(); err != nil {
 	return err
 }
 return broker.Publish(ctx, "orders", evt) // crash here = event lost forever`,
-      right: go`tx.Exec("INSERT INTO orders ...")
-tx.Exec("INSERT INTO outbox (id, topic, payload) VALUES ($1, $2, $3)", evt.ID, "orders", payload)
+      right: go`if _, err := tx.Exec("INSERT INTO orders ..."); err != nil {
+	return err
+}
+if _, err := tx.Exec("INSERT INTO outbox (id, topic, payload) VALUES ($1, $2, $3)", evt.ID, "orders", payload); err != nil {
+	return err
+}
 return tx.Commit() // a relay publishes outbox rows afterwards`,
       explanation: "Any failure between commit and publish silently drops the event and downstream services never learn about the order. Writing the event in the same transaction makes it durable with the change.",
     },

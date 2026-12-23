@@ -254,7 +254,7 @@ next.ServeHTTP(w, r)`,
 	return
 }
 next.ServeHTTP(w, r)`,
-      explanation: "`http.Error` writes a response but does not stop the function. The handler still runs (and its writes produce `http: superfluous response.WriteHeader call` in the logs), so the limiter protects nothing.",
+      explanation: "`http.Error` writes a response but does not stop the function. The handler still runs and does all its work (its output is appended after the 429 body, and if it sets a status the server logs `http: superfluous response.WriteHeader call`), so the limiter protects nothing.",
     },
   ],
   bestPractices: [

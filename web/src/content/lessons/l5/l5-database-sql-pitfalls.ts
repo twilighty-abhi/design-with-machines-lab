@@ -28,7 +28,7 @@ export const lesson: Lesson = {
   },
   internals: md(
     "### Rows owns a connection",
-    "`QueryContext` checks a connection out of the pool and hands it to the returned `*sql.Rows`. The connection returns to the pool when `Next` returns false (end of data or error) or when you call `Close`. **Spec-level guarantee**: `Rows.Close` is idempotent and safe to defer, and calling it after the loop finished is harmless. Any early `return` or `break` without `Close` leaks the connection until the query's context is cancelled. `database/sql` watches that context and closes the rows when it is done, but it has no finalizer, so with `context.Background()` (or a long-lived context) the connection is gone for good. Inside an HTTP handler the request context ends with the request, which hides the leak in light testing and still lets it pile up under load while requests are in flight.",
+    "`QueryContext` checks a connection out of the pool and hands it to the returned `*sql.Rows`. The connection returns to the pool when `Next` returns false (end of data or error) or when you call `Close`. **Documented guarantee**: `Rows.Close` is idempotent and safe to defer, and calling it after the loop finished is harmless. Any early `return` or `break` without `Close` leaks the connection until the query's context is cancelled. `database/sql` watches that context and closes the rows when it is done, but it has no finalizer, so with `context.Background()` (or a long-lived context) the connection is gone for good. Inside an HTTP handler the request context ends with the request, which hides the leak in light testing and still lets it pile up under load while requests are in flight.",
     "### rows.Err()",
     "`Next` returns false both at the end of the result and when something went wrong: a network error, a server-side error part-way through, or the context being cancelled. `rows.Err()` distinguishes the two. Checking it is part of the loop, not an optional extra.",
     "### sql.ErrNoRows",
@@ -43,7 +43,7 @@ export const lesson: Lesson = {
     "### Detecting leaks in production",
     "Watch `db.Stats()`: `InUse` that climbs and never falls back, together with rising `WaitCount` and `WaitDuration`, is the signature of leaked rows or long transactions. Linters such as `rowserrcheck` and `sqlclosecheck` (both bundled in golangci-lint) catch many of these mistakes statically.",
     "### QueryRow with many rows",
-    "`QueryRowContext` on a query that returns several rows doesn't fail: `Scan` reads the first row and discards the rest. If you need \"exactly one\", enforce it with a unique constraint or `LIMIT 2` and a check.",
+    "`QueryRowContext` on a query that returns several rows doesn't fail: `Scan` reads the first row and discards the rest. If you need \"exactly one\", enforce it with a unique constraint, or run `QueryContext` with `LIMIT 2` and fail if a second row comes back.",
   ),
   example: {
     runnable: true,

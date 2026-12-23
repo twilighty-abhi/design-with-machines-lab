@@ -168,7 +168,7 @@ func main() {
 		{"cy", "water plants", day(14)},
 	}
 
-	// In production: NewReminders(realClock{}, emailNotifier{...}).
+	// In production: NewReminders(realClock{}, &emailNotifier{...}).
 	r := NewReminders(fixedClock{day(14)}, printNotifier{})
 	n, err := r.SendDue(tasks)
 	fmt.Println("sent:", n, "err:", err)

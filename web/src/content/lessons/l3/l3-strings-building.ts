@@ -235,7 +235,7 @@ for _, x := range xs {
 	b.Write(strconv.AppendInt(tmp[:0], int64(x), 10))
 	b.WriteByte(',')
 }`,
-      explanation: "`Sprintf` allocates a new string per call and goes through reflection-based formatting. `fmt.Fprintf(&b, \"%d,\", x)` avoids the intermediate string; `strconv.AppendInt` avoids formatting overhead entirely. Use the simple version until a profile says this loop matters.",
+      explanation: "`Sprintf` allocates a new string per call and goes through fmt's general-purpose formatting machinery (verb parsing, interface boxing of `x`). `fmt.Fprintf(&b, \"%d,\", x)` avoids the intermediate string; `strconv.AppendInt` avoids formatting overhead entirely. Use the simple version until a profile says this loop matters.",
     },
   ],
   bestPractices: [

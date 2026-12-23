@@ -53,15 +53,20 @@ func main() {
 	targets := map[string]time.Duration{"detect": 5 * time.Minute, "acknowledge": 5 * time.Minute, "mitigate": 15 * time.Minute}
 	injected, _ := first(log, Injected)
 	for _, m := range []struct {
-		name string
-		kind Kind
-	}{{"detect", Alerted}, {"acknowledge", Acked}, {"mitigate", Mitigated}} {
-		t, ok := first(log, m.kind)
-		if !ok {
-			fmt.Printf("%-12s never happened (finding!)\\n", m.name)
+		name     string
+		from, to Kind
+	}{{"detect", Injected, Alerted}, {"acknowledge", Alerted, Acked}, {"mitigate", Injected, Mitigated}} {
+		from, okFrom := first(log, m.from)
+		to, okTo := first(log, m.to)
+		if !okFrom || !okTo {
+			missing := m.to
+			if !okFrom {
+				missing = m.from
+			}
+			fmt.Printf("%-12s no %s event (finding!)\\n", m.name, missing)
 			continue
 		}
-		d := t.Sub(injected)
+		d := to.Sub(from)
 		verdict := "ok"
 		if d > targets[m.name] {
 			verdict = "MISSED target " + targets[m.name].String()
@@ -312,7 +317,7 @@ export const lesson: Lesson = {
     runnable: true,
     code: exampleCode,
     expectedOutput: `detect          4m30s  ok
-acknowledge     6m10s  MISSED target 5m0s
+acknowledge     1m40s  ok
 mitigate       21m20s  MISSED target 15m0s
 follow-ups:
 - [9m0s] runbook link in the alert points to a deleted wiki page
@@ -322,8 +327,8 @@ follow-ups:
     { lines: [8, 22], text: "The scribe's timeline is a list of typed, timestamped events: the fault injection, the first alert, the first human acknowledgement, the moment user impact stopped, and free-text notes about surprises." },
     { lines: [24, 34], text: "`first` returns the earliest event of a kind, so a second alert or a later acknowledgement does not distort the timings." },
     { lines: [36, 48], text: "A deterministic log from a game day where the orders database primary is stopped. Times are offsets from a fixed start, not `time.Now()`." },
-    { lines: [50, 67], text: "Each timing is measured from the injection and compared against the team's target. A stage that never happened (no alert at all) is itself the most important finding." },
-    { lines: [69, 74], text: "The scribe's notes become the follow-up list. Here the alert's runbook link was dead and the failover needed a credential the on-call engineer did not have: both explain the missed mitigation target and both are cheap to fix now, expensive to discover at 3 a.m." },
+    { lines: [50, 72], text: "Detection and mitigation are measured from the injection, acknowledgement from the first alert (the usual definition of time to acknowledge), and each is compared against the team's target. A stage that never happened (no alert at all) is itself the most important finding." },
+    { lines: [74, 79], text: "The scribe's notes become the follow-up list. Here the alert's runbook link was dead and the failover needed a credential the on-call engineer did not have: both explain the missed mitigation target and both are cheap to fix now, expensive to discover at 3 a.m." },
   ],
   failureExperiment: {
     spec: { kind: 'dist', props: { experiment: 'backpressure' } },
@@ -331,7 +336,7 @@ follow-ups:
       "**Run a two-person tabletop with the simulation:** one person is the facilitator, one the responder.",
       "1. Facilitator (privately): plan to slow the consumer to a crawl. Responder: before anything happens, write down which signal you expect to notice first and what your first action will be.\n2. Facilitator slows the consumer and narrates only what the responder's dashboards would show (queue depth, producer latency), not the cause. Scribe notes the time of each step.\n3. Responder diagnoses and mitigates in the simulation. Debrief: was the expected first signal the one that appeared? Which step would have needed access, a runbook or another team in real life?",
       "**In the Go example (real execution):**",
-      "1. Delete the `Alerted` event (line 43). Detection now prints `never happened (finding!)`: the scenario went undetected by monitoring, which outranks every other finding.\n2. Change the mitigation time on line 47 to `at(12, 0)`. All but acknowledgement meet their targets; the follow-up notes still matter, because the next responder may not be as lucky.",
+      "1. Delete the `Alerted` event (line 43). Detection and acknowledgement now print `no alerted event (finding!)`: the scenario went undetected by monitoring, which outranks every other finding.\n2. Change the mitigation time on line 47 to `at(12, 0)`. All three timings now meet their targets; the follow-up notes still matter, because the next responder may not be as lucky.",
     ),
   },
   production: md(

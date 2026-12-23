@@ -42,12 +42,12 @@ export const lesson: Lesson = {
   internals: md(
     "### The checklist (from the Go Code Review Comments)",
     "Go down the list; the first \"yes\" decides.",
-    "1. **Does the method modify the receiver?** Use a pointer.\n2. **Does the type contain something that must not be copied?** (`sync.Mutex`, `sync.WaitGroup`, `atomic.Int64`, `strings.Builder`, a `noCopy` guard) Use a pointer.\n3. **Is the type large?** A struct or array that is expensive to copy (think: \"would I pass all these fields as arguments?\") gets a pointer.\n4. **Is the type a map, func or chan?** Use a value; it already refers to shared data. For a slice type, use a value unless the method reslices or appends (then a pointer).\n5. **Is it a small, value-like type?** (`time.Time`-style structs, `type Celsius float64`, a `Point` with no pointer fields) Use a value.\n6. **Still unsure?** Use a pointer.",
+    "1. **Is the type a map, func or chan?** Use a value; it already refers to shared data, so methods that add map entries still work. For a slice type, use a value unless the method reslices or appends (then a pointer).\n2. **Does the method modify the receiver?** Use a pointer.\n3. **Does the type contain something that must not be copied?** (`sync.Mutex`, `sync.WaitGroup`, `atomic.Int64`, `strings.Builder`, a `noCopy` guard) Use a pointer.\n4. **Is the type large?** A struct or array that is expensive to copy (think: \"would I pass all these fields as arguments?\") gets a pointer.\n5. **Is it a small, value-like type?** (`time.Time`-style structs, `type Celsius float64`, a `Point` with no pointer fields) Use a value.\n6. **Still unsure?** Use a pointer.",
     "Then the **consistency rule**: once one method needs a pointer receiver, make them all pointer receivers.",
     "### Spec facts behind the checklist",
     "- The method set of `T` contains only value-receiver methods; `*T` contains both. So pointer receivers mean only `*T` satisfies interfaces requiring those methods.\n- Calling a method copies the receiver argument, exactly like any parameter: a value receiver gets a copy of the entire struct, including any mutex inside it.\n- `x.M()` with a pointer-receiver `M` is allowed on addressable `x` (Go inserts `&x`), so call sites look the same either way.",
     "### Tooling",
-    "`go vet`'s `copylocks` analyzer reports value receivers (and parameters, assignments, range variables) that copy a type containing a `sync.Locker`. Recorded with Go 1.27.5 for `func (h Hits) Count() int` where `Hits` has a `sync.Mutex` field:",
+    "`go vet`'s `copylocks` analyzer reports value receivers (and parameters, assignments, range variables) that copy a type containing a `sync.Locker`. Recorded with Go 1.27.5 for `func (h Hits) Count(page string) int` where `Hits` has a `sync.Mutex` field:",
     fence(`main.go:17:9: Count passes lock by value: play.Hits contains sync.Mutex`, 'text'),
   ),
   deepDive: md(
@@ -160,15 +160,15 @@ true false
   mistakes: [
     {
       title: 'A value receiver on a type with a mutex',
-      wrong: `func (h Hits) Count() int {
+      wrong: `func (h Hits) Count(page string) int {
 	h.mu.Lock() // locks a copy of the mutex
 	defer h.mu.Unlock()
-	return h.n
+	return h.n[page]
 }`,
-      right: `func (h *Hits) Count() int {
+      right: `func (h *Hits) Count(page string) int {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return h.n
+	return h.n[page]
 }`,
       explanation: md(
         "Each call copies the struct, mutex included, so the lock protects nothing (and copying it while another goroutine holds it is a race). It compiles; `go vet` reports:",

@@ -43,7 +43,7 @@ A system designer's job is mostly to **remove steps from this list** (caching, c
 | TLS 1.3 handshake | 1 | Connection reuse, session resumption, QUIC (combined) |
 | HTTP request → first byte | 1 + server time | CDN caching, faster backend |
 
-At 100 ms RTT, a cold HTTPS load spends ~300–400 ms on round trips **before the server even starts working**. That is why CDNs terminate connections close to users: the RTT itself shrinks.
+At 100 ms RTT, a cold HTTPS load spends roughly 250–350 ms (DNS, TCP and TLS setup, then the request's trip to the server) **before the server even starts working**, and the response needs another half RTT to come back. That is why CDNs terminate connections close to users: the RTT itself shrinks.
 
 ### The server part
 The request may pass a CDN (serve from cache or forward), a load balancer (pick a healthy instance), a reverse proxy (TLS termination, routing), and finally a Go handler that calls Redis and PostgreSQL. Each hop adds latency and a failure mode; each connection between hops is (ideally) pooled and warm.
@@ -201,9 +201,9 @@ body: <h1>hello</h1>`,
 		instructions: `Use the trace to watch phases appear and disappear (real requests on loopback):
 
 1. **Kill connection reuse**: before the loop, add \`client.Transport.(*http.Transport).DisableKeepAlives = true\`. Request 2 now repeats \`tcp connect\` and \`tls handshake\` — every request pays full setup. Multiply by a 100 ms RTT to see the cost on a real network.
-2. **Forget to close the body**: remove \`resp.Body.Close()\` and the \`io.ReadAll\`. Request 2 can no longer reuse the connection (it is still "busy" with the unread body) and opens a new one.
+2. **Forget to close the body**: remove \`resp.Body.Close()\`, the \`io.ReadAll\` and the \`body:\` print. Request 2 can no longer reuse the connection (it is still "busy" with the unread body) and opens a new one.
 3. **Slow server**: add \`time.Sleep(300 * time.Millisecond)\` in the handler and print \`time.Since\` between \`WroteRequest\` and \`GotFirstResponseByte\` (record \`time.Now()\` in both callbacks). That gap is **server time** (time to first byte minus network) — the part your Go code owns.
-4. Locally (not in the sandbox), change the URL host from \`127.0.0.1\` to \`localhost\` and watch \`dns lookup\` appear.
+4. Locally (not in the sandbox), change the URL host from \`127.0.0.1\` to \`localhost\` and watch \`dns lookup\` appear — followed by a certificate error, because the httptest certificate covers \`127.0.0.1\`, \`::1\` and \`example.com\` but not \`localhost\`. Hostname verification at work.
 
 Map each symptom to a layer: no reuse → connection handling; long \`ConnectStart\` → network/firewall; TLS errors → certificates; long wait for first byte → the server.`,
 	},

@@ -128,8 +128,8 @@ runtime error: slice bounds out of range [:3] with capacity 1`,
   walkthrough: [
     { lines: [5, 10], text: "`_ = b[3]` is the only check left in `le32`: recorded `-d=ssa/check_bce` output reports `main.go:8:7: Found IsInBounds` and nothing on line 9. The blank assignment has no other effect." },
     { lines: [12, 21], text: "`b = b[:len(a)]` is the only check in `sumPairs` (`Found IsSliceInBounds` on line 15). Inside the loop, `i` comes from ranging over `a`, so `a[i]` is in range, and `b` now has the same length, so `b[i]` is too." },
-    { lines: [34, 35], text: "Normal use: extra bytes after the first four are ignored (0x12345678 is read), and 1+10 + 2+20 + 3+30 = 66." },
-    { lines: [37, 40], text: "The hints are also where short inputs fail, **before** any work: `index out of range [3] with length 2` for `le32`, and a slice-bounds panic for `sumPairs` because `b` has capacity 1. Failing early is a nice side effect, since no partial results are produced." },
+    { lines: [35, 36], text: "Normal use: extra bytes after the first four are ignored (0x12345678 is read), and 1+10 + 2+20 + 3+30 = 66." },
+    { lines: [38, 41], text: "The hints are also where short inputs fail, **before** any work: `index out of range [3] with length 2` for `le32`, and a slice-bounds panic for `sumPairs` because `b` has capacity 1. Failing early is a nice side effect, since no partial results are produced." },
   ],
   mistakes: [
     {
@@ -197,7 +197,7 @@ v := table[b] // a byte can't exceed 255: no check`,
     },
     {
       kind: 'findbug',
-      prompt: 'This decoder has four bounds checks where one would do. Click the line where a single hint should go (the line that should become `_ = b[7]`).',
+      prompt: 'This decoder has eight bounds checks where one would do. Click the first line that performs a checked access: a single hint `_ = b[7]` belongs immediately before it.',
       code: `func be64(b []byte) uint64 {
 	var v uint64
 	v |= uint64(b[0]) << 56
@@ -210,8 +210,8 @@ v := table[b] // a byte can't exceed 255: no check`,
 	v |= uint64(b[7])
 	return v
 }`,
-      bugLines: [2],
-      explanation: "Insert `_ = b[7]` before the first access (here, in place of or right after `var v uint64`). Then all eight accesses are proven in range. Without it each access is checked in turn, eight checks in total.",
+      bugLines: [3],
+      explanation: "`b[0]` on this line is the first indexed access. Insert `_ = b[7]` just before it (after `var v uint64`); then all eight accesses are proven in range. Without it each access is checked in turn, eight checks in total.",
     },
     {
       kind: 'mcq',

@@ -150,7 +150,7 @@ func main() {
     { lines: [14, 16], text: "`FieldErrors` maps field names to messages and implements `error`, so `Validate` can return it through the normal error path." },
     { lines: [25, 29], text: "Normalize first: trim spaces and lowercase case-insensitive values, so `\"  Ada@Example.COM \"` and `\"ada@example.com\"` are the same user." },
     { lines: [31, 51], text: "`Validate` checks every field and collects **all** failures. `mail.ParseAddress` parses RFC 5322 addresses; comparing `a.Address` to the input rejects forms like `Ada <ada@x.com>`. The plan uses a `switch` as an allow-list. It returns a literal `nil` when valid." },
-    { lines: [53, 58], text: "Decoding failure is a **400**: the request is malformed. (Use the `decodeJSON` helper from m05 in real code; it's simplified here.)" },
+    { lines: [53, 58], text: "Decoding failure is a **400**: the request is malformed. (Simplified: real code uses the `decodeJSON` helper from [Decoding JSON bodies safely](/lesson/l5-request-json), and `http.Error` labels this JSON text `text/plain`, so use the `writeError` helper from [JSON responses and errors](/lesson/l5-responses-json) instead.)" },
     { lines: [59, 66], text: "Normalize, validate, and if `errors.As` finds `FieldErrors`, answer **422** with every field message. Maps encode with sorted keys, so the output order is stable." },
     { lines: [67, 67], text: "Only normalized, validated input reaches this point, where a real handler would call the service." },
     { lines: [70, 80], text: "Three requests: messy but valid input (normalized to `ada@example.com` and `pro`), well-formed input with four invalid fields (one 422 listing all four), and truncated JSON (400)." },

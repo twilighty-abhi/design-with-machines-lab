@@ -100,7 +100,7 @@ export const lesson: Lesson = {
     "The format, documented in package `runtime`:",
     fence(`gc # @#s #%: #+#+# ms clock, #+#/#/#+# ms cpu, #->#-># MB, # MB goal, # MB stacks, #MB globals, # P`, 'text'),
     "- `gc 4 @0.029s 4%`: cycle number, time since start, share of CPU spent in GC so far.\n- `0.017+4.3+0.004 ms clock`: wall time of STW sweep termination + concurrent mark + STW mark termination. The two STW numbers are the pauses: 17 µs and 4 µs here.\n- `0.068+0.32/0.046/4.3+0.017 ms cpu`: CPU time for sweep termination + mark split as **assist / background / idle** + mark termination.\n- `19->22->11 MB`: heap at cycle start, at cycle end, and live (marked) heap.\n- `22 MB goal`: the heap goal. With 11 MB live and GOGC=100, the next goal is about 22–23 MB, as predicted by the formula.\n- `4 P`: GOMAXPROCS. `(forced)` marks cycles started by `runtime.GC()`.",
-    "Notice cycles 1 and 2: heap at end (4, 9 MB) exceeds the goal (4, 8 MB) and assist time is high (1.6, 2.9 ms) while the program builds its live heap faster than the pacer predicted. From cycle 3 the pacer has learned the allocation rate, and idle workers do most of the marking.",
+    "Notice cycles 1 and 2: heap at end (4 and 9 MB) reaches or overshoots the goal (4 and 8 MB) and assist time is high (1.6, 2.9 ms) while the program builds its live heap faster than the pacer predicted. From cycle 3 the pacer has learned the allocation rate, and idle workers do most of the marking.",
   ),
   deepDive: md(
     "### Why the pacer was redesigned in Go 1.18",
