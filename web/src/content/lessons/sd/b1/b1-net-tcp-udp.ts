@@ -5,6 +5,7 @@ export const lesson: Lesson = {
 	moduleId: 'b1-m2-networking',
 	title: 'TCP and UDP',
 	minutes: 16,
+	glossary: ['sd-tcp', 'sd-udp', 'sd-head-of-line-blocking', 'sd-http3-quic', 'sd-listen-backlog'],
 	objectives: [
 		'Walk through the TCP three-way handshake and teardown, and say what each costs in round trips',
 		'Explain how TCP provides reliability (sequence numbers, ACKs, retransmission), flow control and congestion control',

@@ -5,6 +5,7 @@ export const lesson: Lesson = {
 	moduleId: 'b1-m1-machines',
 	title: 'Processes, threads and scheduling',
 	minutes: 16,
+	glossary: ['sd-cgroup', 'sd-container', 'scheduler', 'gomaxprocs'],
 	objectives: [
 		'Explain what the OS gives a process (address space, file descriptors, PID) and what threads share',
 		'Describe how a preemptive OS scheduler time-slices threads across CPU cores, and what a context switch costs',

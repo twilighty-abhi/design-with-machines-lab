@@ -5,6 +5,7 @@ export const lesson: Lesson = {
 	moduleId: 'b1-m2-networking',
 	title: 'DNS',
 	minutes: 12,
+	glossary: ['sd-dns', 'sd-ttl', 'sd-udp', 'sd-negative-caching', 'sd-service-discovery', 'sd-ndots'],
 	objectives: [
 		'Trace a name lookup from stub resolver through recursive resolver, root, TLD and authoritative servers',
 		'Explain record types (A, AAAA, CNAME, NS, MX, TXT) and what TTL controls',

@@ -5,6 +5,7 @@ export const lesson: Lesson = {
 	moduleId: 'b1-m3-web',
 	title: 'TLS and HTTPS',
 	minutes: 14,
+	glossary: ['sd-tls', 'sd-mtls', 'sd-http3-quic', 'sd-tcp'],
 	objectives: [
 		'State what TLS guarantees (confidentiality, integrity, server authentication) and what it does not hide',
 		'Walk through the TLS 1.3 handshake and count its round trips',

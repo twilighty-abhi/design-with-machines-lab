@@ -5,6 +5,7 @@ export const lesson: Lesson = {
 	moduleId: 'b1-m4-estimation',
 	title: 'Latency, throughput and percentiles',
 	minutes: 14,
+	glossary: ['sd-latency', 'sd-throughput', 'sd-percentile', 'sd-littles-law', 'sd-coordinated-omission'],
 	objectives: [
 		'Distinguish latency, throughput, bandwidth and utilization',
 		'Compute and interpret percentiles (p50, p95, p99) and explain why averages mislead',

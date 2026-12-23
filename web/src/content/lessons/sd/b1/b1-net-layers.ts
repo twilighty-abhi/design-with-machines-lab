@@ -5,6 +5,7 @@ export const lesson: Lesson = {
 	moduleId: 'b1-m2-networking',
 	title: 'Network layers, IP and ports',
 	minutes: 14,
+	glossary: ['sd-tcp', 'sd-udp', 'sd-l4-vs-l7', 'sd-nat', 'sd-load-balancer'],
 	objectives: [
 		'Map the OSI and TCP/IP models and say what each layer adds',
 		'Explain how IP addresses, subnets and routing get a packet to a machine',
