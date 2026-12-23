@@ -143,7 +143,7 @@ func main() {
 	client := &http.Client{Transport: &http.Transport{DialContext: ln.Dial, DisableKeepAlives: true}}
 	inflight := make(chan string, 1)
 	go func() {
-		resp, err := client.Get("http://app/report")
+		resp, err := client.Get("http://api.example.com/report")
 		if err != nil {
 			inflight <- err.Error()
 			return
@@ -161,7 +161,7 @@ func main() {
 	fmt.Println("   Shutdown returned:", err)
 	fmt.Println("   Serve returned:", <-serveErr)
 	fmt.Println("   in-flight request got:", <-inflight)
-	_, err = client.Get("http://app/report")
+	_, err = client.Get("http://api.example.com/report")
 	fmt.Println("   new request refused:", err != nil)
 
 	fmt.Println("2. stop background workers")
