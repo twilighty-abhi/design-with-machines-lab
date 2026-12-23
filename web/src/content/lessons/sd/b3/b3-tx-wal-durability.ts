@@ -14,7 +14,7 @@ export const lesson: Lesson = {
     'Implement WAL redo recovery with torn-record detection in Go',
   ],
   skills: ['databases', 'reliability', 'data-structures'],
-  glossary: ['sd-wal', 'sd-acid', 'sd-buffer-pool', 'sd-rpo', 'sd-rto', 'sd-replication-lag', 'sd-failover'],
+  glossary: ['sd-wal', 'sd-acid', 'sd-buffer-pool', 'sd-rpo', 'sd-rto', 'sd-replication-lag', 'sd-failover', 'sd-pitr'],
   intro: md(
     "When `COMMIT` returns, you expect the data to survive a power cut one millisecond later. The obvious way, writing every changed data page to disk before returning, is slow: a transaction that touches five rows in five places would need five random page writes and five waits for the disk.",
     "Databases do something cheaper. They append a compact description of every change to a sequential file, the **write-ahead log (WAL)**, and at commit they wait only until the log, not the data pages, is safely on disk (`fsync`). The changed pages stay in memory (the buffer pool) and reach disk later, in the background. If the machine crashes, the log is replayed to bring the data files up to date.",

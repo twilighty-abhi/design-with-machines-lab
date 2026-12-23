@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m8-evolution',
   title: 'Incremental migration with the strangler fig',
   minutes: 14,
+  glossary: ['sd-strangler-fig', 'sd-branch-by-abstraction', 'sd-parallel-run', 'sd-feature-flag', 'sd-anti-corruption-layer'],
   objectives: [
     'Explain the strangler fig pattern and why incremental replacement beats a big-bang rewrite in most cases',
     'Route traffic slice by slice from a legacy system to a new one through a facade (reverse proxy)',

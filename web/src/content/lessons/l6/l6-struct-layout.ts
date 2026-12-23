@@ -387,5 +387,5 @@ func TestEventFields(t *testing.T) {
     { title: 'Package unsafe', url: 'https://pkg.go.dev/unsafe', kind: 'package' },
     { title: 'fieldalignment analyzer', url: 'https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/fieldalignment', kind: 'package' },
   ],
-  glossary: ['struct-padding', 'unsafe', 'struct'],
+  glossary: ['struct-padding', 'unsafe', 'struct', 'comparable'],
 }

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m21-caching',
   title: 'An in-process cache',
   minutes: 14,
+  glossary: ['rwmutex', 'singleflight', 'sd-ttl', 'sd-eviction-policy', 'sd-cache-stampede', 'mutex'],
   objectives: [
     'Build a generic TTL cache that is safe for concurrent use with sync.RWMutex',
     'Expire entries lazily on read and sweep them with a janitor',

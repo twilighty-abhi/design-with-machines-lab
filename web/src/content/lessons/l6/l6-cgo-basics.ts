@@ -69,6 +69,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m20-cgo',
   title: 'Calling C from Go',
   minutes: 16,
+  glossary: ['cgo', 'cgo-handle', 'unsafe'],
   objectives: [
     'Write a cgo preamble and call C functions, types and constants through the C pseudo-package',
     'Convert strings and byte slices with C.CString, C.GoString and C.GoBytes, and free what C allocated',

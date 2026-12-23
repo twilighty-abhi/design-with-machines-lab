@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m27-api-docs',
   title: 'Documenting APIs with OpenAPI',
   minutes: 12,
+  glossary: ['embed-directive', 'sd-contract-test', 'sd-breaking-change'],
   objectives: [
     'Read and write the core of an OpenAPI 3.1 document: paths, operations, parameters, schemas, responses',
     'Compare spec-first (generate code from the document) with code-first (generate the document from code)',

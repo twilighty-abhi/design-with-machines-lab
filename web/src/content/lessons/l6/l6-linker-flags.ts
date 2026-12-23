@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m23-linker',
   title: 'Linker flags and build metadata',
   minutes: 14,
+  glossary: ['ldflags-x', 'build-info', 'go-build', 'pseudo-version'],
   objectives: [
     'Describe what the Go linker does, including dead-code elimination',
     'Inject version strings with -ldflags -X and know when -X silently does nothing',

@@ -14,7 +14,7 @@ export const lesson: Lesson = {
     'Preserve per-key order with concurrent processing in Go',
   ],
   skills: ['distributed', 'concurrency', 'backend'],
-  glossary: ['sd-consumer-group', 'sd-partition-key', 'sd-log-based-broker', 'sd-competing-consumers', 'sd-poison-message', 'sd-dead-letter-queue', 'sd-consumer-lag', 'sd-hot-key', 'sd-rebalancing'],
+  glossary: ['sd-consumer-group', 'sd-partition-key', 'sd-log-based-broker', 'sd-competing-consumers', 'sd-poison-message', 'sd-dead-letter-queue', 'sd-consumer-lag', 'sd-hot-key', 'sd-rebalancing', 'sd-head-of-line-blocking'],
   intro: md(
     "A single queue consumed by a single worker processes messages in exactly the order they were sent, and is limited to one worker's speed. Adding workers to the same queue (competing consumers) scales throughput but destroys order: message 2 can finish before message 1. Most systems do not need a **total** order anyway; they need events **for the same entity** (one account, one order, one user) processed in order.",
     "Log-based brokers such as Kafka make that the unit of scaling: a topic is split into **partitions**, each an ordered log; a message's **key** decides its partition; and each partition is consumed by exactly one member of a **consumer group** at a time. Order holds per partition, parallelism comes from many partitions. This lesson covers how to choose keys, how assignment and rebalancing work, and how one bad message can stall a partition.",

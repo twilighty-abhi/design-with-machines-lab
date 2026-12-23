@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m02-ddd',
   title: 'Bounded contexts and ubiquitous language',
   minutes: 14,
+  glossary: ['sd-bounded-context', 'sd-ubiquitous-language', 'sd-anti-corruption-layer', 'sd-context-map', 'sd-published-language', 'sd-modular-monolith'],
   objectives: [
     'Explain ubiquitous language and why code identifiers should use the domain experts\' words',
     'Identify bounded contexts where the same word means different things',

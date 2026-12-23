@@ -626,6 +626,7 @@ export const lesson: Lesson = {
   moduleId: 'b7-m2-observability',
   title: 'Instrumenting with OpenTelemetry',
   minutes: 18,
+  glossary: ['sd-opentelemetry', 'sd-otlp', 'sd-otel-collector', 'sd-traceparent', 'sd-trace', 'sd-context-propagation', 'sd-cardinality'],
   objectives: [
     'Separate what libraries do (OpenTelemetry API) from what the application does (SDK setup, exporters, sampling)',
     'Create spans with good names, attributes and status, following the HTTP semantic conventions',

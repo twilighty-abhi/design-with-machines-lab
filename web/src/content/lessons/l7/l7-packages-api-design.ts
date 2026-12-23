@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m06-maintainable-packages',
   title: 'Designing package APIs that last',
   minutes: 14,
+  glossary: ['exported-identifier', 'internal-package', 'useful-zero-value', 'doc-comment', 'accept-interfaces'],
   objectives: [
     'Keep a package\'s exported surface minimal and its names readable at the call site',
     'Use internal/ to share code inside a module without making it public API',

@@ -93,6 +93,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m12-execution-tracing',
   title: 'Flight recording in production',
   minutes: 12,
+  glossary: ['flight-recorder', 'execution-trace', 'sd-trace'],
   objectives: [
     'Explain why a ring buffer of recent trace data beats starting a trace after a problem',
     'Configure trace.FlightRecorder (Go 1.25+) with MinAge and MaxBytes',

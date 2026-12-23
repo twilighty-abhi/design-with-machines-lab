@@ -523,5 +523,5 @@ func TestDraining(t *testing.T) {
     { title: 'Kubernetes: Container lifecycle hooks', url: 'https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/', kind: 'official' },
     { title: 'Package net/http: Server.Shutdown', url: 'https://pkg.go.dev/net/http#Server.Shutdown', kind: 'package' },
   ],
-  glossary: ['graceful-shutdown', 'httptest', 'context'],
+  glossary: ['graceful-shutdown', 'httptest', 'context', 'sd-probe', 'sd-pod', 'sd-rolling-update', 'sd-connection-draining', 'sd-pid-1'],
 }

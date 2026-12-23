@@ -28,6 +28,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m4-variables',
   title: 'Declaring variables',
   minutes: 12,
+  glossary: ['short-variable-declaration', 'type-inference-variables', 'blank-identifier', 'zero-value', 'scope'],
   objectives: [
     'Use the three forms of var and the short declaration :=',
     'Know exactly when := declares and when it assigns',

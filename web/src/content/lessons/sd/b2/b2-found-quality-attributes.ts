@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m1-foundations',
   title: 'Quality attributes and trade-offs',
   minutes: 14,
+  glossary: ['sd-quality-attribute', 'sd-quality-attribute-scenario', 'sd-tradeoff-point', 'sd-adr', 'sd-slo'],
   objectives: [
     'Explain architecture as the set of decisions that are expensive to change',
     'Name the main quality attributes (latency, availability, modifiability, security, cost) and state them as measurable scenarios',

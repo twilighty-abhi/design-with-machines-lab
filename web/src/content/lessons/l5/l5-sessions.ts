@@ -62,6 +62,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m10-jwt-sessions',
   title: 'Sessions and signed cookies',
   minutes: 14,
+  glossary: ['sd-session', 'hmac', 'constant-time-compare', 'sd-session-fixation'],
   objectives: [
     'Compare server-side sessions with client-side signed cookies',
     'Sign and verify cookie values with crypto/hmac, binding the cookie name and an expiry',

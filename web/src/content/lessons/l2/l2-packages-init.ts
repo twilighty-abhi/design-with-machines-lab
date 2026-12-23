@@ -39,6 +39,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m14-packages',
   title: 'Package initialization and import cycles',
   minutes: 12,
+  glossary: ['package-initialization', 'init-function', 'import-path', 'package'],
   objectives: [
     'Predict the order in which package-level variables are initialized (by dependency, not by position)',
     'Describe when init functions run, in which order, and what they are for',

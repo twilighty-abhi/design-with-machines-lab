@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m22-compiler-optimizations',
   title: 'Bounds-check elimination',
   minutes: 14,
+  glossary: ['bounds-check-elimination', 'ssa', 'slice', 'panic'],
   objectives: [
     'Explain why Go checks every index and slice expression, and what a bounds check costs',
     'List the remaining checks in a package with -gcflags=-d=ssa/check_bce',

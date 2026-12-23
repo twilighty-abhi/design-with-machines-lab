@@ -21,6 +21,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m3-first-program',
   title: 'Anatomy of a Go program',
   minutes: 10,
+  glossary: ['package', 'package-main', 'import-path', 'gofmt', 'exported-identifier'],
   objectives: [
     'Name the parts of a Go source file: package clause, imports, top-level declarations',
     'Explain what makes a package an executable (package main + func main)',

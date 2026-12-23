@@ -29,6 +29,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m13-methods',
   title: 'Methods on any defined type',
   minutes: 12,
+  glossary: ['defined-type', 'method', 'underlying-type', 'stringer', 'time-duration'],
   objectives: [
     'Declare methods on defined non-struct types such as `type Celsius float64` and `type IDs []int`',
     'Explain why methods can only be declared on types from the same package',

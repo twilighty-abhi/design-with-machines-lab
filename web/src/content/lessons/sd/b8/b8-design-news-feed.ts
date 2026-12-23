@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m3-realtime-social',
   title: 'Designing a news feed',
   minutes: 22,
+  glossary: ['sd-fan-out-on-write', 'sd-fan-out-on-read', 'sd-cursor-pagination', 'sd-cache-aside'],
   objectives: [
     'Scope a home feed: who sees what, how fresh, chronological or ranked',
     'Compare fan-out on write (push) and fan-out on read (pull) with numbers, and explain the hybrid for high-follower accounts',

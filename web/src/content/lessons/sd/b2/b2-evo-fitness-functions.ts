@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m8-evolution',
   title: 'Guarding architecture with fitness functions',
   minutes: 12,
+  glossary: ['sd-fitness-function', 'sd-dependency-rule', 'sd-quality-attribute', 'sd-acyclic-dependencies'],
   objectives: [
     'Define an architectural fitness function and give examples for structure, performance and compatibility',
     'Write a Go test that enforces a dependency rule by parsing import declarations',

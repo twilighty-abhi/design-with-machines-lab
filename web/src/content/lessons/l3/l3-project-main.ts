@@ -34,6 +34,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m01-project-structure',
   title: 'Keeping main small',
   minutes: 10,
+  glossary: ['package-main', 'dependency-injection', 'io-writer', 'context'],
   objectives: [
     'Write a main that only wires the process environment into a run function',
     'Pass arguments, output streams and configuration into run as parameters',

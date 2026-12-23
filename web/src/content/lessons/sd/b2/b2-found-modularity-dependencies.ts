@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m1-foundations',
   title: 'Modules and dependency direction',
   minutes: 16,
+  glossary: ['sd-information-hiding', 'sd-acyclic-dependencies', 'sd-dependency-inversion', 'sd-instability', 'sd-coupling', 'internal-package'],
   objectives: [
     'Explain information hiding: modules are defined by the design decisions they hide',
     'State the acyclic dependencies principle and why Go enforces it for packages',

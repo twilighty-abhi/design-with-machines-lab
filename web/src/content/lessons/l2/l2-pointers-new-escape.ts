@@ -70,6 +70,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m10-pointers',
   title: 'new, composite literal addresses and where values live',
   minutes: 12,
+  glossary: ['new', 'escape-analysis', 'heap-allocation', 'stack-allocation', 'composite-literal', 'address-operator'],
   objectives: [
     'Create pointers with `new(T)`, `&T{...}`, `&x` and, since Go 1.26, `new(expr)`',
     'Know which expressions are addressable and which `&` rejects',

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m24-runtime-internals',
   title: 'Scheduler deep dive',
   minutes: 18,
+  glossary: ['scheduler', 'work-stealing', 'preemption', 'gomaxprocs', 'network-poller'],
   objectives: [
     'Revisit G, M and P and the per-P run queues, runnext and the global queue',
     'Follow findRunnable\'s search order, including the 1-in-61 fairness check and work stealing',

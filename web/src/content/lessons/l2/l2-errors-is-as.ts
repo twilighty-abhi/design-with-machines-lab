@@ -43,6 +43,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m25-errors-is-as',
   title: 'errors.Is, errors.As and errors.AsType',
   minutes: 14,
+  glossary: ['errors-is', 'errors-as', 'error-wrapping', 'type-assertion', 'sentinel-error', 'custom-error-type'],
   objectives: [
     'Explain why == and type assertions miss wrapped errors',
     'Use errors.Is to find a specific error value anywhere in an error tree',

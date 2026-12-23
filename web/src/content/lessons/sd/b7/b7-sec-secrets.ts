@@ -590,5 +590,5 @@ main.Secret{v:"hunter2"}`,
     { title: 'The Twelve-Factor App: Config', url: 'https://12factor.net/config', kind: 'official' },
     { title: 'Go: package crypto/cipher', url: 'https://pkg.go.dev/crypto/cipher', kind: 'package' },
   ],
-  glossary: ['sd-secrets-management', 'sd-k8s-secret', 'sd-least-privilege'],
+  glossary: ['sd-secrets-management', 'sd-k8s-secret', 'sd-least-privilege', 'sd-envelope-encryption'],
 }

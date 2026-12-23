@@ -324,5 +324,5 @@ func TestMascotsFixed(t *testing.T) {
     { title: 'Using Subtests and Sub-benchmarks', url: 'https://go.dev/blog/subtests', kind: 'blog' },
     { title: 'Go 1.22 release notes: language changes', url: 'https://go.dev/doc/go1.22#language', kind: 'official' },
   ],
-  glossary: ['subtest', 'table-driven-test'],
+  glossary: ['subtest', 'table-driven-test', 'test-helper', 'loop-variable', 'data-race', 'race-detector'],
 }

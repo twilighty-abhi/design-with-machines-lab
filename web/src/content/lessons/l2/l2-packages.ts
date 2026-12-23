@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m14-packages',
   title: 'Packages and imports',
   minutes: 14,
+  glossary: ['package', 'import-path', 'exported-identifier', 'module-path', 'package-main'],
   objectives: [
     'Explain that a package is one directory of .go files sharing a package clause',
     'Distinguish an import path (where the package lives) from a package name (what you type in code)',

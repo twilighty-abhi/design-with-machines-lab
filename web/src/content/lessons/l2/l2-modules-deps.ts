@@ -17,6 +17,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m16-modules',
   title: 'Adding and upgrading dependencies',
   minutes: 14,
+  glossary: ['go-mod', 'go-sum', 'go-mod-tidy', 'module-cache', 'goproxy', 'gosumdb', 'tool-directive'],
   objectives: [
     'Read a go.mod file: module path, go line, direct and indirect requirements',
     'Add, upgrade, downgrade and remove dependencies with go get, and clean up with go mod tidy',

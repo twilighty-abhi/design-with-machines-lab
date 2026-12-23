@@ -351,5 +351,5 @@ func TestSquares(t *testing.T) {
     { title: 'Go by Example: Range over Channels', url: 'https://gobyexample.com/range-over-channels', kind: 'tutorial' },
     { title: 'Go Concurrency Patterns: Pipelines and cancellation', url: 'https://go.dev/blog/pipelines', kind: 'blog' },
   ],
-  glossary: ['channel', 'close-channel', 'nil-channel', 'deadlock', 'goroutine-leak'],
+  glossary: ['channel', 'close-channel', 'nil-channel', 'deadlock', 'goroutine-leak', 'range'],
 }

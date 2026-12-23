@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m2-foundational-designs',
   title: 'Designing a URL shortener',
   minutes: 22,
+  glossary: ['sd-base62', 'sd-snowflake-id', 'sd-ticket-server', 'sd-negative-caching', 'sd-cache-aside'],
   objectives: [
     'Walk the URL-shortener design challenge end to end with stated numbers',
     'Compare four id-generation strategies (random + unique insert, counter ranges, Snowflake-style ids, hashing the URL) and pick one for given requirements',

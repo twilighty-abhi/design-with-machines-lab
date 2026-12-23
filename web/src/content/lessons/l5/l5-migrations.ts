@@ -459,5 +459,5 @@ func TestPendingRejectsBadInput(t *testing.T) {
     { title: 'golang-migrate (github.com/golang-migrate/migrate)', url: 'https://github.com/golang-migrate/migrate', kind: 'repo' },
     { title: 'Martin Fowler: Parallel Change (expand/contract)', url: 'https://martinfowler.com/bliki/ParallelChange.html', kind: 'blog' },
   ],
-  glossary: ['embed-directive', 'interface'],
+  glossary: ['embed-directive', 'interface', 'sd-schema-migration', 'sd-expand-contract', 'fs-fs'],
 }

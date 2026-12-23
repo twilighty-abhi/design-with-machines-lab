@@ -5,6 +5,7 @@ export const lesson: Lesson = {
 	moduleId: 'b1-m4-estimation',
 	title: 'Back-of-the-envelope estimation',
 	minutes: 16,
+	glossary: ['sd-back-of-envelope', 'sd-headroom', 'sd-capacity-planning', 'sd-throughput'],
 	objectives: [
 		'Turn product assumptions (users, actions, sizes) into requests per second, storage and bandwidth',
 		'Use rounding shortcuts (a day ≈ 10⁵ s, powers of ten, decimal vs binary units) without losing the order of magnitude',

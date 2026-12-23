@@ -417,5 +417,5 @@ func TestUpgradeTargetErrors(t *testing.T) {
     { title: 'Go blog: Vulnerability Management for Go', url: 'https://go.dev/blog/vuln', kind: 'blog' },
     { title: 'golang/govulncheck-action', url: 'https://github.com/golang/govulncheck-action', kind: 'repo' },
   ],
-  glossary: ['govulncheck', 'module'],
+  glossary: ['govulncheck', 'module', 'sd-sbom'],
 }

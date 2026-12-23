@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m03-hexagonal',
   title: 'Wiring it together in main',
   minutes: 12,
+  glossary: ['sd-composition-root', 'sd-adapter', 'sd-port', 'dependency-injection', 'package-main'],
   objectives: [
     'Use main (or a run function it calls) as the composition root that constructs every adapter',
     'Inject configuration, environment and output streams into run so the whole program is testable',

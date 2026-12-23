@@ -405,5 +405,5 @@ func TestMultipliers(t *testing.T) {
     { title: 'Go FAQ: What happens with closures running as goroutines?', url: 'https://go.dev/doc/faq#closures_and_goroutines', kind: 'official' },
     { title: 'Go 1.22 release notes', url: 'https://go.dev/doc/go1.22', kind: 'official' },
   ],
-  glossary: ['closure', 'loop-variable', 'goroutine', 'data-race'],
+  glossary: ['closure', 'loop-variable', 'goroutine', 'data-race', 'race-detector', 'anonymous-function'],
 }

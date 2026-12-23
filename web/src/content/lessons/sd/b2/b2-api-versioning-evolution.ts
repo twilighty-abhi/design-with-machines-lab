@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m4-api-design',
   title: 'API versioning and evolution',
   minutes: 16,
+  glossary: ['sd-api-versioning', 'sd-breaking-change', 'sd-tolerant-reader', 'sd-deprecation-sunset', 'sd-field-presence', 'sd-expand-contract'],
   objectives: [
     'Classify API changes as additive (safe) or breaking, for JSON and for Protocol Buffers',
     'Write tolerant readers that keep working when providers add fields',

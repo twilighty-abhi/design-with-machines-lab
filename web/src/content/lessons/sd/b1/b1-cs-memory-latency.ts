@@ -5,6 +5,7 @@ export const lesson: Lesson = {
 	moduleId: 'b1-m1-machines',
 	title: 'The memory hierarchy and latency numbers',
 	minutes: 14,
+	glossary: ['sd-latency', 'sd-throughput', 'false-sharing'],
 	objectives: [
 		'Name the levels of the memory/storage hierarchy and their approximate latencies',
 		'Reason in orders of magnitude: what is 100× or 1,000,000× slower than what',

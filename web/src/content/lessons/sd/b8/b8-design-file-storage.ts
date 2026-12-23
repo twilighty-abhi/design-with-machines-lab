@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m4-storage-media-search',
   title: 'Designing file storage and sync',
   minutes: 22,
+  glossary: ['sd-object-storage', 'sd-presigned-url', 'sd-content-defined-chunking', 'sd-last-writer-wins'],
   objectives: [
     'Separate a file-sync system into a metadata plane (small, transactional) and a block plane (huge, immutable)',
     'Design chunked, resumable, deduplicated uploads that go straight to object storage with presigned URLs',

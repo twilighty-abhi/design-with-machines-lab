@@ -52,6 +52,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m3-first-program',
   title: 'How a Go program runs',
   minutes: 12,
+  glossary: ['package-initialization', 'init-function', 'package-main', 'import-path', 'goroutine'],
   objectives: [
     'Describe the order: imported packages, package-level variables, init functions, main',
     'Predict variable initialization order from dependencies, not just source order',

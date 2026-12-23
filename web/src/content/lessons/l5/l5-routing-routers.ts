@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m04-routing',
   title: 'Third-party routers and sub-routing',
   minutes: 12,
+  glossary: ['servemux', 'middleware', 'http-handler'],
   objectives: [
     'Split routes into groups by mounting sub-muxes, with or without http.StripPrefix',
     'Apply middleware to one group of routes only',

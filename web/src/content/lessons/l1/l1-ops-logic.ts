@@ -5,6 +5,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m6-operators',
   title: 'Comparison, logic and precedence',
   minutes: 14,
+  glossary: ['short-circuit-evaluation', 'operator-precedence', 'comparable'],
   objectives: [
     'Use comparison operators and know which types are comparable and ordered',
     'Rely on short-circuit evaluation of && and || to guard expressions',

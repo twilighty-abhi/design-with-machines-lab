@@ -5,6 +5,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m5-types',
   title: 'Booleans and type conversion',
   minutes: 12,
+  glossary: ['conversion', 'strconv', 'basic-types', 'representability', 'zero-value'],
   objectives: [
     'Use bool without truthiness: conditions must be boolean expressions',
     'Convert between numeric types explicitly with T(x) and predict truncation and wraparound',

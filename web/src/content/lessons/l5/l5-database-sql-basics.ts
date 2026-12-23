@@ -595,5 +595,5 @@ func TestIterationError(t *testing.T) {
     { title: 'Package database/sql', url: 'https://pkg.go.dev/database/sql', kind: 'package' },
     { title: 'Tutorial: Accessing a relational database', url: 'https://go.dev/doc/tutorial/database-access', kind: 'tutorial' },
   ],
-  glossary: ['context', 'interface', 'defer'],
+  glossary: ['context', 'interface', 'defer', 'sql-placeholder', 'sql-null', 'sd-connection-pool', 'sql-tx'],
 }

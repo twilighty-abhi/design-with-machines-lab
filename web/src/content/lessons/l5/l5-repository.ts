@@ -663,5 +663,5 @@ func TestConcurrentCreate(t *testing.T) {
     { title: 'Go docs: Accessing relational databases', url: 'https://go.dev/doc/database/', kind: 'official' },
     { title: 'Martin Fowler: Repository (Patterns of Enterprise Application Architecture)', url: 'https://martinfowler.com/eaaCatalog/repository.html', kind: 'blog' },
   ],
-  glossary: ['interface', 'implicit-implementation', 'accept-interfaces', 'dependency-injection', 'sentinel-error', 'httptest'],
+  glossary: ['interface', 'implicit-implementation', 'accept-interfaces', 'dependency-injection', 'sentinel-error', 'httptest', 'sd-repository-pattern', 'test-double'],
 }

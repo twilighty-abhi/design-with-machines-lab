@@ -40,6 +40,7 @@ export const lesson: Lesson = {
   moduleId: 'l4-m25-race-detector',
   title: 'Using the race detector',
   minutes: 12,
+  glossary: ['race-detector', 'data-race', 'cgo', 'go-test', 'happens-before'],
   objectives: [
     'Run programs and tests with -race and know its requirements (cgo, supported platforms)',
     'Decode a race report: the two conflicting accesses and where each goroutine was created',

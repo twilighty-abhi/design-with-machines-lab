@@ -412,5 +412,5 @@ func TestAddOne(t *testing.T) {
     { title: 'Go by Example: Channel Directions', url: 'https://gobyexample.com/channel-directions', kind: 'tutorial' },
     { title: 'Go Concurrency Patterns: Pipelines and cancellation', url: 'https://go.dev/blog/pipelines', kind: 'blog' },
   ],
-  glossary: ['channel-direction', 'channel', 'close-channel'],
+  glossary: ['channel-direction', 'channel', 'close-channel', 'pipeline-pattern'],
 }

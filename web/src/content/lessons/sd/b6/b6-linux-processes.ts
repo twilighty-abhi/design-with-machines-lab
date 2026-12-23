@@ -333,6 +333,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m1-linux',
   title: 'Linux processes, signals and file descriptors',
   minutes: 16,
+  glossary: ['sd-pid-1', 'sd-zombie-process', 'sd-rlimit-nofile', 'graceful-shutdown', 'sd-disposability'],
   objectives: [
     'Describe how a Go binary becomes a process with fork/exec and how its parent learns its exit status with wait',
     'Explain what is special about PID 1 in a container: signal delivery and reaping orphans',

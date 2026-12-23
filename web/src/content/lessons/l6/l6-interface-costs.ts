@@ -76,6 +76,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m15-interface-internals',
   title: 'Costs and pitfalls of interfaces',
   minutes: 14,
+  glossary: ['boxing', 'devirtualization', 'itab', 'pgo', 'inlining'],
   objectives: [
     'Predict which conversions to an interface allocate, and confirm with testing.AllocsPerRun',
     'Explain why interface calls block inlining and push arguments to the heap',

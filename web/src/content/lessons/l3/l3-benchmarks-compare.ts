@@ -330,5 +330,5 @@ func TestBenchSizes(t *testing.T) {
     { title: 'testing package: Subtests and Sub-benchmarks', url: 'https://pkg.go.dev/testing#hdr-Subtests_and_Sub_benchmarks', kind: 'package' },
     { title: 'go command: Testing flags (-count, -cpu, -benchtime)', url: 'https://pkg.go.dev/cmd/go#hdr-Testing_flags', kind: 'official' },
   ],
-  glossary: ['benchmark', 'subtest'],
+  glossary: ['benchmark', 'subtest', 'benchstat', 'go-test', 'allocation'],
 }

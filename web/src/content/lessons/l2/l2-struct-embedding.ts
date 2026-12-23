@@ -39,6 +39,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m22-embedding',
   title: 'Struct embedding and promotion',
   minutes: 14,
+  glossary: ['embedding', 'promoted-field', 'selector', 'shadowing', 'struct'],
   objectives: [
     'Embed a type in a struct and access its promoted fields and methods',
     'Explain how promoted methods affect the outer type’s method set and interface satisfaction',

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m3-domain-design',
   title: 'Entities, value objects and aggregates',
   minutes: 18,
+  glossary: ['sd-entity', 'sd-value-object', 'sd-aggregate', 'sd-domain-event', 'sd-optimistic-locking'],
   objectives: [
     'Distinguish entities (identity) from value objects (equality by value) and model both in Go',
     'Define an aggregate as a consistency boundary with one root that enforces its invariants',

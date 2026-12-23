@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m06-file-io',
   title: 'Writing files safely',
   minutes: 10,
+  glossary: ['atomic-rename', 'os-root', 'named-result', 'defer', 'bufio'],
   objectives: [
     'Choose between os.WriteFile and streaming writes, and know what each guarantees',
     'Explain why a crash or error halfway through a write can corrupt the file',

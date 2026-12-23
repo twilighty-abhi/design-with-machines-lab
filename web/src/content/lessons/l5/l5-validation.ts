@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m08-validation',
   title: 'Validating requests',
   minutes: 14,
+  glossary: ['errors-as', 'custom-error-type', 'sd-mass-assignment'],
   objectives: [
     'Separate decoding (is it JSON of the right shape?) from validation (are the values acceptable?)',
     'Write a Validate method per request type that returns all field errors at once',

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m01-project-structure',
   title: 'Organizing a Go module',
   minutes: 14,
+  glossary: ['module', 'module-path', 'internal-package', 'import-path', 'testdata', 'go-mod'],
   objectives: [
     'Choose between the single-package, multi-command and server layouts from the official guidance',
     'Put binaries under cmd/<name>/ and private code under internal/',

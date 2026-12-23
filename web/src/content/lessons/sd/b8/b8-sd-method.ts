@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m1-method',
   title: 'A method for system design problems',
   minutes: 50,
+  glossary: ['sd-back-of-envelope', 'sd-capacity-planning', 'sd-adr'],
   objectives: [
     'Apply a repeatable sequence: requirements → estimates → API → data model → high-level design → deep dives → bottlenecks and failures → trade-offs',
     'Turn vague prompts into functional and non-functional requirements by asking the right questions',

@@ -492,5 +492,5 @@ func TestTotal(t *testing.T) {
     { title: 'Type Parameters Proposal (see the "Pointer method example" section)', url: 'https://go.googlesource.com/proposal/+/refs/heads/master/design/43651-type-parameters.md', kind: 'official' },
     { title: 'Go blog: An Introduction To Generics', url: 'https://go.dev/blog/intro-generics', kind: 'blog' },
   ],
-  glossary: ['type-constraint', 'method-set', 'pointer-receiver', 'underlying-type', 'type-parameter', 'interface'],
+  glossary: ['type-constraint', 'method-set', 'pointer-receiver', 'underlying-type', 'type-parameter', 'interface', 'pointer-method-pattern', 'tilde-term'],
 }

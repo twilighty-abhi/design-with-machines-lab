@@ -507,5 +507,5 @@ func TestLoad(t *testing.T) {
     { title: 'Package reflect: New', url: 'https://pkg.go.dev/reflect#New', kind: 'package' },
     { title: 'Go blog: When To Use Generics', url: 'https://go.dev/blog/when-generics', kind: 'blog' },
   ],
-  glossary: ['reflection', 'pointer', 'value-semantics', 'any', 'type-parameter'],
+  glossary: ['reflection', 'pointer', 'value-semantics', 'any', 'type-parameter', 'settability', 'interface-value'],
 }

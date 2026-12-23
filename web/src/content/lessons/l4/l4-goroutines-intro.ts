@@ -349,5 +349,5 @@ func TestMapConcurrent(t *testing.T) {
     { title: 'A Tour of Go: Goroutines', url: 'https://go.dev/tour/concurrency/1', kind: 'tutorial' },
     { title: 'Go by Example: WaitGroups', url: 'https://gobyexample.com/waitgroups', kind: 'tutorial' },
   ],
-  glossary: ['goroutine', 'go-statement', 'waitgroup'],
+  glossary: ['goroutine', 'go-statement', 'waitgroup', 'data-race'],
 }

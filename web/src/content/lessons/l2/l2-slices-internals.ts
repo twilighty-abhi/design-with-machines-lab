@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m03-slice-internals',
   title: 'Slice internals: len, cap, append and copy',
   minutes: 30,
+  glossary: ['slice', 'backing-array', 'len-and-cap', 'append', 'copy-builtin', 'full-slice-expression'],
   objectives: [
     'Describe a slice as a (pointer, length, capacity) header over a backing array',
     'Predict whether append writes in place or reallocates',

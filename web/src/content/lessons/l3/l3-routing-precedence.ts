@@ -337,5 +337,5 @@ func TestRouter(t *testing.T) {
     { title: 'Go blog: Routing Enhancements for Go 1.22', url: 'https://go.dev/blog/routing-enhancements', kind: 'blog', note: 'Explains why conflicts panic instead of using registration order.' },
     { title: 'Proposal: net/http enhanced ServeMux routing (#61410)', url: 'https://github.com/golang/go/issues/61410', kind: 'repo' },
   ],
-  glossary: ['net-http'],
+  glossary: ['net-http', 'servemux', 'path-value', 'http-handler'],
 }

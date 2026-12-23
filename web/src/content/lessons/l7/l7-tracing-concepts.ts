@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m12-distributed-tracing',
   title: 'Tracing a request across services',
   minutes: 14,
+  glossary: ['sd-trace', 'sd-traceparent', 'sd-context-propagation', 'sd-critical-path', 'sd-opentelemetry'],
   objectives: [
     'Define traces, spans, span context, attributes and events',
     'Explain parent/child relationships and how a span tree forms across services',

@@ -33,6 +33,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m18-implicit-implementation',
   title: 'The nil interface trap',
   minutes: 10,
+  glossary: ['nil-interface', 'interface-value', 'nil', 'itab'],
   objectives: [
     'Describe an interface value as a (dynamic type, dynamic value) pair and say exactly when it equals nil',
     'Explain why returning a nil pointer as an error produces a non-nil error',

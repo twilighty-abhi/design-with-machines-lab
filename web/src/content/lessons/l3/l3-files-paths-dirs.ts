@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m05-files',
   title: 'Paths, directories and walking trees',
   minutes: 14,
+  glossary: ['os-root', 'fs-fs', 'test-helper'],
   objectives: [
     'Build and take apart OS paths with path/filepath instead of string concatenation',
     'Create and list directories with os.MkdirAll and os.ReadDir',

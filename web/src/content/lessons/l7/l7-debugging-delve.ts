@@ -58,6 +58,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m24-production-debugging',
   title: 'Delve and post-mortem debugging',
   minutes: 14,
+  glossary: ['inlining', 'panic', 'goroutine', 'go-build'],
   objectives: [
     'Drive Delve: breakpoints, stepping, locals, stack and goroutine inspection',
     'Know when to debug live (dlv attach) and when to debug after the fact (dlv core)',

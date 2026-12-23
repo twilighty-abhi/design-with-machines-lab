@@ -546,5 +546,5 @@ ClientCAs:  internalCAs,`,
     { title: 'RFC 8705: OAuth 2.0 Mutual-TLS Client Authentication and Certificate-Bound Access Tokens', url: 'https://www.rfc-editor.org/rfc/rfc8705', kind: 'spec' },
     { title: 'cert-manager documentation', url: 'https://cert-manager.io/docs/', kind: 'official' },
   ],
-  glossary: ['sd-tls', 'sd-mtls'],
+  glossary: ['sd-tls', 'sd-mtls', 'sd-spiffe-id', 'sd-trust-boundary'],
 }

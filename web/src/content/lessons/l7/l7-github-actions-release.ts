@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m20-github-actions',
   title: 'Release and image workflows',
   minutes: 12,
+  glossary: ['sd-provenance', 'sd-sigstore', 'sd-slsa', 'sd-image-digest', 'sd-sbom', 'cross-compilation', 'sd-oidc'],
   objectives: [
     'Trigger a release workflow from a semver Git tag',
     'Build and push a multi-platform image to GitHub Container Registry with semver tags',

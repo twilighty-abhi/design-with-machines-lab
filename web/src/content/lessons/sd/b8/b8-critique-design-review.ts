@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m6-critique',
   title: 'Reviewing a design',
   minutes: 16,
+  glossary: ['sd-spof', 'sd-retry-storm', 'sd-stride', 'sd-data-flow-diagram'],
   objectives: [
     'Run a checklist-driven review: requirements fit, single points of failure, hot spots, consistency gaps, retries and timeouts, security, operability and cost',
     'Trace request paths to find failure domains and retry amplification',

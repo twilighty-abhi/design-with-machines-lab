@@ -14,7 +14,7 @@ export const lesson: Lesson = {
     'Choose keys, TTLs, eviction policy and failure behavior for a Redis cache in production',
   ],
   skills: ['databases', 'scalability', 'performance', 'concurrency'],
-  glossary: ['sd-cache-aside', 'sd-read-through', 'sd-write-through', 'sd-write-behind', 'sd-ttl', 'sd-cache-stampede', 'sd-eviction-policy', 'sd-cache-hit-ratio', 'sd-hot-key'],
+  glossary: ['sd-cache-aside', 'sd-read-through', 'sd-write-through', 'sd-write-behind', 'sd-ttl', 'sd-cache-stampede', 'sd-eviction-policy', 'sd-cache-hit-ratio', 'sd-hot-key', 'singleflight'],
   intro: md(
     "A product page reads the same `products` row thousands of times a minute, and the row changes twice a day. Asking PostgreSQL every time spends a connection, a plan, buffer lookups and a network round trip to recompute an answer you already had. A **cache** keeps recent answers in memory, closer to the application, so most reads never reach the database.",
     "Redis is the usual choice: an in-memory key-value server that answers `GET` in well under a millisecond on a local network, shared by every instance of your service. The most common pattern is **cache-aside**: the application checks Redis first, and on a miss reads PostgreSQL and stores the result with an expiry (TTL).",

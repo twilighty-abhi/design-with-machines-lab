@@ -36,6 +36,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m24-custom-errors',
   title: 'Sentinel errors',
   minutes: 10,
+  glossary: ['sentinel-error', 'io-eof', 'errors-is', 'error'],
   objectives: [
     'Declare package-level sentinel errors with errors.New and name them ErrX',
     'Explain why sentinels compare by identity, not by message',

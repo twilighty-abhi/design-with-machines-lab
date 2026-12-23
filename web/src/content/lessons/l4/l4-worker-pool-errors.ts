@@ -606,5 +606,5 @@ func TestFirstFailureNone(t *testing.T) {
     { title: 'Go Concurrency Patterns: Pipelines and cancellation', url: 'https://go.dev/blog/pipelines', kind: 'blog' },
     { title: 'golang.org/x/sync/errgroup', url: 'https://pkg.go.dev/golang.org/x/sync/errgroup', kind: 'package' },
   ],
-  glossary: ['worker-pool', 'waitgroup', 'deadlock', 'goroutine-leak'],
+  glossary: ['worker-pool', 'waitgroup', 'deadlock', 'goroutine-leak', 'errgroup', 'context'],
 }

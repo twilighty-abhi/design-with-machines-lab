@@ -5,6 +5,7 @@ export const lesson: Lesson = {
 	moduleId: 'b1-m3-web',
 	title: 'HTTP/1.1, HTTP/2 and HTTP/3',
 	minutes: 16,
+	glossary: ['sd-http2', 'sd-http3-quic', 'sd-head-of-line-blocking', 'sd-tcp', 'sd-tls', 'idempotent-method', 'sd-etag'],
 	objectives: [
 		'Read and write an HTTP/1.1 message by hand: request line, headers, body, framing',
 		'Use methods and status codes by their defined semantics (safe, idempotent, cacheable)',

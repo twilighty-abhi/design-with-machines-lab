@@ -789,5 +789,5 @@ true 169.254.169.254`,
     { title: 'Go: net/http MaxBytesReader', url: 'https://pkg.go.dev/net/http#MaxBytesReader', kind: 'package' },
     { title: 'Go security best practices', url: 'https://go.dev/doc/security/best-practices', kind: 'official' },
   ],
-  glossary: ['sd-owasp-api-top10', 'sd-bola', 'sd-ssrf'],
+  glossary: ['sd-owasp-api-top10', 'sd-bola', 'sd-ssrf', 'sd-mass-assignment', 'sd-bfla'],
 }

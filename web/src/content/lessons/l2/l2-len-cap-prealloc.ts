@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m04-len-cap',
   title: 'Preallocating and memory retention',
   minutes: 10,
+  glossary: ['len-and-cap', 'make', 'append', 'backing-array', 'garbage-collector', 'allocation'],
   objectives: [
     'Preallocate with `make([]T, 0, n)` or `slices.Grow` when the final size is known',
     'Measure allocations with `testing.AllocsPerRun`',

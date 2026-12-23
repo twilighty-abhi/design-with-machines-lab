@@ -552,5 +552,5 @@ func TestTakeBreak(t *testing.T) {
     { title: 'Language spec: For statements with range clause', url: 'https://go.dev/ref/spec#For_range', kind: 'spec' },
     { title: 'Go 1.23 release notes', url: 'https://go.dev/doc/go1.23', kind: 'official' },
   ],
-  glossary: ['iterator', 'range', 'closure', 'type-parameter', 'function-value'],
+  glossary: ['iterator', 'range', 'closure', 'type-parameter', 'function-value', 'for-loop'],
 }

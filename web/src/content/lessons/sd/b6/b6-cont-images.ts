@@ -124,6 +124,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m2-containers',
   title: 'Images, layers and registries',
   minutes: 14,
+  glossary: ['sd-container-image', 'sd-oci-manifest', 'sd-image-digest', 'sd-multi-stage-build', 'sd-distroless'],
   objectives: [
     'Describe an OCI image: index, manifest, config and layers, all addressed by digest',
     'Explain how registries deduplicate layers and what push and pull actually transfer',

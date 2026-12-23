@@ -45,6 +45,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m18-implicit-implementation',
   title: 'Method sets and interface satisfaction',
   minutes: 12,
+  glossary: ['implicit-implementation', 'method-set', 'pointer-receiver', 'interface', 'blank-identifier'],
   objectives: [
     'Explain exactly when the compiler checks that a type satisfies an interface',
     'Read the three common "does not implement" errors: missing method, wrong type, pointer receiver',

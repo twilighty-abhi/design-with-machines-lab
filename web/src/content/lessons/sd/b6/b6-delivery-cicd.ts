@@ -450,6 +450,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m5-delivery',
   title: 'CI/CD pipelines',
   minutes: 16,
+  glossary: ['sd-ci', 'sd-cd', 'sd-image-digest', 'sd-provenance', 'sd-build-release-run'],
   objectives: [
     'Distinguish continuous integration, continuous delivery and continuous deployment',
     'Describe a pipeline as a dependency graph of jobs with gates between environments',

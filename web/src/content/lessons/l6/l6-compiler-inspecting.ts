@@ -51,6 +51,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m14-compiler-fundamentals',
   title: 'Inspecting compiler output',
   minutes: 14,
+  glossary: ['ssa', 'inlining', 'escape-analysis', 'bounds-check-elimination', 'abi-internal'],
   objectives: [
     'Read -gcflags=-m output for inlining and escape decisions, and -m=2 for the reasons',
     'Read the assembly from -gcflags=-S well enough to spot calls, loops and bounds checks',

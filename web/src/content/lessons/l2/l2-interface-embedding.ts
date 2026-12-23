@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m22-embedding',
   title: 'Embedding interfaces and composing behavior',
   minutes: 12,
+  glossary: ['embedding', 'interface', 'method-set', 'io-reader', 'io-writer'],
   objectives: [
     'Compose larger interfaces from small ones, io.ReadWriter style',
     'Use an interface value as an implementation of a smaller interface it embeds',

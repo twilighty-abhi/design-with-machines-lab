@@ -5,6 +5,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m6-operators',
   title: 'Arithmetic and assignment operators',
   minutes: 12,
+  glossary: ['operator-precedence', 'integer-overflow', 'constant', 'untyped-constant'],
   objectives: [
     'Predict integer division (truncation toward zero) and the sign of %',
     'Distinguish integer and floating-point division, including division by zero',

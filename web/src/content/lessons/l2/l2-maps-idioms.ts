@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m06-maps',
   title: 'Map idioms: sets, counting and grouping',
   minutes: 14,
+  glossary: ['map', 'comma-ok', 'zero-value', 'iterator', 'struct'],
   objectives: [
     'Build sets with `map[K]struct{}` or `map[K]bool` and choose between them',
     'Count with `m[k]++` and group with `m[k] = append(m[k], v)`, relying on zero values',

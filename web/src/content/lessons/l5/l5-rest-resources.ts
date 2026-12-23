@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m02-rest-design',
   title: 'Designing REST resources',
   minutes: 14,
+  glossary: ['sd-rest', 'idempotent-method', 'sd-idempotency', 'sd-idempotency-key', 'servemux'],
   objectives: [
     'Model an API as resources (nouns) addressed by URLs, acted on by HTTP methods',
     'Choose methods by their semantics: safe, idempotent, or neither',

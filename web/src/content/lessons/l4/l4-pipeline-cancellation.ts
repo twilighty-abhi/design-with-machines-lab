@@ -443,5 +443,5 @@ func TestMultiplyClosesWithInput(t *testing.T) {
     { title: 'Go Concurrency Patterns: Context', url: 'https://go.dev/blog/context', kind: 'blog' },
     { title: 'Package context', url: 'https://pkg.go.dev/context', kind: 'package' },
   ],
-  glossary: ['pipeline-pattern', 'goroutine-leak', 'close-channel', 'select'],
+  glossary: ['pipeline-pattern', 'goroutine-leak', 'close-channel', 'select', 'context', 'goroutineleak-profile'],
 }

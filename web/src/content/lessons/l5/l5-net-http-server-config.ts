@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m03-net-http',
   title: 'Configuring http.Server',
   minutes: 14,
+  glossary: ['slowloris', 'graceful-shutdown', 'sd-timeout', 'net-http', 'response-controller'],
   objectives: [
     'Explain why http.ListenAndServe with no timeouts is unsafe on the public internet',
     'Choose values for ReadHeaderTimeout, ReadTimeout, WriteTimeout and IdleTimeout',

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l4-m22-atomics',
   title: 'When to use atomics (and when not)',
   minutes: 10,
+  glossary: ['atomic', 'mutex', 'critical-section', 'compare-and-swap', 'race-condition'],
   objectives: [
     'Recognize when state is a single independent value (atomic) and when it has an invariant across fields (mutex)',
     'Explain why two atomic fields updated one after another can be observed in an inconsistent state',

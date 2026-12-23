@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m29-incident-handling',
   title: 'Running an incident',
   minutes: 14,
+  glossary: ['sd-incident-commander', 'sd-burn-rate', 'sd-error-budget', 'sd-postmortem', 'sd-feature-flag', 'sd-blast-radius'],
   objectives: [
     'Alert on user-visible symptoms rather than causes, and route pages to an on-call rotation',
     'Run an incident with clear roles: incident commander, operations, communications',

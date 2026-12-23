@@ -31,6 +31,7 @@ export const lesson: Lesson = {
 	moduleId: 'l1-m8-functions',
 	title: 'Functions and multiple return values',
 	minutes: 14,
+	glossary: ['multiple-return-values', 'pass-by-value', 'blank-identifier', 'error'],
 	objectives: [
 		'Declare functions with grouped parameters and one or more results',
 		'Explain Go’s pass-by-value rule and what it means for ints, arrays, and (preview) slices and maps',

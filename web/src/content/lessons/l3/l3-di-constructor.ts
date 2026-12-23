@@ -387,5 +387,5 @@ func TestGreet(t *testing.T) {
     { title: 'Effective Go: Interfaces and other types', url: 'https://go.dev/doc/effective_go#interfaces_and_types', kind: 'official' },
     { title: 'Testing concurrent code with testing/synctest', url: 'https://go.dev/blog/synctest', kind: 'blog' },
   ],
-  glossary: ['dependency-injection', 'synctest'],
+  glossary: ['dependency-injection', 'synctest', 'consumer-side-interface', 'test-double', 'functional-options'],
 }

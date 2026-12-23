@@ -365,5 +365,5 @@ func TestVersionString(t *testing.T) {
     { title: 'Docker CLI: docker image pull (pulling by digest)', url: 'https://docs.docker.com/reference/cli/docker/image/pull/', kind: 'official' },
     { title: 'OpenGitOps principles', url: 'https://opengitops.dev/', kind: 'official' },
   ],
-  glossary: ['go-build'],
+  glossary: ['go-build', 'sd-cd', 'sd-image-digest', 'build-info', 'sd-build-release-run', 'sd-gitops', 'ldflags-x'],
 }

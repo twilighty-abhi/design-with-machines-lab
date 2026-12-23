@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m02-package-design',
   title: 'Designing a package API',
   minutes: 14,
+  glossary: ['package', 'exported-identifier', 'doc-comment', 'accept-interfaces', 'consumer-side-interface'],
   objectives: [
     'Export the smallest API that does the job, and keep invariants behind unexported fields',
     'Recognise an import cycle error and break it with a consumer-defined interface',

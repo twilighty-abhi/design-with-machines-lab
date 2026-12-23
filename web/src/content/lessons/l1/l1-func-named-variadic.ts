@@ -53,6 +53,7 @@ export const lesson: Lesson = {
 	moduleId: 'l1-m8-functions',
 	title: 'Named results and variadic functions',
 	minutes: 12,
+	glossary: ['named-result', 'variadic-function', 'shadowing', 'slice'],
 	objectives: [
 		'Declare named result parameters and know they start at their zero values',
 		'Decide when a naked `return` helps and when it hurts',

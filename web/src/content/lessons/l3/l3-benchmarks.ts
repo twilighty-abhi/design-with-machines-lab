@@ -378,5 +378,5 @@ func TestBenchRender(t *testing.T) {
     { title: 'go command: Testing flags (-bench, -benchtime, -benchmem, -count)', url: 'https://pkg.go.dev/cmd/go#hdr-Testing_flags', kind: 'official' },
     { title: 'Go 1.24 release notes (testing.B.Loop)', url: 'https://go.dev/doc/go1.24', kind: 'official' },
   ],
-  glossary: ['benchmark', 'go-test'],
+  glossary: ['benchmark', 'go-test', 'benchstat', 'allocation', 'pprof'],
 }

@@ -305,5 +305,5 @@ func TestCheckGolden(t *testing.T) {
     { title: 'Package testing/fstest', url: 'https://pkg.go.dev/testing/fstest', kind: 'package' },
     { title: 'Package io/fs', url: 'https://pkg.go.dev/io/fs', kind: 'package' },
   ],
-  glossary: ['go-test'],
+  glossary: ['go-test', 'testdata', 'golden-file', 'test-helper', 'table-driven-test'],
 }

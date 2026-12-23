@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m01-clean-architecture',
   title: 'Clean architecture the Go way',
   minutes: 14,
+  glossary: ['sd-clean-architecture', 'sd-dependency-rule', 'consumer-side-interface', 'accept-interfaces', 'internal-package', 'test-double'],
   objectives: [
     'Declare small interfaces in the consuming package, sized to what that consumer calls',
     'Let one concrete adapter satisfy several consumer interfaces without knowing about them',

@@ -263,6 +263,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m16-reflection-internals',
   title: 'Making reflective code fast',
   minutes: 12,
+  glossary: ['reflection', 'settability', 'go-generate', 'benchmark'],
   objectives: [
     'Explain where reflection spends time: boxing, descriptor walks, tag parsing, Value calls',
     'Cache per-type metadata once (sync.Map keyed by reflect.Type) and reuse it',

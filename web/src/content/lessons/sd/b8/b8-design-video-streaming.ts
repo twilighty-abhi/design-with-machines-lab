@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m4-storage-media-search',
   title: 'Designing video streaming',
   minutes: 22,
+  glossary: ['sd-adaptive-bitrate', 'sd-bitrate-ladder', 'sd-hls-dash', 'sd-cdn', 'sd-object-storage'],
   objectives: [
     'Estimate the egress of a video service and explain why a CDN is the core of the design, not an add-on',
     'Design the upload → transcode → package pipeline as idempotent, queue-driven jobs',

@@ -334,6 +334,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m4-traffic',
   title: 'Reverse proxies',
   minutes: 14,
+  glossary: ['sd-reverse-proxy', 'sd-l4-vs-l7', 'sd-tls', 'sd-load-balancer', 'sd-connection-draining'],
   objectives: [
     'List what a reverse proxy in front of a Go service does: TLS termination, routing, buffering, timeouts, retries and health checks',
     'Set and trust X-Forwarded-For / -Host / -Proto correctly, and extract the real client IP safely',

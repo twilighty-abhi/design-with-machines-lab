@@ -391,6 +391,7 @@ export const lesson: Lesson = {
   moduleId: 'b7-m3-operations',
   title: 'Incident response and postmortems',
   minutes: 16,
+  glossary: ['sd-incident-commander', 'sd-postmortem', 'sd-blast-radius'],
   objectives: [
     'Decide when to declare an incident, and assign incident commander, operations and communications roles',
     'Prioritize mitigation (rollback, drain, failover, feature flag) over finding the root cause',

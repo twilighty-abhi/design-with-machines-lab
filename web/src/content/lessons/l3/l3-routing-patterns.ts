@@ -337,5 +337,5 @@ func TestRoutes(t *testing.T) {
     { title: 'net/http: Request.PathValue', url: 'https://pkg.go.dev/net/http#Request.PathValue', kind: 'package' },
     { title: 'Go 1.22 release notes: enhanced routing patterns', url: 'https://go.dev/doc/go1.22#enhanced_routing_patterns', kind: 'official' },
   ],
-  glossary: ['net-http', 'http-handler'],
+  glossary: ['net-http', 'http-handler', 'servemux', 'path-value'],
 }

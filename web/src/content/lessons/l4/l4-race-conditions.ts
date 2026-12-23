@@ -81,6 +81,7 @@ export const lesson: Lesson = {
   moduleId: 'l4-m23-race-conditions',
   title: 'Race conditions beyond data races',
   minutes: 12,
+  glossary: ['race-condition', 'data-race', 'critical-section', 'compare-and-swap', 'race-detector'],
   objectives: [
     'Distinguish a race condition (wrong result depending on timing) from a data race (unsynchronized memory access)',
     'Spot check-then-act and read-modify-write sequences that break even when every access is locked',

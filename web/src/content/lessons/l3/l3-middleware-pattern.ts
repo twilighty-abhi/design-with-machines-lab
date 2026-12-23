@@ -484,5 +484,5 @@ func TestStatusRecorder(t *testing.T) {
     { title: 'net/http: ResponseController', url: 'https://pkg.go.dev/net/http#ResponseController', kind: 'package', note: 'Explains the Unwrap convention for ResponseWriter wrappers.' },
     { title: 'net/http: StripPrefix', url: 'https://pkg.go.dev/net/http#StripPrefix', kind: 'package', note: 'A standard-library middleware with the same shape.' },
   ],
-  glossary: ['middleware', 'http-handler', 'closure'],
+  glossary: ['middleware', 'http-handler', 'closure', 'net-http', 'response-controller'],
 }

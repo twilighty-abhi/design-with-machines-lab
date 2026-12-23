@@ -5,6 +5,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m2-setup',
   title: 'go run, go build and go install',
   minutes: 12,
+  glossary: ['go-run', 'go-build', 'go-install', 'build-cache', 'go-command', 'package-main'],
   objectives: [
     'Explain what go run, go build and go install each produce and where',
     'Describe the build pipeline and the role of the build cache',

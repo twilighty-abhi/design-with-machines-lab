@@ -35,6 +35,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m4-variables',
   title: 'Scope, shadowing and naming',
   minutes: 12,
+  glossary: ['scope', 'shadowing', 'exported-identifier', 'label'],
   objectives: [
     'Name Go\'s block hierarchy: universe, package, file, function and inner blocks',
     'Predict which declaration an identifier refers to, including in if/for/switch headers',

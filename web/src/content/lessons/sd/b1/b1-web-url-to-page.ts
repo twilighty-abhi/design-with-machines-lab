@@ -5,6 +5,7 @@ export const lesson: Lesson = {
 	moduleId: 'b1-m3-web',
 	title: 'What happens when you load a URL',
 	minutes: 14,
+	glossary: ['sd-dns', 'sd-tcp', 'sd-tls', 'sd-http2', 'sd-cdn', 'sd-latency'],
 	objectives: [
 		'Trace a page load end to end: URL parsing, caches, DNS, TCP, TLS, HTTP, server work, response, rendering',
 		'Count the round trips of a cold vs warm load and name what removes each one',

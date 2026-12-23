@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m02-ddd',
   title: 'Entities, value objects and aggregates in Go',
   minutes: 16,
+  glossary: ['sd-entity', 'sd-value-object', 'sd-aggregate', 'sd-domain-event', 'value-semantics', 'comparable'],
   objectives: [
     'Distinguish entities (identity) from value objects (compared by value, immutable)',
     'Write validating constructors and unexported fields so invalid states cannot be built from outside the package',

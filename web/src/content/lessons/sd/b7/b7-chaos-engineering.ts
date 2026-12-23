@@ -370,6 +370,7 @@ export const lesson: Lesson = {
   moduleId: 'b7-m4-chaos',
   title: 'Chaos engineering',
   minutes: 16,
+  glossary: ['sd-chaos-engineering', 'sd-steady-state', 'sd-abort-condition', 'sd-blast-radius'],
   objectives: [
     'State the four steps of a chaos experiment: steady state, hypothesis, real-world variables, try to disprove',
     'Write a falsifiable hypothesis in terms of user-visible output (error rate, latency), not internals',

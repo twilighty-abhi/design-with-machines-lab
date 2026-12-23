@@ -453,5 +453,5 @@ func TestSeedsCatchBugs(t *testing.T) {
     { title: 'testing package: Fuzzing', url: 'https://pkg.go.dev/testing#hdr-Fuzzing', kind: 'package' },
     { title: 'go command: Testing flags (-fuzz, -fuzztime, -fuzzminimizetime)', url: 'https://pkg.go.dev/cmd/go#hdr-Testing_flags', kind: 'official' },
   ],
-  glossary: ['fuzzing', 'go-test'],
+  glossary: ['fuzzing', 'go-test', 'testdata', 'subtest'],
 }

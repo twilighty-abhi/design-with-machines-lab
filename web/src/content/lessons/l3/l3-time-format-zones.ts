@@ -489,5 +489,5 @@ func TestLocalClock(t *testing.T) {
     { title: 'RFC 3339: Date and Time on the Internet', url: 'https://www.rfc-editor.org/rfc/rfc3339', kind: 'spec' },
     { title: 'Go by Example: Time Formatting / Parsing', url: 'https://gobyexample.com/time-formatting-parsing', kind: 'tutorial' },
   ],
-  glossary: ['time-duration', 'blank-identifier'],
+  glossary: ['time-duration', 'blank-identifier', 'reference-time', 'monotonic-clock'],
 }

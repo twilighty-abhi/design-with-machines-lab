@@ -511,5 +511,5 @@ func TestStopsWhenSleepFails(t *testing.T) {
     { title: 'Package database/sql: IsolationLevel', url: 'https://pkg.go.dev/database/sql#IsolationLevel', kind: 'package' },
     { title: 'A Critique of ANSI SQL Isolation Levels (Berenson et al., 1995)', url: 'https://arxiv.org/abs/cs/0701157', kind: 'book', note: 'The paper that defined snapshot isolation and write skew.' },
   ],
-  glossary: ['errors-as', 'data-race', 'deadlock', 'context'],
+  glossary: ['errors-as', 'data-race', 'deadlock', 'context', 'sd-isolation-level', 'sd-snapshot-isolation', 'sd-write-skew', 'sd-serialization-failure'],
 }

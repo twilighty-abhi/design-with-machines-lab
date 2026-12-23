@@ -14,7 +14,7 @@ export const lesson: Lesson = {
     'Implement a saga runner with reverse-order compensation and an Idempotency-Key HTTP middleware in Go',
   ],
   skills: ['distributed', 'system-design', 'backend', 'errors'],
-  glossary: ['sd-two-phase-commit', 'sd-saga', 'sd-compensating-transaction', 'sd-orchestration', 'sd-choreography', 'sd-idempotency', 'sd-idempotency-key', 'sd-outbox', 'sd-dual-write', 'sd-at-least-once', 'sd-exactly-once', 'sd-inbox-pattern'],
+  glossary: ['sd-two-phase-commit', 'sd-saga', 'sd-compensating-transaction', 'sd-orchestration', 'sd-choreography', 'sd-idempotency', 'sd-idempotency-key', 'sd-outbox', 'sd-dual-write', 'sd-at-least-once', 'sd-exactly-once', 'sd-inbox-pattern', 'sd-commit-point'],
   intro: md(
     "Placing an order touches several services: create the order, reserve stock, charge the card, book shipping. Each has its own database. There is no single `BEGIN ... COMMIT` that spans them, yet the business wants all-or-nothing: no charge without stock, no shipment without payment.",
     "There are two families of answers. **Two-phase commit (2PC)** extends atomic commit across databases: everyone prepares, then everyone commits. It gives real atomicity but holds locks while it waits and blocks if the coordinator disappears. **Sagas** give up isolation and atomicity in the strict sense: run a sequence of *local* transactions, and if a later step fails, run **compensating** transactions that semantically undo the earlier ones (refund the charge, release the stock).",

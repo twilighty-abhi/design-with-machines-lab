@@ -342,6 +342,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m4-traffic',
   title: 'Ingress, Gateway API and API gateways',
   minutes: 14,
+  glossary: ['sd-ingress', 'sd-gateway-api', 'sd-api-gateway', 'sd-reverse-proxy'],
   objectives: [
     'Explain how external HTTP traffic enters a Kubernetes cluster: LoadBalancer Service, ingress controller, Ingress rules',
     'Apply the Ingress host and path matching rules (Exact, Prefix, wildcards, precedence)',

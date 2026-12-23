@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m18-build-constraints',
   title: 'Conditional compilation with //go:build',
   minutes: 14,
+  glossary: ['build-constraint', 'go-build', 'cross-compilation'],
   objectives: [
     'Write //go:build expressions with &&, ||, ! and parentheses, and place them correctly',
     'Use GOOS/GOARCH filename suffixes and know which names are not suffixes',

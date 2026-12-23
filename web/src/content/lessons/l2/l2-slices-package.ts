@@ -22,6 +22,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m02-slices',
   title: 'The slices package',
   minutes: 12,
+  glossary: ['slice', 'type-parameter', 'comparable', 'iterator', 'backing-array'],
   objectives: [
     'Search slices with `slices.Contains`, `Index`, `IndexFunc` and `BinarySearch`',
     'Sort with `slices.Sort`, `SortFunc` and `SortStableFunc` using `cmp.Compare` comparators',

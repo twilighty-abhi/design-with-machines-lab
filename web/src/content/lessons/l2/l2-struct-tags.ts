@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m09-struct-tags',
   title: 'Struct tags and JSON field mapping',
   minutes: 14,
+  glossary: ['struct-tag', 'json-marshal', 'reflection', 'omitzero', 'exported-identifier'],
   objectives: [
     'Write well-formed struct tags with the conventional `key:"value"` syntax',
     'Map fields to JSON with names, `omitempty`, `omitzero`, `-` and `string`',

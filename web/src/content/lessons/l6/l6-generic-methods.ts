@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m25-advanced-generics',
   title: 'Generic methods',
   minutes: 16,
+  glossary: ['generic-method', 'type-parameter', 'instantiation', 'method-value'],
   objectives: [
     'Declare a method with its own type parameters (Go 1.27) on generic and non-generic types',
     'Call generic methods with inferred and explicit type arguments, and take instantiated method values',

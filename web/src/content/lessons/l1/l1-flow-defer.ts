@@ -28,6 +28,7 @@ export const lesson: Lesson = {
 	moduleId: 'l1-m7-control-flow',
 	title: 'defer',
 	minutes: 12,
+	glossary: ['defer', 'named-result', 'panic', 'recover', 'closure'],
 	objectives: [
 		'Explain when a deferred call runs and in what order (LIFO)',
 		'Predict defer behaviour: arguments are evaluated at the defer statement, not at the call',

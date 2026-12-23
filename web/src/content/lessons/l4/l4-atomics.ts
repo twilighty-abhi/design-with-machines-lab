@@ -45,6 +45,7 @@ export const lesson: Lesson = {
   moduleId: 'l4-m22-atomics',
   title: 'sync/atomic typed values',
   minutes: 14,
+  glossary: ['atomic', 'compare-and-swap', 'data-race', 'memory-model', 'copylocks', 'race-condition'],
   objectives: [
     'Explain why counter++ on a shared variable loses updates and how an atomic add prevents it',
     'Use the typed atomics from Go 1.19: atomic.Int64, atomic.Uint64, atomic.Bool and atomic.Pointer[T]',

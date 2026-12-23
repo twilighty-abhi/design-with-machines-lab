@@ -757,5 +757,5 @@ true`,
     { title: 'RFC 7662: OAuth 2.0 Token Introspection', url: 'https://www.rfc-editor.org/rfc/rfc7662', kind: 'spec' },
     { title: 'The OAuth 2.1 Authorization Framework (IETF Internet-Draft)', url: 'https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/', kind: 'spec', note: 'Work in progress, not yet an RFC.' },
   ],
-  glossary: ['sd-oauth2', 'sd-pkce', 'sd-oidc', 'sd-jwt'],
+  glossary: ['sd-oauth2', 'sd-pkce', 'sd-oidc', 'sd-jwt', 'sd-id-token', 'sd-refresh-token-rotation'],
 }

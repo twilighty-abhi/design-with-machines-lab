@@ -322,5 +322,5 @@ func TestRoundUp(t *testing.T) {
     { title: 'A Guide to the Go Garbage Collector', url: 'https://go.dev/doc/gc-guide', kind: 'official' },
     { title: 'runtime/malloc.go (source)', url: 'https://go.dev/src/runtime/malloc.go', kind: 'repo' },
   ],
-  glossary: ['allocation', 'heap-allocation', 'backing-array'],
+  glossary: ['allocation', 'heap-allocation', 'backing-array', 'garbage-collector', 'mark-assist'],
 }

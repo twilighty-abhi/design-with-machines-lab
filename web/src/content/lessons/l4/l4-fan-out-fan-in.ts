@@ -446,5 +446,5 @@ func TestMergeManyAndNoLeak(t *testing.T) {
     { title: 'Go Concurrency Patterns (Rob Pike, 2012)', url: 'https://go.dev/talks/2012/concurrency.slide', kind: 'video' },
     { title: 'Fixing For Loops in Go 1.22', url: 'https://go.dev/blog/loopvar-preview', kind: 'blog' },
   ],
-  glossary: ['fan-out-fan-in', 'waitgroup', 'channel', 'close-channel'],
+  glossary: ['fan-out-fan-in', 'waitgroup', 'channel', 'close-channel', 'worker-pool', 'sd-head-of-line-blocking'],
 }

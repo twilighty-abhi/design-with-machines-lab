@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b5-m2-caching',
   title: 'Caching strategies',
   minutes: 45,
+  glossary: ['sd-cache-aside', 'sd-ttl', 'sd-eviction-policy', 'sd-write-behind', 'sd-cache-stampede', 'sd-hot-key'],
   objectives: [
     'Explain why caches work (skewed access, expensive reads) and what they cost (staleness, invalidation, new failure modes)',
     'Compare cache-aside, read-through, write-through, write-behind and refresh-ahead',

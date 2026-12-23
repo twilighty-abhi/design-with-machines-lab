@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m02-package-design',
   title: 'Naming and scoping packages',
   minutes: 12,
+  glossary: ['package', 'import-path', 'exported-identifier', 'shadowing'],
   objectives: [
     'Name packages with short, lower-case, single-word names that describe what they provide',
     'Name exported identifiers to read well with the package qualifier (http.Client, not http.HTTPClient)',

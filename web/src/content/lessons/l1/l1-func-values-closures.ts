@@ -42,6 +42,7 @@ export const lesson: Lesson = {
 	moduleId: 'l1-m8-functions',
 	title: 'Function values and closures',
 	minutes: 16,
+	glossary: ['function-value', 'anonymous-function', 'closure', 'loop-variable'],
 	objectives: [
 		'Treat functions as values: assign them, pass them, return them, store them in maps',
 		'Write anonymous function literals and know when they are closures',

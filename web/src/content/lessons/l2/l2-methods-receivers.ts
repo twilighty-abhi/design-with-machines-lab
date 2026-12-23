@@ -33,6 +33,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m11-pointer-receivers',
   title: 'Methods and receivers',
   minutes: 25,
+  glossary: ['method', 'receiver', 'pointer-receiver', 'value-receiver', 'method-set', 'defined-type'],
   objectives: [
     'Declare methods with value receivers and pointer receivers',
     'Predict which receiver kind sees and keeps modifications',

@@ -28,6 +28,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m01-arrays',
   title: 'Arrays: fixed-size values',
   minutes: 12,
+  glossary: ['array', 'comparable', 'zero-value', 'pass-by-value', 'slice'],
   objectives: [
     'Declare arrays with `[N]T`, array literals, indexed literals and `[...]T`',
     'Explain why the length is part of the type, so `[3]int` and `[4]int` are different types',

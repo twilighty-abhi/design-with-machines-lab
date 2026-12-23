@@ -28,6 +28,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m05-append-copy',
   title: 'append and the aliasing trap',
   minutes: 14,
+  glossary: ['append', 'slice-aliasing', 'backing-array', 'len-and-cap', 'full-slice-expression'],
   objectives: [
     'Predict whether `append` writes in place or allocates, from len and cap',
     'Explain why two appends to the same base slice can overwrite each other',

@@ -81,6 +81,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m12-execution-tracing',
   title: 'Recording and reading an execution trace',
   minutes: 18,
+  glossary: ['execution-trace', 'scheduler', 'flight-recorder', 'pprof'],
   objectives: [
     'Explain what an execution trace records and which problems it solves that profiles cannot',
     'Record a trace with go test -trace, runtime/trace.Start or /debug/pprof/trace',

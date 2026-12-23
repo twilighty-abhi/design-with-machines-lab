@@ -47,6 +47,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m10-jwt-sessions',
   title: 'JSON Web Tokens',
   minutes: 16,
+  glossary: ['sd-jwt', 'hmac', 'constant-time-compare', 'sd-jwt-alg-confusion', 'sd-refresh-token-rotation', 'sd-clock-skew'],
   objectives: [
     'Read a JWT: base64url header, claims and signature, and what each protects',
     'Implement HS256 signing and verification with crypto/hmac and encoding/base64',

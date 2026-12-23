@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m08-distributed-systems',
   title: 'Designing for partial failure',
   minutes: 16,
+  glossary: ['sd-partial-failure', 'sd-retry', 'sd-exponential-backoff', 'sd-jitter', 'sd-idempotency-key', 'sd-timeout', 'sd-retry-storm'],
   objectives: [
     'Explain partial failure and why a timeout cannot tell you whether a remote call happened',
     'Put a deadline on every remote call with context',

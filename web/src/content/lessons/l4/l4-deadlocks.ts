@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l4-m24-deadlocks',
   title: 'Deadlocks and how to avoid them',
   minutes: 14,
+  glossary: ['deadlock', 'mutex', 'unbuffered-channel', 'rwmutex', 'writer-preference'],
   objectives: [
     'Explain the four conditions for deadlock and which one Go programs usually break',
     'Read the runtime\'s "all goroutines are asleep - deadlock!" report and know when it fires',

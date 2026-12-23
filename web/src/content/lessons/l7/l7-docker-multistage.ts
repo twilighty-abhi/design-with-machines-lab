@@ -385,5 +385,5 @@ func TestGoEnvErrors(t *testing.T) {
     { title: 'cmd/go: Compile packages and dependencies (build flags)', url: 'https://pkg.go.dev/cmd/go#hdr-Compile_packages_and_dependencies', kind: 'official' },
     { title: 'cmd/link: -X flag', url: 'https://pkg.go.dev/cmd/link', kind: 'official' },
   ],
-  glossary: ['cross-compilation', 'cgo', 'build-cache', 'go-build'],
+  glossary: ['cross-compilation', 'cgo', 'build-cache', 'go-build', 'sd-multi-stage-build', 'sd-distroless'],
 }

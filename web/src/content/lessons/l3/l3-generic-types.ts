@@ -576,5 +576,5 @@ func TestUnion(t *testing.T) {
     { title: 'Go blog: An Introduction To Generics', url: 'https://go.dev/blog/intro-generics', kind: 'blog' },
     { title: 'Go 1.24 release notes (generic type aliases)', url: 'https://go.dev/doc/go1.24', kind: 'official' },
   ],
-  glossary: ['type-parameter', 'instantiation', 'zero-value', 'pointer-receiver', 'comparable', 'type-alias'],
+  glossary: ['type-parameter', 'instantiation', 'zero-value', 'pointer-receiver', 'comparable', 'type-alias', 'type-set'],
 }

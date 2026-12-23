@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m2-foundational-designs',
   title: 'Designing a distributed key-value store',
   minutes: 24,
+  glossary: ['sd-key-value-store', 'sd-consistent-hashing', 'sd-quorum', 'sd-sloppy-quorum', 'sd-hinted-handoff', 'sd-read-repair', 'sd-anti-entropy', 'sd-merkle-tree'],
   objectives: [
     'Turn "design a key-value store" into explicit requirements, including the consistency and availability targets that drive everything else',
     'Partition keys with consistent hashing and virtual nodes, and place N replicas on a preference list',

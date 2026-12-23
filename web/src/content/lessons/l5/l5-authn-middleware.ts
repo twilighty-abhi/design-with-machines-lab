@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m09-authentication',
   title: 'Authentication middleware',
   minutes: 12,
+  glossary: ['middleware', 'request-context', 'context', 'http-handler'],
   objectives: [
     'Resolve the caller once per request in middleware and store it in the context',
     'Use an unexported context key type with typed accessor functions',

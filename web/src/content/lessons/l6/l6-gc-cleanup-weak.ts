@@ -348,5 +348,5 @@ func TestWeakCache(t *testing.T) {
     { title: 'Package weak', url: 'https://pkg.go.dev/weak', kind: 'package' },
     { title: 'Go blog: From unique to cleanups and weak', url: 'https://go.dev/blog/cleanups-and-weak', kind: 'blog' },
   ],
-  glossary: ['garbage-collector', 'gc-root'],
+  glossary: ['garbage-collector', 'gc-root', 'weak-pointer', 'runtime-cleanup', 'unique-interning'],
 }

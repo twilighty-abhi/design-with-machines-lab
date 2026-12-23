@@ -442,5 +442,5 @@ func TestSpreadAllocs(t *testing.T) {
     { title: 'Go 1.26 release notes: compiler', url: 'https://go.dev/doc/go1.26#compiler', kind: 'official' },
     { title: 'strconv.AppendInt', url: 'https://pkg.go.dev/strconv#AppendInt', kind: 'package' },
   ],
-  glossary: ['escape-analysis', 'closure', 'interface-value', 'devirtualization'],
+  glossary: ['escape-analysis', 'closure', 'interface-value', 'devirtualization', 'boxing', 'heap-allocation'],
 }

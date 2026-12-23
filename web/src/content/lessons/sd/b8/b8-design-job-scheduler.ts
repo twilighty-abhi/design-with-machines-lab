@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m5-transactions-coordination',
   title: 'Designing a distributed job scheduler',
   minutes: 22,
+  glossary: ['sd-lease', 'sd-fencing-token', 'sd-skip-locked', 'sd-visibility-timeout', 'sd-heartbeat'],
   objectives: [
     'Separate schedule definitions from individual executions and store both durably',
     'Find due work efficiently with a time index (a min-heap in memory, an index on run_at in a database)',

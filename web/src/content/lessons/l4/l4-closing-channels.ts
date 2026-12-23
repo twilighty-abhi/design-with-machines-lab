@@ -339,5 +339,5 @@ func TestMerge(t *testing.T) {
     { title: 'Go Concurrency Patterns: Pipelines and cancellation', url: 'https://go.dev/blog/pipelines', kind: 'blog' },
     { title: 'Go by Example: Closing Channels', url: 'https://gobyexample.com/closing-channels', kind: 'tutorial' },
   ],
-  glossary: ['close-channel', 'channel', 'waitgroup'],
+  glossary: ['close-channel', 'channel', 'waitgroup', 'sync-once', 'panic'],
 }

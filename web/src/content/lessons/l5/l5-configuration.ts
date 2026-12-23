@@ -58,6 +58,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m28-configuration',
   title: 'Configuration done right',
   minutes: 12,
+  glossary: ['sd-twelve-factor', 'time-duration', 'functional-options'],
   objectives: [
     'Gather every setting into one Config struct with explicit defaults',
     'Parse command-line flags with a flag.FlagSet so loading is testable',

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m08-distributed-systems',
   title: 'Consistency and messaging',
   minutes: 16,
+  glossary: ['sd-outbox', 'sd-dual-write', 'sd-eventual-consistency', 'sd-inbox-pattern', 'sd-saga', 'sd-projection'],
   objectives: [
     'Distinguish strong, eventual and read-your-writes consistency and when each is acceptable',
     'Explain why message delivery is at-least-once in practice and what that requires of consumers',

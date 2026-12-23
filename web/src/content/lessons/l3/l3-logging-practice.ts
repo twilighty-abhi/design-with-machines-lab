@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m28-logging',
   title: 'What and where to log',
   minutes: 10,
+  glossary: ['slog', 'error-wrapping', 'request-context', 'log-valuer'],
   objectives: [
     'Log at boundaries (request handlers, main, background job loops) instead of in every layer',
     'Handle an error exactly once: either return it with context or log it, not both',

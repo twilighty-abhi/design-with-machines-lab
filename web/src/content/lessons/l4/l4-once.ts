@@ -33,6 +33,7 @@ export const lesson: Lesson = {
   moduleId: 'l4-m21-once',
   title: 'Lazy initialization with sync.Once',
   minutes: 12,
+  glossary: ['sync-once', 'package-initialization', 'data-race', 'happens-before', 'copylocks'],
   objectives: [
     'Run initialization exactly once, even when many goroutines race to trigger it, with sync.Once',
     'Explain the guarantee Do gives: when any call to Do returns, f has finished',

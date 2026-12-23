@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m20-cgo',
   title: 'The real cost of cgo',
   minutes: 12,
+  glossary: ['cgo', 'cgo-handle', 'cross-compilation', 'goroutine-stack'],
   objectives: [
     'List where cgo per-call overhead comes from and how to amortize it by batching',
     'Explain why blocking C calls consume OS threads',

@@ -5,6 +5,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m5-types',
   title: 'Integers and floating-point numbers',
   minutes: 16,
+  glossary: ['basic-types', 'integer-overflow', 'untyped-constant', 'representability', 'conversion', 'constant'],
   objectives: [
     'Pick the right numeric type: int, sized integers, unsigned, float64',
     'Explain why int is 32 or 64 bits depending on the platform',

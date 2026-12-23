@@ -437,5 +437,5 @@ func TestTransportError(t *testing.T) {
     { title: 'net/http/httptest', url: 'https://pkg.go.dev/net/http/httptest', kind: 'package' },
     { title: 'Go by Example: HTTP Client', url: 'https://gobyexample.com/http-client', kind: 'tutorial' },
   ],
-  glossary: ['net-http', 'httptest'],
+  glossary: ['net-http', 'httptest', 'io-reader', 'defer', 'sd-timeout'],
 }

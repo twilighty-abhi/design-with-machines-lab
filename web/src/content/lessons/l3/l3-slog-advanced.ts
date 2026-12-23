@@ -519,5 +519,5 @@ func TestCardLogValue(t *testing.T) {
     { title: 'Package testing/slogtest', url: 'https://pkg.go.dev/testing/slogtest', kind: 'package' },
     { title: 'Structured Logging with slog (Go blog)', url: 'https://go.dev/blog/slog', kind: 'blog' },
   ],
-  glossary: ['slog'],
+  glossary: ['slog', 'log-valuer', 'context', 'request-context'],
 }

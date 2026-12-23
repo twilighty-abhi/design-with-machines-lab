@@ -390,5 +390,5 @@ func TestParsePorts(t *testing.T) {
     { title: 'Package os: Exit', url: 'https://pkg.go.dev/os#Exit', kind: 'package', note: 'Deferred functions are not run.' },
     { title: 'Go by Example: Logging', url: 'https://gobyexample.com/logging', kind: 'tutorial' },
   ],
-  glossary: ['slog'],
+  glossary: ['slog', 'io-writer'],
 }

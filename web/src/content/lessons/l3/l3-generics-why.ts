@@ -476,5 +476,5 @@ func TestContains(t *testing.T) {
     { title: 'Tutorial: Getting started with generics', url: 'https://go.dev/doc/tutorial/generics', kind: 'tutorial' },
     { title: 'Language spec: Type parameter declarations', url: 'https://go.dev/ref/spec#Type_parameter_declarations', kind: 'spec' },
   ],
-  glossary: ['type-parameter', 'type-constraint', 'any', 'interface-value', 'type-assertion', 'gc-shape-stenciling'],
+  glossary: ['type-parameter', 'type-constraint', 'any', 'interface-value', 'type-assertion', 'gc-shape-stenciling', 'type-set'],
 }

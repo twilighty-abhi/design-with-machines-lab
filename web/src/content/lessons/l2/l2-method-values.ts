@@ -27,6 +27,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m13-methods',
   title: 'Method values and method expressions',
   minutes: 10,
+  glossary: ['method-value', 'method', 'receiver', 'closure', 'function-value'],
   objectives: [
     'Create a method value `x.M` and pass it wherever a plain function is expected',
     'Predict what a method value captures for value and pointer receivers',

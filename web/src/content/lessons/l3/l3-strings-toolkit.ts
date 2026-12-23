@@ -414,5 +414,5 @@ func TestSplitExt(t *testing.T) {
     { title: 'Go blog: Strings, bytes, runes and characters in Go', url: 'https://go.dev/blog/strings', kind: 'blog' },
     { title: 'Go 1.27 release notes (strings.CutLast)', url: 'https://go.dev/doc/go1.27', kind: 'official' },
   ],
-  glossary: ['string', 'utf-8', 'rune', 'byte', 'strconv'],
+  glossary: ['string', 'utf-8', 'rune', 'byte', 'strconv', 're2', 'iterator'],
 }

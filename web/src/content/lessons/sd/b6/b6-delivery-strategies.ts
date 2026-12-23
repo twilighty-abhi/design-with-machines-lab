@@ -324,6 +324,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m5-delivery',
   title: 'Rolling, blue-green and canary releases',
   minutes: 16,
+  glossary: ['sd-rolling-update', 'sd-blue-green', 'sd-canary', 'sd-feature-flag', 'sd-expand-contract', 'sd-blast-radius'],
   objectives: [
     'Compare rolling, blue-green and canary releases by blast radius, rollback speed and cost',
     'Route a deterministic, sticky percentage of users to a canary with a stable hash',

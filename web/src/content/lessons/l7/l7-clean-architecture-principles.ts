@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m01-clean-architecture',
   title: 'The dependency rule',
   minutes: 16,
+  glossary: ['sd-dependency-rule', 'sd-clean-architecture', 'sd-dependency-inversion', 'sd-port', 'sd-adapter', 'sd-composition-root'],
   objectives: [
     'State the dependency rule: source-code dependencies point inward, toward business rules',
     'Place entities, use cases, adapters and delivery code in the right ring of a Go service',

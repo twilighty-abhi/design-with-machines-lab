@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m02-rest-design',
   title: 'Pagination, filtering, versioning and errors',
   minutes: 14,
+  glossary: ['sd-cursor-pagination', 'sd-problem-details', 'sd-api-versioning', 'sd-breaking-change', 'sd-rest'],
   objectives: [
     'Compare offset and cursor pagination and pick the right one',
     'Parse and bound list parameters (limit, cursor, filters) from the query string',

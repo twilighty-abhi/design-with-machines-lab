@@ -28,6 +28,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m03-slice-internals',
   title: 'Passing slices to functions',
   minutes: 12,
+  glossary: ['slice', 'backing-array', 'append', 'slice-aliasing', 'pass-by-value', 'full-slice-expression'],
   objectives: [
     'Explain that a slice argument is a copied header sharing the caller\'s backing array',
     'Predict which callee changes the caller sees: element writes yes, length changes no',

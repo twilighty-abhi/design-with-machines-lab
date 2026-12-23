@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m1-method',
   title: 'Presenting and defending a design',
   minutes: 12,
+  glossary: ['sd-c4-model', 'sd-adr', 'sd-tradeoff-point'],
   objectives: [
     'Drive a design discussion: set the agenda, time-box each step and check in with the audience',
     'Present a design in versions (simplest working design first, then scale it) instead of the final diagram at once',

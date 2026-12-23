@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m11-pprof',
   title: 'Driving go tool pprof',
   minutes: 16,
+  glossary: ['pprof', 'pprof-flat-cum', 'heap-profile'],
   objectives: [
     'Use pprof\'s text reports (top, list, peek, traces) and the web UI (graph, flame graph, source)',
     'Narrow a profile with -focus, -ignore and -sample_index',

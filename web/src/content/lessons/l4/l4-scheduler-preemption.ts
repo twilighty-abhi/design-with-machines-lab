@@ -310,5 +310,5 @@ func TestFindWork(t *testing.T) {
     { title: 'runtime.Gosched', url: 'https://pkg.go.dev/runtime#Gosched', kind: 'package' },
     { title: 'runtime/HACKING.md: scheduler structures', url: 'https://go.dev/src/runtime/HACKING.md', kind: 'official' },
   ],
-  glossary: ['preemption', 'scheduler', 'gomaxprocs'],
+  glossary: ['preemption', 'scheduler', 'gomaxprocs', 'work-stealing', 'goroutine', 'godebug'],
 }

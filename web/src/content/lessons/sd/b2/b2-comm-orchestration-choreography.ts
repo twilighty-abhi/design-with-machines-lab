@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m5-communication',
   title: 'Orchestration and choreography',
   minutes: 12,
+  glossary: ['sd-orchestration', 'sd-choreography', 'sd-saga', 'sd-compensating-transaction'],
   objectives: [
     'Explain orchestration (a central coordinator) and choreography (services reacting to events)',
     'Compare them on visibility, coupling, change cost and failure handling',

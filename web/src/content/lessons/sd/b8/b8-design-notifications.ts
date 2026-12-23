@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m3-realtime-social',
   title: 'Designing a notification system',
   minutes: 20,
+  glossary: ['sd-collapse-key', 'sd-dead-letter-queue', 'sd-idempotency-key', 'sd-exponential-backoff', 'sd-retry'],
   objectives: [
     'Scope a multi-channel notification service: push, email and SMS, transactional and bulk',
     'Design an asynchronous pipeline with per-channel queues, workers and third-party providers',

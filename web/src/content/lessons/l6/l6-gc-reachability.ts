@@ -320,5 +320,5 @@ func TestGarbage(t *testing.T) {
     { title: 'Getting to Go: The Journey of Go\'s Garbage Collector', url: 'https://go.dev/blog/ismmkeynote', kind: 'blog' },
     { title: 'runtime.KeepAlive', url: 'https://pkg.go.dev/runtime#KeepAlive', kind: 'package' },
   ],
-  glossary: ['garbage-collector', 'gc-root', 'tri-color-marking', 'write-barrier'],
+  glossary: ['garbage-collector', 'gc-root', 'tri-color-marking', 'write-barrier', 'gogc'],
 }

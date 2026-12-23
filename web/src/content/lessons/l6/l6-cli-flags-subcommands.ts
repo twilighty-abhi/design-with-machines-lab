@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m29-cli-tools',
   title: 'Flags and subcommands',
   minutes: 14,
+  glossary: ['io-writer'],
   objectives: [
     'Structure a CLI as run(args, stdout, stderr) int so every path is testable',
     'Implement git-style subcommands with one flag.FlagSet each',

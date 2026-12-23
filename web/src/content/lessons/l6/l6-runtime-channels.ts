@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m24-runtime-internals',
   title: 'Inside channels',
   minutes: 16,
+  glossary: ['hchan', 'channel', 'buffered-channel', 'unbuffered-channel', 'scheduler'],
   objectives: [
     'Describe runtime.hchan: the ring buffer, send/receive indexes, wait queues and lock',
     'Follow the decision order of a send and a receive in runtime/chan.go',

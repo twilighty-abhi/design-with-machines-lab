@@ -370,6 +370,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m4-traffic',
   title: 'Service discovery',
   minutes: 14,
+  glossary: ['sd-service-discovery', 'sd-k8s-service', 'sd-headless-service', 'sd-dns', 'sd-ndots', 'sd-service-mesh'],
   objectives: [
     'Explain how a pod finds another service through cluster DNS, search domains and ndots',
     'Compare server-side discovery (a virtual IP) with client-side discovery (headless Services, registries) and their load-balancing behaviour',

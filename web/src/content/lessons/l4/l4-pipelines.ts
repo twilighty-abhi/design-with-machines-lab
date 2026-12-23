@@ -429,5 +429,5 @@ func TestEmptyInput(t *testing.T) {
     { title: 'Go by Example: Channel Directions', url: 'https://gobyexample.com/channel-directions', kind: 'tutorial' },
     { title: 'Language spec: Channel types (FIFO queue semantics)', url: 'https://go.dev/ref/spec#Channel_types', kind: 'spec' },
   ],
-  glossary: ['pipeline-pattern', 'channel', 'channel-direction', 'fan-out-fan-in'],
+  glossary: ['pipeline-pattern', 'channel', 'channel-direction', 'fan-out-fan-in', 'sd-backpressure'],
 }

@@ -35,6 +35,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m06-file-io',
   title: 'io.Reader and io.Writer',
   minutes: 16,
+  glossary: ['io-reader', 'io-writer', 'io-eof', 'bufio'],
   objectives: [
     'State the io.Reader and io.Writer contracts precisely, including n > 0 together with an error',
     'Write a correct read loop and recognise io.EOF as a normal end of stream',

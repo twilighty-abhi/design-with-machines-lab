@@ -504,5 +504,5 @@ func TestSumChunks(t *testing.T) {
     { title: 'The Go Memory Model', url: 'https://go.dev/ref/mem', kind: 'spec' },
     { title: 'Go 1.25 release notes (vet waitgroup analyzer, WaitGroup.Go)', url: 'https://go.dev/doc/go1.25', kind: 'official' },
   ],
-  glossary: ['waitgroup', 'goroutine', 'happens-before'],
+  glossary: ['waitgroup', 'goroutine', 'happens-before', 'copylocks', 'go-vet'],
 }

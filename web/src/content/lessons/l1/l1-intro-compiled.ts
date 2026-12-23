@@ -5,6 +5,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m1-intro',
   title: 'Compiled languages and how Go compares',
   minutes: 14,
+  glossary: ['go-build', 'garbage-collector', 'scheduler', 'cross-compilation', 'inlining', 'escape-analysis'],
   objectives: [
     'Explain the difference between ahead-of-time compilation, bytecode VMs and interpreters',
     'Describe what the Go compiler produces and what the Go runtime does at run time',

@@ -403,5 +403,5 @@ func TestGate(t *testing.T) {
     { title: 'Diagnostics (goroutine dumps, profiles, traces)', url: 'https://go.dev/doc/diagnostics', kind: 'official' },
     { title: 'Go 1.27 release notes', url: 'https://go.dev/doc/go1.27', kind: 'official' },
   ],
-  glossary: ['network-poller', 'scheduler', 'goroutine-leak'],
+  glossary: ['network-poller', 'scheduler', 'goroutine-leak', 'channel', 'cgo'],
 }

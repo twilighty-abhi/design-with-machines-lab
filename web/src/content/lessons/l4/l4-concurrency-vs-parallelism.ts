@@ -310,5 +310,5 @@ func TestCoresFor(t *testing.T) {
     { title: 'Go FAQ: Why does using GOMAXPROCS > 1 sometimes make my program slower?', url: 'https://go.dev/doc/faq#parallel_slow', kind: 'official' },
     { title: 'Effective Go: Parallelization', url: 'https://go.dev/doc/effective_go#parallel', kind: 'official' },
   ],
-  glossary: ['concurrency', 'parallelism', 'gomaxprocs'],
+  glossary: ['concurrency', 'parallelism', 'gomaxprocs', 'sd-amdahls-law'],
 }

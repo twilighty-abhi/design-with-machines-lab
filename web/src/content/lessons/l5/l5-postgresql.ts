@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m14-postgresql',
   title: 'PostgreSQL for Go developers',
   minutes: 16,
+  glossary: ['sql-null', 'sd-mvcc', 'sd-explain'],
   objectives: [
     'Run PostgreSQL locally and connect with a connection URL',
     'Use RETURNING and INSERT ... ON CONFLICT to save round trips and race-free upserts',

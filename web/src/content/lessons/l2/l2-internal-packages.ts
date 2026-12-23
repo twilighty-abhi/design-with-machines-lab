@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m15-exported-identifiers',
   title: 'internal packages and API surface',
   minutes: 10,
+  glossary: ['internal-package', 'exported-identifier', 'module-path', 'import-path', 'sd-breaking-change'],
   objectives: [
     'State the internal/ import rule and predict which packages may import an internal package',
     'Use internal/ to share code between your own packages without making it public API',

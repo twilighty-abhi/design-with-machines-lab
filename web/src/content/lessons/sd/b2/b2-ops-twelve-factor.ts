@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m6-twelve-factor',
   title: 'The twelve-factor app',
   minutes: 16,
+  glossary: ['sd-twelve-factor', 'sd-backing-service', 'sd-build-release-run', 'sd-disposability', 'sd-configmap'],
   objectives: [
     'List the twelve factors and explain the problem each one solves',
     'Map each factor to a Go binary running in a container',

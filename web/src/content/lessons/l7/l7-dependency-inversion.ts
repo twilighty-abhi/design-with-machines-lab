@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m05-dependency-inversion',
   title: 'Inverting dependencies',
   minutes: 14,
+  glossary: ['sd-dependency-inversion', 'consumer-side-interface', 'accept-interfaces', 'interface', 'dependency-injection'],
   objectives: [
     'Explain dependency inversion as a change in who owns the interface, not just "use interfaces"',
     'Refactor a high-level package so it declares the abstraction and a low-level package satisfies it',

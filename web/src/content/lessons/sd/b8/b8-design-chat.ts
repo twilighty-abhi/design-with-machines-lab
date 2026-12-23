@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m3-realtime-social',
   title: 'Designing a chat system',
   minutes: 24,
+  glossary: ['sd-websocket', 'sd-heartbeat', 'sd-idempotency-key', 'sd-fan-out-on-write', 'sd-collapse-key'],
   objectives: [
     'Scope a chat system: 1:1 and group chat, delivery and ordering guarantees, history, presence and offline delivery',
     'Size the connection tier and message storage from stated assumptions',

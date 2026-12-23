@@ -31,6 +31,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m06-maps',
   title: 'Maps are references (and not goroutine-safe)',
   minutes: 10,
+  glossary: ['map', 'data-race', 'mutex', 'rwmutex', 'concurrency'],
   objectives: [
     'Explain why a callee\'s writes to a map parameter are visible to the caller',
     'Copy a map deliberately with `maps.Clone`',

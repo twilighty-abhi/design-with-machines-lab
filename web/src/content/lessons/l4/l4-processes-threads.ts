@@ -341,5 +341,5 @@ func TestParallelSum(t *testing.T) {
     { title: 'Go FAQ: Why goroutines instead of threads?', url: 'https://go.dev/doc/faq#goroutines', kind: 'official' },
     { title: 'Effective Go: Goroutines', url: 'https://go.dev/doc/effective_go#goroutines', kind: 'official' },
   ],
-  glossary: ['goroutine', 'scheduler', 'concurrency'],
+  glossary: ['goroutine', 'scheduler', 'concurrency', 'parallelism'],
 }

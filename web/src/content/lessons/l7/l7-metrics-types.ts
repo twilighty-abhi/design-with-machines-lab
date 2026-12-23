@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m13-metrics-observability',
   title: 'Metric types and what to measure',
   minutes: 14,
+  glossary: ['sd-red-method', 'sd-use-method', 'sd-cardinality', 'sd-percentile', 'sd-sli'],
   objectives: [
     'Place logs, metrics and traces by cost and by the questions each answers',
     'Choose between counters, gauges and histograms, and know why averages hide problems',

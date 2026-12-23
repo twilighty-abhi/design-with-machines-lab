@@ -408,5 +408,5 @@ func TestGivesUpWithLastError(t *testing.T) {
     { title: 'Cloudflare: The complete guide to Go net/http timeouts', url: 'https://blog.cloudflare.com/the-complete-guide-to-golang-net-http-timeouts/', kind: 'blog', note: '2016, but the timeout model it diagrams is unchanged.' },
     { title: 'AWS Architecture Blog: Exponential Backoff And Jitter', url: 'https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/', kind: 'blog' },
   ],
-  glossary: ['net-http'],
+  glossary: ['net-http', 'request-context', 'sd-timeout', 'sd-retry', 'sd-exponential-backoff', 'sd-connection-pool', 'sd-idempotency'],
 }

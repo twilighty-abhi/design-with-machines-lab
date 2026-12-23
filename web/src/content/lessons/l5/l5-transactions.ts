@@ -564,5 +564,5 @@ func TestBeginError(t *testing.T) {
     { title: 'Package database/sql: Tx', url: 'https://pkg.go.dev/database/sql#Tx', kind: 'package' },
     { title: 'PostgreSQL tutorial: Transactions', url: 'https://www.postgresql.org/docs/current/tutorial-transactions.html', kind: 'official' },
   ],
-  glossary: ['defer', 'panic', 'recover', 'interface'],
+  glossary: ['defer', 'panic', 'recover', 'interface', 'sql-tx', 'sd-acid', 'sd-isolation-level', 'sd-serialization-failure'],
 }

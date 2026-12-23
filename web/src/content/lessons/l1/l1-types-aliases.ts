@@ -5,6 +5,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m5-types',
   title: 'Defined types and type aliases',
   minutes: 12,
+  glossary: ['defined-type', 'type-alias', 'underlying-type', 'conversion', 'method-set'],
   objectives: [
     'Declare a defined type (`type Celsius float64`) and explain why it is a distinct type',
     'Attach methods to your own defined types',

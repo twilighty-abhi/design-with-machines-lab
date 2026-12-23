@@ -5,6 +5,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m4-variables',
   title: 'Constants and iota',
   minutes: 14,
+  glossary: ['constant', 'untyped-constant', 'iota', 'enum-pattern', 'representability', 'time-duration'],
   objectives: [
     'Declare typed and untyped constants and know what can be a constant',
     'Explain untyped constants, default types and exact compile-time arithmetic',

@@ -40,6 +40,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m12-value-pointer-semantics',
   title: 'Value vs pointer semantics',
   minutes: 14,
+  glossary: ['value-semantics', 'pointer', 'pass-by-value', 'pointer-receiver', 'shallow-copy'],
   objectives: [
     'Classify a type as having value semantics (like `time.Time`) or pointer semantics (like `*os.File`)',
     'Apply one semantic consistently: constructors, receivers, parameters, and collection element types',

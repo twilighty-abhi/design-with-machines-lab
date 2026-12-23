@@ -54,6 +54,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m23-error-handling',
   title: 'Errors are values',
   minutes: 30,
+  glossary: ['error', 'sentinel-error', 'errors-is', 'errors-as', 'custom-error-type', 'multiple-return-values'],
   objectives: [
     'Explain the error interface and why Go returns errors instead of throwing exceptions',
     'Create errors with errors.New and fmt.Errorf, and wrap them with %w',

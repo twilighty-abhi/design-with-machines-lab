@@ -309,6 +309,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m3-kubernetes',
   title: 'Kubernetes architecture',
   minutes: 16,
+  glossary: ['sd-reconciliation-loop', 'sd-pod', 'sd-taint-toleration', 'sd-lease', 'sd-leader-election'],
   objectives: [
     'Name the control plane and node components and what each one owns',
     'Explain why only the API server talks to etcd and how components coordinate by watching objects',

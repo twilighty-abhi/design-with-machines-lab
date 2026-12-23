@@ -65,6 +65,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m23-error-handling',
   title: 'Adding context and wrapping',
   minutes: 14,
+  glossary: ['error-wrapping', 'errors-is', 'errors-as', 'error'],
   objectives: [
     'Add useful context to errors with fmt.Errorf as they travel up the stack',
     'Choose between %w (wrap, part of your API) and %v (opaque)',

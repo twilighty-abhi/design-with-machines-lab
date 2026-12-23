@@ -59,6 +59,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m03-dependency-management',
   title: 'Workspaces and tool dependencies',
   minutes: 12,
+  glossary: ['workspace', 'tool-directive', 'go-mod', 'go-generate'],
   objectives: [
     'Develop several modules together with go work init, go work use and GOWORK=off',
     'Explain why go.work is usually not committed and how it differs from replace',

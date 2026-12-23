@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m12-distributed-tracing',
   title: 'Reading traces to find latency',
   minutes: 12,
+  glossary: ['sd-trace', 'sd-critical-path', 'sd-latency', 'sd-opentelemetry'],
   objectives: [
     'Read a trace waterfall: nesting, gaps, parallel and sequential children',
     'Compute self time and identify the critical path of a request',

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m04-solid',
   title: 'SOLID, translated to Go',
   minutes: 18,
+  glossary: ['sd-dependency-inversion', 'interface', 'embedding', 'accept-interfaces', 'consumer-side-interface'],
   objectives: [
     'Restate each SOLID principle in terms of packages, implicit interfaces and composition',
     'Extend behavior by adding types (open/closed) instead of growing switches',

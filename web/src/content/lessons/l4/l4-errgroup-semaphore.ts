@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l4-m29-concurrency-patterns',
   title: 'errgroup and bounded concurrency',
   minutes: 14,
+  glossary: ['errgroup', 'semaphore', 'buffered-channel', 'context', 'worker-pool'],
   objectives: [
     'Run a group of goroutines that return errors, wait for all of them, and keep the first error',
     'Cancel the remaining work when one task fails, using a shared context',

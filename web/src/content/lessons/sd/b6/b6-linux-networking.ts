@@ -312,6 +312,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m1-linux',
   title: 'Linux networking for services',
   minutes: 14,
+  glossary: ['sd-listen-backlog', 'sd-netfilter', 'sd-conntrack', 'sd-nat', 'sd-tcp', 'sd-namespace'],
   objectives: [
     'Read interfaces, addresses and the routing table, and predict which route a packet takes (longest-prefix match)',
     'Explain bind addresses (0.0.0.0 vs 127.0.0.1), ports, ephemeral ports and the 4-tuple that identifies a connection',

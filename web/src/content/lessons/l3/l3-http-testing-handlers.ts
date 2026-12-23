@@ -442,5 +442,5 @@ func TestCreateItemOverRealServer(t *testing.T) {
     { title: 'httptest.ResponseRecorder.Result', url: 'https://pkg.go.dev/net/http/httptest#ResponseRecorder.Result', kind: 'package' },
     { title: 'Go wiki: Table-driven tests', url: 'https://go.dev/wiki/TableDrivenTests', kind: 'official' },
   ],
-  glossary: ['httptest', 'http-handler'],
+  glossary: ['httptest', 'http-handler', 'servemux', 'test-double', 'net-http'],
 }

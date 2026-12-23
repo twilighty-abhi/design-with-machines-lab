@@ -368,5 +368,5 @@ func TestCountPrimes(t *testing.T) {
     { title: 'Go 1.25 release notes: container-aware GOMAXPROCS', url: 'https://go.dev/doc/go1.25', kind: 'official' },
     { title: 'Go FAQ: Why does using GOMAXPROCS > 1 sometimes make my program slower?', url: 'https://go.dev/doc/faq#parallel_slow', kind: 'official' },
   ],
-  glossary: ['gomaxprocs', 'scheduler', 'parallelism', 'godebug'],
+  glossary: ['gomaxprocs', 'scheduler', 'parallelism', 'godebug', 'sd-cgroup', 'sd-resource-requests-limits'],
 }

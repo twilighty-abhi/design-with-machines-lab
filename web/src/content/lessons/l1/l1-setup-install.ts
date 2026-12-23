@@ -5,6 +5,7 @@ export const lesson: Lesson = {
   moduleId: 'l1-m2-setup',
   title: 'Installing Go and the toolchain',
   minutes: 12,
+  glossary: ['goroot', 'gopath', 'go-command', 'module-cache', 'build-cache', 'go-install'],
   objectives: [
     'Install Go from go.dev/dl and verify it with go version and go env',
     'Explain what GOROOT, GOPATH, GOBIN, GOMODCACHE and GOCACHE hold today',

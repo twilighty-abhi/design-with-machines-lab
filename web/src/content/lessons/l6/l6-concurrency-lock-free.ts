@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m26-advanced-concurrency',
   title: 'Lock-free with sync/atomic',
   minutes: 16,
+  glossary: ['compare-and-swap', 'atomic', 'copy-on-write', 'memory-model'],
   objectives: [
     'Write compare-and-swap (CAS) retry loops with the typed atomics in sync/atomic',
     'Publish immutable snapshots with atomic.Pointer (copy-on-write)',

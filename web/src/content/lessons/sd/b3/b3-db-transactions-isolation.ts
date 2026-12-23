@@ -14,7 +14,7 @@ export const lesson: Lesson = {
     'Write a Go retry loop that retries whole transactions on SQLSTATE 40001 and 40P01',
   ],
   skills: ['databases', 'errors', 'backend'],
-  glossary: ['sd-acid', 'sd-isolation-level', 'sd-lost-update', 'sd-write-skew', 'sd-phantom-read', 'sd-snapshot-isolation', 'sd-serializability', 'sd-wal'],
+  glossary: ['sd-acid', 'sd-isolation-level', 'sd-lost-update', 'sd-write-skew', 'sd-phantom-read', 'sd-snapshot-isolation', 'sd-serializability', 'sd-wal', 'sd-serialization-failure'],
   intro: md(
     "A **transaction** groups statements into one unit: transfer money, then record the transfer, and either both happen or neither does. Without transactions every multi-step change has a window where a crash or a concurrent request sees half the work.",
     "**ACID** names four promises. *Atomicity*: all or nothing. *Consistency*: constraints (foreign keys, `CHECK`, `UNIQUE`) hold after every commit. *Isolation*: concurrent transactions do not see each other's partial work, to a degree you choose. *Durability*: once `COMMIT` returns, the change survives a crash.",

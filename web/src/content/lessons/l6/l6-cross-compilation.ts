@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m19-cross-compilation',
   title: 'One machine, every platform',
   minutes: 14,
+  glossary: ['cross-compilation', 'cgo', 'build-constraint', 'go-build'],
   objectives: [
     'Cross-compile with GOOS and GOARCH and list supported targets with go tool dist list',
     'Explain why pure-Go programs cross-compile with no extra tools, and what cgo changes',

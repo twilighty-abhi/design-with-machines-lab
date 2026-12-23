@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m25-performance-monitoring',
   title: 'Monitoring performance in production',
   minutes: 14,
+  glossary: ['sd-percentile', 'sd-slo', 'pprof', 'gomemlimit', 'gogc', 'sd-use-method'],
   objectives: [
     'Explain why averages hide the latency users feel, and compute nearest-rank percentiles',
     'Read latency histograms and understand the error that bucket boundaries introduce',

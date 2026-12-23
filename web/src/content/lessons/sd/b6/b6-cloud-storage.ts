@@ -371,6 +371,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m7-cloud-building-blocks',
   title: 'Storage: block, file and object',
   minutes: 14,
+  glossary: ['sd-object-storage', 'sd-presigned-url', 'sd-etag'],
   objectives: [
     'Distinguish block, file and object storage by access model, sharing, scope and durability',
     'Explain object storage semantics: whole-object writes, a flat key space, ETags, strong read-after-write consistency',

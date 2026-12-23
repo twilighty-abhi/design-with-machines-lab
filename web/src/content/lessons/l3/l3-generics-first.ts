@@ -520,5 +520,5 @@ func TestChain(t *testing.T) {
     { title: 'Go blog: Everything You Always Wanted to Know About Type Inference', url: 'https://go.dev/blog/type-inference', kind: 'blog' },
     { title: 'Package cmp', url: 'https://pkg.go.dev/cmp', kind: 'package' },
   ],
-  glossary: ['type-parameter', 'instantiation', 'type-inference-generics', 'type-constraint', 'untyped-constant'],
+  glossary: ['type-parameter', 'instantiation', 'type-inference-generics', 'type-constraint', 'untyped-constant', 'comparable'],
 }

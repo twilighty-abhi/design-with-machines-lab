@@ -36,6 +36,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m08-alignment-padding',
   title: 'Alignment rules and padding',
   minutes: 14,
+  glossary: ['struct-padding', 'unsafe', 'atomic', 'struct'],
   objectives: [
     'State what the spec guarantees about size and alignment, and what it leaves to the implementation',
     'Compute a struct\'s offsets, padding and size by hand, and confirm them with unsafe.Sizeof, Alignof and Offsetof',

@@ -382,6 +382,7 @@ export const lesson: Lesson = {
   moduleId: 'b7-m2-observability',
   title: 'Observability and SLOs',
   minutes: 60,
+  glossary: ['sd-observability', 'sd-sli', 'sd-slo', 'sd-error-budget', 'sd-burn-rate', 'sd-trace'],
   objectives: [
     'Distinguish logs, metrics and traces and what question each answers',
     'Explain OpenTelemetry concepts: signals, context propagation, SDK, OTLP, Collector, sampling',

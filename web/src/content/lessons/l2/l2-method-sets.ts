@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m13-methods',
   title: 'Method sets',
   minutes: 12,
+  glossary: ['method-set', 'pointer-receiver', 'value-receiver', 'embedding', 'promoted-field', 'interface'],
   objectives: [
     'State the method set of a type T and of its pointer type *T',
     'Tell when a call like v.M() is allowed even though M is not in the method set of v\'s type',

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m14-opentelemetry',
   title: 'Instrumenting HTTP, gRPC and your code',
   minutes: 16,
+  glossary: ['sd-opentelemetry', 'sd-trace', 'sd-context-propagation', 'sd-traceparent', 'sd-cardinality', 'middleware'],
   objectives: [
     'Add library instrumentation for net/http servers and clients and for gRPC',
     'Create manual spans with attributes, events, errors and status where they add insight',

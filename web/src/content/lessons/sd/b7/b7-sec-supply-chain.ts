@@ -379,6 +379,7 @@ export const lesson: Lesson = {
   moduleId: 'b7-m7-secure-design',
   title: 'Software supply-chain security',
   minutes: 14,
+  glossary: ['sd-sbom', 'sd-slsa', 'sd-provenance', 'sd-sigstore', 'gosumdb', 'govulncheck'],
   objectives: [
     'Name the links of a software supply chain (source, dependencies, build, artifacts, deployment) and an attack on each',
     'Explain how go.sum, the module proxy and the checksum database make Go dependency downloads verifiable',

@@ -358,5 +358,5 @@ func TestAlternate(t *testing.T) {
     { title: 'Language spec: Channel types', url: 'https://go.dev/ref/spec#Channel_types', kind: 'spec' },
     { title: 'Go by Example: Channel Synchronization', url: 'https://gobyexample.com/channel-synchronization', kind: 'tutorial' },
   ],
-  glossary: ['unbuffered-channel', 'happens-before', 'deadlock', 'goroutine-leak'],
+  glossary: ['unbuffered-channel', 'happens-before', 'deadlock', 'goroutine-leak', 'channel'],
 }

@@ -349,5 +349,5 @@ func TestDefaultProcs(t *testing.T) {
     { title: 'Go, Backwards Compatibility, and GODEBUG', url: 'https://go.dev/doc/godebug', kind: 'official' },
     { title: 'Kubernetes: Resource management for pods and containers', url: 'https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/', kind: 'official' },
   ],
-  glossary: ['gomaxprocs', 'gomemlimit', 'scheduler', 'graceful-shutdown', 'godebug'],
+  glossary: ['gomaxprocs', 'gomemlimit', 'scheduler', 'graceful-shutdown', 'godebug', 'sd-cgroup', 'sd-pid-1'],
 }

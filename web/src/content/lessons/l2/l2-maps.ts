@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m06-maps',
   title: 'Maps',
   minutes: 25,
+  glossary: ['map', 'comparable', 'comma-ok', 'zero-value', 'make', 'swiss-table'],
   objectives: [
     'Create maps with literals and make, and read, write and delete entries',
     'Use the comma-ok form to tell a missing key from a zero value',

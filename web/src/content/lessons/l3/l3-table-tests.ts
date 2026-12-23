@@ -530,5 +530,5 @@ func TestYourTableCatchesBugs(t *testing.T) {
     { title: 'Package slices: Equal', url: 'https://pkg.go.dev/slices#Equal', kind: 'package' },
     { title: 'Package testing: T.Run', url: 'https://pkg.go.dev/testing#T.Run', kind: 'package' },
   ],
-  glossary: ['table-driven-test', 'subtest'],
+  glossary: ['table-driven-test', 'subtest', 'go-test', 'comparable', 'errors-is'],
 }

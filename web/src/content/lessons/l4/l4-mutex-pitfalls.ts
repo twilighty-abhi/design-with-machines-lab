@@ -728,5 +728,5 @@ func TestTransferOverdraft(t *testing.T) {
     { title: 'Command vet', url: 'https://pkg.go.dev/cmd/vet', kind: 'official' },
     { title: 'Uber Go Style Guide: Zero-value Mutexes are Valid', url: 'https://github.com/uber-go/guide/blob/master/style.md#zero-value-mutexes-are-valid', kind: 'repo' },
   ],
-  glossary: ['mutex', 'deadlock'],
+  glossary: ['mutex', 'deadlock', 'copylocks', 'critical-section', 'go-vet'],
 }

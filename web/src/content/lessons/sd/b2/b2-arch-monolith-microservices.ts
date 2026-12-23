@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m2-architecture-styles',
   title: 'Monoliths, modular monoliths and microservices',
   minutes: 40,
+  glossary: ['sd-monolith', 'sd-modular-monolith', 'sd-microservices', 'sd-distributed-monolith', 'sd-conways-law', 'sd-partial-failure'],
   objectives: [
     'Define monolith, modular monolith and microservices by their deployment and data boundaries, not by code size',
     'Weigh team size, deployment independence, data ownership, latency, consistency and operational cost when choosing',

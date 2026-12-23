@@ -368,5 +368,5 @@ drain:
     { title: 'Go Concurrency Patterns: Context', url: 'https://go.dev/blog/context', kind: 'blog' },
     { title: 'Go 1.27 release notes (goroutine leak profile)', url: 'https://go.dev/doc/go1.27', kind: 'official' },
   ],
-  glossary: ['close-channel', 'goroutine-leak', 'select', 'context'],
+  glossary: ['close-channel', 'goroutine-leak', 'select', 'context', 'sync-once'],
 }

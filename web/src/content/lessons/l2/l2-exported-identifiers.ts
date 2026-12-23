@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m15-exported-identifiers',
   title: 'Exported and unexported identifiers',
   minutes: 10,
+  glossary: ['exported-identifier', 'package', 'struct-tag', 'json-marshal', 'doc-comment'],
   objectives: [
     'Apply the capitalization rule to types, functions, variables, constants, struct fields and methods',
     'Explain that visibility is per package, not per type or per file',

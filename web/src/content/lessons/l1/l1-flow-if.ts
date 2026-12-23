@@ -5,6 +5,7 @@ export const lesson: Lesson = {
 	moduleId: 'l1-m7-control-flow',
 	title: 'if and else',
 	minutes: 10,
+	glossary: ['if-with-init', 'scope', 'shadowing'],
 	objectives: [
 		'Write if / else if / else chains with Go’s mandatory braces and no parentheses',
 		'Use an init statement (`if v, err := f(); err != nil`) and know exactly where its variables are visible',

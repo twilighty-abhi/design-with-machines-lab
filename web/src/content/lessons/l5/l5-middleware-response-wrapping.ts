@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m07-middleware',
   title: 'Capturing status and size',
   minutes: 12,
+  glossary: ['middleware', 'embedding', 'response-controller', 'type-assertion'],
   objectives: [
     'Wrap http.ResponseWriter to record the status code and bytes written',
     'Handle the implicit 200 and repeated WriteHeader calls correctly',

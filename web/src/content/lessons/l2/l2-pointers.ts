@@ -38,6 +38,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m10-pointers',
   title: 'Pointers',
   minutes: 25,
+  glossary: ['pointer', 'address-operator', 'nil', 'new', 'escape-analysis', 'pass-by-value'],
   objectives: [
     'Use & to take an address and * to read or write through a pointer',
     'Pass a pointer so a function can modify the caller\'s variable',

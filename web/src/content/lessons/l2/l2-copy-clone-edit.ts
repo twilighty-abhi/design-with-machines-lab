@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m05-append-copy',
   title: 'copy, clone, insert and delete',
   minutes: 12,
+  glossary: ['copy-builtin', 'shallow-copy', 'slice', 'backing-array', 'len-and-cap'],
   objectives: [
     'Use `copy` correctly: it copies `min(len(dst), len(src))` elements and returns the count',
     'Make an independent slice with `slices.Clone` and join slices with `slices.Concat`',

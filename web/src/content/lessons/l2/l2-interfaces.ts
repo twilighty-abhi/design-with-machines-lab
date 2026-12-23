@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m17-interfaces',
   title: 'Interfaces and implicit implementation',
   minutes: 30,
+  glossary: ['interface', 'implicit-implementation', 'interface-value', 'nil-interface', 'accept-interfaces', 'type-assertion'],
   objectives: [
     'Define interfaces and satisfy them implicitly, without an implements keyword',
     'Describe an interface value as a (dynamic type, dynamic value) pair',

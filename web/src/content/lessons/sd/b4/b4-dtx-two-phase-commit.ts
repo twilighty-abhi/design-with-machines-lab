@@ -14,7 +14,7 @@ export const lesson: Lesson = {
     'Decide where 2PC is appropriate (inside one database system) and where sagas fit better',
   ],
   skills: ['distributed', 'databases'],
-  glossary: ['sd-two-phase-commit', 'sd-acid', 'sd-saga', 'sd-consensus', 'sd-row-lock', 'sd-wal', 'sd-sharding'],
+  glossary: ['sd-two-phase-commit', 'sd-acid', 'sd-saga', 'sd-consensus', 'sd-row-lock', 'sd-wal', 'sd-sharding', 'sd-commit-point', 'sd-presumed-abort'],
   intro: md(
     "A transaction that touches data on several nodes (two shards, two databases, a database and a message broker) needs all of them to commit, or none. That is **atomic commitment**, and the classic protocol for it is **two-phase commit (2PC)**: a coordinator first asks every participant whether it can commit, and only if all say yes tells them to commit.",
     "2PC is correct and widely used inside distributed databases. Its famous weakness is that it **blocks**: if the coordinator dies at the wrong moment, participants that voted yes must hold their locks and wait, possibly for a long time, because they cannot safely decide on their own. Understanding exactly why is the best way to understand why sagas and outboxes exist.",

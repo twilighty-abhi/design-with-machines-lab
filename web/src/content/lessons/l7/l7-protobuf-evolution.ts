@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m10-protobuf',
   title: 'Evolving schemas safely',
   minutes: 12,
+  glossary: ['sd-protobuf', 'sd-field-presence', 'sd-breaking-change', 'sd-tolerant-reader'],
   objectives: [
     'Explain backward and forward compatibility in terms of the wire format',
     'Apply the safe-change rules: add fields, reserve removed numbers, never reuse',

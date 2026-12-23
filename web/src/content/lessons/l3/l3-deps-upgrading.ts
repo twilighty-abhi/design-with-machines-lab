@@ -150,6 +150,7 @@ export const lesson: Lesson = {
   moduleId: 'l3-m03-dependency-management',
   title: 'Upgrading, pinning and replacing',
   minutes: 14,
+  glossary: ['mvs', 'go-mod', 'go-sum', 'gosumdb', 'goproxy', 'govulncheck', 'vendoring'],
   objectives: [
     'Explain minimal version selection: how go.mod minimums become the build list',
     'Upgrade, downgrade and remove dependencies with go get pkg@version, -u and -u=patch',

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b5-m4-traffic-control',
   title: 'Rate limiting',
   minutes: 40,
+  glossary: ['sd-rate-limiting', 'sd-token-bucket', 'sd-leaky-bucket', 'sd-sliding-window', 'sd-fail-open-closed'],
   objectives: [
     'Explain why systems rate-limit: fairness, abuse prevention, cost control and protection from overload',
     'Compare token bucket, leaky bucket, fixed window, sliding window log and sliding window counter',

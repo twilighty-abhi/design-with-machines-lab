@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l5-m09-authentication',
   title: 'Authentication fundamentals',
   minutes: 14,
+  glossary: ['sd-session', 'sd-password-hashing', 'sd-jwt', 'sd-session-fixation'],
   objectives: [
     'Distinguish authentication (who are you?) from authorization (what may you do?), and 401 from 403',
     'Describe a password login flow that ends in a session cookie, and the cookie flags that protect it',

@@ -746,5 +746,5 @@ false`,
     { title: 'NIST SP 800-162: Guide to Attribute Based Access Control (ABAC)', url: 'https://csrc.nist.gov/pubs/sp/800/162/upd2/final', kind: 'spec' },
     { title: 'Open Policy Agent documentation', url: 'https://www.openpolicyagent.org/docs/latest/', kind: 'official' },
   ],
-  glossary: ['sd-rbac', 'sd-abac'],
+  glossary: ['sd-rbac', 'sd-abac', 'sd-rebac', 'sd-policy-decision-point', 'sd-least-privilege'],
 }

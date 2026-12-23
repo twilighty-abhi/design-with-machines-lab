@@ -313,6 +313,7 @@ export const lesson: Lesson = {
   moduleId: 'b6-m3-kubernetes',
   title: 'Kubernetes: pods, deployments and services',
   minutes: 55,
+  glossary: ['sd-pod', 'sd-deployment', 'sd-k8s-service', 'sd-ingress', 'sd-probe', 'sd-reconciliation-loop'],
   objectives: [
     'Explain Kubernetes as a set of control loops reconciling desired state stored in the API server',
     'Describe pods, Deployments/ReplicaSets, Services, EndpointSlices and Ingress and how a request reaches a pod',

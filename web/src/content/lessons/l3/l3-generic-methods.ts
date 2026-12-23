@@ -538,5 +538,5 @@ func TestZeroIsNotNone(t *testing.T) {
     { title: 'Package math/rand/v2 (Rand.N)', url: 'https://pkg.go.dev/math/rand/v2#Rand.N', kind: 'package' },
     { title: 'Type Parameters Proposal (original design; why methods were excluded in 2022)', url: 'https://go.googlesource.com/proposal/+/refs/heads/master/design/43651-type-parameters.md', kind: 'official' },
   ],
-  glossary: ['generic-method', 'type-parameter', 'method-value', 'interface', 'type-inference-generics', 'go-mod'],
+  glossary: ['generic-method', 'type-parameter', 'method-value', 'interface', 'type-inference-generics', 'go-mod', 'instantiation'],
 }

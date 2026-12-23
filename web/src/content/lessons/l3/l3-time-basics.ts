@@ -517,5 +517,5 @@ func TestAddBusinessDays(t *testing.T) {
     { title: 'Go by Example: Time', url: 'https://gobyexample.com/time', kind: 'tutorial' },
     { title: 'Go 1.23 release notes: Timer changes', url: 'https://go.dev/doc/go1.23#timer-changes', kind: 'official' },
   ],
-  glossary: ['time-duration', 'value-semantics', 'zero-value', 'untyped-constant'],
+  glossary: ['time-duration', 'value-semantics', 'zero-value', 'untyped-constant', 'monotonic-clock', 'reference-time'],
 }

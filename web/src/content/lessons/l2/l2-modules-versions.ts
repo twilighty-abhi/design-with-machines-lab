@@ -44,6 +44,7 @@ export const lesson: Lesson = {
   moduleId: 'l2-m16-modules',
   title: 'Versions, MVS and major versions',
   minutes: 14,
+  glossary: ['mvs', 'semantic-import-versioning', 'pseudo-version', 'module-path', 'go-mod', 'toolchain-directive'],
   objectives: [
     'Read semantic versions, pre-releases and pseudo-versions, and compare them correctly',
     'Explain minimal version selection and predict the version Go selects for each module',
