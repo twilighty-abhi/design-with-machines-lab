@@ -1,0 +1,10 @@
+shop.example.com {
+	# Automatic HTTPS: Caddy obtains and renews the certificate.
+	reverse_proxy /api/* 10.0.1.11:8080 10.0.1.12:8080 {
+		lb_policy round_robin
+		health_uri /readyz
+		health_interval 5s
+	}
+	root * /srv/www
+	file_server
+}

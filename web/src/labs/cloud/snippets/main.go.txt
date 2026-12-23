@@ -1,0 +1,66 @@
+// Command hello is a tiny HTTP service that behaves well in a container:
+// liveness and readiness endpoints, and graceful shutdown on SIGTERM.
+package main
+
+import (
+	"context"
+	"errors"
+	"log"
+	"net"
+	"net/http"
+	"os/signal"
+	"sync/atomic"
+	"syscall"
+	"time"
+)
+
+func main() {
+	var ready atomic.Bool
+
+	mux := http.NewServeMux()
+	// Liveness: "is the process able to serve at all?" Keep it cheap.
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+	// Readiness: "should I receive traffic right now?"
+	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
+		if !ready.Load() {
+			http.Error(w, "not ready", http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	})
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("hello\n"))
+	})
+
+	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+
+	// SIGTERM is what `docker stop` and the kubelet send first.
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	ln, err := net.Listen("tcp", ":8080") // bind the port before reporting ready
+	if err != nil {
+		log.Fatal(err)
+	}
+	go func() {
+		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatal(err)
+		}
+	}()
+	ready.Store(true)
+	log.Print("listening on :8080")
+
+	<-ctx.Done()
+	ready.Store(false) // stop advertising readiness while we drain
+	log.Print("SIGTERM: draining connections")
+
+	// Finish in-flight requests, but stay well inside terminationGracePeriodSeconds.
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		log.Printf("shutdown: %v", err)
+	}
+	log.Print("bye")
+}
