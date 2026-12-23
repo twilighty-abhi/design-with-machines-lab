@@ -44,6 +44,6 @@ export const levels: Level[] = [level1, level2, level3, level4, level5, level6, 
   track: lv.track ?? ('go' as const),
   modules: lv.modules.map((m) => ({
     ...m,
-    lessons: m.lessons.map((l) => ({ ...l, status: lessonsById[l.id] ? ('ready' as const) : ('planned' as const) })),
+    lessons: m.lessons.map((l) => { const full = lessonsById[l.id]; return { ...l, minutes: full?.minutes ?? l.minutes, status: full ? ('ready' as const) : ('planned' as const) } }),
   })),
 }))
