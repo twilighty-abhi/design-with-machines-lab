@@ -142,7 +142,7 @@ return os.WriteFile("config.json", data, 0o644)`,
       title: 'Creating the temp file in the system temp directory',
       wrong: `tmp, err := os.CreateTemp("", "config-*")`,
       right: `tmp, err := os.CreateTemp(filepath.Dir(path), ".config-*")`,
-      explanation: "`/tmp` is frequently a different file system from the target, and `os.Rename` across file systems fails with `invalid cross-device link`. Even when it works, it is not atomic. Create the temp file next to its destination.",
+      explanation: "`/tmp` is frequently a different file system from the target, and `os.Rename` across file systems fails with `invalid cross-device link`. Whether it happens to share a file system with your target is a deployment detail you don't control. Create the temp file next to its destination.",
     },
     {
       title: 'Renaming before closing, or ignoring Close and Sync errors',

@@ -94,7 +94,7 @@ main.go:6:2: no required module provides package example.com/greet; to add it:
 	go get example.com/greet`, 'text'),
     "The last command shows the point: `app`'s own `go.mod` does not require `greet` yet. The workspace made it build locally, but the module on its own is not finished until you publish `greet` and `go get` it.",
     "- `go work use ./dir` adds a module; `go work use -r .` adds every module below the current directory.\n- `go work edit` makes low-level edits (`-dropuse`, `-replace`, `-json`).\n- `go work sync` writes the workspace's build list back into each module's `go.mod`.\n- A `replace` in `go.work` overrides replaces in the modules' `go.mod` files. Hashes for workspace-only dependencies go to `go.work.sum`.",
-    "The modules reference says it is **generally inadvisable to commit `go.work`**: a committed file can override a developer's own workspace, and it can make CI test with versions that users of the module will never get. Add `go.work` and `go.work.sum` to `.gitignore` unless your repository deliberately builds as one workspace.",
+    "The [workspace design proposal](https://go.googlesource.com/proposal/+/master/design/45713-workspace.md) says **`go.work` files should not be checked into** repositories containing modules: a committed file can override a developer's own workspace, and it can make CI test with versions that users of the module will never get. Add `go.work` and `go.work.sum` to `.gitignore` unless your repository deliberately builds as one workspace.",
     "### Tool dependencies (Go 1.24)",
     "`go get -tool <pkg>` adds a `tool` line naming a `package main` and requires its module. Tools take part in MVS like any requirement. Recorded:",
     fence(`$ go get -tool golang.org/x/tools/cmd/stringer
@@ -222,7 +222,7 @@ go.work.sum
 
 # CI: make sure each module builds on its own
 $ GOWORK=off go test ./...`,
-      explanation: "With a committed `go.work`, CI tests the module against your local checkouts rather than the versions its `go.mod` requires, so a release can pass CI and still fail for users. The modules reference calls committing `go.work` generally inadvisable.",
+      explanation: "With a committed `go.work`, CI tests the module against your local checkouts rather than the versions its `go.mod` requires, so a release can pass CI and still fail for users. The workspace design proposal says `go.work` files should not be checked in.",
     },
     {
       title: 'Forgetting the go.mod requirement behind a workspace',
