@@ -122,7 +122,7 @@ sum: 33`,
     { lines: [6, 14], text: "`msgs` is empty, so the receive case cannot proceed. Because there is a `default`, select does not block: it runs default and prints \"no message\". This is a **non-blocking receive**." },
     { lines: [16, 25], text: "A **non-blocking send**. The buffer has room for one value, so the first send succeeds. On the second pass the buffer is full; without `default` this would block forever, with it the value is dropped. Note `fmt.Sprint(...)` is evaluated on entry to select both times, even the time the send case loses." },
     { lines: [27, 38], text: "Two producers, each closing its channel when done. The order in which their values arrive depends on scheduling, so the program only prints something order-independent: the sum." },
-    { lines: [39, 55], text: "The **for-select** loop. When `a` is closed, its receive case would be ready on every iteration (returning 0, false) and the loop would spin. Setting `a = nil` disables that case, because a nil channel is never ready. The loop ends when both are nil. 1 + 2 + 10 + 20 = 33, whatever the interleaving." },
+    { lines: [39, 56], text: "The **for-select** loop. When `a` is closed, its receive case would be ready on every iteration (returning 0, false) and the loop would spin. Setting `a = nil` disables that case, because a nil channel is never ready. The loop ends when both are nil. 1 + 2 + 10 + 20 = 33, whatever the interleaving." },
   ],
   mistakes: [
     {
@@ -164,7 +164,7 @@ sum: 33`,
 		continue
 	}
 	total += v`,
-      explanation: "A receive from a closed channel never blocks, so a closed channel's case is chosen roughly half the time forever, burning CPU and feeding zero values into your logic. Use the comma-ok form and set the variable to `nil` to switch the case off.",
+      explanation: "A receive from a closed channel never blocks, so a closed channel's case is ready on every pass: it wins whenever `b` has nothing (and about half the time when `b` is also ready), forever, burning CPU and feeding zero values into your logic. Use the comma-ok form and set the variable to `nil` to switch the case off.",
     },
     {
       title: 'A for-select with default as a busy loop',

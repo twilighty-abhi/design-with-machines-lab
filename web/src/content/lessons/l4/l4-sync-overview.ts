@@ -33,7 +33,7 @@ export const lesson: Lesson = {
     "A **data race** is two accesses to the same memory location from different goroutines, at least one a write, that are not ordered by **happens-before**. Happens-before edges come only from synchronization: a channel send happens before the corresponding receive completes; closing a channel happens before a receive that observes the close; `Unlock` happens before the next `Lock`; `wg.Done` before the `wg.Wait` it releases; the `go` statement before the new goroutine starts. If every pair of conflicting accesses is ordered by such edges, the program is **data-race-free** and behaves as if goroutines took turns.",
     "A racy program has no such guarantee. The memory model warns that races on multiword values (strings, slices, interfaces, maps) \"can lead to inconsistent values not corresponding to a single write\" and in turn to \"arbitrary memory corruption\". A wrong count is the *mild* outcome.",
     "### Detection (gc implementation details)",
-    "- Maps have a cheap built-in check: concurrent writes usually crash the program with `fatal error: concurrent map writes` (or `concurrent map read and map write`). It is best-effort, not guaranteed, and it is a fatal error, so it cannot be recovered.\n- The **race detector** (`go test -race`, `go run -race`) instruments memory accesses and reports races that actually happen during a run. It needs cgo, which this course's sandbox does not have, so it is covered with recorded output in module 25. A report looks like this (excerpt from the official race detector article):",
+    "- Maps have a cheap built-in check: concurrent writes usually crash the program with `fatal error: concurrent map writes` (or `concurrent map read and map write`). It is best-effort, not guaranteed, and it is a fatal error, so it cannot be recovered.\n- The **race detector** (`go test -race`, `go run -race`) instruments memory accesses and reports races that actually happen during a run. It needs cgo (a C compiler) and is covered in module 25. A report looks like this (excerpt from the official race detector article):",
     fence(`WARNING: DATA RACE
 Read by goroutine 185:
   net.(*pollServer).AddFD()
@@ -214,7 +214,7 @@ wg.Wait()`,
     "Prefer confinement (no sharing) when it is natural; then nothing needs locking.",
     "Use channels to transfer ownership and signal events; use a mutex to protect state that stays in place.",
     "Synchronize reads as well as writes.",
-    "Run tests with `-race` wherever cgo is available (your machine, CI). The sandbox here can't, so module 25 shows recorded output.",
+    "Run tests with `-race` on your machine and in CI (it needs cgo, i.e. a C compiler); module 25 shows how to read its reports.",
   ],
   quiz: [
     {
@@ -227,7 +227,7 @@ wg.Wait()`,
         'Two goroutines each increment their own local variable',
       ],
       answer: 2,
-      explanation: "A race needs a write plus a concurrent access not ordered by happens-before. Concurrent reads are fine. In option 2 the channel send/receive orders the write before the read.",
+      explanation: "A race needs a write plus a concurrent access not ordered by happens-before. Concurrent reads are fine. In the second option the channel send/receive orders the write before the read.",
     },
     {
       kind: 'findbug',

@@ -185,7 +185,7 @@ argument: hello
 main: changed after Wait`,
   },
   walkthrough: [
-    { lines: [11, 19], text: "Each goroutine captures its own iteration's `i`, so each writes a different slot: `[0 10 20]`. With a `go 1.21` module this loop would be a data race on one shared `i`." },
+    { lines: [11, 19], text: "Each goroutine captures its own iteration's `i`, so each writes a different slot: `[0 10 20]`. In a module at `go 1.21` or older (where `range 3` would not even compile), the equivalent `for i := 0; i < 3; i++` loop would share one `i` and race on it." },
     { lines: [21, 26], text: "`show` captures `msg` itself. By the time it runs, `msg` is \"goodbye\", so that is what it prints. Note that `msg` is written *before* `wg.Go` starts the goroutine, so there is no race." },
     { lines: [28, 35], text: "Passing `msg` as an argument copies \"hello\" into `m` at the `go` statement. The goroutine never touches `msg`." },
     { lines: [36, 37], text: "`main` only changes `msg` after `Wait`, when no goroutine can be reading it. Writing it while a capturing goroutine runs would be a data race." },

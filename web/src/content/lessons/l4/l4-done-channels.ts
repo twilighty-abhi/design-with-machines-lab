@@ -89,7 +89,7 @@ func main() {
 	released := make([]bool, 4)
 	for i := range 4 {
 		ready.Go(func() {
-			<-start // all four block here
+			<-start // wait until start is closed
 			released[i] = true
 		})
 	}
@@ -117,7 +117,7 @@ func main() {
 received 5 values; all workers stopped`,
   },
   walkthrough: [
-    { lines: [19, 28], text: "Four goroutines park on `<-start`. Nothing has been sent on `start`, and nothing ever will be." },
+    { lines: [19, 28], text: "Four goroutines wait on `<-start`. Nothing has been sent on `start`, and nothing ever will be. (Any goroutine that reaches the receive before the close parks there; one scheduled after the close passes straight through. Either way none can get past it before `close`.)" },
     { lines: [29, 31], text: "`close(start)` wakes all four at once; each receive returns immediately. Sending one value would have woken only one of them." },
     { lines: [8, 16], text: "Each worker loops forever, producing numbers. Its send is paired with `<-done` in a `select`, so it can always stop, even while nobody is receiving from `out`." },
     { lines: [33, 44], text: "`main` takes five values, then stops listening. Without a done channel the workers would block on `out <- ...` forever: three leaked goroutines." },
