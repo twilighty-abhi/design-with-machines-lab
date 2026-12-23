@@ -105,7 +105,7 @@ function ProgramViz(props: ConcurrencyVizProps) {
             <CodePane source={built.source} snap={snap} prev={prev} />
           </Panel>
           <div className="space-y-3">
-            {(madeChans.length > 0 || snap.mutexes.length > 0 || snap.wgs.length > 0 || snap.vars.length > 0) && (
+            {(madeChans.length > 0 || snap.mutexes.length > 0 || snap.rwmutexes.length > 0 || snap.wgs.length > 0 || snap.vars.length > 0) && (
               <Panel title="Shared state">
                 <div className="space-y-3">
                   {madeChans.map((c) => (
@@ -128,6 +128,51 @@ function ProgramViz(props: ConcurrencyVizProps) {
                       </span>
                       <span className="text-ink-3">wait queue:</span>
                       {m.waitq.length ? m.waitq.map((id) => <GChip key={id} id={id} suffix={<span aria-hidden>⏸</span>} />) : <span className="text-ink-3">empty</span>}
+                    </div>
+                  ))}
+                  {snap.rwmutexes.map((m) => (
+                    <div key={m.name} className="space-y-1 text-xs" role="group" aria-label={`RWMutex ${m.name}`}>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="flex items-center gap-1 rounded-md border-2 border-e-lock px-1.5 py-0.5">
+                          <Padlock locked={m.writer !== null || m.readers.length > 0} />
+                          <span className="font-mono font-semibold text-e-lock">{m.name}</span>
+                          <span className="font-mono text-ink-3">RWMutex</span>
+                        </span>
+                        <span className="text-ink-2">
+                          {m.writer !== null ? (
+                            <>
+                              write-locked by <GChip id={m.writer} strong /> (alone)
+                            </>
+                          ) : m.readers.length ? (
+                            `read-locked by ${m.readers.length} reader${m.readers.length > 1 ? 's' : ''}`
+                          ) : (
+                            'unlocked'
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 pl-1">
+                        <span className="text-ink-3">readers holding (RLock):</span>
+                        {m.readers.length ? m.readers.map((id) => <GChip key={id} id={id} strong />) : <span className="text-ink-3">none</span>}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 pl-1">
+                        <span className="text-ink-3">waiting in Lock (writers):</span>
+                        {m.waitW.length ? (
+                          m.waitW.map((id) => <GChip key={id} id={id} suffix={<span aria-hidden>⏸</span>} title={`G${id} blocked in Lock`} />)
+                        ) : (
+                          <span className="text-ink-3">none</span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 pl-1">
+                        <span className="text-ink-3">waiting in RLock (readers):</span>
+                        {m.waitR.length ? (
+                          m.waitR.map((id) => <GChip key={id} id={id} suffix={<span aria-hidden>⏸</span>} title={`G${id} blocked in RLock`} />)
+                        ) : (
+                          <span className="text-ink-3">none</span>
+                        )}
+                        {m.waitR.length > 0 && m.writer === null && m.waitW.length > 0 && (
+                          <span className="text-ink-2">(behind the waiting writer: writer preference)</span>
+                        )}
+                      </div>
                     </div>
                   ))}
                   {snap.wgs.map((w) => (
@@ -197,7 +242,7 @@ function ProgramViz(props: ConcurrencyVizProps) {
           items={[
             { entity: 'gor', label: 'goroutine', shape: '●' },
             { entity: 'chan', label: 'channel', shape: '⊂⊃' },
-            { entity: 'lock', label: 'mutex / WaitGroup', shape: '▣' },
+            { entity: 'lock', label: 'mutex / RWMutex / WaitGroup', shape: '▣' },
             { entity: 'var', label: 'value', shape: '▭' },
           ]}
         />

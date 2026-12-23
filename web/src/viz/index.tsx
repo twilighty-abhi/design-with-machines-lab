@@ -32,6 +32,10 @@ const registry: Record<VizKind, ComponentType<any>> = {
   'trace-waterfall': lazy(() => import('./sd/TraceViz.tsx')),
   'stream-windows': lazy(() => import('./sd/WindowsViz.tsx')),
   'latency-histogram': lazy(() => import('./sd/HistogramViz.tsx')),
+  modgraph: lazy(() => import('./ModGraphViz.tsx')),
+  visibility: lazy(() => import('./VisibilityViz.tsx')),
+  structjson: lazy(() => import('./StructJsonViz.tsx')),
+  ifacelayout: lazy(() => import('./IfaceLayoutViz.tsx')),
 }
 
 export function Viz({ spec }: { spec: VizSpec }) {

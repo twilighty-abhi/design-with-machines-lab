@@ -22,16 +22,16 @@ export const lesson: Lesson = {
     "A send is a phone call: one person picks up. Closing a channel is the fire alarm: everybody in the building hears it at once, and anyone who walks in later still sees the flashing lights. You don't phone every worker to tell them to leave; you pull the alarm once.",
   ),
   visual: {
-    spec: { kind: 'concurrency', props: { scenario: 'close-range', buffer: 0 } },
+    spec: { kind: 'concurrency', props: { scenario: 'done-broadcast', workers: 3 } },
     caption: md(
-      "**Conceptual simulation.** Focus on the end of the run: once the channel is closed and drained, the comma-ok receive returns `0 false` *immediately*. A done channel uses exactly this property: every receiver, however many and whenever they look, sees the close without blocking.",
+      "**Conceptual simulation.** Three workers loop on `select { case <-done: return; case j := <-jobs: ... }`. Each job is received by exactly one worker. Once the jobs are done, every worker is parked in its `select`; then main calls `close(done)` **once**, and the event log shows that single close waking all three in the same step. Change the worker count: one close is still enough.",
     ),
   },
   moreVisuals: [
     {
-      spec: { kind: 'concurrency', props: { scenario: 'select' } },
+      spec: { kind: 'concurrency', props: { scenario: 'close-range', buffer: 0 } },
       caption: md(
-        "**Conceptual simulation** previewing `select` (module 12): the loop waits on several channels and takes whichever is ready. A `case <-done:` is just one more case, and once `done` is closed it is ready in every goroutine at the same time.",
+        "**Conceptual simulation.** Focus on the end of the run: once the channel is closed and drained, the comma-ok receive returns `0 false` *immediately*. A done channel uses exactly this property: every receiver, however many and whenever they look, sees the close without blocking.",
       ),
     },
   ],

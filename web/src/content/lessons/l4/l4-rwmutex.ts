@@ -52,29 +52,37 @@ export const lesson: Lesson = {
     "A museum gallery: any number of visitors may look at the paintings at the same time, but when a curator needs to rehang a wall, the gallery is cleared and closed until they're done. Once a curator is waiting at the door, new visitors are held outside so the curator isn't kept waiting forever by a steady stream of guests.",
   ),
   visual: {
-    spec: {
-      kind: 'exec',
-      props: {
-        title: 'RWMutex states, probed with TryLock and TryRLock',
-        code: stateCode,
-        steps: [
-          { line: 9, note: 'A zero `RWMutex` is unlocked. Its state is shown symbolically (the real struct has a reader count, semaphores and an inner Mutex).', frames: [{ func: 'main', vars: [mu(0, false)] }] },
-          { line: 11, note: 'First reader acquires the read lock.', frames: [{ func: 'main', vars: [mu(1, false)] }] },
-          { line: 12, note: 'A second reader joins: read locks are shared.', frames: [{ func: 'main', vars: [mu(2, false)] }] },
-          { line: 13, note: '`TryLock` asks for the write lock. Readers hold the lock, so it fails immediately (it never blocks).', frames: [{ func: 'main', vars: [mu(2, false, false)] }], output: 'writer can lock: false\n' },
-          { line: 15, note: 'Both readers release.', frames: [{ func: 'main', vars: [mu(0, false)] }], output: 'writer can lock: false\n' },
-          { line: 17, note: 'With no readers, `TryLock` succeeds: main now holds the write lock.', frames: [{ func: 'main', vars: [mu(0, true)] }], output: 'writer can lock: false\nwriter can lock: true\n' },
-          { line: 18, note: 'While a writer holds the lock, readers are excluded too: `TryRLock` fails.', frames: [{ func: 'main', vars: [mu(0, true, false)] }], output: 'writer can lock: false\nwriter can lock: true\nreader can lock: false\n' },
-          { line: 19, note: 'The writer releases.', frames: [{ func: 'main', vars: [mu(0, false)] }], output: 'writer can lock: false\nwriter can lock: true\nreader can lock: false\n' },
-          { line: 21, note: 'Now a reader can get in again.', frames: [{ func: 'main', vars: [mu(1, false)] }], output: 'writer can lock: false\nwriter can lock: true\nreader can lock: false\nreader can lock: true\n' },
-          { line: 22, note: 'Release the read lock; the mutex is back to its zero state.', frames: [{ func: 'main', vars: [mu(0, false)] }], output: 'writer can lock: false\nwriter can lock: true\nreader can lock: false\nreader can lock: true\n' },
-        ],
-      },
-    },
+    spec: { kind: 'concurrency', props: { scenario: 'rwmutex', workers: 3 } },
     caption: md(
-      "A hand-written trace of a real, single-goroutine program (output verified with Go 1.27). `TryLock` and `TryRLock` are used here only to *probe* the state without blocking; normal code calls `Lock` and `RLock`. Rule shown: readers share, a writer excludes everyone.",
+      "**Conceptual simulation.** Three readers call `Get` (`RLock`, a slow read, `RUnlock`) twice each, and one writer calls `Set` (`Lock`, write, `Unlock`). In the default run all three readers hold the read lock at once. The writer's `Lock` then waits for the last reader, and readers coming back for their second `Get` block in `RLock` even though only a reader holds the lock: that is **writer preference**. When the writer calls `Unlock`, all three queued readers get the read lock together. Tick *plain sync.Mutex* to compare: the reads take turns and the run takes longer.",
     ),
   },
+  moreVisuals: [
+    {
+      spec: {
+        kind: 'exec',
+        props: {
+          title: 'RWMutex states, probed with TryLock and TryRLock',
+          code: stateCode,
+          steps: [
+            { line: 9, note: 'A zero `RWMutex` is unlocked. Its state is shown symbolically (the real struct has a reader count, semaphores and an inner Mutex).', frames: [{ func: 'main', vars: [mu(0, false)] }] },
+            { line: 11, note: 'First reader acquires the read lock.', frames: [{ func: 'main', vars: [mu(1, false)] }] },
+            { line: 12, note: 'A second reader joins: read locks are shared.', frames: [{ func: 'main', vars: [mu(2, false)] }] },
+            { line: 13, note: '`TryLock` asks for the write lock. Readers hold the lock, so it fails immediately (it never blocks).', frames: [{ func: 'main', vars: [mu(2, false, false)] }], output: 'writer can lock: false\n' },
+            { line: 15, note: 'Both readers release.', frames: [{ func: 'main', vars: [mu(0, false)] }], output: 'writer can lock: false\n' },
+            { line: 17, note: 'With no readers, `TryLock` succeeds: main now holds the write lock.', frames: [{ func: 'main', vars: [mu(0, true)] }], output: 'writer can lock: false\nwriter can lock: true\n' },
+            { line: 18, note: 'While a writer holds the lock, readers are excluded too: `TryRLock` fails.', frames: [{ func: 'main', vars: [mu(0, true, false)] }], output: 'writer can lock: false\nwriter can lock: true\nreader can lock: false\n' },
+            { line: 19, note: 'The writer releases.', frames: [{ func: 'main', vars: [mu(0, false)] }], output: 'writer can lock: false\nwriter can lock: true\nreader can lock: false\n' },
+            { line: 21, note: 'Now a reader can get in again.', frames: [{ func: 'main', vars: [mu(1, false)] }], output: 'writer can lock: false\nwriter can lock: true\nreader can lock: false\nreader can lock: true\n' },
+            { line: 22, note: 'Release the read lock; the mutex is back to its zero state.', frames: [{ func: 'main', vars: [mu(0, false)] }], output: 'writer can lock: false\nwriter can lock: true\nreader can lock: false\nreader can lock: true\n' },
+          ],
+        },
+      },
+      caption: md(
+        "A hand-written trace of a real, single-goroutine program (output verified with Go 1.27). `TryLock` and `TryRLock` are used here only to *probe* the state without blocking; normal code calls `Lock` and `RLock`. Rule shown: readers share, a writer excludes everyone.",
+      ),
+    },
+  ],
   internals: md(
     "### Guarantees (sync package docs and the memory model)",
     "- The lock can be held by **any number of readers or a single writer**. The zero value is unlocked; it must not be copied after first use.\n- **Writer preference:** if a goroutine calls `Lock` while readers hold the lock, *new* `RLock` calls block until that writer has acquired and released it. So a goroutine that already holds a read lock must never call `RLock` again: if a writer arrived in between, the second `RLock` waits for the writer, which waits for the first read lock. The docs state this \"prohibits recursive read-locking\".\n- **No upgrades or downgrades:** an `RLock` cannot be upgraded to a `Lock`, nor a `Lock` downgraded. Calling `Lock` while holding `RLock` waits for all readers to leave, including yourself, so it blocks forever.\n- Happens-before: each `Unlock` synchronizes before later `Lock`s, and before any `RLock` that observes it; each `RUnlock` synchronizes before the next `Lock`.",

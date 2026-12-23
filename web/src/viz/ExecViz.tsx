@@ -4,7 +4,7 @@
  * deferred calls, cumulative output and a note per step.
  */
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { ExecFrame, ExecHeapObject, ExecVar, ExecVizProps } from '../types/viz.ts'
+import type { ExecFrame, ExecHeapObject, ExecScopeBlock, ExecVar, ExecVizProps } from '../types/viz.ts'
 import { Legend, StepControls, VizFrame, entityColor, useReducedMotion, useStepper } from './kit.tsx'
 import { CodePanel, InlineMd, NoteBox, OutputConsole, Panel, stepperKeys } from './a/common.tsx'
 
@@ -135,6 +135,74 @@ function HeapBox({ h, prev }: { h: ExecHeapObject; prev: Map<string, string> | n
   )
 }
 
+/** Key identifying a block across steps: the labels of it and every enclosing block. */
+const blockKeys = (scope: ExecScopeBlock[]) => scope.map((_, i) => scope.slice(0, i + 1).map((b) => b.block).join(' › '))
+
+/**
+ * Lexical scopes at this step as nested boxes (outermost outside). A name that
+ * an inner block redeclares is struck through and labelled "shadowed" in the
+ * outer block; the inner one is labelled "shadows outer".
+ */
+function ScopePanel({ scope, prevScope }: { scope: ExecScopeBlock[]; prevScope: ExecScopeBlock[] | undefined }) {
+  const keys = blockKeys(scope)
+  const prevNames = new Map<string, Set<string>>()
+  if (prevScope) blockKeys(prevScope).forEach((k, i) => prevNames.set(k, new Set(prevScope[i].names)))
+  const left = prevScope ? blockKeys(prevScope).filter((k) => !keys.includes(k)).map((k) => k.split(' › ').pop()!) : []
+  const render = (i: number): React.ReactNode => {
+    if (i >= scope.length) return null
+    const b = scope[i]
+    const inner = new Set(scope.slice(i + 1).flatMap((x) => x.names))
+    const outer = new Set(scope.slice(0, i).flatMap((x) => x.names))
+    const prevSet = prevScope ? prevNames.get(keys[i]) : undefined
+    const innermost = i === scope.length - 1
+    return (
+      <div
+        className={'min-w-0 rounded-md border bg-surface px-2 pb-2 pt-1 ' + (innermost ? 'border-accent/70' : 'border-line')}
+        aria-label={`${b.block}${innermost ? ' (innermost)' : ''}`}
+        role="group"
+      >
+        <div className="mb-1 flex flex-wrap items-center gap-1.5 font-mono text-[11.5px] font-semibold text-ink-2">
+          <span aria-hidden className="text-ink-3">{'{ }'}</span>
+          <span>{b.block}</span>
+          {innermost && <span className="ml-auto font-sans text-[10px] font-medium uppercase tracking-wide text-ink-3">innermost · current line</span>}
+        </div>
+        <ul className="mb-1 flex flex-wrap gap-1.5 font-mono text-[12px]">
+          {b.names.length === 0 && <li className="font-sans text-[11px] text-ink-3 italic">no names declared yet</li>}
+          {b.names.map((n) => {
+            const shadowed = inner.has(n)
+            const shadows = outer.has(n)
+            const isNew = prevScope !== undefined && !(prevSet?.has(n) ?? false)
+            return (
+              <li
+                key={n}
+                className={
+                  'flex items-baseline gap-1 rounded border px-1.5 py-0.5 ' +
+                  (shadowed ? 'border-dashed border-line text-ink-3' : 'border-line bg-surface-2/60 text-ink') +
+                  (isNew ? ' shadow-[0_0_0_2px_var(--accent)]' : '')
+                }
+              >
+                <span className={shadowed ? 'line-through' : 'font-semibold'}>{n}</span>
+                {shadowed && <span className="font-sans text-[10px] uppercase tracking-wide">shadowed</span>}
+                {shadows && <span className={'font-sans text-[10px] uppercase tracking-wide' + (shadowed ? '' : ' text-ink-2')}>shadows outer</span>}
+                {isNew && (
+                  <span className="rounded bg-accent-soft px-1 font-sans text-[10px] font-semibold uppercase tracking-wide text-accent">+ new</span>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+        {render(i + 1)}
+      </div>
+    )
+  }
+  return (
+    <div className="grid gap-1.5">
+      {render(0)}
+      {left.length > 0 && <p className="text-[11px] text-ink-3">no longer visible here: {left.join(', ')}</p>}
+    </div>
+  )
+}
+
 interface Arrow {
   d: string
   ex: number
@@ -210,6 +278,7 @@ export default function ExecViz({ code, steps, title }: ExecVizProps) {
   const heap = step.heap ?? []
   const hasPtr = steps.some((x) => x.frames.some((f) => f.vars.some((v) => v.pointsTo)) || x.heap?.some((h) => h.fields.some((v) => v.pointsTo)))
   const hasHeap = steps.some((x) => (x.heap?.length ?? 0) > 0)
+  const hasScope = steps.some((x) => x.scope !== undefined)
 
   return (
     <VizFrame
@@ -249,6 +318,15 @@ export default function ExecViz({ code, steps, title }: ExecVizProps) {
             <OutputConsole output={step.output ?? ''} prev={prevStep ? prevStep.output ?? '' : undefined} />
           </div>
           <div ref={stateRef} className="relative flex min-w-0 flex-col gap-3 pr-10">
+            {hasScope && (
+              <Panel title="Scope" icon="{ }" aside={<span className="text-[10.5px] text-ink-3">outermost block outside</span>}>
+                {step.scope ? (
+                  <ScopePanel scope={step.scope} prevScope={prevStep?.scope} />
+                ) : (
+                  <p className="text-xs text-ink-3 italic">scope not traced for this step</p>
+                )}
+              </Panel>
+            )}
             <Panel title="Call stack" icon="▤" aside={<span className="text-[10.5px] text-ink-3">top of stack first</span>}>
               <div className="grid gap-2">
                 {frames.map(({ f, d }) => (

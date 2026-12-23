@@ -285,4 +285,23 @@ export const galleryA: { title: string; spec: VizSpec }[] = [
   { title: 'flow — classic for loop', spec: { kind: 'flow', props: { program: 'for-classic' } } },
   { title: 'flow — for as while', spec: { kind: 'flow', props: { program: 'for-while' } } },
   { title: 'flow — break and continue', spec: { kind: 'flow', props: { program: 'break-continue' } } },
+  {
+    title: 'exec — scope panel: := in a loop body shadows the outer n',
+    spec: {
+      kind: 'exec',
+      props: {
+        title: 'Two n variables',
+        code: 'package main\n\nimport "fmt"\n\nfunc main() {\n\tn := 1\n\tfor i := 0; i < 2; i++ {\n\t\tn := n * 10\n\t\tfmt.Println(i, n)\n\t}\n\tfmt.Println(n)\n}\n',
+        steps: [
+          { line: 6, note: '`n := 1` declares `n` in the function block of `main`.', frames: [{ func: 'main', vars: [{ name: 'n', type: 'int', value: '1' }] }], scope: [{ block: 'package main', names: ['main'] }, { block: 'file main.go', names: ['fmt'] }, { block: 'func main', names: ['n'] }] },
+          { line: 7, note: 'The `for` header opens an implicit block holding `i`.', frames: [{ func: 'main', vars: [{ name: 'n', type: 'int', value: '1' }, { name: 'i', type: 'int', value: '0' }] }], scope: [{ block: 'package main', names: ['main'] }, { block: 'file main.go', names: ['fmt'] }, { block: 'func main', names: ['n'] }, { block: 'for block', names: ['i'] }] },
+          { line: 8, note: 'The body is another block. On the right of `:=`, `n` is still the outer one (a new name is in scope only after its declaration), so the inner `n` is `1 * 10`.', frames: [{ func: 'main', vars: [{ name: 'n', type: 'int', value: '1' }, { name: 'i', type: 'int', value: '0' }] }, { func: 'loop body (block, not a frame)', vars: [{ name: 'n', type: 'int', value: '10' }] }], scope: [{ block: 'package main', names: ['main'] }, { block: 'file main.go', names: ['fmt'] }, { block: 'func main', names: ['n'] }, { block: 'for block', names: ['i'] }, { block: 'loop body', names: ['n'] }] },
+          { line: 9, note: 'Inside the body, `n` means the inner one.', frames: [{ func: 'main', vars: [{ name: 'n', type: 'int', value: '1' }, { name: 'i', type: 'int', value: '0' }] }, { func: 'loop body (block, not a frame)', vars: [{ name: 'n', type: 'int', value: '10' }] }], output: '0 10\n', scope: [{ block: 'package main', names: ['main'] }, { block: 'file main.go', names: ['fmt'] }, { block: 'func main', names: ['n'] }, { block: 'for block', names: ['i'] }, { block: 'loop body', names: ['n'] }] },
+          { line: 8, note: 'Second iteration: a fresh body block and a fresh inner `n`. The outer `n` was never changed, so it is `1 * 10` again.', frames: [{ func: 'main', vars: [{ name: 'n', type: 'int', value: '1' }, { name: 'i', type: 'int', value: '1' }] }, { func: 'loop body (block, not a frame)', vars: [{ name: 'n', type: 'int', value: '10' }] }], output: '0 10\n', scope: [{ block: 'package main', names: ['main'] }, { block: 'file main.go', names: ['fmt'] }, { block: 'func main', names: ['n'] }, { block: 'for block', names: ['i'] }, { block: 'loop body', names: ['n'] }] },
+          { line: 9, note: 'Prints the inner `n` again.', frames: [{ func: 'main', vars: [{ name: 'n', type: 'int', value: '1' }, { name: 'i', type: 'int', value: '1' }] }, { func: 'loop body (block, not a frame)', vars: [{ name: 'n', type: 'int', value: '10' }] }], output: '0 10\n1 10\n', scope: [{ block: 'package main', names: ['main'] }, { block: 'file main.go', names: ['fmt'] }, { block: 'func main', names: ['n'] }, { block: 'for block', names: ['i'] }, { block: 'loop body', names: ['n'] }] },
+          { line: 11, note: 'The loop is over: `i` and the inner `n` are out of scope, and `n` is main\'s again, still `1`.', frames: [{ func: 'main', vars: [{ name: 'n', type: 'int', value: '1' }] }], output: '0 10\n1 10\n1\n', scope: [{ block: 'package main', names: ['main'] }, { block: 'file main.go', names: ['fmt'] }, { block: 'func main', names: ['n'] }] },
+        ],
+      },
+    },
+  },
 ]

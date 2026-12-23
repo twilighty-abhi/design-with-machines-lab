@@ -51,12 +51,12 @@ export const lesson: Lesson = {
           },
           {
             line: 7,
-            note: 'Assigning to `any` **copies** the value into the interface: dynamic type `int`, dynamic value 42. In the gc model the second word points at a copy (small integers like 42 even come from a static table, so no allocation).',
+            note: 'Assigning to `any` **copies** the value into the interface: dynamic type `int`, dynamic value 42. In the gc runtime the data word points at the value; for a small integer like 42 it points into a **static table** (`runtime.staticuint64s`), so nothing is allocated.',
             frames: [{ func: 'main', vars: [
               { name: 'n', type: 'int', value: '42' },
               { name: 'a', type: 'any', value: '(type: int, value: 42)', pointsTo: 'box42', changed: true },
             ] }],
-            heap: [{ id: 'box42', label: 'boxed int', fields: [{ name: 'value', type: 'int', value: '42' }] }],
+            heap: [{ id: 'box42', label: 'runtime.staticuint64s[42] (static read-only table, not a heap allocation)', fields: [{ name: 'value', type: 'uint64', value: '42' }] }],
           },
           {
             line: 9,
@@ -65,7 +65,7 @@ export const lesson: Lesson = {
               { name: 'n', type: 'int', value: '7', changed: true },
               { name: 'a', type: 'any', value: '(type: int, value: 42)', pointsTo: 'box42' },
             ] }],
-            heap: [{ id: 'box42', label: 'boxed int', fields: [{ name: 'value', type: 'int', value: '42' }] }],
+            heap: [{ id: 'box42', label: 'runtime.staticuint64s[42] (static read-only table, not a heap allocation)', fields: [{ name: 'value', type: 'uint64', value: '42' }] }],
             output: '42 7\n',
           },
           {
@@ -113,7 +113,7 @@ export const lesson: Lesson = {
       },
     },
     caption: md(
-      "An `any` holds a (type, value) pair and stores a **copy** of what you assign, exactly like assigning to a variable of that type: copying an int copies the number, copying a slice copies the header. The heap boxes are the gc model; whether a box is allocated depends on the value and on escape analysis. Addresses are omitted.",
+      "An `any` holds a (type, value) pair and stores a **copy** of what you assign, exactly like assigning to a variable of that type: copying an int copies the number, copying a slice copies the header. The boxes on the right are the gc model, not a promise of the spec: for 42 the data word points into a static table of small integers (no allocation); for other values whether a copy is allocated depends on the value and on escape analysis. Addresses are omitted.",
     ),
   },
   internals: md(

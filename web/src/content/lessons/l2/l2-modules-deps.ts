@@ -32,6 +32,12 @@ export const lesson: Lesson = {
   analogy: md(
     "`go.mod` is a recipe's ingredient list with exact brands and batch numbers (\"golang.org/x/text, batch v0.21.0\"). `go.sum` is the list of tamper seals: for each batch, the fingerprint it had the first time anyone checked. `go get` edits the ingredient list; `go mod tidy` crosses off ingredients the recipe no longer uses and adds the ones it now does; and if a delivery's seal doesn't match the fingerprint, the kitchen refuses to cook.",
   ),
+  visual: {
+    spec: { kind: 'modgraph', props: { preset: 'quote' } },
+    caption: md(
+      "What `go get` changes: tick `go get rsc.io/sampler@v1.3.1` and the main go.mod gains a requirement, so MVS now reaches sampler v1.3.1 and selects it over the v1.3.0 that `rsc.io/quote` asks for. Nothing else moves: the build list changes only when some go.mod in the graph changes. `go list -m all` prints the result.",
+    ),
+  },
   internals: md(
     "### Reading go.mod",
     fence(`module example.com/hello          // this module's path: the import path prefix of its packages

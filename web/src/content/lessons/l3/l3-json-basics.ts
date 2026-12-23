@@ -72,6 +72,20 @@ export const lesson: Lesson = {
       "Step through how `json.Unmarshal` maps each JSON member onto a struct field by its tag name. The `json.Unmarshal` frame is a **conceptual** view of the decoder's work, not its real internal variables; the values written into `u` and the output are exactly what the program does.",
     ),
   },
+  moreVisuals: [
+    {
+      spec: { kind: 'structjson', props: { preset: 'decode' } },
+      caption: md(
+        "Key matching in `Unmarshal`: an exact match first, then a **case-insensitive** one (`\"ID\"` fills the field tagged `id`, `\"NAME\"` fills `Name`). Keys with no field, `-` fields and unexported fields are ignored, and fields no key mentions keep their old value. This is the `encoding/json` (v1 API) behaviour; `encoding/json/v2` matches case-sensitively by default.",
+      ),
+    },
+    {
+      spec: { kind: 'structjson', props: { preset: 'omit' } },
+      caption: md(
+        "`omitempty` vs `omitzero` on the way out: an empty non-nil slice is omitted by `omitempty` but kept by `omitzero`, and a zero `time.Time` is only omitted by `omitzero`. The output is exactly what go1.27.5 prints.",
+      ),
+    },
+  ],
   internals: md(
     "### Documented behavior (package contract)",
     "- `Marshal` encodes exported fields only. The JSON name is the tag name if present, otherwise the Go field name.\n- `Unmarshal` requires a non-nil pointer; otherwise it returns an `*InvalidUnmarshalError` such as `json: Unmarshal(non-pointer main.User)`.\n- Matching JSON names to fields prefers an exact match but **also accepts a case-insensitive match** (`\"NAME\"` fills `Name`).\n- Unknown members are ignored. Members absent from the JSON leave the field as it was, so decoding into a pre-filled struct *merges*.\n- Into `any`, JSON values become `bool`, `float64` (all numbers!), `string`, `[]any`, `map[string]any` or `nil`.\n- Map keys are sorted when marshaling, so `Marshal` of a map is deterministic.\n- A nil slice marshals as `null`; an empty slice as `[]`.\n- `[]byte` is encoded as a base64 string.",

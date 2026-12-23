@@ -30,6 +30,11 @@ export type Instr =
   | { op: 'close'; ch: Ex<string>; line: number }
   | { op: 'lock'; m: string; line: number }
   | { op: 'unlock'; m: string; line: number }
+  /** sync.RWMutex: RLock / RUnlock / Lock / Unlock on a named RW mutex */
+  | { op: 'rlock'; rw: string; line: number }
+  | { op: 'runlock'; rw: string; line: number }
+  | { op: 'wlock'; rw: string; line: number }
+  | { op: 'wunlock'; rw: string; line: number }
   | { op: 'wgAdd'; wg: string; n: Ex<number>; line: number }
   | { op: 'wgDone'; wg: string; line: number }
   | { op: 'wgWait'; wg: string; line: number }
@@ -60,6 +65,8 @@ export interface ProgramDef {
   main: string
   chans?: ChanDecl[]
   mutexes?: string[]
+  /** sync.RWMutex names */
+  rwmutexes?: string[]
   wgs?: string[]
   vars?: { name: string; val: Val }[]
   maxTicks?: number
@@ -125,6 +132,14 @@ export interface ChanView {
   sendq: { g: number; val?: Val }[]
   recvq: number[]
 }
+export interface RWMutexView {
+  name: string
+  writer: number | null
+  readers: number[]
+  waitR: number[]
+  waitW: number[]
+  peakReaders: number
+}
 export interface Transfer {
   ch: string
   val: Val
@@ -144,6 +159,12 @@ export interface Snapshot {
   gs: GView[]
   chans: ChanView[]
   mutexes: { name: string; owner: number | null; waitq: number[] }[]
+  /**
+   * sync.RWMutex state: the writer holding it, the readers holding it, the
+   * goroutines blocked in RLock (waitR) and in Lock (waitW), and the largest
+   * number of readers that held it at the same time so far.
+   */
+  rwmutexes: RWMutexView[]
   wgs: { name: string; n: number; waiters: number[] }[]
   vars: { name: string; val: Val; lastBy?: number }[]
   output: string[]
@@ -166,8 +187,12 @@ export function rng(seed: number) {
 
 const FREE = new Set(['label', 'jmp', 'if', 'set'])
 
+/** The value of an empty struct (for `chan struct{}`), shown as Go writes it. */
+export const STRUCT0 = 'struct{}{}'
+
 export function fmtVal(v: Val): string {
   if (v === null) return 'nil'
+  if (v === STRUCT0) return STRUCT0
   if (typeof v === 'string') return JSON.stringify(v)
   return String(v)
 }
@@ -192,6 +217,8 @@ export function simulate(prog: ProgramDef, seed: number): Snapshot[] {
     chans.set(c.name, { name: c.name, cap: c.cap, zero: c.zero, made: !!c.made, closed: false, buf: [], sendq: [], recvq: [] })
   const mutexes = new Map<string, { owner: number | null; waitq: number[] }>()
   for (const m of prog.mutexes ?? []) mutexes.set(m, { owner: null, waitq: [] })
+  const rws = new Map<string, Omit<RWMutexView, 'name'>>()
+  for (const m of prog.rwmutexes ?? []) rws.set(m, { writer: null, readers: [], waitR: [], waitW: [], peakReaders: 0 })
   const wgs = new Map<string, { n: number; waiters: number[] }>()
   for (const w of prog.wgs ?? []) wgs.set(w, { n: 0, waiters: [] })
   const vars = new Map<string, { val: Val; lastBy?: number }>()
@@ -515,6 +542,102 @@ export function simulate(prog: ProgramDef, seed: number): Snapshot[] {
         advance(g)
         return
       }
+      case 'rlock': {
+        const m = rws.get(ins.rw)!
+        if (m.writer === null && m.waitW.length === 0) {
+          m.readers.push(g.id)
+          m.peakReaders = Math.max(m.peakReaders, m.readers.length)
+          log(g.id, `RLock ${ins.rw}: read lock acquired` + (m.readers.length > 1 ? ` (${m.readers.length} readers hold it together: ${m.readers.map(gname).join(', ')})` : ''))
+          advance(g)
+        } else {
+          m.waitR.push(g.id)
+          block(
+            g,
+            'sync.RWMutex.RLock',
+            m.writer !== null
+              ? `RLock ${ins.rw} (writer ${gname(m.writer)} holds it)`
+              : `RLock ${ins.rw} (writer ${gname(m.waitW[0])} is waiting, so new readers wait too)`,
+            { kind: 'lock' },
+          )
+        }
+        return
+      }
+      case 'wlock': {
+        const m = rws.get(ins.rw)!
+        if (m.writer === null && m.readers.length === 0 && m.waitW.length === 0) {
+          m.writer = g.id
+          log(g.id, `Lock ${ins.rw}: write lock acquired (exclusive)`)
+          advance(g)
+        } else {
+          m.waitW.push(g.id)
+          block(
+            g,
+            'sync.RWMutex.Lock',
+            m.writer !== null
+              ? `Lock ${ins.rw} (writer ${gname(m.writer)} holds it)`
+              : m.readers.length
+                ? `Lock ${ins.rw} (waits for reader${m.readers.length > 1 ? 's' : ''} ${m.readers.map(gname).join(', ')} to RUnlock; new RLock calls now wait)`
+                : `Lock ${ins.rw} (another writer is queued first)`,
+            { kind: 'lock' },
+          )
+        }
+        return
+      }
+      case 'runlock': {
+        const m = rws.get(ins.rw)!
+        if (m.readers.length === 0) {
+          doFatal(g, 'sync: RUnlock of unlocked RWMutex')
+          return
+        }
+        const i = m.readers.indexOf(g.id)
+        m.readers.splice(i >= 0 ? i : 0, 1)
+        if (m.readers.length === 0 && m.writer === null && m.waitW.length) {
+          const wid = m.waitW.shift()!
+          m.writer = wid
+          const w = byId(wid)
+          wake(w)
+          advance(w)
+          log(g.id, `RUnlock ${ins.rw}: last reader out; waiting writer ${gname(wid)} acquires the write lock (wakes)`, 'wake')
+        } else {
+          log(g.id, `RUnlock ${ins.rw}` + (m.readers.length ? ` (${m.readers.length} reader${m.readers.length > 1 ? 's' : ''} still inside)` : ''))
+        }
+        advance(g)
+        return
+      }
+      case 'wunlock': {
+        const m = rws.get(ins.rw)!
+        if (m.writer === null) {
+          doFatal(g, 'sync: Unlock of unlocked RWMutex')
+          return
+        }
+        m.writer = null
+        if (m.waitR.length) {
+          const woken = m.waitR
+          m.waitR = []
+          for (const id of woken) {
+            const r = byId(id)
+            wake(r)
+            advance(r)
+            m.readers.push(id)
+          }
+          m.peakReaders = Math.max(m.peakReaders, m.readers.length)
+          log(
+            g.id,
+            `Unlock ${ins.rw}: all ${woken.length} waiting reader${woken.length > 1 ? 's' : ''} (${woken.map(gname).join(', ')}) acquire the read lock together (wake)` +
+              (m.waitW.length ? `; ${gname(m.waitW[0])} keeps waiting for them` : ''),
+            'wake',
+          )
+        } else if (m.waitW.length) {
+          const wid = m.waitW.shift()!
+          m.writer = wid
+          const w = byId(wid)
+          wake(w)
+          advance(w)
+          log(g.id, `Unlock ${ins.rw}; waiting writer ${gname(wid)} acquires it (wakes)`, 'wake')
+        } else log(g.id, `Unlock ${ins.rw}`)
+        advance(g)
+        return
+      }
       case 'wgAdd':
       case 'wgDone': {
         const w = wgs.get(ins.wg)!
@@ -688,6 +811,14 @@ export function simulate(prog: ProgramDef, seed: number): Snapshot[] {
         recvq: c.recvq.filter((id) => byId(id).status === 'blocked'),
       })),
       mutexes: [...mutexes.entries()].map(([name, m]) => ({ name, owner: m.owner, waitq: [...m.waitq] })),
+      rwmutexes: [...rws.entries()].map(([name, m]) => ({
+        name,
+        writer: m.writer,
+        readers: [...m.readers],
+        waitR: [...m.waitR],
+        waitW: [...m.waitW],
+        peakReaders: m.peakReaders,
+      })),
       wgs: [...wgs.entries()].map(([name, w]) => ({ name, n: w.n, waiters: [...w.waiters] })),
       vars: [...vars.entries()].map(([name, v]) => ({ name, val: v.val, lastBy: v.lastBy })),
       output: [...output],
