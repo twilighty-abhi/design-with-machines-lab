@@ -9,6 +9,7 @@ import { lesson as raceDetector } from './l4-race-detector.ts'
 import { lesson as contextCancel } from './l4-context-cancel.ts'
 import { lesson as contextCause } from './l4-context-cause.ts'
 import { lesson as timeouts } from './l4-timeouts.ts'
+import { lesson as gracefulShutdown } from './l4-graceful-shutdown.ts'
 
 // Level 4 modules 21–30 (issue #6).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -23,4 +24,5 @@ export const lessons: Lesson[] = [
   contextCancel,
   contextCause,
   timeouts,
+  gracefulShutdown,
 ]
