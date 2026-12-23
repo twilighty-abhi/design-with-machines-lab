@@ -81,7 +81,7 @@ export const lesson: Lesson = {
     "**cgo** lets a Go package call C. You write `import \"C\"` and put C code, usually `#include` lines, in a comment directly above it. The go command then runs the `cgo` tool, which generates Go and C glue, compiles the C part with the system C compiler (gcc or clang), and links everything into one binary.",
     "Go has cgo because the world has decades of C: SQLite, system libraries, GPU drivers, codecs, vendor SDKs. Rewriting them isn't always realistic, and cgo makes them usable from Go.",
     "But C and Go disagree about memory. Go has a moving-stack, garbage-collected heap; C has `malloc`/`free` and keeps raw pointers wherever it likes. Most of cgo's rules exist to stop C from holding pointers the Go GC doesn't know about. This lesson covers the mechanics and those rules. The next one covers what cgo costs you.",
-    "> This course's sandbox has **no C compiler**, so cgo programs here can't run in the browser. Their output was recorded with Go 1.27.5 and gcc on linux/amd64. The exercises practice the same ownership rules in pure Go.",
+    "> The course sandbox **rejects `import \"C\"`**: letting user code drive the C compiler would widen what it can reach, so cgo programs can't run in the browser. Their output was recorded with Go 1.27.5 and gcc on linux/amd64. The exercises practice the same ownership rules in pure Go.",
   ),
   analogy: md(
     "Go and C are two countries with different property laws. In Go-land a caretaker (the GC) tracks every house and can move houses around. In C-land you own what you buy and you must demolish it yourself. cgo is the border crossing: you can carry copies of documents across (`C.CString`, `C.GoString`), you can show a C official your Go house for the length of a visit (passing a Go pointer during a call), but the official may not keep the address after you leave, because the caretaker might move or demolish the house.",
@@ -191,7 +191,7 @@ func goLog(msg *C.char) {
   ),
   example: {
     runnable: false,
-    notRunnableReason: 'cgo needs a C compiler (gcc or clang), which the sandbox does not have. The output below was recorded with `go run .` (Go 1.27.5, gcc, linux/amd64).',
+    notRunnableReason: 'The sandbox rejects `import "C"`, so cgo programs cannot run here. The output below was recorded with `go run .` (Go 1.27.5, gcc 13, linux/amd64).',
     code: cgoProgram,
     expectedOutput: `3
 [0 1 4 9 16]
