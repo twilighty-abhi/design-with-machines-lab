@@ -4,6 +4,7 @@ import { lesson as distributedConsistency } from './l7-distributed-consistency.t
 import { lesson as grpcBasics } from './l7-grpc-basics.ts'
 import { lesson as grpcStreaming } from './l7-grpc-streaming.ts'
 import { lesson as grpcInterceptors } from './l7-grpc-interceptors.ts'
+import { lesson as protobufSchemas } from './l7-protobuf-schemas.ts'
 
 // Level l7 modules 8–14 (issue #27).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -13,4 +14,5 @@ export const lessons: Lesson[] = [
   grpcBasics,
   grpcStreaming,
   grpcInterceptors,
+  protobufSchemas,
 ]
