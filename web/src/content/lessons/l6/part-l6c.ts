@@ -3,6 +3,8 @@ import { lesson as unsafePointerRules } from './l6-unsafe-pointer-rules.ts'
 import { lesson as unsafeSliceString } from './l6-unsafe-slice-string.ts'
 import { lesson as buildConstraints } from './l6-build-constraints.ts'
 import { lesson as crossCompilation } from './l6-cross-compilation.ts'
+import { lesson as cgoBasics } from './l6-cgo-basics.ts'
+import { lesson as cgoTradeoffs } from './l6-cgo-tradeoffs.ts'
 
 // Level l6 modules 17–24 (issue #24).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -11,4 +13,6 @@ export const lessons: Lesson[] = [
   unsafeSliceString,
   buildConstraints,
   crossCompilation,
+  cgoBasics,
+  cgoTradeoffs,
 ]
