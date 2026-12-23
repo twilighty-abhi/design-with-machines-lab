@@ -13,6 +13,7 @@ import { lesson as responsesStreaming } from './l5-responses-streaming.ts'
 import { lesson as middlewareEssentials } from './l5-middleware-essentials.ts'
 import { lesson as middlewareResponseWrapping } from './l5-middleware-response-wrapping.ts'
 import { lesson as validation } from './l5-validation.ts'
+import { lesson as authnBasics } from './l5-authn-basics.ts'
 
 // Level l5 modules 1–10 (issue #19).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -31,4 +32,5 @@ export const lessons: Lesson[] = [
   middlewareEssentials,
   middlewareResponseWrapping,
   validation,
+  authnBasics,
 ]
