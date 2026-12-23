@@ -8,6 +8,7 @@ import { lesson as traceBasics } from './l6-trace-basics.ts'
 import { lesson as traceFlightRecorder } from './l6-trace-flight-recorder.ts'
 import { lesson as optimizationWorkflow } from './l6-optimization-workflow.ts'
 import { lesson as optimizationPgo } from './l6-optimization-pgo.ts'
+import { lesson as compilerPipeline } from './l6-compiler-pipeline.ts'
 
 // Level l6 modules 8–16 (issue #23).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -21,4 +22,5 @@ export const lessons: Lesson[] = [
   traceFlightRecorder,
   optimizationWorkflow,
   optimizationPgo,
+  compilerPipeline,
 ]
