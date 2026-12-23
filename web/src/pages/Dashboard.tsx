@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom'
 import { useProgress } from '../store/progress.ts'
-import { levels } from '../content/index.ts'
-import { badges, completion, dueReviews, exerciseStats, quizStats, rankOf, recommendNext, skillMap, streakOf, totalTime, xpOf } from '../lib/stats.ts'
-import { flatById, flatLessons, readyLessons } from '../lib/course.ts'
+import { prodStages, projects, tracks } from '../content/index.ts'
+import type { TrackId } from '../types/content.ts'
+import {
+  badges, challengeStats, completion, dueReviews, exerciseStats, quizStats, rankOf, recommendNext, skillMap, streakOf, totalTime, weakSkills, xpOf,
+} from '../lib/stats.ts'
+import { flatById, flatLessons } from '../lib/course.ts'
 import { ButtonLink, Card, Eyebrow, ProgressBar, StatusDot, fmtDuration } from '../components/ui.tsx'
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
@@ -15,14 +18,15 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
   )
 }
 
-function SkillRadar({ skills }: { skills: ReturnType<typeof skillMap> }) {
+type Skill = ReturnType<typeof skillMap>[number]
+function SkillBars({ skills }: { skills: Skill[] }) {
   return (
     <ul className="space-y-2.5">
       {skills.map((s) => (
         <li key={s.id}>
-          <div className="flex items-baseline justify-between text-sm">
+          <div className="flex items-baseline justify-between gap-2 text-sm">
             <span className={s.available ? 'text-ink' : 'text-ink-3'}>{s.label}</span>
-            <span className="text-xs tabular-nums text-ink-3">
+            <span className="shrink-0 text-xs tabular-nums text-ink-3">
               {s.available ? `${Math.round(s.proficiency * 100)}%` : 'not yet taught'}
               {s.confidence !== null && <span title="Self-rated confidence"> · conf {s.confidence.toFixed(1)}/5</span>}
             </span>
@@ -54,6 +58,43 @@ function Heatmap({ activeDays }: { activeDays: Record<string, true> }) {
   )
 }
 
+function TrackCard({ track }: { track: TrackId }) {
+  const s = useProgress()
+  const meta = tracks.find((t) => t.id === track)!
+  if (track === 'prod') {
+    const ps = projects.filter((p) => p.track === 'prod')
+    const done = ps.filter((p) => s.projects[p.id]?.completedAt).length
+    const nextStage = prodStages.find((st) => st.projectIds.some((id) => !s.projects[id]?.completedAt))
+    const nextProject = nextStage?.projectIds.map((id) => projects.find((p) => p.id === id)).find((p) => p && !s.projects[p.id]?.completedAt)
+    return (
+      <Card className="flex flex-col">
+        <Eyebrow>Track C · {meta.short}</Eyebrow>
+        <h3 className="font-semibold text-ink">{meta.title}</h3>
+        <p className="mt-1 text-xs text-ink-3">{done}/{ps.length} combined projects complete</p>
+        <ProgressBar className="mt-2" value={ps.length ? done / ps.length : 0} label={`${meta.title} progress`} tone="ok" />
+        <div className="mt-3 flex-1 text-sm">
+          {nextProject ? (<><p className="text-xs text-ink-3">Next: {nextStage!.title}</p><Link to={`/projects/${nextProject.id}`} className="font-medium text-ink hover:text-accent">{nextProject.title}</Link></>) : <p className="text-ink-3">Projects combine both tracks — start once you have some Go and system design basics.</p>}
+        </div>
+        <Link to="/roadmap?track=prod" className="mt-3 text-xs text-accent hover:underline">Open path →</Link>
+      </Card>
+    )
+  }
+  const comp = completion(s, track)
+  const next = recommendNext(s, track)
+  return (
+    <Card className="flex flex-col">
+      <Eyebrow>{track === 'go' ? 'Track A' : 'Track B'} · {meta.short}</Eyebrow>
+      <h3 className="font-semibold text-ink">{meta.title}</h3>
+      <p className="mt-1 text-xs text-ink-3">{comp.done}/{comp.total} lessons · {comp.ready} written so far</p>
+      <ProgressBar className="mt-2" value={comp.pct} label={`${meta.title} progress`} tone="ok" />
+      <div className="mt-3 flex-1 text-sm">
+        {next ? (<><p className="text-xs text-ink-3">{s.lessons[next.meta.id]?.firstVisitedAt ? 'Continue' : 'Next'} · {next.level.id.toUpperCase()} · {next.module.title}</p><Link to={`/lesson/${next.meta.id}`} className="font-medium text-ink hover:text-accent">{next.meta.title}</Link></>) : <p className="text-ink-3">{comp.ready ? 'All written lessons complete.' : 'Lessons are being written.'}</p>}
+      </div>
+      <Link to={`/roadmap?track=${track}`} className="mt-3 text-xs text-accent hover:underline">Open roadmap →</Link>
+    </Card>
+  )
+}
+
 export default function Dashboard() {
   const s = useProgress()
   const comp = completion(s)
@@ -62,27 +103,30 @@ export default function Dashboard() {
   const streak = streakOf(s)
   const quiz = quizStats(s)
   const ex = exerciseStats(s)
+  const ch = challengeStats(s)
   const next = recommendNext(s)
   const due = dueReviews(s)
-  const skills = skillMap(s)
+  const goSkills = skillMap(s, 'go')
+  const sdSkills = skillMap(s, 'sd')
+  const taught = [...goSkills, ...sdSkills].filter((k) => k.available)
+  const combined = taught.length ? taught.reduce((a, k) => a + k.proficiency, 0) / taught.length : 0
+  const weak = weakSkills(s)
   const earned = badges(s).filter((b) => b.earned)
-  const current = next ?? (s.lastLessonId ? flatById[s.lastLessonId] : undefined)
-  const curLevel = current?.level ?? levels[0]
   const completed = flatLessons.filter((f) => s.lessons[f.meta.id]?.completedAt).sort((a, b) => (s.lessons[b.meta.id].completedAt ?? 0) - (s.lessons[a.meta.id].completedAt ?? 0))
-  const upcoming = readyLessons.filter((f) => !s.lessons[f.meta.id]?.completedAt && f !== next).slice(0, 4)
+  const doneProjects = projects.filter((p) => s.projects[p.id]?.completedAt)
   const isNew = Object.keys(s.lessons).length === 0
-  const revision = Object.entries(s.lessons).filter(([, l]) => l.needsRevision).map(([id]) => flatById[id]).filter(Boolean)
+  const objectives = (['go', 'sd'] as const).map((t) => recommendNext(s, t)).filter((f): f is NonNullable<typeof f> => !!f?.lesson)
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Eyebrow>{isNew ? 'Welcome' : 'Your learning'}</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight text-ink">{isNew ? 'Learn Go by seeing it run.' : 'Pick up where you left off.'}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-ink">{isNew ? 'Learn Go and system design by seeing them run.' : 'Pick up where you left off.'}</h1>
           <p className="mt-1 max-w-2xl text-ink-2">
             {isNew
-              ? 'A visual, hands-on path from your first Go program to production systems. Every example runs on the real Go toolchain; every simulation is labeled as one.'
-              : `Level ${curLevel.number} · ${curLevel.title}. ${comp.done} of ${comp.ready} available lessons complete.`}
+              ? 'Two tracks — Go engineering and system design — joined by production projects. Go examples run on the real toolchain; simulations are always labeled as simulations.'
+              : `${comp.done} of ${comp.ready} written lessons complete across both tracks.`}
           </p>
         </div>
         <div className="text-right">
@@ -93,59 +137,36 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          {next ? (
-            <>
+      {next && (
+        <Card>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
               <Eyebrow>{s.lessons[next.meta.id]?.firstVisitedAt ? 'Continue' : 'Recommended next'}</Eyebrow>
               <h2 className="text-xl font-semibold text-ink">{next.meta.title}</h2>
-              <p className="mt-0.5 text-sm text-ink-3">Level {next.level.number} · Module {next.module.number}: {next.module.title} · ~{next.meta.minutes} min</p>
+              <p className="mt-0.5 text-sm text-ink-3">{next.level.track === 'sd' ? 'System design' : 'Go'} · {next.level.id.toUpperCase()} · {next.module.title} · ~{next.meta.minutes} min</p>
               <p className="mt-2 text-ink-2">{next.meta.summary}</p>
-              {next.lesson && (
-                <ul className="mt-3 space-y-1 text-sm text-ink-2">
-                  {next.lesson.objectives.slice(0, 4).map((o) => <li key={o} className="flex gap-2"><span aria-hidden className="text-accent">→</span>{o}</li>)}
-                </ul>
-              )}
-              <div className="mt-4 flex flex-wrap gap-2">
-                <ButtonLink to={`/lesson/${next.meta.id}`}>{s.lessons[next.meta.id]?.firstVisitedAt ? 'Continue lesson' : 'Start lesson'} →</ButtonLink>
-                <ButtonLink to="/roadmap" variant="ghost">View roadmap</ButtonLink>
-              </div>
-            </>
-          ) : readyLessons.length ? (
-            <>
-              <Eyebrow>All available lessons complete</Eyebrow>
-              <h2 className="text-xl font-semibold text-ink">You've finished every lesson written so far.</h2>
-              <p className="mt-2 text-ink-2">Build a project, run your reviews, or read ahead in the planned outlines.</p>
-              <div className="mt-4 flex gap-2"><ButtonLink to="/projects">Projects</ButtonLink><ButtonLink to="/review" variant="ghost">Review</ButtonLink></div>
-            </>
-          ) : (
-            <p className="text-ink-2">Lesson content is loading into the course. Check the roadmap.</p>
-          )}
+            </div>
+            <div className="flex gap-2">
+              <ButtonLink to={`/lesson/${next.meta.id}`}>{s.lessons[next.meta.id]?.firstVisitedAt ? 'Continue' : 'Start'} →</ButtonLink>
+              <ButtonLink to="/roadmap" variant="ghost">Roadmap</ButtonLink>
+            </div>
+          </div>
         </Card>
-        <Card>
-          <Eyebrow>Course completion</Eyebrow>
-          <p className="text-3xl font-semibold tabular-nums text-ink">{Math.round(comp.pct * 100)}%</p>
-          <p className="text-xs text-ink-3">{comp.done} of {comp.total} lessons in the full curriculum</p>
-          <ProgressBar className="mt-2" value={comp.pct} label="Course completion" />
-          <p className="mt-3 text-xs text-ink-3">{comp.ready} lessons are written so far; the rest are outlined and marked <em>planned</em>.</p>
-          <ul className="mt-3 space-y-1.5">
-            {comp.byLevel.map((b) => (
-              <li key={b.level.id} className="flex items-center gap-2 text-xs">
-                <span className="w-6 text-ink-3">L{b.level.number}</span>
-                <ProgressBar className="flex-1" value={b.total ? b.done / b.total : 0} label={`Level ${b.level.number} completion`} tone="ok" />
-                <span className="w-12 text-right tabular-nums text-ink-3">{b.done}/{b.total}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <TrackCard track="go" />
+        <TrackCard track="sd" />
+        <TrackCard track="prod" />
       </div>
 
       <Card>
-        <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-7">
           <Stat label="Streak" value={`${streak.streak} d`} sub={`best ${streak.best} d`} />
           <Stat label="Active time" value={fmtDuration(totalTime(s))} sub="approx., focused tab only" />
           <Stat label="Quiz accuracy" value={quiz.answered ? `${Math.round(quiz.accuracy * 100)}%` : '—'} sub={`${quiz.answered} answered, first try`} />
           <Stat label="Exercises" value={`${ex.passed}/${ex.total}`} sub="passed with real Go" />
+          <Stat label="Challenges" value={`${ch.done}/${ch.total}`} sub="system design" />
           <Stat label="Reviews due" value={String(due.length)} sub="spaced repetition" />
           <Stat label="Badges" value={String(earned.length)} sub="earned" />
         </div>
@@ -156,47 +177,60 @@ export default function Dashboard() {
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card>
-          <Eyebrow>Skill map</Eyebrow>
-          <p className="mb-3 text-xs text-ink-3">Demonstrated: completion, first-try quiz accuracy, exercises passed without the solution.</p>
-          <SkillRadar skills={skills} />
+        <Card className="lg:col-span-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <Eyebrow>Engineering skill map</Eyebrow>
+            <span className="text-xs text-ink-3">Combined: <span className="font-semibold tabular-nums text-ink">{Math.round(combined * 100)}%</span> across {taught.length} taught skills</span>
+          </div>
+          <p className="mb-4 text-xs text-ink-3">Demonstrated proficiency: completion, first-try quiz accuracy, and exercises passed without viewing the solution.</p>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div><p className="mb-2 text-sm font-medium text-ink">Go engineering</p><SkillBars skills={goSkills} /></div>
+            <div><p className="mb-2 text-sm font-medium text-ink">System design</p><SkillBars skills={sdSkills} /></div>
+          </div>
         </Card>
-        <Card>
-          <Eyebrow>Up next</Eyebrow>
-          {upcoming.length ? (
-            <ul className="space-y-2">
-              {upcoming.map((f) => (
-                <li key={f.meta.id}><Link to={`/lesson/${f.meta.id}`} className="group flex items-start gap-2.5"><StatusDot status="ready" /><span><span className="block text-sm text-ink group-hover:text-accent">{f.meta.title}</span><span className="text-xs text-ink-3">{f.module.title}</span></span></Link></li>
-              ))}
-            </ul>
-          ) : <p className="text-sm text-ink-3">Nothing queued.</p>}
-          <div className="mt-5">
-            <Eyebrow>Needs revision</Eyebrow>
-            {revision.length || due.length ? (
+        <div className="space-y-4">
+          <Card>
+            <Eyebrow>Current objectives</Eyebrow>
+            {objectives.length ? objectives.map((f) => (
+              <div key={f.meta.id} className="mb-3 last:mb-0">
+                <Link to={`/lesson/${f.meta.id}`} className="text-sm font-medium text-ink hover:text-accent">{f.meta.title}</Link>
+                <ul className="mt-1 space-y-0.5 text-xs text-ink-2">{f.lesson!.objectives.slice(0, 3).map((o) => <li key={o} className="flex gap-1.5"><span aria-hidden className="text-accent">→</span>{o}</li>)}</ul>
+              </div>
+            )) : <p className="text-sm text-ink-3">Start a lesson to see its objectives here.</p>}
+          </Card>
+          <Card>
+            <Eyebrow>Skills requiring revision</Eyebrow>
+            {weak.length || due.length ? (
               <ul className="space-y-1.5 text-sm">
-                {[...new Set([...due, ...revision.map((r) => r.meta.id)])].slice(0, 5).map((id) => (
-                  <li key={id}><Link to="/review" className="text-ink hover:text-accent">{flatById[id]?.meta.title}</Link>{due.includes(id) && <span className="ml-1 text-xs text-accent">due</span>}</li>
-                ))}
+                {weak.slice(0, 4).map((k) => <li key={k.id} className="flex justify-between gap-2"><span className="text-ink">{k.label}</span><span className="text-xs text-ink-3">{k.flagged ? `${k.flagged} flagged` : `${Math.round(k.proficiency * 100)}%`}</span></li>)}
+                {due.length > 0 && <li><Link to="/review" className="text-xs text-accent hover:underline">{due.length} review{due.length > 1 ? 's' : ''} due →</Link></li>}
               </ul>
-            ) : <p className="text-sm text-ink-3">Nothing flagged. Lessons you struggle with show up here.</p>}
-          </div>
+            ) : <p className="text-sm text-ink-3">Nothing weak yet. Struggled-with lessons and low-scoring skills show up here.</p>}
+          </Card>
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card>
+          <Eyebrow>Recently completed lessons</Eyebrow>
+          {completed.length ? (
+            <ul className="space-y-2">{completed.slice(0, 5).map((f) => <li key={f.meta.id}><Link to={`/lesson/${f.meta.id}`} className="flex items-start gap-2.5 text-sm text-ink hover:text-accent"><StatusDot status="done" />{f.meta.title}</Link></li>)}</ul>
+          ) : <p className="text-sm text-ink-3">Complete a lesson by answering its quiz and passing an exercise.</p>}
         </Card>
         <Card>
-          <Eyebrow>Recently completed</Eyebrow>
-          {completed.length ? (
-            <ul className="space-y-2">
-              {completed.slice(0, 5).map((f) => (
-                <li key={f.meta.id}><Link to={`/lesson/${f.meta.id}`} className="flex items-start gap-2.5 text-sm text-ink hover:text-accent"><StatusDot status="done" />{f.meta.title}</Link></li>
-              ))}
-            </ul>
-          ) : <p className="text-sm text-ink-3">Complete a lesson by answering its quiz and passing an exercise.</p>}
-          <div className="mt-5">
-            <Eyebrow>Milestones</Eyebrow>
-            {earned.length ? (
-              <ul className="flex flex-wrap gap-1.5">{earned.slice(0, 8).map((b) => <li key={b.id} title={b.description} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-2">★ {b.title}</li>)}</ul>
-            ) : <p className="text-sm text-ink-3">Badges appear as you hit milestones.</p>}
-            <Link to="/settings#badges" className="mt-2 inline-block text-xs text-accent hover:underline">All badges →</Link>
-          </div>
+          <Eyebrow>Completed projects</Eyebrow>
+          {doneProjects.length ? (
+            <ul className="space-y-1.5 text-sm">{doneProjects.map((p) => <li key={p.id}><Link to={`/projects/${p.id}`} className="text-ink hover:text-accent">✓ {p.title}</Link></li>)}</ul>
+          ) : <p className="text-sm text-ink-3">Tick off milestone tasks in a project to complete it.</p>}
+          <Link to="/projects" className="mt-3 inline-block text-xs text-accent hover:underline">All projects →</Link>
+        </Card>
+        <Card>
+          <Eyebrow>Milestones</Eyebrow>
+          {earned.length ? (
+            <ul className="flex flex-wrap gap-1.5">{earned.slice(0, 10).map((b) => <li key={b.id} title={b.description} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-2">★ {b.title}</li>)}</ul>
+          ) : <p className="text-sm text-ink-3">Badges appear as you hit milestones.</p>}
+          <Link to="/settings#badges" className="mt-3 inline-block text-xs text-accent hover:underline">All badges →</Link>
+          {s.lastLessonId && flatById[s.lastLessonId] && <p className="mt-4 text-xs text-ink-3">Last visited: <Link className="text-ink-2 hover:text-accent" to={`/lesson/${s.lastLessonId}`}>{flatById[s.lastLessonId].meta.title}</Link></p>}
         </Card>
       </div>
     </div>
