@@ -1,10 +1,12 @@
 import type { Lesson } from '../../../types/content.ts'
 import { lesson as methodsDefinedTypes } from './l2-methods-defined-types.ts'
 import { lesson as methodSets } from './l2-method-sets.ts'
+import { lesson as methodValues } from './l2-method-values.ts'
 
 // Level 2 modules 13–19 (issue #2).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
 export const lessons: Lesson[] = [
   methodsDefinedTypes,
   methodSets,
+  methodValues,
 ]
