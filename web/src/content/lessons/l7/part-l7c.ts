@@ -12,6 +12,7 @@ import { lesson as c10 } from './l7-github-actions-ci.ts'
 import { lesson as c11 } from './l7-github-actions-release.ts'
 import { lesson as c12 } from './l7-security-web.ts'
 import { lesson as c13 } from './l7-security-crypto.ts'
+import { lesson as c14 } from './l7-govulncheck.ts'
 
 // Level l7 modules 15–22 (issue #28).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -29,4 +30,5 @@ export const lessons: Lesson[] = [
   c11,
   c12,
   c13,
+  c14,
 ]
