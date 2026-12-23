@@ -92,6 +92,7 @@ export const lesson: Lesson = {
   moduleId: 'l4-m28-graceful-shutdown',
   title: 'Graceful shutdown of concurrent programs',
   minutes: 16,
+  glossary: ['graceful-shutdown', 'context', 'waitgroup', 'worker-pool', 'sd-connection-draining'],
   objectives: [
     'Explain what SIGINT and SIGTERM mean for a Go service and why exiting immediately loses work',
     'Turn signals into context cancellation with signal.NotifyContext',

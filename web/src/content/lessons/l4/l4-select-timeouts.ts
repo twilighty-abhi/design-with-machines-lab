@@ -485,5 +485,5 @@ func TestCollectForClosed(t *testing.T) {
     { title: 'Go by Example: Tickers', url: 'https://gobyexample.com/tickers', kind: 'tutorial' },
     { title: 'Go 1.23 release notes: Timer changes', url: 'https://go.dev/doc/go1.23#timer-changes', kind: 'official' },
   ],
-  glossary: ['select', 'channel', 'synctest', 'goroutine-leak'],
+  glossary: ['select', 'channel', 'synctest', 'goroutine-leak', 'synctest-bubble', 'sd-timeout'],
 }

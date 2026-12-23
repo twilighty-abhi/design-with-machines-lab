@@ -334,5 +334,5 @@ func TestTally(t *testing.T) {
     { title: 'Go wiki: Use a sync.Mutex or a channel?', url: 'https://go.dev/wiki/MutexOrChannel', kind: 'official' },
     { title: 'The Go Memory Model: Channel communication', url: 'https://go.dev/ref/mem#chan', kind: 'spec' },
   ],
-  glossary: ['channel', 'mutex', 'happens-before', 'memory-model'],
+  glossary: ['channel', 'mutex', 'happens-before', 'memory-model', 'confinement', 'data-race'],
 }

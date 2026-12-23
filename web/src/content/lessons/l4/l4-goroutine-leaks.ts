@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l4-m30-common-mistakes',
   title: 'Goroutine leaks',
   minutes: 14,
+  glossary: ['goroutine-leak', 'goroutineleak-profile', 'synctest', 'pprof', 'context'],
   objectives: [
     'Explain what a goroutine leak is and why the garbage collector does not reclaim leaked goroutines',
     'Recognize the common leak shapes: abandoned senders, receivers on channels nobody closes, ignored contexts',

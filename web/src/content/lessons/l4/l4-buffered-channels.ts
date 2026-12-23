@@ -327,5 +327,5 @@ func TestLimitedMap(t *testing.T) {
     { title: 'Go by Example: Channel Buffering', url: 'https://gobyexample.com/channel-buffering', kind: 'tutorial' },
     { title: 'Language spec: Length and capacity', url: 'https://go.dev/ref/spec#Length_and_capacity', kind: 'spec' },
   ],
-  glossary: ['buffered-channel', 'semaphore', 'channel'],
+  glossary: ['buffered-channel', 'semaphore', 'channel', 'deadlock', 'hchan', 'sd-backpressure'],
 }

@@ -401,5 +401,5 @@ func TestParallelMapEmpty(t *testing.T) {
     { title: 'Go Concurrency Patterns: Pipelines and cancellation (bounded parallelism)', url: 'https://go.dev/blog/pipelines', kind: 'blog' },
     { title: 'Package sync: WaitGroup', url: 'https://pkg.go.dev/sync#WaitGroup', kind: 'package' },
   ],
-  glossary: ['worker-pool', 'waitgroup', 'channel-direction', 'close-channel', 'deadlock'],
+  glossary: ['worker-pool', 'waitgroup', 'channel-direction', 'close-channel', 'deadlock', 'semaphore', 'buffered-channel'],
 }

@@ -112,6 +112,7 @@ export const lesson: Lesson = {
   moduleId: 'l4-m27-timeouts-deadlines',
   title: 'Timeouts and deadlines',
   minutes: 14,
+  glossary: ['context', 'sd-timeout', 'synctest', 'select', 'durably-blocked'],
   objectives: [
     'Bound work with context.WithTimeout and context.WithDeadline and always defer cancel()',
     'Explain deadline propagation: a child can shorten but never extend its parent\'s deadline',

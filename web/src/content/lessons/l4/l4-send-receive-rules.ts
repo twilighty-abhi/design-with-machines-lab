@@ -349,5 +349,5 @@ func TestReceiveUpTo(t *testing.T) {
     { title: 'Language spec: Receive operator', url: 'https://go.dev/ref/spec#Receive_operator', kind: 'spec' },
     { title: 'Language spec: Close', url: 'https://go.dev/ref/spec#Close', kind: 'spec' },
   ],
-  glossary: ['channel', 'nil-channel', 'comma-ok', 'close-channel'],
+  glossary: ['channel', 'nil-channel', 'comma-ok', 'close-channel', 'buffered-channel', 'unbuffered-channel', 'panic'],
 }

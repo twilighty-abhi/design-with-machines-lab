@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l4-m30-common-mistakes',
   title: 'A catalogue of concurrency bugs',
   minutes: 16,
+  glossary: ['data-race', 'race-condition', 'deadlock', 'goroutine-leak', 'copylocks', 'nil-channel', 'loop-variable'],
   objectives: [
     'Recognize the classic Go concurrency bugs on sight: WaitGroup misuse, double close, send on closed, copied locks, nil channels, loop-variable capture',
     'Know which of them the compiler, go vet, the runtime or the race detector catches, and which nothing catches',

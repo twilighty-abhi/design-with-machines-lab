@@ -93,6 +93,7 @@ export const lesson: Lesson = {
   moduleId: 'l4-m29-concurrency-patterns',
   title: 'Testing concurrent code with testing/synctest',
   minutes: 14,
+  glossary: ['synctest', 'synctest-bubble', 'durably-blocked', 'test-double', 'deadlock'],
   objectives: [
     'Explain why tests built on real time.Sleep are slow and flaky',
     'Run a test in a synctest bubble with a fake clock that advances only when every goroutine is durably blocked',

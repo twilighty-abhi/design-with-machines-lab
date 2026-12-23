@@ -341,5 +341,5 @@ func TestSmall(t *testing.T) {
     { title: 'runtime/HACKING.md: scheduler structures (G, M, P)', url: 'https://go.dev/src/runtime/HACKING.md', kind: 'official' },
     { title: 'Diagnostics: execution tracer and GODEBUG', url: 'https://go.dev/doc/diagnostics', kind: 'official' },
   ],
-  glossary: ['scheduler', 'gomaxprocs', 'goroutine'],
+  glossary: ['scheduler', 'gomaxprocs', 'goroutine', 'preemption', 'network-poller', 'work-stealing'],
 }

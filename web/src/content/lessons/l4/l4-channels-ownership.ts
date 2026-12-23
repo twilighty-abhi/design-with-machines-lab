@@ -330,5 +330,5 @@ func TestEvens(t *testing.T) {
     { title: 'Go Concurrency Patterns: Pipelines and cancellation', url: 'https://go.dev/blog/pipelines', kind: 'blog' },
     { title: 'Go by Example: Channel Directions', url: 'https://gobyexample.com/channel-directions', kind: 'tutorial' },
   ],
-  glossary: ['channel', 'channel-direction', 'close-channel'],
+  glossary: ['channel', 'channel-direction', 'close-channel', 'confinement', 'goroutine-leak'],
 }

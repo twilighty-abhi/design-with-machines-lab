@@ -330,5 +330,5 @@ func TestWordLengths(t *testing.T) {
     { title: 'Effective Go: Channels', url: 'https://go.dev/doc/effective_go#channels', kind: 'official' },
     { title: 'Go by Example: Channels', url: 'https://gobyexample.com/channels', kind: 'tutorial' },
   ],
-  glossary: ['channel', 'happens-before', 'deadlock', 'goroutine-leak'],
+  glossary: ['channel', 'happens-before', 'deadlock', 'goroutine-leak', 'unbuffered-channel', 'hchan'],
 }

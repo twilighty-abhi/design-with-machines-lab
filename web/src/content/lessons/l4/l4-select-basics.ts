@@ -513,5 +513,5 @@ func TestSumBoth(t *testing.T) {
     { title: 'Go by Example: Non-Blocking Channel Operations', url: 'https://gobyexample.com/non-blocking-channel-operations', kind: 'tutorial' },
     { title: 'Go Concurrency Patterns (Rob Pike, 2012)', url: 'https://go.dev/talks/2012/concurrency.slide', kind: 'video' },
   ],
-  glossary: ['select', 'channel', 'nil-channel', 'close-channel'],
+  glossary: ['select', 'channel', 'nil-channel', 'close-channel', 'deadlock'],
 }

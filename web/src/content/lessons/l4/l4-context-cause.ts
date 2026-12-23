@@ -55,6 +55,7 @@ export const lesson: Lesson = {
   moduleId: 'l4-m26-context-cancellation',
   title: 'Cancellation causes and AfterFunc',
   minutes: 12,
+  glossary: ['context', 'errors-is', 'errgroup'],
   objectives: [
     'Record why a context was cancelled with context.WithCancelCause (Go 1.20) and read it with context.Cause',
     'Explain how a cause propagates to child contexts and why ctx.Err() stays context.Canceled',

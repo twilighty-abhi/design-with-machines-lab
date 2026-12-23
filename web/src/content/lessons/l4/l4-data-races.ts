@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l4-m23-race-conditions',
   title: 'Data races',
   minutes: 14,
+  glossary: ['data-race', 'race-detector', 'memory-model', 'happens-before', 'critical-section', 'mutex'],
   objectives: [
     'Define a data race precisely, the way the Go memory model does',
     'Explain why counter++ from several goroutines loses updates',

@@ -380,5 +380,5 @@ func TestCountWords(t *testing.T) {
     { title: 'Share Memory By Communicating', url: 'https://go.dev/blog/codelab-share', kind: 'blog' },
     { title: 'Package sync', url: 'https://pkg.go.dev/sync', kind: 'package' },
   ],
-  glossary: ['data-race', 'happens-before', 'mutex', 'race-detector'],
+  glossary: ['data-race', 'happens-before', 'mutex', 'race-detector', 'confinement', 'critical-section', 'rwmutex'],
 }

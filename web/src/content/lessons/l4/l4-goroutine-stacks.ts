@@ -412,5 +412,5 @@ func TestSpawn(t *testing.T) {
     { title: 'Go 1.19 release notes (runtime: initial stack size)', url: 'https://go.dev/doc/go1.19', kind: 'official' },
     { title: 'runtime/debug.SetMaxStack', url: 'https://pkg.go.dev/runtime/debug#SetMaxStack', kind: 'package' },
   ],
-  glossary: ['goroutine-stack', 'goroutine', 'escape-analysis'],
+  glossary: ['goroutine-stack', 'goroutine', 'escape-analysis', 'call-stack', 'stack-allocation'],
 }

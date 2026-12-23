@@ -442,5 +442,5 @@ func TestRegisterKeepsFirst(t *testing.T) {
     { title: 'A Tour of Go: sync.Mutex', url: 'https://go.dev/tour/concurrency/9', kind: 'tutorial' },
     { title: 'Go by Example: Mutexes', url: 'https://gobyexample.com/mutexes', kind: 'tutorial' },
   ],
-  glossary: ['mutex', 'data-race', 'happens-before', 'deadlock'],
+  glossary: ['mutex', 'data-race', 'happens-before', 'deadlock', 'critical-section', 'race-condition', 'useful-zero-value'],
 }

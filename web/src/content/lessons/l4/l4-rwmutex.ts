@@ -461,5 +461,5 @@ func TestMemoOnce(t *testing.T) {
     { title: 'The Go Memory Model: Locks', url: 'https://go.dev/ref/mem#locks', kind: 'spec' },
     { title: 'Package testing: Benchmarks', url: 'https://pkg.go.dev/testing#hdr-Benchmarks', kind: 'package' },
   ],
-  glossary: ['rwmutex', 'mutex', 'deadlock'],
+  glossary: ['rwmutex', 'mutex', 'deadlock', 'writer-preference', 'critical-section'],
 }

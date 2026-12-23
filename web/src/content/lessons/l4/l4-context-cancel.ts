@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l4-m26-context-cancellation',
   title: 'Cancelling goroutines with context',
   minutes: 14,
+  glossary: ['context', 'goroutine-leak', 'select', 'channel'],
   objectives: [
     'Explain why goroutines cannot be killed from outside and why cancellation must be cooperative',
     'Create cancellable contexts with context.WithCancel and always call the cancel function',

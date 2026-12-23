@@ -353,5 +353,5 @@ func TestTotalSizeSmall(t *testing.T) {
     { title: 'Go 1.25 release notes', url: 'https://go.dev/doc/go1.25', kind: 'official' },
     { title: 'Command go: go fix', url: 'https://pkg.go.dev/cmd/go#hdr-Apply_fixes_suggested_by_static_checkers', kind: 'official' },
   ],
-  glossary: ['waitgroup', 'goroutine'],
+  glossary: ['waitgroup', 'goroutine', 'go-fix', 'panic'],
 }
