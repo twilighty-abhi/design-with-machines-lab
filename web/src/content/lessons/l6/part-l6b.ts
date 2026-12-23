@@ -4,6 +4,7 @@ import { lesson as cpuProfiling } from './l6-cpu-profiling.ts'
 import { lesson as memoryProfiling } from './l6-memory-profiling.ts'
 import { lesson as pprofTool } from './l6-pprof-tool.ts'
 import { lesson as pprofLive } from './l6-pprof-live.ts'
+import { lesson as traceBasics } from './l6-trace-basics.ts'
 
 // Level l6 modules 8–16 (issue #23).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -13,4 +14,5 @@ export const lessons: Lesson[] = [
   memoryProfiling,
   pprofTool,
   pprofLive,
+  traceBasics,
 ]
