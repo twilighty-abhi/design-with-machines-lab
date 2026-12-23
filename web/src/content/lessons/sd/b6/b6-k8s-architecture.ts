@@ -273,7 +273,7 @@ func TestSchedule(t *testing.T) {
 		want  string
 	}{
 		{"least allocated wins", small, []Node{node("a", 1000, gi), node("b", 0, gi)}, "b"},
-		{"memory counts too", small, []Node{node("a", 0, 3 * gi), node("b", 1000, 0)}, "b"},
+		{"memory counts too", small, []Node{node("a", 0, 3*gi), node("b", 1000, 0)}, "b"},
 		{"tie goes to smaller name", small, []Node{node("z", 0, 0), node("m", 0, 0)}, "m"},
 		{"not ready filtered", small, []Node{{Name: "a", Ready: false, AllocCPU: 2000, AllocMem: 4 * gi}, node("b", 1400, 2*gi)}, "b"},
 		{"not enough cpu filtered", small, []Node{node("a", 1600, 0), node("b", 1500, 3*gi)}, "b"},

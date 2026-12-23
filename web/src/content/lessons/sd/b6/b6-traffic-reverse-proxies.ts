@@ -315,7 +315,7 @@ func TestClientIPErrors(t *testing.T) {
 		xff, remote string
 		trusted     int
 	}{
-		{"", "10.0.0.5:41000", 1},             // header missing: someone bypassed the proxy
+		{"", "10.0.0.5:41000", 1},            // header missing: someone bypassed the proxy
 		{"203.0.113.9", "10.0.0.5:41000", 2}, // fewer hops than configured
 		{"not-an-ip", "10.0.0.5:41000", 1},
 		{"", "garbage", 0},
