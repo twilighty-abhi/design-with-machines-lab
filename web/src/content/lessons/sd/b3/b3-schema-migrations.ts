@@ -14,7 +14,7 @@ export const lesson: Lesson = {
     'Build a migration runner that applies numbered migrations exactly once',
   ],
   skills: ['databases', 'production', 'backend'],
-  glossary: ['sd-expand-contract', 'sd-rolling-update', 'sd-feature-flag', 'sd-row-lock', 'sd-replication-lag', 'sd-blue-green'],
+  glossary: ['sd-expand-contract', 'sd-rolling-update', 'sd-feature-flag', 'sd-row-lock', 'sd-replication-lag', 'sd-blue-green', 'sd-schema-migration'],
   intro: md(
     "Renaming a column takes PostgreSQL a few milliseconds. It can still take your site down: the moment the rename commits, every running copy of the old code starts failing with `column \"name\" does not exist`, and during a rolling deploy *some* copies of the old code are always running.",
     "Zero-downtime migrations rest on one rule: **at every moment, the schema must work with every application version that is running**. That turns one breaking change into a sequence of compatible ones, the **expand / migrate / contract** pattern (also called *parallel change*): add the new shape next to the old one, move code and data over, and only then remove the old shape.",

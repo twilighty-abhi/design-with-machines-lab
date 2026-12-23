@@ -14,7 +14,7 @@ export const lesson: Lesson = {
     'Implement an MVCC visibility check and a waits-for-graph deadlock detector in Go',
   ],
   skills: ['databases', 'concurrency', 'data-structures'],
-  glossary: ['sd-mvcc', 'sd-row-lock', 'sd-deadlock', 'sd-snapshot-isolation', 'sd-optimistic-locking'],
+  glossary: ['sd-mvcc', 'sd-row-lock', 'sd-deadlock', 'sd-snapshot-isolation', 'sd-optimistic-locking', 'sd-skip-locked'],
   intro: md(
     "If a database protected every row with a plain read/write lock, a long report would block every update to the rows it reads, and every update would block readers. **Multiversion concurrency control (MVCC)** avoids that: an `UPDATE` does not overwrite a row, it writes a **new version** and marks the old one as superseded. Each transaction reads through a **snapshot** that picks the version it should see. Readers never wait for writers and writers never wait for readers.",
     "Writers still conflict with writers: two transactions updating the same row must be ordered, so the second waits on a **row lock**. And wherever transactions wait on each other, they can wait in a circle: a **deadlock**, which the database must detect and break.",

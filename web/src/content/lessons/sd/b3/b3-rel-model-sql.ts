@@ -14,7 +14,7 @@ export const lesson: Lesson = {
     'Model constraint enforcement and three-valued logic in Go',
   ],
   skills: ['databases', 'data-structures'],
-  glossary: ['sd-acid', 'sd-query-planner', 'sd-normalization', 'sd-b-tree'],
+  glossary: ['sd-acid', 'sd-query-planner', 'sd-normalization', 'sd-b-tree', 'sd-sql-injection'],
   intro: md(
     "Almost every service you build stores its state in a relational database. The relational model, proposed by E. F. Codd in 1970, is the reason those databases are so durable as a design: data is stored as **relations** (tables of rows with named, typed columns), and you ask questions with a language that describes **what** you want, not **how** to fetch it.",
     "That split is powerful. You write `SELECT email FROM customers WHERE id = 42`; the database decides whether to read every row or walk an index, and it can change its mind as the data grows without you touching the query. The same model also lets the database **enforce rules** about the data: every order belongs to an existing customer, no two customers share an email, a total is never negative. Rules enforced by the database hold no matter which service, script or engineer writes the row.",
