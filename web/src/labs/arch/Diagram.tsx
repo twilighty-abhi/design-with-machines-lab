@@ -11,7 +11,7 @@
  */
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode, Ref } from 'react'
 import type { ArchComponentKind, ArchDesign, ArchEdge, ArchNode } from '../../types/viz.ts'
-import { CATEGORY_COLOR, KIND_META, NODE_H, NODE_W, edgeGeom, edgeText, nodeById, replicasOf, type Health, type Pt } from './model.ts'
+import { CATEGORY_COLOR, KIND_META, NODE_H, NODE_W, edgeGeom, edgeText, isPullEdge, nodeById, replicasOf, type Health, type Pt } from './model.ts'
 import { KindGlyph } from './icons.tsx'
 
 export type Sel = { t: 'node'; id: string } | { t: 'edge'; id: string } | null
@@ -183,7 +183,8 @@ function EdgeView({ e, d, nodes, p, state }: { e: ArchEdge; d: ArchDesign; nodes
   const stroke = state.current ? 'var(--e-req)' : state.selected || state.highlighted ? 'var(--accent)' : state.broken ? 'var(--err)' : state.trail ? 'var(--e-req)' : 'var(--ink-3)'
   const marker = state.current || state.trail ? 'req' : state.selected || state.highlighted ? 'acc' : state.broken ? 'err' : 'def'
   const width = state.current ? 3 : state.selected ? 2.4 : state.trail ? 2.2 : 1.5
-  const text = edgeText(e)
+  const text = edgeText(e, nodes)
+  const pull = isPullEdge(e, nodes)
   const tw = text.length * 6.4 + 12
   const nums = p.hopNumbers?.get(e.id)
   const ex = p.exportMode
@@ -214,6 +215,7 @@ function EdgeView({ e, d, nodes, p, state }: { e: ArchEdge; d: ArchDesign; nodes
         fill="none"
         strokeDasharray={e.async ? '7 5' : undefined}
         markerEnd={`url(#${p.prefix}-arrow-${marker})`}
+        markerStart={pull ? `url(#${p.prefix}-pull-${marker})` : undefined}
       />
       <g transform={`translate(${mid.x},${mid.y})`}>
         <rect x={-tw / 2} y={-9} width={tw} height={18} rx={9} fill="var(--surface)" stroke={state.selected || state.current ? stroke : 'var(--line)'} strokeWidth={state.selected || state.current ? 1.6 : 1} />
@@ -281,6 +283,12 @@ export function Diagram(p: DiagramProps) {
         {markers.map(([id, c]) => (
           <marker key={id} id={`${p.prefix}-arrow-${id}`} viewBox="0 0 10 10" refX={9} refY={5} markerWidth={9} markerHeight={9} markerUnits="userSpaceOnUse" orient="auto">
             <path d="M0,0 L10,5 L0,10 z" fill={c} />
+          </marker>
+        ))}
+        {/* Pull (consume) edges: an open ring where the consumer starts the fetch. */}
+        {markers.map(([id, c]) => (
+          <marker key={'pull' + id} id={`${p.prefix}-pull-${id}`} viewBox="0 0 10 10" refX={1} refY={5} markerWidth={9} markerHeight={9} markerUnits="userSpaceOnUse" orient="auto">
+            <circle cx={5} cy={5} r={3.6} fill="var(--surface)" stroke={c} strokeWidth={1.6} />
           </marker>
         ))}
         <pattern id={`${p.prefix}-hatch`} width={8} height={8} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">

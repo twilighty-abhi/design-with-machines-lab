@@ -7,11 +7,12 @@
  *  - A node's (x, y) is its CENTER in logical canvas units (canvas ≈ 1000×600).
  *  - An edge points the way a request (sync) or a message (async) travels:
  *    caller → callee, producer → broker → consumer. A consumer that pulls may
- *    also be drawn consumer → broker if the edge label says "consume"/"poll"/"subscribe".
+ *    also be drawn consumer → broker with `role: 'consume'` (older designs: an
+ *    edge label that says "consume"/"poll"/"subscribe" is read the same way).
  */
 import type { ArchComponentKind, ArchDesign, ArchEdge, ArchFlow, ArchNode, ArchProtocol } from '../../types/viz.ts'
 
-export type KindCategory = 'client' | 'edge' | 'compute' | 'data' | 'messaging' | 'ops' | 'external'
+export type KindCategory = 'client' | 'edge' | 'compute' | 'data' | 'messaging' | 'ops' | 'external' | 'control'
 
 export interface KindMeta {
   label: string
@@ -38,6 +39,9 @@ export const KIND_META: Record<ArchComponentKind, KindMeta> = {
   rabbitmq: { label: 'RabbitMQ', short: 'RabbitMQ', desc: 'Message broker: queues, routing keys, acknowledgements.', category: 'messaging' },
   monitoring: { label: 'Monitoring', short: 'monitoring', desc: 'Metrics, logs and traces (Prometheus, OpenTelemetry collector).', category: 'ops' },
   'external-api': { label: 'External API', short: 'external', desc: 'Third-party service (payments, email). Its uptime is not yours.', category: 'external' },
+  etcd: { label: 'etcd', short: 'etcd', desc: 'Strongly consistent key-value store replicated with Raft: Kubernetes state, leases, locks, leader election.', category: 'data' },
+  'kube-apiserver': { label: 'Kubernetes API server', short: 'API server', desc: 'Front door of a Kubernetes control plane: authenticates, authorizes and validates requests, and is the only component that reads and writes etcd.', category: 'control' },
+  'secret-manager': { label: 'Secret manager', short: 'secrets', desc: 'Stores secrets and keys (Vault, a cloud secrets manager or KMS): access control, audit log, rotation, encryption keys that never leave it.', category: 'control' },
 }
 
 export const KINDS = Object.keys(KIND_META) as ArchComponentKind[]
@@ -51,6 +55,7 @@ export const CATEGORY_COLOR: Record<KindCategory, string> = {
   messaging: 'var(--e-chan)',
   ops: 'var(--e-heap)',
   external: 'var(--e-iface)',
+  control: 'var(--e-func)',
 }
 
 export const PROTOCOLS: ArchProtocol[] = ['https', 'http', 'grpc', 'websocket', 'tcp', 'udp', 'sql', 'redis', 'amqp', 'kafka', 's3', 'otlp']
@@ -72,9 +77,9 @@ export const PROTOCOL_DESC: Record<ArchProtocol, string> = {
   otlp: 'OpenTelemetry protocol for metrics, logs and traces.',
 }
 
-export const STATEFUL: ArchComponentKind[] = ['postgres', 'redis', 'search', 'object-storage', 'kafka', 'rabbitmq']
+export const STATEFUL: ArchComponentKind[] = ['postgres', 'redis', 'search', 'object-storage', 'kafka', 'rabbitmq', 'etcd']
 export const BROKERS: ArchComponentKind[] = ['kafka', 'rabbitmq']
-export const DATASTORES: ArchComponentKind[] = ['postgres', 'redis', 'search', 'object-storage']
+export const DATASTORES: ArchComponentKind[] = ['postgres', 'redis', 'search', 'object-storage', 'etcd']
 export const ENTRY: ArchComponentKind[] = ['load-balancer', 'api-gateway', 'reverse-proxy']
 export const SERVICES: ArchComponentKind[] = ['go-service', 'microservice']
 
@@ -101,10 +106,14 @@ export function isTelemetry(e: ArchEdge, nodes: Map<string, ArchNode>) {
   return e.protocol === 'otlp' || nodes.get(e.to)?.kind === 'monitoring'
 }
 
-/** For a broker edge drawn consumer → broker with a consume/poll label. */
+/**
+ * A consumer → broker edge: the consumer pulls messages (Kafka fetch, queue poll).
+ * Declared with `role: 'consume'`; for older designs a consume/poll/subscribe
+ * label on an edge into a broker means the same.
+ */
 export function isPullEdge(e: ArchEdge, nodes: Map<string, ArchNode>) {
   const to = nodes.get(e.to)
-  return !!to && BROKERS.includes(to.kind) && /consum|poll|subscrib|pull|fetch/i.test(e.label ?? '')
+  return !!to && BROKERS.includes(to.kind) && (e.role === 'consume' || /consum|poll|subscrib|pull|fetch/i.test(e.label ?? ''))
 }
 
 /** Sensible default protocol + async flag for a new edge between two kinds. */
@@ -117,6 +126,9 @@ export function defaultProtocol(from: ArchComponentKind, to: ArchComponentKind):
     case 'object-storage': return { protocol: 's3', async: false }
     case 'monitoring': return { protocol: 'otlp', async: true }
     case 'dns': return { protocol: 'udp', async: false }
+    case 'etcd': return { protocol: 'grpc', async: false }
+    case 'kube-apiserver': return { protocol: 'https', async: false }
+    case 'secret-manager': return { protocol: 'https', async: false }
   }
   if (from === 'kafka') return { protocol: 'kafka', async: true }
   if (from === 'rabbitmq') return { protocol: 'amqp', async: true }
@@ -125,15 +137,17 @@ export function defaultProtocol(from: ArchComponentKind, to: ArchComponentKind):
   return { protocol: 'http', async: false }
 }
 
-export function edgeText(e: ArchEdge) {
-  return `${PROTOCOL_LABEL[e.protocol]}${e.async ? ' · async' : ''}`
+export function edgeText(e: ArchEdge, nodes?: Map<string, ArchNode>) {
+  const pull = nodes ? isPullEdge(e, nodes) : e.role === 'consume'
+  return `${PROTOCOL_LABEL[e.protocol]}${e.async ? ' · async' : ''}${pull ? ' · pull' : ''}`
 }
 
 export function describeEdge(d: ArchDesign, e: ArchEdge) {
   const m = nodeById(d)
   const a = m.get(e.from)?.label ?? e.from
   const b = m.get(e.to)?.label ?? e.to
-  return `${a} → ${b}, ${PROTOCOL_LABEL[e.protocol]}, ${e.async ? 'asynchronous' : 'synchronous'}${e.label ? `, “${e.label}”` : ''}`
+  const pull = isPullEdge(e, m) ? `, ${a} consumes (pulls) messages from ${b}` : ''
+  return `${a} → ${b}, ${PROTOCOL_LABEL[e.protocol]}, ${e.async ? 'asynchronous' : 'synchronous'}${pull}${e.label ? `, “${e.label}”` : ''}`
 }
 
 // ---------------------------------------------------------------------------
@@ -354,7 +368,7 @@ export function parseDesign(text: string): { design?: ArchDesign; error?: string
   for (const e of src.edges) {
     if (!e || typeof e.id !== 'string' || typeof e.from !== 'string' || typeof e.to !== 'string' || !PROTOCOLS.includes(e.protocol))
       return { error: `Invalid edge: ${JSON.stringify(e).slice(0, 80)}` }
-    edges.push({ id: e.id, from: e.from, to: e.to, protocol: e.protocol, ...(e.async ? { async: true } : {}), ...(e.label ? { label: String(e.label) } : {}) })
+    edges.push({ id: e.id, from: e.from, to: e.to, protocol: e.protocol, ...(e.async ? { async: true } : {}), ...(e.label ? { label: String(e.label) } : {}), ...(e.role === 'consume' ? { role: 'consume' as const } : {}) })
   }
   const flows: ArchFlow[] = Array.isArray(src.flows)
     ? src.flows
