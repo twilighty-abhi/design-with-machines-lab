@@ -30,7 +30,7 @@ const P = '0xc000012080'
 
 export const lesson: Lesson = {
   id: 'l2-methods-receivers',
-  moduleId: 'l2-m13-methods',
+  moduleId: 'l2-m11-pointer-receivers',
   title: 'Methods and receivers',
   minutes: 25,
   objectives: [

@@ -51,7 +51,7 @@ const globals = { func: 'package vars', vars: [{ name: 'ErrNotFound', type: 'err
 
 export const lesson: Lesson = {
   id: 'l2-errors',
-  moduleId: 'l2-m23-errors',
+  moduleId: 'l2-m23-error-handling',
   title: 'Errors are values',
   minutes: 30,
   objectives: [
