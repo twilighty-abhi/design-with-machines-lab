@@ -5,6 +5,7 @@ import { lesson as sqlSchema } from './l5-sql-schema.ts'
 import { lesson as sqlQueries } from './l5-sql-queries.ts'
 import { lesson as postgresql } from './l5-postgresql.ts'
 import { lesson as dbBasics } from './l5-database-sql-basics.ts'
+import { lesson as dbPitfalls } from './l5-database-sql-pitfalls.ts'
 
 // Level l5 modules 11–20 (issue #20).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -15,4 +16,5 @@ export const lessons: Lesson[] = [
   sqlQueries,
   postgresql,
   dbBasics,
+  dbPitfalls,
 ]
