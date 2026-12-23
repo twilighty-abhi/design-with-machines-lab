@@ -31,29 +31,6 @@ export const levelB4: Level = {
   ],
   projectIds: ['pc-message-queue', 'pc-service-communication', 'pc-microservices-system'],
   status: 'planned',
-  contentPlan: `Level B4 is taught through the distributed systems simulator (\`dist\`, a deterministic discrete-event simulation, labeled as such, with its assumptions listed: message delays, drop rules, clock model). Each lesson has a failure experiment with a concrete script ("partition node C, write x=2 on A, read on C — what do you see and why?"). Go programs simulate nodes as goroutines or as plain structs stepped by a deterministic scheduler, so outputs are reproducible.
-
-### Visuals and labs by module
-- **m1 fundamentals**: \`dist\` \`retries\` (lost request vs lost response — the client cannot tell); \`net\` \`latency-numbers\` for why cross-region round trips dominate.
-- **m2 consistency**: \`dist\` \`cap\`, \`eventual-consistency\`, \`strong-consistency\`.
-- **m3 replication**: \`dist\` \`leader-follower\` and \`quorum\` (tune N, R, W; partition a replica); \`concept\` \`consistent-hashing\` for partitioning; \`dblab\` \`replication\`.
-- **m4 consensus**: \`dist\` \`leader-election\` (kill the leader, partition the minority, watch terms increase).
-- **m5 distributed transactions**: \`dist\` \`two-phase-commit\` (coordinator crash after prepare), \`saga\` (compensation), \`idempotency\`; \`arch\` design of the transactional outbox (\`go-service\` → \`postgres\` → relay \`worker\` → \`kafka\`).
-- **m6 coordination**: \`dist\` \`distributed-lock\` (GC pause past lease expiry; fencing token rejects the stale writer).
-- **m7 messaging**: \`concept\` \`message-queue\`; \`dist\` \`retries\` and \`backpressure\`; \`arch\` consumer-group layout with \`kafka\` and \`worker\` replicas.
-
-### Go implementation exercises (graded by real Go, deterministic)
-- m1: classify a timeout as "maybe executed" and make a client retry safe with request ids.
-- m1 (time): Lamport clock \`Tick/Send/Recv\`; vector clock \`Compare\` returning before/after/concurrent.
-- m2: a last-writer-wins register and a G-Counter CRDT that converge regardless of merge order.
-- m3: quorum read/write over N in-memory replicas with versioned values and read repair; \`Owner(key)\` on a consistent-hash ring with virtual nodes.
-- m4: a Raft-style election step function (term, votedFor, log up-to-date check) driven by a seeded scheduler.
-- m5: a saga orchestrator that runs steps and compensations in reverse on failure; an outbox relay that publishes each row exactly once per id; an idempotent consumer with a processed-ids store.
-- m6: a lease-based lock with fencing tokens and a storage that rejects stale tokens.
-- m7: an at-least-once consumer with ack/redelivery and per-key ordering using partitioned channels.
-
-### Cross-links
-Go track: goroutines, channels, select and context (l4-m03, l4-m07, l4-m12, l4-m26), timeouts (l4-m27), mutexes and atomics (l4-m18, l4-m22), message queues and outbox (l5-m24), distributed systems and consistency in production Go (l7-m08), service communication (l7-m11).`,
   modules: [
     {
       id: 'b4-m1-fundamentals',

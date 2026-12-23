@@ -1,6 +1,6 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { challenges } from '../content/catalog.ts'
+import { challenges } from '../content/challenges.ts'
 import type { ChallengeStep, DesignChallenge } from '../types/content.ts'
 import type { ArchDesign } from '../types/viz.ts'
 import { useProgress } from '../store/progress.ts'

@@ -28,20 +28,6 @@ export const level7: Level = {
   ],
   projectIds: ['p-saas-backend', 'p-distributed-jobs', 'p-realtime-collab', 'p-microservices', 'p-production-api'],
   status: 'planned',
-  contentPlan: `### How Level 7 will be built
-
-Level 7 is mostly about systems around Go code, so many examples need networks, containers or clusters the sandbox does not have. Those samples are shown as static code / config (\`runnable: false\` with a reason); every concept that *can* be demonstrated in pure Go (interfaces at boundaries, retries with backoff, circuit breaking, context propagation, slog output, metrics counters) gets a runnable, verified example. Third-party tools are named precisely: gRPC-Go (\`google.golang.org/grpc\`), Protobuf (\`google.golang.org/protobuf\`) with \`protoc\` or buf, OpenTelemetry Go (\`go.opentelemetry.io/otel\`), Prometheus \`client_golang\`, govulncheck (\`golang.org/x/vuln/cmd/govulncheck\`), distroless base images.
-
-### Module groups, visualizations and exercises
-1. **Architecture (m01–m06)** — \`interface\` viz showing domain ports and adapter implementations (the dependency arrow points inward); \`http\` viz with handler → service → repository layers. Exercises: *test*-graded *challenge* refactors (extract a port, inject a fake), *findbug* on import cycles and leaky abstractions, *mcq* on package boundaries.
-2. **Distributed systems and communication (m07–m11)** — \`http\` viz for service-to-service calls with middleware (timeouts, retries, auth); \`concurrency\` *fan-in* and *select* scenarios for hedged requests and timeouts. Exercises: runnable *challenge* implementing retry with exponential backoff + jitter and a circuit breaker (graded by *test*, deterministic via injected clocks); Protobuf/gRPC shown as non-runnable code with *mcq* on schema evolution rules.
-3. **Observability (m12–m15)** — \`http\` viz annotated with trace/span ids flowing through middleware; runnable log/slog examples with JSON handler output graded by *output*. Exercises: *complete* a context-propagating logger, *mcq* on metric types and cardinality.
-4. **Containers, Kubernetes, CI/CD (m16–m20)** — \`toolchain\` viz extended with multi-stage Docker build; static Dockerfile / manifest / workflow snippets. Exercises: *findbug* in Dockerfiles and workflows, *mcq* on probes, resource limits and GOMAXPROCS/GOMEMLIMIT in containers.
-5. **Security and supply chain (m21–m23)** — runnable examples for input validation, crypto/rand tokens, constant-time comparison, html/template escaping. Exercises: *debug* (SQL injection, timing leak), *mcq* on govulncheck reachability results.
-6. **Operations (m24–m29)** — \`gc\` and \`concurrency\` *deadlock*/*race* scenarios revisited for production debugging; \`db\` *pool* scenario for saturation under load. Exercises: *mcq* and *predict* on SLO/error-budget math, *challenge* implementing a load-shedding middleware graded by *test*.
-
-### Authoring order
-m01–m06 (architecture everything else builds on) → m12–m15 (observability) → m09–m11 (gRPC and communication) → m16–m20 (shipping) → m21–m23 (security) → m24–m29 (operations) → m07–m08 (distributed-systems theory, written last so it can reference concrete earlier examples).`,
   modules: [
     {
       id: 'l7-m01-clean-architecture',
