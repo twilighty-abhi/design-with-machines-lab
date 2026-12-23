@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m28-custom-tooling',
   title: 'Parsing and walking Go code',
   minutes: 16,
+  glossary: ['gofmt', 'analyzer'],
   objectives: [
     'Parse Go source into an AST with go/parser and map nodes back to file:line:col with go/token',
     'Walk the tree with ast.Inspect and type switches over node types',

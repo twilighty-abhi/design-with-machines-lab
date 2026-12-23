@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m26-advanced-concurrency',
   title: 'Reducing contention',
   minutes: 16,
+  glossary: ['lock-sharding', 'false-sharing', 'critical-section', 'rwmutex', 'copy-on-write'],
   objectives: [
     'Recognize lock contention as a scalability limit, separate from correctness',
     'Split one hot lock into independently locked shards keyed by a hash',

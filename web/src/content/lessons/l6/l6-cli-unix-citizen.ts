@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m29-cli-tools',
   title: 'Being a good Unix citizen',
   minutes: 14,
+  glossary: ['io-reader', 'io-writer', 'bufio', 'context'],
   objectives: [
     'Keep data on stdout and diagnostics on stderr, and stream input instead of slurping it',
     'Use exit codes that scripts can rely on',

@@ -364,5 +364,5 @@ func TestCountersWork(t *testing.T) {
     { title: 'Package sync/atomic', url: 'https://pkg.go.dev/sync/atomic', kind: 'package' },
     { title: 'testing: Benchmarks', url: 'https://pkg.go.dev/testing#hdr-Benchmarks', kind: 'package' },
   ],
-  glossary: ['struct-padding', 'atomic', 'benchmark'],
+  glossary: ['struct-padding', 'atomic', 'benchmark', 'false-sharing', 'lock-sharding'],
 }

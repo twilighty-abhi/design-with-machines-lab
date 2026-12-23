@@ -372,5 +372,5 @@ func TestSumLongWithSmallStack(t *testing.T) {
     { title: 'runtime/debug.SetMaxStack', url: 'https://pkg.go.dev/runtime/debug#SetMaxStack', kind: 'package' },
     { title: 'runtime/metrics: supported metrics', url: 'https://pkg.go.dev/runtime/metrics#hdr-Supported_metrics', kind: 'package' },
   ],
-  glossary: ['goroutine-stack', 'call-stack', 'recursion'],
+  glossary: ['goroutine-stack', 'call-stack', 'recursion', 'preemption'],
 }

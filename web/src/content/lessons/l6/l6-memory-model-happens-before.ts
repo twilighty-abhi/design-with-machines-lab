@@ -389,5 +389,5 @@ func TestLazyOnce(t *testing.T) {
     { title: 'Package sync/atomic', url: 'https://pkg.go.dev/sync/atomic', kind: 'package' },
     { title: 'Russ Cox: Updating the Go Memory Model', url: 'https://research.swtch.com/gomm', kind: 'blog' },
   ],
-  glossary: ['happens-before', 'data-race'],
+  glossary: ['happens-before', 'data-race', 'memory-model', 'sync-once', 'channel', 'waitgroup', 'atomic'],
 }

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m28-custom-tooling',
   title: 'Writing an analyzer',
   minutes: 16,
+  glossary: ['analyzer', 'go-vet', 'testdata'],
   objectives: [
     'Describe the go/analysis model: Analyzer, Pass, diagnostics, Requires and facts',
     'Write an analyzer that uses the inspect pass and type information to report problems',

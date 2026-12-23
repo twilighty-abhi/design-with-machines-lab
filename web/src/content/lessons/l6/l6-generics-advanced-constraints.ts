@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m25-advanced-generics',
   title: 'Advanced constraints and inference',
   minutes: 16,
+  glossary: ['type-set', 'tilde-term', 'pointer-method-pattern', 'type-inference-generics'],
   objectives: [
     'Write self-referential constraints such as `Comparer[T Comparer[T]]` (Go 1.26)',
     'Use generic type aliases (Go 1.24) and know what they can and cannot do',

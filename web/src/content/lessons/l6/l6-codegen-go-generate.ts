@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m30-code-generation',
   title: 'go generate and generated code',
   minutes: 14,
+  glossary: ['go-generate', 'generated-code-header', 'stringer'],
   objectives: [
     'Write //go:generate directives and know exactly how go generate runs them',
     'Mark generated files with the standard "Code generated ... DO NOT EDIT." header and recognize them with ast.IsGenerated',

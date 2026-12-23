@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m26-advanced-concurrency',
   title: 'sync.Pool, sync.Map and unique',
   minutes: 14,
+  glossary: ['sync-pool', 'sync-pool-victim-cache', 'unique-interning', 'map'],
   objectives: [
     'Use sync.Pool correctly: reset on Get, never retain pooled memory, bound what you Put back',
     'Explain how the GC interacts with pools (per-P caches and the victim cache)',

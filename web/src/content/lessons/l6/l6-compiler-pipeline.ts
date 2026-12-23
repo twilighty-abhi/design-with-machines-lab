@@ -56,6 +56,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m14-compiler-fundamentals',
   title: 'From source to object file',
   minutes: 16,
+  glossary: ['ssa', 'inlining', 'escape-analysis', 'devirtualization', 'build-cache'],
   objectives: [
     'Describe what go build actually runs: the go command, compile per package, then link',
     'Name the gc compiler\'s phases: parsing, type checking, IR construction, middle end, walk, SSA, code generation, export',

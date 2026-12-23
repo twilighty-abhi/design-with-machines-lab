@@ -318,5 +318,5 @@ func TestFirstLine(t *testing.T) {
     { title: 'strings.Clone', url: 'https://pkg.go.dev/strings#Clone', kind: 'package' },
     { title: 'Go 1.27 release notes', url: 'https://go.dev/doc/go1.27', kind: 'official' },
   ],
-  glossary: ['backing-array', 'goroutine-leak', 'garbage-collector'],
+  glossary: ['backing-array', 'goroutine-leak', 'garbage-collector', 'heap-profile', 'runtime-cleanup', 'slice'],
 }

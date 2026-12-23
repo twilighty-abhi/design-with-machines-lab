@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m30-code-generation',
   title: 'Writing a generator',
   minutes: 16,
+  glossary: ['go-generate', 'generated-code-header', 'gofmt', 'stringer'],
   objectives: [
     'Structure a generator as parse input, build a data model, render, format',
     'Extract a model from Go source with go/parser and go/ast (including the iota const pattern)',

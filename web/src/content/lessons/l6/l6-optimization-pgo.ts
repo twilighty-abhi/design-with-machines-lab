@@ -85,6 +85,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m13-optimization',
   title: 'Profile-guided optimization',
   minutes: 14,
+  glossary: ['pgo', 'devirtualization', 'inlining', 'pprof'],
   objectives: [
     'Explain what profile-guided optimization feeds to the compiler and what it changes',
     'Enable PGO with default.pgo (automatic since Go 1.21) or -pgo=path',

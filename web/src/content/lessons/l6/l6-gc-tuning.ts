@@ -290,5 +290,5 @@ func TestHeapGoal(t *testing.T) {
     { title: 'runtime/debug.SetMemoryLimit', url: 'https://pkg.go.dev/runtime/debug#SetMemoryLimit', kind: 'package' },
     { title: 'Package runtime/metrics', url: 'https://pkg.go.dev/runtime/metrics', kind: 'package' },
   ],
-  glossary: ['gogc', 'gomemlimit', 'garbage-collector'],
+  glossary: ['gogc', 'gomemlimit', 'garbage-collector', 'sd-resource-requests-limits', 'sd-cgroup'],
 }

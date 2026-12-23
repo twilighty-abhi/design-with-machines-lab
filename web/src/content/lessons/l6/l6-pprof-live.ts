@@ -26,6 +26,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m11-pprof',
   title: 'Profiling live services',
   minutes: 16,
+  glossary: ['pprof', 'heap-profile', 'goroutineleak-profile', 'goroutine-leak'],
   objectives: [
     'Expose net/http/pprof safely, on a private listener rather than the public mux',
     'Fetch CPU, heap, goroutine and trace data from a running service',

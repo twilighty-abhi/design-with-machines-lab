@@ -57,6 +57,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m22-compiler-optimizations',
   title: 'Inlining',
   minutes: 14,
+  glossary: ['inlining', 'pgo', 'devirtualization', 'escape-analysis'],
   objectives: [
     'Explain what inlining is and why it matters more for what it enables than for the saved call',
     'Read the compiler\'s inlining decisions and costs with -gcflags=-m and -m=2',

@@ -365,5 +365,5 @@ func main() {
     { title: 'Go FAQ: Stack or heap?', url: 'https://go.dev/doc/faq#stack_or_heap', kind: 'official' },
     { title: 'cmd/compile documentation (compiler flags)', url: 'https://pkg.go.dev/cmd/compile', kind: 'official' },
   ],
-  glossary: ['escape-analysis', 'inlining', 'heap-allocation'],
+  glossary: ['escape-analysis', 'inlining', 'heap-allocation', 'boxing'],
 }

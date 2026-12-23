@@ -38,6 +38,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m17-unsafe',
   title: 'unsafe.Pointer and its rules',
   minutes: 16,
+  glossary: ['unsafe', 'pointer', 'garbage-collector', 'go-vet'],
   objectives: [
     'Explain what unsafe.Pointer can do that ordinary pointers cannot',
     'Apply the documented valid conversion patterns, especially reinterpretation and in-object arithmetic',

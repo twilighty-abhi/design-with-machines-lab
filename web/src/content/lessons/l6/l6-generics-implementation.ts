@@ -9,6 +9,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m25-advanced-generics',
   title: 'How generics are compiled',
   minutes: 14,
+  glossary: ['gc-shape-stenciling', 'generics-dictionary', 'instantiation', 'boxing', 'inlining'],
   objectives: [
     'Compare the three classic strategies for compiling generics: full monomorphization, boxing, and GC-shape stenciling',
     'Explain what a GC shape and a dictionary are in the gc compiler, and find them in a binary with go tool nm',

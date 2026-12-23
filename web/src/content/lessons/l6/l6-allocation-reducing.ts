@@ -385,5 +385,5 @@ func TestEncodeAllocs(t *testing.T) {
     { title: 'A Guide to the Go Garbage Collector: Eliminating heap allocations', url: 'https://go.dev/doc/gc-guide#Eliminating_heap_allocations', kind: 'official' },
     { title: 'testing: Benchmarks (ReportAllocs, -benchmem)', url: 'https://pkg.go.dev/testing#hdr-Benchmarks', kind: 'package' },
   ],
-  glossary: ['allocation', 'sync-pool', 'strings-builder', 'benchmark'],
+  glossary: ['allocation', 'sync-pool', 'strings-builder', 'benchmark', 'sync-pool-victim-cache', 'heap-allocation'],
 }

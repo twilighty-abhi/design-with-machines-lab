@@ -47,6 +47,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m15-interface-internals',
   title: 'Inside an interface value',
   minutes: 16,
+  glossary: ['interface-value', 'eface-iface', 'itab', 'boxing', 'nil-interface'],
   objectives: [
     'Describe the gc runtime\'s two-word interface layouts: eface for any, iface with an itab for method sets',
     'Explain what an itab holds, when it is built, and how a method call dispatches through it',

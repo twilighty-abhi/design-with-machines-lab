@@ -95,6 +95,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m16-reflection-internals',
   title: 'How reflection sees your types',
   minutes: 16,
+  glossary: ['reflection', 'settability', 'interface-value', 'eface-iface'],
   objectives: [
     'Explain how reflect.TypeOf and reflect.ValueOf read the interface\'s type and data words',
     'Relate reflect.Type to the runtime type descriptor and Kind to the underlying representation',

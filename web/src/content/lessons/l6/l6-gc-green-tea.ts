@@ -279,5 +279,5 @@ func TestBatches(t *testing.T) {
     { title: 'Go 1.25 release notes', url: 'https://go.dev/doc/go1.25', kind: 'official' },
     { title: 'The Green Tea Garbage Collector (Go blog)', url: 'https://go.dev/blog/greenteagc', kind: 'blog' },
   ],
-  glossary: ['green-tea-gc', 'garbage-collector'],
+  glossary: ['green-tea-gc', 'garbage-collector', 'gogc', 'gomemlimit', 'allocation'],
 }

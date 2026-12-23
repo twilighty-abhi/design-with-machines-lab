@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m27-plugins',
   title: 'Plugins and their alternatives',
   minutes: 14,
+  glossary: ['cgo', 'package-main'],
   objectives: [
     'Build and load a Go plugin with -buildmode=plugin, plugin.Open and Lookup',
     'List the hard limitations of package plugin: platforms, cgo, toolchain lock-step, no unloading',

@@ -354,5 +354,5 @@ func TestMidpointAllocs(t *testing.T) {
     { title: 'A Guide to the Go Garbage Collector', url: 'https://go.dev/doc/gc-guide', kind: 'official' },
     { title: 'testing.AllocsPerRun', url: 'https://pkg.go.dev/testing#AllocsPerRun', kind: 'package' },
   ],
-  glossary: ['stack-allocation', 'heap-allocation', 'goroutine-stack', 'escape-analysis'],
+  glossary: ['stack-allocation', 'heap-allocation', 'goroutine-stack', 'escape-analysis', 'allocation'],
 }

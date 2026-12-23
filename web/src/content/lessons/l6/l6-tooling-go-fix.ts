@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m28-custom-tooling',
   title: 'go fix and modernizers',
   minutes: 12,
+  glossary: ['go-fix', 'modernizer', 'go-fix-inline', 'analyzer'],
   objectives: [
     'Run go fix (rewritten in Go 1.26) to preview and apply modernizers',
     'Recognize what the common modernizers change and why the changes are behavior-preserving',

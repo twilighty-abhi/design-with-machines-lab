@@ -50,6 +50,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m13-optimization',
   title: 'Measure, change, compare',
   minutes: 16,
+  glossary: ['benchmark', 'benchstat', 'pprof', 'pgo'],
   objectives: [
     'Follow a measurement-first loop: benchmark, profile, change one thing, compare',
     'Write correct benchmarks with testing.B.Loop and avoid dead-code and setup pitfalls',

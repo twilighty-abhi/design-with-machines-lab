@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m24-runtime-internals',
   title: 'Inside maps: Swiss tables',
   minutes: 18,
+  glossary: ['swiss-table', 'map', 'comparable', 'iterator'],
   objectives: [
     'Separate what the spec guarantees about maps from what the gc runtime implements',
     'Describe the Go 1.24+ Swiss-table layout: groups of 8 slots, control bytes, H1/H2 hash split',

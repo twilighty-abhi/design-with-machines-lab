@@ -372,5 +372,5 @@ func TestStatsConcurrent(t *testing.T) {
     { title: 'Data Race Detector', url: 'https://go.dev/doc/articles/race_detector', kind: 'official' },
     { title: 'Russ Cox: Programming Language Memory Models', url: 'https://research.swtch.com/plmm', kind: 'blog' },
   ],
-  glossary: ['data-race', 'race-detector', 'memory-model', 'atomic'],
+  glossary: ['data-race', 'race-detector', 'memory-model', 'atomic', 'happens-before', 'mutex'],
 }

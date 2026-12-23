@@ -329,5 +329,5 @@ func TestParse(t *testing.T) {
     { title: 'Package runtime: Environment Variables (GODEBUG gctrace)', url: 'https://pkg.go.dev/runtime#hdr-Environment_Variables', kind: 'package' },
     { title: 'Package runtime/metrics', url: 'https://pkg.go.dev/runtime/metrics', kind: 'package' },
   ],
-  glossary: ['garbage-collector', 'godebug', 'gogc'],
+  glossary: ['garbage-collector', 'godebug', 'gogc', 'gc-pacer', 'mark-assist', 'write-barrier', 'gomemlimit'],
 }

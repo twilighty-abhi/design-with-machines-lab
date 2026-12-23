@@ -47,6 +47,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m09-cpu-profiling',
   title: 'Collecting and reading a CPU profile',
   minutes: 18,
+  glossary: ['pprof', 'pprof-flat-cum', 'benchmark'],
   objectives: [
     'Explain how Go\'s sampling CPU profiler works and what a sample represents',
     'Collect a CPU profile from a benchmark with go test -cpuprofile and from a program with runtime/pprof',

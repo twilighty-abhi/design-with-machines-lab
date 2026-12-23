@@ -26,6 +26,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m21-assembly',
   title: 'Writing a small assembly function',
   minutes: 16,
+  glossary: ['abi-internal', 'build-constraint', 'go-vet'],
   objectives: [
     'Lay out a package with a Go declaration, an architecture-specific .s file and a pure-Go fallback',
     'Write an ABI0 TEXT block that reads arguments and writes results through FP',

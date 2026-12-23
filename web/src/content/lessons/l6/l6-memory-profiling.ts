@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m10-memory-profiling',
   title: 'Heap and allocation profiles',
   minutes: 16,
+  glossary: ['heap-profile', 'pprof', 'pprof-flat-cum', 'allocation', 'heap-allocation'],
   objectives: [
     'Distinguish in-use memory (what is live) from allocated memory (what was ever allocated)',
     'Collect heap profiles with go test -memprofile and pprof.WriteHeapProfile, and pick the right sample index',

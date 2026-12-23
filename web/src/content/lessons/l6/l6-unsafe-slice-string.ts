@@ -26,6 +26,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m17-unsafe',
   title: 'Zero-copy with unsafe.Slice and unsafe.String',
   minutes: 12,
+  glossary: ['unsafe', 'slice', 'string', 'backing-array'],
   objectives: [
     'Explain why string(b) and []byte(s) copy, and when the compiler already avoids the copy',
     'Convert between []byte and string without copying using unsafe.String, unsafe.StringData, unsafe.Slice and unsafe.SliceData',

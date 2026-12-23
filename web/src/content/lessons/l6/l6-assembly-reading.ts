@@ -56,6 +56,7 @@ export const lesson: Lesson = {
   moduleId: 'l6-m21-assembly',
   title: 'Reading Go assembly',
   minutes: 16,
+  glossary: ['abi-internal', 'go-build', 'inlining'],
   objectives: [
     'Produce assembly listings with go build -gcflags=-S and go tool objdump',
     'Read Go\'s Plan 9-style syntax: operand order, size suffixes, TEXT lines and pseudo-registers',
