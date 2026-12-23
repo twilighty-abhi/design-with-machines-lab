@@ -30,7 +30,7 @@ export const lesson: Lesson = {
   internals: md(
     "### Open vs closed workload models",
     "- **Closed model:** a fixed number of virtual users (VUs), each sending a request, waiting for the response, maybe sleeping, then sending the next. Throughput is an *output*: when the server slows down, users send less. Good for modeling a fixed pool of clients (batch workers, a mobile app with one request in flight per user).\n- **Open model:** requests arrive at a target *rate* regardless of how fast earlier ones complete. Throughput is an *input*. This is how independent users on the internet behave, and the only model that shows queues building up under overload.",
-    "Most public-facing services should be tested with an open model. In k6 that means an **arrival-rate executor**; vegeta always attacks at a constant rate:",
+    "Most public-facing services should be tested with an open model. In k6 that means an **arrival-rate executor**; vegeta attacks at a constant `-rate` (only `-rate=0` with `-max-workers` turns it into a closed, as-fast-as-possible test):",
     fence(`// k6 script (JavaScript): open model, 200 requests/s for 5 minutes
 export const options = {
   scenarios: {
