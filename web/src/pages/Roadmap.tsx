@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { levels, projects } from '../content/index.ts'
-import type { Level, Module } from '../types/content.ts'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { levels, prodStages, projects, tracks } from '../content/index.ts'
+import type { Level, Module, TrackId } from '../types/content.ts'
 import { useProgress } from '../store/progress.ts'
-import { moduleById } from '../lib/course.ts'
+import { flatById, moduleById } from '../lib/course.ts'
 import { Card, Eyebrow, ProgressBar, StatusDot } from '../components/ui.tsx'
 import { Markdown } from '../components/Markdown.tsx'
 
@@ -81,7 +81,7 @@ function ModuleRow({ m, open, toggle }: { m: Module; open: boolean; toggle: () =
             <p className="mb-3 text-xs text-ink-3">
               Recommended first:{' '}
               {cross.map((c, i) => (
-                <span key={c.module.id}>{i > 0 && ', '}<a href={`#${c.module.id}`} className="text-accent hover:underline">L{c.level.number} · {c.module.title}</a></span>
+                <span key={c.module.id}>{i > 0 && ', '}<Link to={`/roadmap?track=${c.level.track ?? 'go'}#${c.module.id}`} className="text-accent hover:underline">{c.level.id.toUpperCase()} · {c.module.title}</Link></span>
               ))}
             </p>
           )}
@@ -121,7 +121,7 @@ function LevelSection({ level, open, setOpen }: { level: Level; open: Record<str
     <section id={level.id} className="scroll-mt-20">
       <Card className="!p-0">
         <button type="button" onClick={() => setOpen(level.id, !expanded)} aria-expanded={expanded} className="flex w-full flex-wrap items-center gap-4 px-5 py-4 text-left">
-          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-2 font-mono text-sm font-semibold text-ink">L{level.number}</span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-2 font-mono text-sm font-semibold text-ink">{level.id.toUpperCase()}</span>
           <span className="min-w-0 flex-1">
             <span className="block text-lg font-semibold text-ink">{level.title}</span>
             <span className="block text-sm text-ink-3">{level.goal}</span>
@@ -140,7 +140,7 @@ function LevelSection({ level, open, setOpen }: { level: Level; open: Record<str
               </div>
               <div>
                 <Eyebrow>Prerequisites</Eyebrow>
-                <p className="text-sm text-ink-2">{level.prerequisites.length ? level.prerequisites.map((p) => levels.find((l) => l.id === p)).filter(Boolean).map((l) => `Level ${l!.number}: ${l!.title}`).join(', ') : 'None — start here.'}</p>
+                <p className="text-sm text-ink-2">{level.prerequisites.length ? level.prerequisites.map((p) => levels.find((l) => l.id === p)).filter(Boolean).map((l) => `${l!.id.toUpperCase()}: ${l!.title}`).join(', ') : 'None — start here.'}</p>
                 <Eyebrow><span className="mt-4 block">Completion criteria</span></Eyebrow>
                 <ul className="list-disc space-y-1 pl-4 text-sm text-ink-2 marker:text-ink-3">{level.completionCriteria.map((o) => <li key={o}>{o}</li>)}</ul>
               </div>
@@ -170,11 +170,51 @@ function LevelSection({ level, open, setOpen }: { level: Level; open: Record<str
   )
 }
 
-const FLOW = ['Variables', 'Types', 'Functions', 'Structs', 'Methods', 'Interfaces', 'Errors', 'Concurrency', 'Backend', 'Advanced Go', 'Production']
+const FLOWS: Record<'go' | 'sd', string[]> = {
+  go: ['Variables', 'Types', 'Functions', 'Structs', 'Methods', 'Interfaces', 'Errors', 'Concurrency', 'Backend', 'Advanced Go', 'Production'],
+  sd: ['Machines & networks', 'Architecture', 'Databases', 'Distributed systems', 'Scalability', 'Cloud', 'Reliability & security', 'Real-world design'],
+}
+
+function ProdPath() {
+  const s = useProgress()
+  const byId = Object.fromEntries(projects.map((p) => [p.id, p]))
+  if (!prodStages.length) return <p className="text-sm text-ink-3">The production path is being written.</p>
+  return (
+    <ol className="space-y-4">
+      {prodStages.map((st, i) => (
+        <li key={st.id}>
+          <Card>
+            <div className="flex items-start gap-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 font-mono text-sm font-semibold text-ink">C{i + 1}</span>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-lg font-semibold text-ink">{st.title}</h2>
+                <Markdown text={st.summary} className="text-sm" />
+                {st.prerequisites.length > 0 && (
+                  <p className="mt-2 text-xs text-ink-3">Recommended first: {st.prerequisites.map((id, k) => { const f = flatById[id]; const m = moduleById[id]; return <span key={id}>{k > 0 && ' · '}{f ? <Link className="text-accent hover:underline" to={`/lesson/${id}`}>{f.meta.title}</Link> : m ? <Link className="text-accent hover:underline" to={`/roadmap?track=${m.level.track ?? 'go'}#${id}`}>{m.module.title}</Link> : id}</span> })}</p>
+                )}
+                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {st.projectIds.map((pid) => byId[pid]).filter(Boolean).map((p) => (
+                    <li key={p.id}><Link to={`/projects/${p.id}`} className="block rounded-lg border border-line px-3 py-2 hover:border-accent">
+                      <span className="text-sm font-medium text-ink">{s.projects[p.id]?.completedAt ? '✓ ' : ''}{p.title}</span>
+                      <span className="block text-xs text-ink-3">{p.tier} · ~{p.estimatedHours} h</span>
+                    </Link></li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </Card>
+        </li>
+      ))}
+    </ol>
+  )
+}
 
 export default function Roadmap() {
   const [open, setOpenState] = useState<Record<string, boolean>>({})
   const loc = useLocation()
+  const [params, setParams] = useSearchParams()
+  const hashMod = moduleById[loc.hash.slice(1)]
+  const track = (params.get('track') as TrackId | null) ?? (hashMod?.level.track ?? 'go')
   const setOpen = (id: string, v?: boolean) => setOpenState((o) => ({ ...o, [id]: v ?? !o[id] }))
   useEffect(() => {
     const id = loc.hash.slice(1)
@@ -187,19 +227,28 @@ export default function Roadmap() {
     <div className="mx-auto max-w-5xl space-y-5">
       <div>
         <Eyebrow>Roadmap</Eyebrow>
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">From zero to production Go</h1>
-        <p className="mt-1 max-w-2xl text-ink-2">Seven levels. Nothing is locked: prerequisites are recommendations, so explore freely.</p>
+        <h1 className="text-3xl font-semibold tracking-tight text-ink">{tracks.find((t) => t.id === track)?.title ?? 'Roadmap'}</h1>
+        <p className="mt-1 max-w-2xl text-ink-2">{tracks.find((t) => t.id === track)?.description} Nothing is locked: prerequisites are recommendations, so explore freely.</p>
       </div>
-      <ol className="flex flex-wrap items-center gap-1 text-xs text-ink-2" aria-label="Concept progression">
-        {FLOW.map((f, i) => <li key={f} className="flex items-center gap-1"><span className="rounded-md border border-line bg-surface px-2 py-1">{f}</span>{i < FLOW.length - 1 && <span aria-hidden className="text-ink-3">→</span>}</li>)}
-      </ol>
+      <div role="tablist" aria-label="Learning tracks" className="flex flex-wrap gap-1 rounded-xl border border-line bg-surface p-1">
+        {tracks.map((t, i) => (
+          <button key={t.id} role="tab" type="button" aria-selected={track === t.id} onClick={() => setParams({ track: t.id })} className={'flex-1 rounded-lg px-3 py-2 text-sm ' + (track === t.id ? 'bg-surface-2 font-semibold text-ink' : 'text-ink-2 hover:bg-surface-2/60')}>
+            <span className="mr-1.5 font-mono text-xs text-ink-3">{['A', 'B', 'C'][i]}</span>{t.title}
+          </button>
+        ))}
+      </div>
+      {track !== 'prod' && (
+        <ol className="flex flex-wrap items-center gap-1 text-xs text-ink-2" aria-label="Concept progression">
+          {FLOWS[track].map((f, i, arr) => <li key={f} className="flex items-center gap-1"><span className="rounded-md border border-line bg-surface px-2 py-1">{f}</span>{i < arr.length - 1 && <span aria-hidden className="text-ink-3">→</span>}</li>)}
+        </ol>
+      )}
       <div className="flex flex-wrap gap-4 text-xs text-ink-3">
         <span className="flex items-center gap-1.5"><StatusDot status="done" /> completed</span>
         <span className="flex items-center gap-1.5"><StatusDot status="current" /> started</span>
         <span className="flex items-center gap-1.5"><StatusDot status="ready" /> ready</span>
         <span className="flex items-center gap-1.5"><StatusDot status="planned" /> planned (outline only)</span>
       </div>
-      {levels.map((lv) => <LevelSection key={lv.id} level={lv} open={open} setOpen={setOpen} />)}
+      {track === 'prod' ? <ProdPath /> : levels.filter((lv) => (lv.track ?? 'go') === track).map((lv) => <LevelSection key={lv.id} level={lv} open={open} setOpen={setOpen} />)}
     </div>
   )
 }
