@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m23-secrets',
   title: 'Handling secrets safely',
   minutes: 14,
+  glossary: ['sd-secrets-management', 'sd-k8s-secret', 'sd-least-privilege', 'log-valuer', 'slog', 'sd-envelope-encryption'],
   objectives: [
     'Keep credentials out of source code, container images and build logs',
     'Choose between environment variables, mounted files and a secret manager',

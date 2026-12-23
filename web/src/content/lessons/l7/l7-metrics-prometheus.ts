@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m13-metrics-observability',
   title: 'Exposing metrics from Go',
   minutes: 14,
+  glossary: ['sd-cardinality', 'http-handler', 'middleware', 'sd-red-method'],
   objectives: [
     'Instrument HTTP handlers with RED metrics in a middleware',
     'Capture response status codes by wrapping http.ResponseWriter correctly',

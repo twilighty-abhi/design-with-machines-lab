@@ -411,5 +411,5 @@ func TestUsesContext(t *testing.T) {
     { title: 'Kubernetes: Debug running pods (ephemeral containers)', url: 'https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/', kind: 'official' },
     { title: 'Dockerfile reference: HEALTHCHECK', url: 'https://docs.docker.com/reference/dockerfile/#healthcheck', kind: 'official' },
   ],
-  glossary: ['cgo', 'cross-compilation'],
+  glossary: ['cgo', 'cross-compilation', 'sd-distroless', 'sd-multi-stage-build', 'sd-container-image', 'sd-image-digest'],
 }

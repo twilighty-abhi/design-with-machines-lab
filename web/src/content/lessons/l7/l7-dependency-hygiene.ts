@@ -426,5 +426,5 @@ func TestClassifyErrors(t *testing.T) {
     { title: 'Russ Cox: Our Software Dependency Problem', url: 'https://research.swtch.com/deps', kind: 'blog' },
     { title: 'GitHub Docs: Dependabot options reference', url: 'https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference', kind: 'official' },
   ],
-  glossary: ['mvs', 'go-mod', 'go-sum', 'go-mod-tidy', 'toolchain-directive', 'govulncheck'],
+  glossary: ['mvs', 'go-mod', 'go-sum', 'go-mod-tidy', 'toolchain-directive', 'govulncheck', 'gosumdb'],
 }

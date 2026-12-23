@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m07-microservices',
   title: 'Drawing service boundaries',
   minutes: 14,
+  glossary: ['sd-bounded-context', 'sd-distributed-monolith', 'sd-event-carried-state-transfer', 'sd-tolerant-reader', 'sd-microservices'],
   objectives: [
     'Draw service boundaries around bounded contexts and data ownership, not around tables or technical layers',
     'Recognize a distributed monolith: shared databases, chatty synchronous calls, lockstep deploys',

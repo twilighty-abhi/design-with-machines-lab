@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m11-service-communication',
   title: 'Resilient clients',
   minutes: 16,
+  glossary: ['sd-circuit-breaker', 'sd-bulkhead', 'sd-retry-budget', 'sd-fallback', 'sd-timeout', 'sd-cascading-failure'],
   objectives: [
     'Configure Go HTTP and gRPC clients with explicit timeouts and connection reuse',
     'Limit retries with a retry budget so they cannot amplify an outage',

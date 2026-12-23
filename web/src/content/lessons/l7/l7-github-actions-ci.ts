@@ -476,5 +476,5 @@ func TestErrorCommand(t *testing.T) {
     { title: 'actions/setup-go', url: 'https://github.com/actions/setup-go', kind: 'repo' },
     { title: 'Go Toolchains (GOTOOLCHAIN)', url: 'https://go.dev/doc/toolchain', kind: 'official' },
   ],
-  glossary: ['toolchain-directive', 'race-detector', 'go-test'],
+  glossary: ['toolchain-directive', 'race-detector', 'go-test', 'sd-ci', 'go-vet', 'gofmt', 'module-cache'],
 }

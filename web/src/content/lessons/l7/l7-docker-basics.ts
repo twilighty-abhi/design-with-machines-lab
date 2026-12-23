@@ -428,5 +428,5 @@ func TestFirstTry(t *testing.T) {
     { title: 'Docker docs: Control startup order in Compose', url: 'https://docs.docker.com/compose/how-tos/startup-order/', kind: 'official' },
     { title: 'Docker docs: Docker Compose', url: 'https://docs.docker.com/compose/', kind: 'official' },
   ],
-  glossary: ['build-cache', 'go-sum'],
+  glossary: ['build-cache', 'go-sum', 'sd-container', 'sd-container-image', 'sd-multi-stage-build', 'sd-namespace'],
 }

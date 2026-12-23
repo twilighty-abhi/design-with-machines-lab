@@ -30,6 +30,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m28-deployment-strategies',
   title: 'Zero-downtime schema changes',
   minutes: 12,
+  glossary: ['sd-expand-contract', 'sd-schema-migration', 'sd-feature-flag', 'sd-rolling-update'],
   objectives: [
     'Apply the expand/contract pattern so every schema change works with both old and new code',
     'Sequence migrations, deploys and backfills for a column rename without downtime',

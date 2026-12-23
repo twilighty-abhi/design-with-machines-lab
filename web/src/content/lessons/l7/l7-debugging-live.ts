@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m24-production-debugging',
   title: 'Debugging a running service',
   minutes: 16,
+  glossary: ['pprof', 'heap-profile', 'execution-trace', 'flight-recorder', 'goroutineleak-profile', 'goroutine-leak'],
   objectives: [
     'Read a goroutine dump and recognize the common blocked states',
     'Expose net/http/pprof safely and know which endpoint answers which question',

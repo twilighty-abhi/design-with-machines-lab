@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m11-service-communication',
   title: 'Choosing how services talk',
   minutes: 14,
+  glossary: ['sd-grpc', 'sd-rest', 'sd-temporal-coupling', 'sd-message-queue', 'sd-coupling', 'sd-eventual-consistency'],
   objectives: [
     'Compare HTTP/JSON, gRPC and asynchronous messaging on coupling, latency and failure behaviour',
     'Recognise temporal coupling and compute how synchronous call chains multiply unavailability',

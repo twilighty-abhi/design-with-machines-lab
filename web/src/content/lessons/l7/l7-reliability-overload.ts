@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m27-reliability',
   title: 'Surviving overload',
   minutes: 14,
+  glossary: ['sd-load-shedding', 'sd-admission-control', 'sd-backpressure', 'sd-goodput', 'sd-graceful-degradation', 'semaphore'],
   objectives: [
     'Explain why an overloaded server with unbounded queues serves nobody (congestive collapse)',
     'Implement load shedding as HTTP middleware with a concurrency limit and 503 + Retry-After',

@@ -21,6 +21,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m27-reliability',
   title: 'SLOs and error budgets',
   minutes: 14,
+  glossary: ['sd-sli', 'sd-slo', 'sd-sla', 'sd-error-budget', 'sd-burn-rate', 'sd-error-budget-policy', 'sd-multiwindow-alert'],
   objectives: [
     'Define SLIs as good events over valid events, and set SLO targets with a window',
     'Compute an error budget in requests and in minutes, and how much of it is spent',

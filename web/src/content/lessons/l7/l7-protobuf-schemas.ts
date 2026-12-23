@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m10-protobuf',
   title: 'Writing .proto schemas',
   minutes: 14,
+  glossary: ['sd-protobuf', 'sd-varint', 'sd-zigzag', 'sd-field-presence'],
   objectives: [
     'Write proto3 messages and enums with deliberate field numbers',
     'Explain how the wire format encodes tags, varints and length-delimited fields',

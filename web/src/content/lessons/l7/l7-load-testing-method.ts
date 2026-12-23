@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m26-load-testing',
   title: 'Load testing methodology',
   minutes: 14,
+  glossary: ['sd-load-test', 'sd-coordinated-omission', 'sd-percentile', 'sd-throughput', 'sd-headroom', 'sd-capacity-planning'],
   objectives: [
     'Distinguish open (arrival-rate) from closed (fixed-users) workload models and pick the right one',
     'Explain coordinated omission and correct for it by measuring from the intended start time',

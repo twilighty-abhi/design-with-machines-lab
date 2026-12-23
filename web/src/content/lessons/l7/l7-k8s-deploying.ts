@@ -466,5 +466,5 @@ func TestEmpty(t *testing.T) {
     { title: 'Kubernetes: Secrets', url: 'https://kubernetes.io/docs/concepts/configuration/secret/', kind: 'official' },
     { title: 'Kubernetes: Configure a security context for a pod or container', url: 'https://kubernetes.io/docs/tasks/configure-pod-container/security-context/', kind: 'official' },
   ],
-  glossary: ['gomemlimit', 'gomaxprocs'],
+  glossary: ['gomemlimit', 'gomaxprocs', 'sd-deployment', 'sd-pod', 'sd-configmap', 'sd-k8s-secret', 'sd-resource-requests-limits', 'sd-qos-class'],
 }

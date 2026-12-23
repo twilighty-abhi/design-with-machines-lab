@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m29-incident-handling',
   title: 'Blameless postmortems',
   minutes: 12,
+  glossary: ['sd-postmortem', 'sd-incident-commander', 'sd-error-budget', 'sd-canary'],
   objectives: [
     'Explain why blameless postmortems produce better fixes than finding someone at fault',
     'Write a postmortem: impact, timeline, contributing factors, what went well, action items',

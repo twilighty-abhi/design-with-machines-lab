@@ -395,5 +395,5 @@ func TestRejectsEscapes(t *testing.T) {
     { title: 'Go blog: Traversal-resistant file APIs', url: 'https://go.dev/blog/osroot', kind: 'blog' },
     { title: 'OWASP Top 10', url: 'https://owasp.org/www-project-top-ten/', kind: 'official' },
   ],
-  glossary: ['middleware', 'httptest', 'net-http'],
+  glossary: ['middleware', 'httptest', 'net-http', 'cross-origin-protection', 'os-root', 'slowloris', 'sd-sql-injection', 'sd-ssrf'],
 }

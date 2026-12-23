@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m14-opentelemetry',
   title: 'Setting up OpenTelemetry in a Go service',
   minutes: 16,
+  glossary: ['sd-opentelemetry', 'sd-otlp', 'sd-otel-collector', 'sd-trace', 'sd-context-propagation'],
   objectives: [
     'Explain the OpenTelemetry API/SDK split and why libraries depend only on the API',
     'Configure TracerProvider and MeterProvider with OTLP exporters, a resource and a sampler',

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m21-security',
   title: 'Using cryptography correctly',
   minutes: 14,
+  glossary: ['hmac', 'constant-time-compare', 'sd-password-hashing', 'sd-tls', 'sd-envelope-encryption'],
   objectives: [
     'Generate tokens and keys with crypto/rand, never math/rand',
     'Compare secrets in constant time with crypto/subtle and hmac.Equal',

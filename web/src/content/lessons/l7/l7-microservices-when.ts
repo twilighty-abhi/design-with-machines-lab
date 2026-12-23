@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m07-microservices',
   title: 'Monolith or microservices?',
   minutes: 14,
+  glossary: ['sd-monolith', 'sd-modular-monolith', 'sd-microservices', 'sd-distributed-monolith', 'sd-conways-law'],
   objectives: [
     'State what microservices buy (independent deployment, scaling, fault isolation) and what they cost',
     'Quantify the distributed-systems tax: availability and latency of synchronous call chains',

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m09-grpc',
   title: 'A gRPC service in Go',
   minutes: 18,
+  glossary: ['sd-grpc', 'sd-protobuf', 'sd-http2', 'context', 'sd-timeout'],
   objectives: [
     'Describe what gRPC adds on top of HTTP/2 and Protocol Buffers',
     'Generate Go code from a .proto service and implement the server interface',

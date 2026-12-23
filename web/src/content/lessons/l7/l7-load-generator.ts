@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m26-load-testing',
   title: 'A load generator in Go',
   minutes: 14,
+  glossary: ['sd-coordinated-omission', 'worker-pool', 'semaphore', 'monotonic-clock', 'sd-percentile'],
   objectives: [
     'Schedule requests at a constant rate (open model) with an intended start time per request',
     'Bound in-flight requests with a semaphore channel without introducing coordinated omission',

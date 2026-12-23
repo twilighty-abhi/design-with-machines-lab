@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m09-grpc',
   title: 'Interceptors, errors and metadata',
   minutes: 14,
+  glossary: ['sd-grpc', 'middleware', 'errors-as', 'context', 'recover'],
   objectives: [
     'Write unary server interceptors and chain them in a deliberate order',
     'Read and send metadata (headers) for auth tokens and request ids',

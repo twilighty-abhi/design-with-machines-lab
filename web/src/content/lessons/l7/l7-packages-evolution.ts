@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m06-maintainable-packages',
   title: 'Evolving a module safely',
   minutes: 14,
+  glossary: ['semantic-import-versioning', 'go-fix-inline', 'sd-breaking-change', 'module-path', 'exported-identifier'],
   objectives: [
     'Classify API changes as compatible or breaking under semantic versioning',
     'Add features compatibly: new functions, option structs with useful zero values, optional interfaces',

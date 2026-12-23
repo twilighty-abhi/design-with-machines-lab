@@ -366,5 +366,5 @@ func TestMissingTotal(t *testing.T) {
     { title: 'Go Modules Reference: tool directive', url: 'https://go.dev/ref/mod#go-mod-file-tool', kind: 'spec' },
     { title: 'Staticcheck', url: 'https://staticcheck.dev/docs/', kind: 'official' },
   ],
-  glossary: ['go-vet', 'gofmt', 'race-detector', 'test-coverage', 'go-mod-tidy', 'govulncheck'],
+  glossary: ['go-vet', 'gofmt', 'race-detector', 'test-coverage', 'go-mod-tidy', 'govulncheck', 'sd-ci'],
 }

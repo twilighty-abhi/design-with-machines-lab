@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m09-grpc',
   title: 'Streaming RPCs',
   minutes: 16,
+  glossary: ['sd-grpc', 'io-eof', 'sd-backpressure', 'sd-http2'],
   objectives: [
     'Choose between unary, server-streaming, client-streaming and bidirectional RPCs',
     'Write the Send/Recv loops for each kind, ending streams correctly with io.EOF',

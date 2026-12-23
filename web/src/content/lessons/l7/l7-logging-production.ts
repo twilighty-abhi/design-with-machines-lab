@@ -473,5 +473,5 @@ func TestSurvivesWithGroup(t *testing.T) {
     { title: 'A Guide to Writing slog Handlers', url: 'https://github.com/golang/example/blob/master/slog-handler-guide/README.md', kind: 'official', note: 'Written by the slog author; covers WithAttrs/WithGroup correctly.' },
     { title: 'OpenTelemetry: Go', url: 'https://opentelemetry.io/docs/languages/go/', kind: 'official' },
   ],
-  glossary: ['slog', 'context', 'middleware', 'httptest'],
+  glossary: ['slog', 'context', 'middleware', 'httptest', 'log-valuer', 'request-context', 'sd-trace'],
 }

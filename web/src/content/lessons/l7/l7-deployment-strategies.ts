@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m28-deployment-strategies',
   title: 'Rolling, blue-green and canary',
   minutes: 14,
+  glossary: ['sd-rolling-update', 'sd-blue-green', 'sd-canary', 'sd-feature-flag', 'sd-blast-radius', 'sd-probe'],
   objectives: [
     'Compare rolling, blue-green and canary deployments by blast radius, cost and rollback speed',
     'Make a Go service safe to roll: readiness, graceful shutdown on SIGTERM, version compatibility',

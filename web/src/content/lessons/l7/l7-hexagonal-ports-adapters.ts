@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m03-hexagonal',
   title: 'Ports and adapters',
   minutes: 16,
+  glossary: ['sd-hexagonal-architecture', 'sd-port', 'sd-adapter', 'consumer-side-interface', 'test-double', 'sd-contract-test'],
   objectives: [
     'Tell driving (primary) ports and adapters from driven (secondary) ones',
     'Define driven ports as small interfaces inside the application core',

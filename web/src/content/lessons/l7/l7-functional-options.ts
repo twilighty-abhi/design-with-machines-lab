@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'l7-m05-dependency-inversion',
   title: 'Constructors and functional options',
   minutes: 12,
+  glossary: ['functional-options', 'variadic-function', 'closure', 'useful-zero-value'],
   objectives: [
     'Write a constructor with sensible defaults and variadic functional options',
     'Validate options and return errors from the constructor',
