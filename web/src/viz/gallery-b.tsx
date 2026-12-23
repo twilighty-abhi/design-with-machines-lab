@@ -49,4 +49,5 @@ export const galleryB: { title: string; spec: VizSpec }[] = [
   { title: 'GC — subslice keeps a big array alive', spec: { kind: 'gc', props: { preset: 'slice-leak' } } },
   { title: 'DB — pool with SetMaxOpenConns(3)', spec: { kind: 'db', props: { maxOpen: 3, scenario: 'pool' } } },
   { title: 'DB — transaction commit / rollback', spec: { kind: 'db', props: { scenario: 'transaction' } } },
+  { title: 'HTTP — authenticate identifies, requireUser enforces', spec: { kind: 'http', props: { routes: ['GET /news', 'GET /me'], middleware: ['logging', 'auth'], withDB: false, auth: 'identify', protected: ['GET /me'] } } },
 ]

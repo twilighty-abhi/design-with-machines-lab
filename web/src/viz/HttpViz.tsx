@@ -8,7 +8,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { HttpVizProps } from '../types/viz.ts'
 import { Legend, StepControls, VizFrame, useReducedMotion, useStepper } from './kit.tsx'
-import { Button, Field, GoCode, ModelNote, PanelTitle, Status, cx, inputCls, noLig } from './b/ui.tsx'
+import { Button, Field, GoCode, ModelNote, PanelTitle, Segmented, Status, cx, inputCls, noLig } from './b/ui.tsx'
 import { findConflicts, parsePattern, route, type MuxResult, type Pattern } from './b/mux.ts'
 
 const DEFAULT_ROUTES = ['GET /users/{id}', 'GET /users/me', 'POST /users', 'DELETE /users/{id}', 'GET /static/{path...}', 'GET /{$}']
@@ -96,6 +96,86 @@ function mwCode(name: string): { code: string; before: number[]; after: number[]
   }
 }
 const mwFn = (n: string) => (n === 'recover' ? 'recoverer' : n)
+
+// ---------------------------------------------------------------------------
+// auth: 'identify' — the authenticate / requireUser pair (identification split
+// from enforcement). Code is the l5-authn-middleware lesson's real code.
+// ---------------------------------------------------------------------------
+type Cred = 'none' | 'valid' | 'invalid'
+const CRED_HEADER: Record<Cred, string | null> = { none: null, valid: 'Bearer s-ada', invalid: 'Bearer expired' }
+const isAuthMw = (n: string) => n === 'auth' || n === 'authenticate'
+const AUTHENTICATE_CODE = `func authenticate(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		token, found := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if !found {
+			next.ServeHTTP(w, r) // anonymous
+			return
+		}
+		u, ok := sessions[token]
+		if !ok {
+			http.Error(w, errBadCredentials.Error(), http.StatusUnauthorized)
+			return
+		}
+		ctx := context.WithValue(r.Context(), userCtxKey{}, u)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+// sessions stands in for a session store or token verifier.
+var sessions = map[string]*User{"s-ada": {1, "Ada"}}
+var errBadCredentials = errors.New("invalid credentials")`
+const AUTHENTICATE_HL: Record<Cred, { in: number[]; out: number[] }> = {
+  none: { in: [3, 4, 5], out: [5, 6] },
+  invalid: { in: [3, 8, 9, 10, 11], out: [] },
+  valid: { in: [3, 8, 13, 14], out: [14] },
+}
+const REQUIRE_USER_CODE = `func requireUser(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := UserFrom(r.Context()); !ok {
+			w.Header().Set("WWW-Authenticate", "Bearer")
+			http.Error(w, "login required", http.StatusUnauthorized)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func UserFrom(ctx context.Context) (*User, bool) {
+	u, ok := ctx.Value(userCtxKey{}).(*User)
+	return u, ok && u != nil
+}`
+
+const identifyHandlerName = (p: Pattern) => 'handle' + (resourceOf(p).lits.map((l) => cap(l.replace(/[^A-Za-z0-9]/g, ''))).join('') || 'Home')
+
+/** Handler for 'identify' mode: personalizes public routes, assumes a user on protected ones. */
+function planIdentifyHandler(p: Pattern, isProtected: boolean, user: boolean, head: boolean): HandlerPlan {
+  const name = identifyHandlerName(p)
+  const textResp = (s: string): Resp => ({ status: 200, headers: [['Content-Type', 'text/plain; charset=utf-8']], body: head ? '' : s })
+  const sniff = 'No Content-Type was set, so net/http sniffs the body and sends text/plain; charset=utf-8.'
+  if (isProtected) {
+    const code = [
+      `func ${name}(w http.ResponseWriter, r *http.Request) {`,
+      `	u, _ := UserFrom(r.Context()) // requireUser guarantees a user`,
+      `	fmt.Fprintf(w, "you are #%d %s", u.ID, u.Name)`,
+      '}',
+    ].join('\n')
+    return { code, readLines: [2], dbLines: [], writeLines: [3], resp: textResp('you are #1 Ada'), bodyNote: `Writes "you are #1 Ada". ${sniff}` }
+  }
+  const { lits } = resourceOf(p)
+  const what = lits.join('/') || 'home'
+  const code = [
+    `func ${name}(w http.ResponseWriter, r *http.Request) {`,
+    `	if u, ok := UserFrom(r.Context()); ok {`,
+    `		fmt.Fprintf(w, "${what} for %s", u.Name)`,
+    `		return`,
+    `	}`,
+    `	fmt.Fprint(w, "${what} for guests")`,
+    '}',
+  ].join('\n')
+  return user
+    ? { code, readLines: [2], dbLines: [], writeLines: [3, 4], resp: textResp(`${what} for Ada`), bodyNote: `A user is in the context, so the response is personalized: "${what} for Ada". ${sniff}` }
+    : { code, readLines: [2], dbLines: [], writeLines: [6], resp: textResp(`${what} for guests`), bodyNote: `No user in the context: the public route still works and answers "${what} for guests". ${sniff}` }
+}
 
 interface HandlerPlan {
   code: string
@@ -294,7 +374,14 @@ function respText(r: Resp, head: boolean) {
   return `HTTP/1.1 ${r.status} ${STATUS_TEXT[r.status] ?? ''}\n${hs.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${head ? '' : r.body}`
 }
 
-export default function HttpViz({ routes = DEFAULT_ROUTES, middleware = ['logging', 'auth'], withDB = true }: HttpVizProps) {
+export default function HttpViz({ routes = DEFAULT_ROUTES, middleware = ['logging', 'auth'], withDB: withDBProp = true, auth = 'header', protected: protectedRoutes = [] }: HttpVizProps) {
+  const identify = auth === 'identify'
+  // The identify mode has its own handlers and never queries the (simulated) DB.
+  const withDB = withDBProp && !identify
+  const fnName = (n: string) => (identify && isAuthMw(n) ? 'authenticate' : mwFn(n))
+  const mwLabel = (n: string) => (identify && isAuthMw(n) ? 'authenticate' : n)
+  const isProt = (p: Pattern) => identify && protectedRoutes.includes(p.raw)
+  const hName = (p: Pattern) => (identify ? identifyHandlerName(p) : handlerName(p))
   const reduced = useReducedMotion()
   const parsed = useMemo(() => routes.map((r) => parsePattern(r)), [routes])
   const patterns = parsed.filter((p): p is Pattern => !('error' in p))
@@ -303,8 +390,12 @@ export default function HttpViz({ routes = DEFAULT_ROUTES, middleware = ['loggin
 
   const firstGet = patterns.find((p) => p.method === 'GET' && p.segs.some((s) => s.kind === 'wild'))
   const [method, setMethod] = useState<string>('GET')
-  const [path, setPath] = useState(() => (firstGet ? '/' + firstGet.segs.map((s) => (s.kind === 'lit' ? s.s : s.kind === 'wild' ? '42' : '')).join('/') : '/'))
+  const firstPath = identify ? patterns.find((p) => p.method === 'GET' || !p.method) : firstGet
+  const [path, setPath] = useState(() => (firstPath ? '/' + firstPath.segs.map((s) => (s.kind === 'lit' ? s.s : s.kind === 'wild' ? '42' : '')).join('/') : '/'))
   const [authz, setAuthz] = useState(true)
+  const [cred, setCred] = useState<Cred>('valid')
+  const authed = identify && cred === 'valid' && middleware.some(isAuthMw)
+  const credHeader = identify ? CRED_HEADER[cred] : authz ? 'Bearer s3cr3t' : null
   const [reuse, setReuse] = useState(false)
   const [body, setBody] = useState('{"name":"Ada"}')
   const [sent, setSent] = useState<{ steps: Step[]; mux: MuxResult | null; reqText: string; respText: string; reached: Set<NodeId>; status: number } | null>(null)
@@ -317,20 +408,20 @@ export default function HttpViz({ routes = DEFAULT_ROUTES, middleware = ['loggin
   })()
 
   function buildSetup(hlLines: (lines: string[]) => number[] = () => []) {
-    const lines = ['mux := http.NewServeMux()', ...patterns.map((p) => `mux.HandleFunc("${p.raw}", ${handlerName(p)})`), '', `handler := ${middleware.map((m) => mwFn(m) + '(').join('')}mux${')'.repeat(middleware.length)}`, 'srv := &http.Server{Addr: ":8080", Handler: handler}', 'log.Fatal(srv.ListenAndServe())']
+    const lines = ['mux := http.NewServeMux()', ...patterns.map((p) => (isProt(p) ? `mux.Handle("${p.raw}", requireUser(http.HandlerFunc(${hName(p)})))` : `mux.HandleFunc("${p.raw}", ${hName(p)})`)), '', `handler := ${middleware.map((m) => fnName(m) + '(').join('')}mux${')'.repeat(middleware.length)}`, 'srv := &http.Server{Addr: ":8080", Handler: handler}', 'log.Fatal(srv.ListenAndServe())']
     return { code: lines.join('\n'), hl: hlLines(lines) }
   }
 
   function send() {
     const reqHeaders: [string, string][] = [['Host', 'localhost:8080']]
-    if (authz) reqHeaders.push(['Authorization', 'Bearer s3cr3t'])
+    if (credHeader) reqHeaders.push(['Authorization', credHeader])
     if (hasBody) reqHeaders.push(['Content-Type', 'application/json'], ['Content-Length', String(new TextEncoder().encode(body).length)])
     const reqText = `${method} ${normPath} HTTP/1.1\n${reqHeaders.map(([k, v]) => `${k}: ${v}`).join('\n')}\n${hasBody ? '\n' + body : ''}`
 
     const steps: Step[] = []
     const reached = new Set<NodeId>(['client', 'conn', 'server'])
     const setup = buildSetup()
-    const clientCode = `${hasBody ? `body := strings.NewReader(\`${body}\`)\n` : ''}req, _ := http.NewRequest("${method}", "http://localhost:8080${normPath}", ${hasBody ? 'body' : 'nil'})\n${authz ? 'req.Header.Set("Authorization", "Bearer s3cr3t")\n' : ''}${hasBody ? 'req.Header.Set("Content-Type", "application/json")\n' : ''}resp, err := http.DefaultClient.Do(req)\nif err != nil { log.Fatal(err) }\ndefer resp.Body.Close()`
+    const clientCode = `${hasBody ? `body := strings.NewReader(\`${body}\`)\n` : ''}req, _ := http.NewRequest("${method}", "http://localhost:8080${normPath}", ${hasBody ? 'body' : 'nil'})\n${credHeader ? `req.Header.Set("Authorization", "${credHeader}")\n` : ''}${hasBody ? 'req.Header.Set("Content-Type", "application/json")\n' : ''}resp, err := http.DefaultClient.Do(req)\nif err != nil { log.Fatal(err) }\ndefer resp.Body.Close()`
     const clientLines = clientCode.split('\n').length
     steps.push({ node: 'client', dir: 'req', title: 'Client sends the request', body: <pre className="whitespace-pre-wrap break-all font-mono text-xs text-ink">{reqText}</pre>, code: clientCode, hl: [clientLines - 2], codeLabel: 'client' })
     steps.push({
@@ -355,13 +446,31 @@ export default function HttpViz({ routes = DEFAULT_ROUTES, middleware = ['loggin
     let deepest = -1 // index of innermost middleware reached
     let mux: MuxResult | null = null
     const extraHeaders: [string, string][] = []
+    let shortAt = -1 // middleware index that short-circuited
     for (let i = 0; i < middleware.length; i++) {
       const name = middleware[i]
       const mc = mwCode(name)
       const id = `mw:${i}`
       reached.add(id)
       deepest = i
-      if (name === 'auth' && !authz) {
+      if (identify && isAuthMw(name)) {
+        const hl = AUTHENTICATE_HL[cred]
+        const label = 'middleware: authenticate'
+        if (cred === 'invalid') {
+          steps.push({ node: id, dir: 'req', title: 'authenticate: invalid credentials → 401', body: <>The header has the <code className="font-mono">Bearer </code> prefix, so <code className="font-mono">found</code> is true, but <code className="font-mono">sessions["expired"]</code> has no entry. Credentials that are <b>present but invalid</b> are rejected right here, even on a public route: <code className="font-mono">http.Error</code> writes 401 <code className="font-mono">invalid credentials</code> and returns without calling <code className="font-mono">next</code>. The mux and handler never run.</>, code: AUTHENTICATE_CODE, hl: hl.in, codeLabel: label })
+          resp = { status: 401, headers: [['Content-Type', 'text/plain; charset=utf-8'], ['X-Content-Type-Options', 'nosniff']], body: 'invalid credentials\n' }
+          shortAt = i
+          break
+        }
+        steps.push(
+          cred === 'none'
+            ? { node: id, dir: 'req', title: 'authenticate: no credentials → continue anonymously', body: <>No <code className="font-mono">Authorization</code> header, so <code className="font-mono">strings.CutPrefix</code> reports <code className="font-mono">found == false</code>. Identification is optional: <code className="font-mono">authenticate</code> calls <code className="font-mono">next.ServeHTTP(w, r)</code> with the request unchanged. The caller is <b>anonymous</b>; whether that is allowed is decided later, per route.</>, code: AUTHENTICATE_CODE, hl: hl.in, codeLabel: label }
+            : { node: id, dir: 'req', title: 'authenticate: valid token → user in the context', body: <><code className="font-mono">sessions["s-ada"]</code> finds Ada. <code className="font-mono">context.WithValue</code> derives a new context carrying the user under the unexported <code className="font-mono">userCtxKey{'{}'}</code>, and <code className="font-mono">r.WithContext(ctx)</code> makes a shallow copy of the request with that context. <code className="font-mono">next</code> gets the copy; the original <code className="font-mono">r</code> is unchanged.</>, code: AUTHENTICATE_CODE, hl: hl.in, codeLabel: label },
+        )
+        continue
+      }
+      if (name === 'auth' && !identify && !authz) {
+        shortAt = i
         steps.push({ node: id, dir: 'req', title: `${name}: no Authorization header → 401`, body: 'The auth middleware writes 401 Unauthorized and returns without calling next.ServeHTTP. The mux and handler never run — this is a short-circuit.', code: mc.code, hl: mc.short ?? [], codeLabel: `middleware: ${name}` })
         resp = { status: 401, headers: [['Content-Type', 'text/plain; charset=utf-8'], ['X-Content-Type-Options', 'nosniff']], body: 'unauthorized\n' }
         break
@@ -383,9 +492,32 @@ export default function HttpViz({ routes = DEFAULT_ROUTES, middleware = ['loggin
         const best = mux.p
         steps.push({ node: 'mux', dir: 'req', title: `ServeMux matched "${best.raw}"`, body: <MuxTable res={mux} />, code: setup.code, hl: [regLine(best)], codeLabel: 'main.go' })
         reached.add('handler')
-        const plan = planHandler(best, mux.values, method, body, withDB)
+        const user = authed
+        if (isProt(best)) {
+          if (!user) {
+            steps.push({
+              node: 'handler', dir: 'res', title: 'requireUser: no user → 401 login required',
+              body: <><code className="font-mono">"{best.raw}"</code> is wrapped in <code className="font-mono">requireUser</code>, which runs before the handler body. <code className="font-mono">UserFrom(r.Context())</code> finds no user (the caller is anonymous), so it sets <code className="font-mono">WWW-Authenticate: Bearer</code> (sent as <code className="font-mono">Www-Authenticate</code>, Go's canonical form) and calls <code className="font-mono">http.Error</code> with 401. The handler body never runs.</>,
+              code: REQUIRE_USER_CODE, hl: [3, 4, 5, 6], codeLabel: 'requireUser',
+            })
+            resp = { status: 401, headers: [['Content-Type', 'text/plain; charset=utf-8'], ['Www-Authenticate', 'Bearer'], ['X-Content-Type-Options', 'nosniff']], body: 'login required\n' }
+          } else {
+            steps.push({ node: 'handler', dir: 'req', title: 'requireUser: user present → pass through', body: <><code className="font-mono">"{best.raw}"</code> is wrapped in <code className="font-mono">requireUser</code>. <code className="font-mono">UserFrom(r.Context())</code> finds Ada, so it calls <code className="font-mono">next.ServeHTTP(w, r)</code>: enforcement only looks at the context and never parses credentials itself.</>, code: REQUIRE_USER_CODE, hl: [3, 8], codeLabel: 'requireUser' })
+          }
+        }
+      }
+      if (mux.kind === 'match' && !resp) {
+        const best = mux.p
+        const user = authed
+        const plan = identify ? planIdentifyHandler(best, isProt(best), user, method === 'HEAD') : planHandler(best, mux.values, method, body, withDB)
         const pv = Object.entries(mux.values)
-        steps.push({
+        if (identify) {
+          steps.push({
+            node: 'handler', dir: 'req', title: `${hName(best)} runs`,
+            body: <><code className="font-mono">UserFrom(r.Context())</code> → {user ? <><b>Ada</b> (<code className="font-mono">*User{'{'}1, "Ada"{'}'}</code>, put there by <code className="font-mono">authenticate</code>)</> : <><b>anonymous</b> (<code className="font-mono">ok == false</code>): a guest</>}. The handler reads the user through the typed accessor and never touches headers or cookies.</>,
+            code: plan.code, hl: plan.readLines, codeLabel: 'handler',
+          })
+        } else steps.push({
           node: 'handler', dir: 'req', title: `${handlerName(best)} runs`,
           body: pv.length ? (
             <>
@@ -411,7 +543,7 @@ export default function HttpViz({ routes = DEFAULT_ROUTES, middleware = ['loggin
         }
         steps.push({ node: 'handler', dir: 'res', title: `Handler writes ${plan.resp.status} ${STATUS_TEXT[plan.resp.status] ?? ''}`, body: plan.bodyNote, code: plan.code, hl: plan.writeLines, codeLabel: 'handler' })
         resp = plan.resp
-      } else {
+      } else if (mux.kind !== 'match') {
         const text =
           mux.kind === '404'
             ? 'No pattern matches this path for any method, so ServeMux replies 404 page not found.'
@@ -432,14 +564,18 @@ export default function HttpViz({ routes = DEFAULT_ROUTES, middleware = ['loggin
     for (let i = deepest; i >= 0; i--) {
       const name = middleware[i]
       const mc = mwCode(name)
-      const short = name === 'auth' && !authz
-      if (short) continue
+      if (i === shortAt) continue
+      if (identify && isAuthMw(name)) {
+        steps.push({ node: `mw:${i}`, dir: 'res', title: 'authenticate (out)', body: cred === 'none' ? 'next.ServeHTTP returned and authenticate returns too: it has no "after" work.' : 'next.ServeHTTP(w, r.WithContext(ctx)) returned. The derived context is simply dropped; nothing needs cleaning up.', code: AUTHENTICATE_CODE, hl: AUTHENTICATE_HL[cred].out, codeLabel: 'middleware: authenticate' })
+        continue
+      }
       steps.push({
         node: `mw:${i}`, dir: 'res', title: `${name} (out)`,
         body: name === 'logging' ? `next.ServeHTTP returned; logs "${method} ${normPath} 1.2ms". Outer middleware runs its "after" code last.` : `next.ServeHTTP returned; ${name} has no "after" work here and returns to the layer outside it.`,
         code: mc.code, hl: mc.after, codeLabel: `middleware: ${name}`,
       })
     }
+    if (!resp) return // unreachable: every path above sets a response
     const finalResp: Resp = { ...resp, headers: [...extraHeaders, ...resp.headers] }
     const rText = respText(finalResp, method === 'HEAD')
     steps.push({ node: 'server', dir: 'res', title: 'Server flushes the response', body: 'ServeHTTP returned, so the connection goroutine finishes the response (status line, headers, body) on the wire, then waits for the next request on this keep-alive connection.', code: setup.code, hl: [setup.code.split('\n').length - 2], codeLabel: 'main.go' })
@@ -467,12 +603,12 @@ export default function HttpViz({ routes = DEFAULT_ROUTES, middleware = ['loggin
   const core = (
     <div className="grid gap-2 sm:grid-cols-2">
       <NodeBox ctx={bctx} id="mux" label="ServeMux" sub="method + path → pattern" entity="bg-e-func" />
-      <NodeBox ctx={bctx} id="handler" label="handler" sub="func(w, r)" entity="bg-e-func" />
+      <NodeBox ctx={bctx} id="handler" label="handler" sub={identify && protectedRoutes.length ? 'func(w, r) · requireUser on protected routes' : 'func(w, r)'} entity="bg-e-func" />
     </div>
   )
   const onion = middleware.reduceRight<ReactNode>(
     (inner, name, i) => (
-      <NodeBox ctx={bctx} key={i} id={`mw:${i}`} label={`middleware: ${name}`} sub={i === 0 ? 'outermost: first in, last out' : undefined} entity="bg-e-func" className="bg-surface-2/40">
+      <NodeBox ctx={bctx} key={i} id={`mw:${i}`} label={`middleware: ${mwLabel(name)}`} sub={i === 0 ? 'outermost: first in, last out' : undefined} entity="bg-e-func" className="bg-surface-2/40">
         {inner}
       </NodeBox>
     ),
@@ -508,7 +644,23 @@ export default function HttpViz({ routes = DEFAULT_ROUTES, middleware = ['loggin
             <Button type="submit" variant="primary">Send ▶</Button>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-ink-2">
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={authz} onChange={(e) => setAuthz(e.target.checked)} className="accent-[var(--accent)]" /> <span className="font-mono text-xs">Authorization: Bearer s3cr3t</span></label>
+            {identify ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span aria-hidden>credentials</span>
+                <Segmented<Cred>
+                  label="Credentials sent in the Authorization header"
+                  value={cred}
+                  onChange={setCred}
+                  options={[
+                    { value: 'none', label: 'none', title: 'No Authorization header' },
+                    { value: 'valid', label: <span className="font-mono text-xs">Bearer s-ada ✓ valid</span>, title: 'A token that is in the session store' },
+                    { value: 'invalid', label: <span className="font-mono text-xs">Bearer expired ✕ invalid</span>, title: 'A token the session store does not know' },
+                  ]}
+                />
+              </div>
+            ) : (
+              <label className="flex items-center gap-1.5"><input type="checkbox" checked={authz} onChange={(e) => setAuthz(e.target.checked)} className="accent-[var(--accent)]" /> <span className="font-mono text-xs">Authorization: Bearer s3cr3t</span></label>
+            )}
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={reuse} onChange={(e) => setReuse(e.target.checked)} className="accent-[var(--accent)]" /> reuse keep-alive connection</label>
           </div>
           {hasBody && (
@@ -530,13 +682,18 @@ export default function HttpViz({ routes = DEFAULT_ROUTES, middleware = ['loggin
                 }}
               >
                 {p.raw}
+                {isProt(p) && <span className="ml-1 text-ink-3">(requireUser)</span>}
               </button>
             ))}
           </div>
         </form>
 
         {!sent ? (
+          identify ? (
+            <p className="text-sm text-ink-3">Press <b>Send</b> to animate the request. Try each credential on a public route and on a {protectedRoutes.length ? <>protected one (<span className="font-mono">{protectedRoutes.join(', ')}</span>)</> : 'protected one'}: <b>none</b> continues anonymously (a guest on public routes, 401 <span className="font-mono">login required</span> behind <span className="font-mono">requireUser</span>), an <b>invalid</b> token is rejected with 401 even on a public route, and a <b>valid</b> one puts the user in the request context.</p>
+          ) : (
           <p className="text-sm text-ink-3">Press <b>Send</b> to animate the request. Try: no Authorization header, POST to a GET-only path (405), a path with no route (404), <span className="font-mono">/static</span>-style paths without the trailing slash, or invalid JSON.</p>
+          )
         ) : (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
             <div className="min-w-0 space-y-3">
@@ -571,7 +728,11 @@ export default function HttpViz({ routes = DEFAULT_ROUTES, middleware = ['loggin
 
         <ModelNote>
           <p><b>Real rules modeled:</b> Go 1.22+ ServeMux patterns <code>[METHOD ]/path</code> with <code>{'{name}'}</code> (one segment), <code>{'{name...}'}</code> (rest of path), trailing <code>/</code> (subtree) and <code>{'{$}'}</code> (exact). The most specific matching pattern wins; patterns where neither is more specific panic at registration. GET patterns also match HEAD. No match for the method but a match for the path → 405 with an <code>Allow</code> header; no match at all → 404; a path that only matches with a trailing slash, or an unclean path, gets a redirect (307 in go1.27). Host patterns are not modeled.</p>
+          {identify ? (
+            <p><b>Simplified:</b> <code>authenticate</code> wraps the whole mux, so every route (and every 404/405) is identified first. The session store is a map with one token, <code>s-ada</code> (Ada, id 1); any other Bearer token counts as invalid or expired. A real verifier would look the session up in a store or check a signed token. Handlers write plain text; timing and the Date header are illustrative.</p>
+          ) : (
           <p><b>Simplified:</b> middleware wraps the whole mux (<code>logging(auth(mux))</code>), so it runs even for 404s. Timing, the Date header, request IDs and the database (ids 1, 2, 42) are illustrative. Real servers handle HTTP/2 streams in separate goroutines per request.</p>
+          )}
         </ModelNote>
       </div>
     </VizFrame>
