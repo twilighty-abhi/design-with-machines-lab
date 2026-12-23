@@ -6,6 +6,8 @@ import { lesson as stackGrowth } from './l6-stack-growth.ts'
 import { lesson as escReading } from './l6-escape-analysis-reading.ts'
 import { lesson as escPatterns } from './l6-escape-analysis-patterns.ts'
 import { lesson as gcReach } from './l6-gc-reachability.ts'
+import { lesson as gcTuning } from './l6-gc-tuning.ts'
+import { lesson as gcRetention } from './l6-gc-retention.ts'
 
 // Level l6 modules 1–7 (issue #22).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -17,4 +19,6 @@ export const lessons: Lesson[] = [
   escReading,
   escPatterns,
   gcReach,
+  gcTuning,
+  gcRetention,
 ]
