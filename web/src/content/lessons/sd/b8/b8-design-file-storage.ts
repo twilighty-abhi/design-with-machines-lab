@@ -271,7 +271,7 @@ laptop: 4 blocks, uploaded 0, committed v1`,
     { lines: [48, 60], text: "`Commit` is the compare-and-set: it succeeds only if the client's `base` is still the current version, and only if every referenced block exists. In a real service this is one database transaction with `UPDATE files SET current_version = $new WHERE path = $p AND current_version = $base`." },
     { lines: [62, 76], text: "`round` plays one client sync: chunk, ask what is missing, upload it (here: mark it stored), commit, print the result. Uploading happens before commit, so a failed commit can leave orphan blocks behind; that is why the design has a garbage collector." },
     { lines: [78, 85], text: "The laptop uploads 3 blocks and commits v1. The phone changes only chapter two: 1 new block, 2 reused, committed as v2. That is the delta-sync saving." },
-    { lines: [87, 92], text: "The laptop, which still believes v1 is current, commits with `base = 1` and is rejected: no silent overwrite. It saves its version as a conflicted copy, which uploads **nothing**: all four blocks already exist (dedup)." },
+    { lines: [87, 92], text: "The laptop, which still believes v1 is current, uploads its one new block (the epilogue), commits with `base = 1` and is rejected: no silent overwrite. That block is now stored but referenced by no version, the orphan case the garbage collector exists for. The laptop then saves its version as a conflicted copy, which uploads **nothing**: all four blocks already exist (dedup)." },
   ],
   failureExperiment: {
     spec: { kind: 'dist', props: { experiment: 'eventual-consistency' } },

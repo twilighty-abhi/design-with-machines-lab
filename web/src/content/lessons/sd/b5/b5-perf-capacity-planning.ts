@@ -158,7 +158,7 @@ storage growth:              20 GB/day, 7.3 TB/year, 21.9 TB/year with 3 replica
     { lines: [8, 21], text: "The inputs, each with its source: product forecasts (users, requests per user, growth), production metrics (peak-to-average ratio), a load test (400 req/s per instance within the latency objective), and decisions (60% target utilization, three zones, three data replicas)." },
     { lines: [23, 28], text: "Demand: 10M × 20 requests ÷ 86,400 s ≈ 2,315 req/s on average, ×3 for the busiest minute ≈ 6,944, ×1.5 for a year of growth ≈ 10,417 req/s." },
     { lines: [30, 34], text: "Supply with headroom: each instance is planned at 60% of 400 = 240 req/s, so the peak needs 43.4 instances, rounded up to 44." },
-    { lines: [35, 39], text: "Redundancy: with one of three zones lost, two zones must carry the peak: 44 ÷ 2 = 22 per zone, 66 in total. Check the degraded state: with all zones up the fleet runs at 39%; with one zone down, at 59%, just under the 60% target." },
+    { lines: [35, 39], text: "Redundancy: with one of three zones lost, two zones must carry the peak: 43.4 ÷ 2 = 21.7, rounded up to 22 per zone, 66 in total. Check the degraded state: with all zones up the fleet runs at 39%; with one zone down, at 59%, just under the 60% target." },
     { lines: [41, 44], text: "Storage: 10M users × 2 rows × 1 KB = 20 GB/day, 7.3 TB a year, 21.9 TB with three replicas. Backups and logs come on top." },
   ],
   failureExperiment: {

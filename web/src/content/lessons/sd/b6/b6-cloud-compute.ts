@@ -166,7 +166,7 @@ export const lesson: Lesson = {
   skills: ['cloud', 'scalability'],
   intro: md(
     "Every cloud sells the same thing three ways. A **virtual machine** rents you a slice of a physical server by the second or hour: you get a kernel and an OS image and run whatever you like. **Managed containers** (ECS/Fargate, Cloud Run, Azure Container Apps, or your own Kubernetes cluster on managed nodes) run your image and hide the machines. **Serverless functions** (AWS Lambda, Cloud Run functions, Azure Functions) run a handler per event and bill per request and per millisecond of execution.",
-    "The previous container lesson compared the three on isolation and packaging. This lesson looks at what decides the bill and the latency in production: **how capacity is added** (whole VMs, container instances, one environment per concurrent request), **what a cold start costs**, and **where per-request pricing crosses always-on pricing**. Go is a good fit for all three: one static binary starts in milliseconds and needs little memory.",
+    "The [containers lesson](/lesson/b6-cloud-containers) compared the three on isolation and packaging. This lesson looks at what decides the bill and the latency in production: **how capacity is added** (whole VMs, container instances, one environment per concurrent request), **what a cold start costs**, and **where per-request pricing crosses always-on pricing**. Go is a good fit for all three: one static binary starts in milliseconds and needs little memory.",
   ),
   analogy: md(
     "Getting to work: a **VM** is owning a car. You pay for it whether it moves or not, you do the maintenance, and it is ready the moment you sit in it. **Managed containers** are a leased car with servicing included: still yours all day, less upkeep. **Serverless** is a taxi: you pay only per trip, nothing when you stay home, but sometimes you wait for one to arrive (the cold start), and if you commute 50 km every day, taxis cost far more than the car.",
@@ -290,7 +290,7 @@ break-even: 39.7 req/s sustained`,
   walkthrough: [
     { lines: [8, 21], text: "**Hypothetical** round prices, not any provider's real list price. The point is the shape of the curves; plug in your provider's real numbers and your measured request duration to make a decision." },
     { lines: [23, 26], text: "Always-on cost is a step function: enough VMs for the load at the target utilization, but never fewer than two (one per zone) for availability. Below 1,000 req/s the bill is flat." },
-    { lines: [28, 32], text: "Per-request cost is linear: requests per month × (invocation fee + memory × duration × GB-second price). Duration matters as much as traffic: a 100 ms handler costs more than double a 50 ms one here." },
+    { lines: [28, 32], text: "Per-request cost is linear: requests per month × (invocation fee + memory × duration × GB-second price). Duration matters as much as traffic: a 100 ms handler costs about 1.7× a 50 ms one here (the GB-second part doubles; the per-invocation fee does not)." },
     { lines: [34, 39], text: "At 0.1 req/s (about 260,000 requests a month) functions cost cents while the VMs cost the same as at 1,000 req/s. At 1,000 req/s functions cost 25× more." },
     { lines: [40, 41], text: "Break-even is the flat floor divided by the per-req/s slope: about 40 req/s **sustained**. Real traffic has daily peaks and quiet nights, so compare monthly request totals, not peak rates." },
   ],

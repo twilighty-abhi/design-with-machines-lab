@@ -562,7 +562,7 @@ GOPRIVATE=example.com/internal # private modules bypass the public proxy and che
   quiz: [
     {
       kind: 'mcq',
-      prompt: "A module's origin server is compromised and `v1.4.2` is replaced with malicious content. Your project has built with `v1.4.2` before. What happens on a fresh CI machine?",
+      prompt: "A module's origin server is compromised and `v1.4.2` is replaced with malicious content. Your project has built with `v1.4.2` before, so go.sum has its hash. A fresh CI machine fetches modules directly from the origin (`GOPROXY=direct`). What happens?",
       options: [
         'The malicious code is downloaded and built silently',
         'The download no longer matches the hash in go.sum, and the go command stops with a checksum mismatch',
@@ -570,7 +570,7 @@ GOPRIVATE=example.com/internal # private modules bypass the public proxy and che
         'The build succeeds but govulncheck reports it',
       ],
       answer: 1,
-      explanation: "go.sum pins the content of each version. With the default proxy, the cached original is likely served anyway; if the modified bits do arrive, the hash mismatch stops the build.",
+      explanation: "go.sum pins the content of each version, so the modified bits fail verification and the build stops. With the default proxy (`proxy.golang.org`), the cached original would most likely be served instead and the build would use the genuine code.",
     },
     {
       kind: 'mcq',

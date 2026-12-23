@@ -548,7 +548,7 @@ func TestUnknownSession(t *testing.T) {
   goConnection: {
     lessons: ['l5-sessions', 'l5-redis', 'l5-graceful-shutdown', 'l7-k8s-probes-shutdown', 'l2-interfaces'],
     note: md(
-      "The refactor in the exercise is the core Go move: depend on a small **interface** (`SessionStore`) and inject the implementation, so production uses Redis and tests use an in-memory fake. For disposability, `signal.NotifyContext` catches SIGTERM, a readiness flag (an `atomic.Bool` read by `/readyz`) flips to false, and `http.Server.Shutdown(ctx)` waits for in-flight requests. `GOMAXPROCS` follows the container's CPU limit since Go 1.25, so CPU-based autoscaling sees the utilization you expect.",
+      "The refactor in the exercise is the core Go move: depend on a small **interface** (`SessionStore`) and inject the implementation, so production uses Redis and tests use an in-memory fake. For disposability, `signal.NotifyContext` catches SIGTERM, a readiness flag (an `atomic.Bool` read by `/readyz`) flips to false, and `http.Server.Shutdown(ctx)` waits for in-flight requests. Since Go 1.25 the default `GOMAXPROCS` follows the container's CPU limit, so the runtime doesn't run more threads than the limit allows and get throttled. Note that the HPA measures CPU utilization as a percentage of the pod's CPU **request**, not its limit, so set requests to what a replica really needs.",
     ),
   },
   summary: [

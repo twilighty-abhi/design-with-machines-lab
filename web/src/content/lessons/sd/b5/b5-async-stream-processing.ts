@@ -116,9 +116,9 @@ func processingTime(events []Event) map[int]int {
 }
 
 // eventTime counts by EventTime. A window [s, s+10) is emitted once the
-// watermark (max event time seen - allowedLateness) passes s+10. Events
+// watermark (max event time seen - bound) passes s+10. Events
 // for an already-emitted window are late and go to a side output.
-func eventTime(events []Event, allowedLateness int) (emitted map[int]int, late []Event) {
+func eventTime(events []Event, bound int) (emitted map[int]int, late []Event) {
 	open := map[int]int{}
 	emitted = map[int]int{}
 	maxSeen := 0
@@ -130,7 +130,7 @@ func eventTime(events []Event, allowedLateness int) (emitted map[int]int, late [
 		}
 		open[ws]++
 		maxSeen = max(maxSeen, e.EventTime)
-		watermark := maxSeen - allowedLateness
+		watermark := maxSeen - bound
 		for _, s := range slices.Sorted(maps.Keys(open)) {
 			if s+window <= watermark {
 				emitted[s] = open[s]
@@ -156,13 +156,13 @@ func main() {
 	pt := processingTime(events)
 	fmt.Println("processing-time windows:", pt[0], pt[10], pt[20], pt[30])
 
-	fmt.Println("event-time windows, allowed lateness 5 s:")
+	fmt.Println("event-time windows, watermark bound 5 s:")
 	et, late := eventTime(events, 5)
 	fmt.Println("event-time windows:     ", et[0], et[10], et[20], et[30])
 	fmt.Println("late events (side output):", late)
 }`,
     expectedOutput: `processing-time windows: 2 4 2 3
-event-time windows, allowed lateness 5 s:
+event-time windows, watermark bound 5 s:
   watermark 10: emit [0,10) count=4
   watermark 21: emit [10,20) count=3
 event-time windows:      4 3 2 1
@@ -171,7 +171,7 @@ late events (side output): [{ana 8 31}]`,
   walkthrough: [
     { lines: [9, 19], text: "Each event has an `EventTime` (when the click happened) and an `Arrival` (when the processor sees it). Windows are 10-second tumbling windows; `windowStart` maps a time to the start of its window." },
     { lines: [21, 29], text: "**Processing-time** counting: bucket by arrival. Simple, and never late, because the arrival clock only moves forward." },
-    { lines: [31, 59], text: "**Event-time** counting with a watermark. Each event goes into the window for its event time, unless that window has already been emitted, in which case it is late. After each event the watermark (max event time seen minus the allowed lateness) is recomputed, and every open window that ends at or before it fires, in start order (`slices.Sorted(maps.Keys(open))`)." },
+    { lines: [31, 59], text: "**Event-time** counting with a watermark. Each event goes into the window for its event time, unless that window has already been emitted, in which case it is late. After each event the watermark (max event time seen minus the bound) is recomputed, and every open window that ends at or before it fires, in start order (`slices.Sorted(maps.Keys(open))`)." },
     { lines: [61, 68], text: "Eleven clicks in arrival order. dee's click from t=7 arrives at t=14; ana's click from t=8 arrives at t=31." },
     { lines: [69, 75], text: "The two methods disagree. Processing time puts 2, 4, 2, 3 clicks in the four windows: dee's late click is counted in [10,20). Event time gives 4, 3, 2, 1: dee's click arrived before the watermark reached 10 (bob's t=15 event moved it there), so it is counted in [0,10). ana's click arrived after [0,10) had already fired and goes to the late side output." },
   ],
@@ -179,7 +179,7 @@ late events (side output): [{ana 8 31}]`,
     spec: { kind: 'scale', props: { scenario: 'queue-backpressure' } },
     instructions: md(
       "**Simulation**, then Go.",
-      "1. In the simulator, push arrivals above service capacity and watch the queue grow. For a stream processor this backlog is **consumer lag**: every event in it will be processed long after its event time. Processing-time windows computed during the backlog would count events in the wrong minute.\n2. In the Go example, change the allowed lateness from 5 to 25. Predict: no window fires before the input ends (the watermark never passes 10), and ana's t=8 click (arriving when the watermark is 26 - 25 = 1) now lands in [0,10), which counts 5. The late list is empty, but every result came out only at the end: completeness bought with latency.\n3. Change the allowed lateness to 0. Which events become late now? dee's t=7 click arrives after ana's t=12 click moved the watermark to 12, so [0,10) has fired. Both late clicks go to the side output.\n4. Thought experiment: the processor crashes after writing the [10,20) result but before committing offsets. After restart it reprocesses those events. With an `INSERT` the count is written twice; with an upsert keyed on the window it is rewritten with the same value.",
+      "1. In the simulator, push arrivals above service capacity and watch the queue grow. For a stream processor this backlog is **consumer lag**: every event in it will be processed long after its event time. Processing-time windows computed during the backlog would count events in the wrong minute.\n2. In the Go example, change the watermark bound from 5 to 25. Predict: no window fires before the input ends (the watermark never passes 10), and ana's t=8 click (arriving when the watermark is 26 - 25 = 1) now lands in [0,10), which counts 5. The late list is empty, but every result came out only at the end: completeness bought with latency.\n3. Change the watermark bound to 0. Which events become late now? dee's t=7 click arrives after ana's t=12 click moved the watermark to 12, so [0,10) has fired. Both late clicks go to the side output.\n4. Thought experiment: the processor crashes after writing the [10,20) result but before committing offsets. After restart it reprocesses those events. With an `INSERT` the count is written twice; with an upsert keyed on the window it is rewritten with the same value.",
     ),
   },
   production: md(
@@ -249,7 +249,7 @@ func main() {
     },
     {
       kind: 'mcq',
-      prompt: 'Raising the watermark bound (allowed lateness) from 5 s to 60 s mainly…',
+      prompt: 'Raising the watermark bound (max expected delay) from 5 s to 60 s mainly…',
       options: [
         'Reduces state and latency',
         'Increases result completeness, at the cost of later results and more state held',
