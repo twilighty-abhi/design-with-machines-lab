@@ -268,7 +268,7 @@ stringData:
     },
     {
       kind: 'findbug',
-      prompt: 'The pods are Running, but `curl http://orders-api` from another pod gets "connection refused". Click the line responsible.',
+      prompt: 'The pods are Running, but `curl orders-api` (port 80) from another pod gets "connection refused". Click the line responsible.',
       code: `apiVersion: v1
 kind: Service
 metadata:

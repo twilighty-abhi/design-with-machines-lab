@@ -426,7 +426,7 @@ func TestFirstTry(t *testing.T) {
     { title: 'Docker docs: Build context and .dockerignore', url: 'https://docs.docker.com/build/concepts/context/', kind: 'official' },
     { title: 'Docker docs: Build cache', url: 'https://docs.docker.com/build/cache/', kind: 'official' },
     { title: 'Docker docs: Control startup order in Compose', url: 'https://docs.docker.com/compose/how-tos/startup-order/', kind: 'official' },
-    { title: 'Docker docs: Go language guide', url: 'https://docs.docker.com/guides/golang/', kind: 'tutorial' },
+    { title: 'Docker docs: Docker Compose', url: 'https://docs.docker.com/compose/', kind: 'official' },
   ],
   glossary: ['build-cache', 'go-sum'],
 }

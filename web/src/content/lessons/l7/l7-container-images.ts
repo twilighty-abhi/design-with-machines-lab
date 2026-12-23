@@ -367,7 +367,7 @@ func clientFor(status int) *http.Client {
 
 func TestHealthy(t *testing.T) {
 	for _, code := range []int{200, 204} {
-		if err := probe(context.Background(), clientFor(code), "http://app/healthz"); err != nil {
+		if err := probe(context.Background(), clientFor(code), "http://app.example.com/healthz"); err != nil {
 			t.Errorf("status %d: got %v, want nil", code, err)
 		}
 	}
@@ -375,7 +375,7 @@ func TestHealthy(t *testing.T) {
 
 func TestUnhealthy(t *testing.T) {
 	for _, code := range []int{301, 404, 500, 503} {
-		err := probe(context.Background(), clientFor(code), "http://app/healthz")
+		err := probe(context.Background(), clientFor(code), "http://app.example.com/healthz")
 		if err == nil {
 			t.Errorf("status %d: got nil error, want unhealthy", code)
 			continue
@@ -389,7 +389,7 @@ func TestUnhealthy(t *testing.T) {
 func TestUsesContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	err := probe(ctx, clientFor(200), "http://app/healthz")
+	err := probe(ctx, clientFor(200), "http://app.example.com/healthz")
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("got %v, want an error wrapping context.Canceled (use http.NewRequestWithContext)", err)
 	}

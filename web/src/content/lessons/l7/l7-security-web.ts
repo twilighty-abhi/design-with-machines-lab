@@ -122,7 +122,7 @@ func newMux() http.Handler {
 }
 
 func do(h http.Handler, method, path, body string, headers ...string) {
-	req := httptest.NewRequest(method, "https://shop.example"+path, strings.NewReader(body))
+	req := httptest.NewRequest(method, "https://shop.example.com"+path, strings.NewReader(body))
 	for i := 0; i+1 < len(headers); i += 2 {
 		req.Header.Set(headers[i], headers[i+1])
 	}
@@ -188,7 +188,7 @@ data, err := root.ReadFile(r.PathValue("name"))`,
       title: 'Changing state on GET',
       wrong: `mux.HandleFunc("GET /account/delete", deleteAccount)`,
       right: `mux.HandleFunc("POST /account/delete", deleteAccount)`,
-      explanation: "CSRF protections, including `CrossOriginProtection` and `SameSite=Lax` cookies, treat GET as safe. An `<img src=\"https://you/account/delete\">` on any page would trigger it. State changes belong on POST, PUT, PATCH or DELETE.",
+      explanation: "CSRF protections, including `CrossOriginProtection` and `SameSite=Lax` cookies, treat GET as safe. An `<img src=\"https://bank.example.com/account/delete\">` on any page would trigger it. State changes belong on POST, PUT, PATCH or DELETE.",
     },
   ],
   bestPractices: [
