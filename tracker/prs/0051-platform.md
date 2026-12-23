@@ -1,11 +1,11 @@
 ---
 id: 51
 title: "Bundle splitting, scripts type-check, glossary single source, CI workflow"
-status: open
+status: merged
 branch: content/platform
 base: main
 closes: [42]
-merge_commit:
+merge_commit: 55047ea
 ---
 
 ## Summary
