@@ -441,7 +441,7 @@ type Message struct {
 //   - a field of before is missing in after and its number is not in after.Reserved:
 //     "field 3 (email) deleted without reserving its number"
 //   - a field keeps its number but changes type:
-//     "field 2 (age) changed type int32 -> string"
+//     "field 6 (age) changed type int32 -> string"
 //   - a field keeps its number and type but changes name (breaks JSON and text format):
 //     "field 2 renamed name -> full_name"
 //   - a field in after uses a number listed in before.Reserved:
@@ -488,7 +488,7 @@ type Message struct {
 //   - a field of before is missing in after and its number is not in after.Reserved:
 //     "field 3 (email) deleted without reserving its number"
 //   - a field keeps its number but changes type:
-//     "field 2 (age) changed type int32 -> string"
+//     "field 6 (age) changed type int32 -> string"
 //   - a field keeps its number and type but changes name (breaks JSON and text format):
 //     "field 2 renamed name -> full_name"
 //   - a field in after uses a number listed in before.Reserved:
