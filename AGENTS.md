@@ -56,3 +56,18 @@ cd web && node scripts/verify-content.ts [id-prefix]   # verify lesson code with
 | `web/src/content/lessons/l1/part-b.ts` + its lessons (modules 5–6) | content agent B |
 | `web/src/content/lessons/l1/part-c.ts` + its lessons (modules 7–8) | content agent C |
 | `web/src/content/levels/l2..l7.ts`, `projects.ts`, `glossary.ts`, `reference.ts`, `lessons/extra.ts` | curriculum agent |
+
+## Track B ownership (spec 02)
+| Area | Owner |
+|---|---|
+| `web/src/types/*`, `content/index.ts`, `content/levels/b1.ts`, `viz/index.tsx`, pages/components/store | lead |
+| `web/src/labs/arch/` (designer, ArchViz, validator, Page) | arch agent |
+| `web/src/labs/dist/` | distributed-systems agent |
+| `web/src/labs/dblab/` | database-lab agent |
+| `web/src/labs/scale/` (ScaleViz, ConceptViz, Page) | scalability agent |
+| `web/src/labs/cloud/` (CloudViz, NetViz, Page) | cloud agent |
+| `content/levels/b2..b8.ts`, `tracks.ts`, `challenges.ts`, `projects-prod.ts`, `glossary-sd.ts` | SD curriculum agent |
+| `content/lessons/sd/b1/`, `part-b1.ts` | SD content agent 1 |
+| `content/lessons/sd/b3/`, `b4/`, `part-b34.ts` | SD content agent 2 |
+| `content/lessons/sd/b2/`, `b5/`, `b8/`, `part-b258.ts` | SD content agent 3 |
+| `content/lessons/sd/b6/`, `b7/`, `part-b67.ts` | SD content agent 4 |
