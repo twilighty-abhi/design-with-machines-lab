@@ -9,6 +9,7 @@ import { lesson as assemblyReading } from './l6-assembly-reading.ts'
 import { lesson as assemblyWriting } from './l6-assembly-writing.ts'
 import { lesson as inlining } from './l6-inlining.ts'
 import { lesson as bce } from './l6-bce.ts'
+import { lesson as linkerFlags } from './l6-linker-flags.ts'
 
 // Level l6 modules 17–24 (issue #24).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -23,4 +24,5 @@ export const lessons: Lesson[] = [
   assemblyWriting,
   inlining,
   bce,
+  linkerFlags,
 ]
