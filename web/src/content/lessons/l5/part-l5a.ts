@@ -10,6 +10,7 @@ import { lesson as requestInput } from './l5-request-input.ts'
 import { lesson as requestJson } from './l5-request-json.ts'
 import { lesson as responsesJson } from './l5-responses-json.ts'
 import { lesson as responsesStreaming } from './l5-responses-streaming.ts'
+import { lesson as middlewareEssentials } from './l5-middleware-essentials.ts'
 
 // Level l5 modules 1–10 (issue #19).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -25,4 +26,5 @@ export const lessons: Lesson[] = [
   requestJson,
   responsesJson,
   responsesStreaming,
+  middlewareEssentials,
 ]
