@@ -22,7 +22,7 @@ const simple: ArchDesign = {
     { id: 'mon', kind: 'monitoring', label: 'Monitoring', x: 560, y: 480 },
   ],
   edges: [
-    { id: 'e1', from: 'client', to: 'dns', protocol: 'tcp', label: 'DNS lookup' },
+    { id: 'e1', from: 'client', to: 'dns', protocol: 'udp', label: 'DNS lookup' },
     { id: 'e2', from: 'client', to: 'lb', protocol: 'https' },
     { id: 'e3', from: 'lb', to: 'api', protocol: 'http' },
     { id: 'e4', from: 'api', to: 'db', protocol: 'sql' },

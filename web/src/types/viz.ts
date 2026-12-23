@@ -218,7 +218,7 @@ export type ArchComponentKind =
   | 'client' | 'cdn' | 'dns' | 'load-balancer' | 'api-gateway' | 'reverse-proxy'
   | 'go-service' | 'microservice' | 'postgres' | 'redis' | 'kafka' | 'rabbitmq'
   | 'object-storage' | 'worker' | 'monitoring' | 'search' | 'external-api'
-export type ArchProtocol = 'http' | 'https' | 'grpc' | 'websocket' | 'tcp' | 'sql' | 'redis' | 'amqp' | 'kafka' | 's3' | 'otlp'
+export type ArchProtocol = 'http' | 'https' | 'grpc' | 'websocket' | 'tcp' | 'udp' | 'sql' | 'redis' | 'amqp' | 'kafka' | 's3' | 'otlp'
 export interface ArchNode {
   id: string
   kind: ArchComponentKind

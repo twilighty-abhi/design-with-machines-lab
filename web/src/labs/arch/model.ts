@@ -53,15 +53,16 @@ export const CATEGORY_COLOR: Record<KindCategory, string> = {
   external: 'var(--e-iface)',
 }
 
-export const PROTOCOLS: ArchProtocol[] = ['https', 'http', 'grpc', 'websocket', 'tcp', 'sql', 'redis', 'amqp', 'kafka', 's3', 'otlp']
+export const PROTOCOLS: ArchProtocol[] = ['https', 'http', 'grpc', 'websocket', 'tcp', 'udp', 'sql', 'redis', 'amqp', 'kafka', 's3', 'otlp']
 export const PROTOCOL_LABEL: Record<ArchProtocol, string> = {
-  http: 'HTTP', https: 'HTTPS', grpc: 'gRPC', websocket: 'WebSocket', tcp: 'TCP', sql: 'SQL', redis: 'Redis', amqp: 'AMQP', kafka: 'Kafka', s3: 'S3 API', otlp: 'OTLP',
+  http: 'HTTP', https: 'HTTPS', grpc: 'gRPC', websocket: 'WebSocket', tcp: 'TCP', udp: 'UDP', sql: 'SQL', redis: 'Redis', amqp: 'AMQP', kafka: 'Kafka', s3: 'S3 API', otlp: 'OTLP',
 }
 export const PROTOCOL_DESC: Record<ArchProtocol, string> = {
   http: 'Plain HTTP (no TLS); fine inside a private network.',
   https: 'HTTP over TLS; what clients on the internet should use.',
   grpc: 'gRPC over HTTP/2 with protobuf; common between services.',
   websocket: 'Long-lived two-way connection (chat, live updates).',
+  udp: 'Connectionless datagrams (DNS queries on port 53, QUIC/HTTP/3, metrics like StatsD).',
   tcp: 'Raw TCP connection (generic).',
   sql: 'PostgreSQL wire protocol (queries over a pooled connection).',
   redis: 'Redis protocol (RESP).',
@@ -115,7 +116,7 @@ export function defaultProtocol(from: ArchComponentKind, to: ArchComponentKind):
     case 'rabbitmq': return { protocol: 'amqp', async: true }
     case 'object-storage': return { protocol: 's3', async: false }
     case 'monitoring': return { protocol: 'otlp', async: true }
-    case 'dns': return { protocol: 'tcp', async: false }
+    case 'dns': return { protocol: 'udp', async: false }
   }
   if (from === 'kafka') return { protocol: 'kafka', async: true }
   if (from === 'rabbitmq') return { protocol: 'amqp', async: true }
