@@ -39,6 +39,14 @@ export function Inline({ text }: { text: string }) {
   return <>{inline(text)}</>
 }
 
+const isTableSep = (l: string | undefined) => !!l && /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(l)
+const isTableStart = (lines: string[], i: number) => /^\s*\|/.test(lines[i]) && isTableSep(lines[i + 1])
+/** Splits "| a | b \\| c |" into cells; "\\|" is a literal pipe. */
+function cells(row: string): string[] {
+  const t = row.trim().replace(/^\|/, '').replace(/\|$/, '')
+  return t.split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'))
+}
+
 export function Markdown({ text, className = '' }: { text: string; className?: string }) {
   if (!text) return null
   const lines = text.replace(/\r/g, '').split('\n')
@@ -55,6 +63,30 @@ export function Markdown({ text, className = '' }: { text: string; className?: s
       while (i < lines.length && !lines[i].startsWith('```')) body.push(lines[i++])
       i++
       blocks.push(<div key={k++} className="my-3"><CodeBlock code={body.join('\n')} lang={fence[1] || 'go'} /></div>)
+      continue
+    }
+    if (isTableStart(lines, i)) {
+      const head = cells(lines[i])
+      const align = cells(lines[i + 1]).map((c) => (c.endsWith(':') ? (c.startsWith(':') ? 'center' : 'right') : 'left') as 'left' | 'right' | 'center')
+      i += 2
+      const rows: string[][] = []
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(cells(lines[i++]))
+      blocks.push(
+        <div key={k++} className="my-3 overflow-x-auto rounded-lg border border-line">
+          <table className="w-full border-collapse text-[0.9rem]">
+            <thead className="bg-surface-2">
+              <tr>{head.map((h, j) => <th key={j} style={{ textAlign: align[j] ?? 'left' }} className="border-b border-line px-3 py-1.5 font-semibold text-ink">{inline(h)}</th>)}</tr>
+            </thead>
+            <tbody>
+              {rows.map((r, ri) => (
+                <tr key={ri} className="border-b border-line last:border-0">
+                  {head.map((_, j) => <td key={j} style={{ textAlign: align[j] ?? 'left' }} className="px-3 py-1.5 align-top">{inline(r[j] ?? '')}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>,
+      )
       continue
     }
     if (line.startsWith('### ')) {
@@ -89,7 +121,7 @@ export function Markdown({ text, className = '' }: { text: string; className?: s
       continue
     }
     const para: string[] = []
-    while (i < lines.length && lines[i].trim() && !/^(```|### |>|\s*([-*]|\d+\.)\s+)/.test(lines[i])) para.push(lines[i++])
+    while (i < lines.length && lines[i].trim() && !/^(```|### |>|\s*([-*]|\d+\.)\s+)/.test(lines[i]) && !isTableStart(lines, i)) para.push(lines[i++])
     blocks.push(<p key={k++} className="my-2.5">{inline(para.join(' '))}</p>)
   }
   return <div className={'leading-relaxed text-ink-2 ' + className}>{blocks.map((b, j) => <Fragment key={j}>{b}</Fragment>)}</div>

@@ -17,6 +17,8 @@ export type { Md } from './viz.ts'
  *  - fenced code blocks ```go ... ``` (static, highlighted; NOT runnable)
  *  - "> " callout lines (rendered as a note)
  *  - "### " small headings
+ *  - pipe tables: a "| a | b |" header row, a "|---|:---:|" separator row, then "| ... |" rows
+ *    (write a literal pipe inside a cell as "\\|")
  * No HTML.
  */
 

@@ -61,3 +61,5 @@ node scripts/verify-content.ts <id-prefix>     # runs every example/predict/solu
 npx tsc -p tsconfig.app.json --noEmit           # type-check
 ```
 Both must be clean for your lessons.
+
+> Markdown tables are supported in any Md field: a `| a | b |` header row, a `|---|---|` separator row, then `| ... |` rows. Escape a literal pipe inside a cell as `\|`.

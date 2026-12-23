@@ -62,3 +62,5 @@ and lesson outlines around them):
 | b7-rel-resilience-patterns | Timeouts, retries and circuit breakers | b7-m1-resilience |
 | b7-rel-observability-slos | Observability and SLOs | b7-m2-observability |
 | b8-sd-method | A method for system design problems | b8-m1-method |
+
+> Markdown tables are supported in any Md field: a `| a | b |` header row, a `|---|---|` separator row, then `| ... |` rows. Escape a literal pipe inside a cell as `\|`.
