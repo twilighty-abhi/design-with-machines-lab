@@ -14,7 +14,17 @@ export interface RunResult {
   tests?: TestResult[]
   phase: 'compile' | 'run'
 }
-export interface Health { ok: boolean; go: string; sandbox: string }
+export interface Health {
+  ok: boolean
+  go: string
+  sandbox: string
+  /** The runner accepts `race: true` (race detector, CGO_ENABLED=1 -race). */
+  race?: boolean
+  raceError?: string
+}
+
+/** A program run with the race detector exits 66 after reporting a race. */
+export const raceReported = (r: RunResult) => r.exitCode === 66 && r.stderr.includes('WARNING: DATA RACE')
 
 export class RunnerUnavailable extends Error {}
 
@@ -29,14 +39,22 @@ async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promi
   if (res.status === 429) throw new Error('Too many runs at once — wait a moment and try again.')
   if (!res.ok) {
     const t = await res.text().catch(() => '')
+    if (res.status === 503 && t.includes('race detector unavailable')) throw new Error('The race detector is not available on this runner: ' + (safeError(t) ?? t.slice(0, 300)))
     if (res.status === 404 || res.status === 502 || res.status === 503 || res.status === 504) throw new RunnerUnavailable('The Go runner is not running. Start it with scripts/start.sh (or scripts/dev.sh).')
     throw new Error(`Runner error ${res.status}: ${t.slice(0, 300)}`)
   }
   return res.json() as Promise<T>
 }
 
-export const runGo = (code: string, stdin?: string, signal?: AbortSignal) => post<RunResult>('/api/run', { code, mode: 'run', stdin }, signal)
-export const testGo = (code: string, testCode: string, signal?: AbortSignal) => post<RunResult>('/api/run', { code, mode: 'test', testCode }, signal)
+function safeError(body: string): string | undefined {
+  try { return (JSON.parse(body) as { error?: string }).error } catch { return undefined }
+}
+
+/** `race`: build with the race detector (only when `runnerHealth()` reports `race: true`). */
+export const runGo = (code: string, stdin?: string, signal?: AbortSignal, race?: boolean) =>
+  post<RunResult>('/api/run', { code, mode: 'run', stdin, ...(race ? { race: true } : {}) }, signal)
+export const testGo = (code: string, testCode: string, signal?: AbortSignal, race?: boolean) =>
+  post<RunResult>('/api/run', { code, mode: 'test', testCode, ...(race ? { race: true } : {}) }, signal)
 export const formatGo = (code: string) => post<{ code: string; error?: string }>('/api/format', { code })
 
 let healthCache: Promise<Health | null> | undefined
