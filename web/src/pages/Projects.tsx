@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { projects } from '../content/index.ts'
 import type { Project } from '../types/content.ts'
 import { useProgress } from '../store/progress.ts'
@@ -12,6 +12,9 @@ const taskCount = (p: Project) => p.milestones.reduce((n, m) => n + m.tasks.leng
 
 export function ProjectList() {
   const prog = useProgress((s) => s.projects)
+  const [params, setParams] = useSearchParams()
+  const track = params.get('track') === 'prod' ? 'prod' : 'go'
+  const shown = projects.filter((p) => (p.track ?? 'go') === track)
   if (!projects.length) return <Empty title="Projects are being written">Check back soon.</Empty>
   return (
     <div className="mx-auto max-w-5xl space-y-8">
@@ -20,8 +23,14 @@ export function ProjectList() {
         <h1 className="text-3xl font-semibold tracking-tight text-ink">Build real things</h1>
         <p className="mt-1 max-w-2xl text-ink-2">Each project is guided milestone by milestone, with no full source handed out. Tick off tasks as you build them in your own editor.</p>
       </div>
+      <div role="tablist" aria-label="Project tracks" className="flex gap-1 rounded-xl border border-line bg-surface p-1">
+        {([['go', 'Go track projects'], ['prod', 'Production system engineering (Track C)']] as const).map(([t, label]) => (
+          <button key={t} role="tab" type="button" aria-selected={track === t} onClick={() => setParams({ track: t })} className={'flex-1 rounded-lg px-3 py-2 text-sm ' + (track === t ? 'bg-surface-2 font-semibold text-ink' : 'text-ink-2 hover:bg-surface-2/60')}>{label}</button>
+        ))}
+      </div>
+      {!shown.length && <Empty title="These projects are being written" />}
       {TIERS.map((tier) => {
-        const ps = projects.filter((p) => p.tier === tier)
+        const ps = shown.filter((p) => p.tier === tier)
         if (!ps.length) return null
         return (
           <section key={tier}>
@@ -37,7 +46,7 @@ export function ProjectList() {
                       {prog[p.id]?.completedAt && <span className="shrink-0 text-xs text-ok">✓ done</span>}
                     </div>
                     <p className="mt-1 text-sm text-ink-2">{p.summary}</p>
-                    <p className="mt-2 text-xs text-ink-3">Level {p.levelId.slice(1)} · ~{p.estimatedHours} h · {p.milestones.length} milestones</p>
+                    <p className="mt-2 text-xs text-ink-3">{p.levelId.toUpperCase()} · ~{p.estimatedHours} h · {p.milestones.length} milestones</p>
                     <ProgressBar className="mt-2" value={total ? done / total : 0} label={`${p.title} progress`} tone="ok" />
                   </Link>
                 )
@@ -71,7 +80,7 @@ export function ProjectDetail() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <p className="text-sm text-ink-3"><Link to="/projects" className="hover:underline">Projects</Link> / {p.tier}</p>
+        <p className="text-sm text-ink-3"><Link to={`/projects?track=${p.track ?? 'go'}`} className="hover:underline">Projects</Link> / {p.track === 'prod' ? 'Production system engineering' : 'Go track'} / {p.tier}</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">{p.title}</h1>
         <p className="mt-1 text-ink-2">{p.summary}</p>
         <div className="mt-3 flex items-center gap-3">
@@ -93,6 +102,14 @@ export function ProjectDetail() {
             })}
           </ul>
         </div>
+        {p.sdConcepts && p.sdConcepts.length > 0 && (
+          <div>
+            <Eyebrow>System design concepts applied</Eyebrow>
+            <ul className="flex flex-wrap gap-1.5">
+              {p.sdConcepts.map((c) => { const f = flatById[c]; const m = moduleById[c]; const to = f ? `/lesson/${c}` : m ? `/roadmap?track=sd#${c}` : undefined; const label = f?.meta.title ?? m?.module.title ?? c; return <li key={c}>{to ? <Link to={to} className="rounded-md bg-surface-2 px-2 py-0.5 text-xs text-ink-2 hover:text-accent">{label}</Link> : <span className="rounded-md bg-surface-2 px-2 py-0.5 text-xs text-ink-2">{label}</span>}</li> })}
+            </ul>
+          </div>
+        )}
         <List title="Features" items={p.features} />
         <List title="Testing requirements" items={p.testing} />
       </div>
