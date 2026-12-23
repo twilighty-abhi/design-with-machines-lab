@@ -5,6 +5,8 @@ import { lesson as l2SlicesPackage } from './l2-slices-package.ts'
 import { lesson as l2SlicesFunctions } from './l2-slices-functions.ts'
 import { lesson as l2LenCapReslicing } from './l2-len-cap-reslicing.ts'
 import { lesson as l2LenCapPrealloc } from './l2-len-cap-prealloc.ts'
+import { lesson as l2AppendAliasing } from './l2-append-aliasing.ts'
+import { lesson as l2CopyCloneEdit } from './l2-copy-clone-edit.ts'
 
 // Level 2 modules 1–12 (issue #1).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -15,4 +17,6 @@ export const lessons: Lesson[] = [
   l2SlicesFunctions,
   l2LenCapReslicing,
   l2LenCapPrealloc,
+  l2AppendAliasing,
+  l2CopyCloneEdit,
 ]
