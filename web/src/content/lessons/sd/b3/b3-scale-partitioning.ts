@@ -95,15 +95,17 @@ EXPLAIN EXECUTE q('2026-02-15');   -- with a generic plan
         title: 'A time-partitioned events table with automated retention',
         design: {
           nodes: [
-            { id: 'client', kind: 'client', label: 'Clients', x: 90, y: 300 },
-            { id: 'api', kind: 'go-service', label: 'Events API (Go)', x: 300, y: 300, replicas: 3, config: { writes: 'INSERT INTO events (parent)' } },
+            { id: 'client', kind: 'client', label: 'Clients', x: 80, y: 300 },
+            { id: 'lb', kind: 'load-balancer', label: 'Load balancer', x: 220, y: 300, replicas: 2 },
+            { id: 'api', kind: 'go-service', label: 'Events API (Go)', x: 380, y: 300, replicas: 3, config: { writes: 'INSERT INTO events (parent)' } },
             { id: 'db', kind: 'postgres', label: 'Postgres: events (RANGE by month)', x: 600, y: 300, replicas: 2, config: { partitions: 'events_2025_12 .. events_2026_04 + default', pk: '(id, created_at)' } },
             { id: 'cron', kind: 'worker', label: 'Partition maintenance job', x: 600, y: 110, config: { schedule: 'daily', creates: '3 months ahead', retention: '13 months' } },
             { id: 'archive', kind: 'object-storage', label: 'Archive bucket', x: 880, y: 110, config: { format: 'compressed COPY output' } },
             { id: 'mon', kind: 'monitoring', label: 'Monitoring', x: 880, y: 470 },
           ],
           edges: [
-            { id: 'e1', from: 'client', to: 'api', protocol: 'https' },
+            { id: 'e1', from: 'client', to: 'lb', protocol: 'https' },
+            { id: 'e0', from: 'lb', to: 'api', protocol: 'http' },
             { id: 'e2', from: 'api', to: 'db', protocol: 'sql', label: 'insert / range queries' },
             { id: 'e3', from: 'cron', to: 'db', protocol: 'sql', label: 'CREATE / DETACH partitions' },
             { id: 'e4', from: 'cron', to: 'archive', protocol: 's3', label: 'upload detached month' },
@@ -114,8 +116,10 @@ EXPLAIN EXECUTE q('2026-02-15');   -- with a generic plan
               id: 'f1', name: 'Dashboard: last 7 days for one tenant',
               steps: [
                 { edge: 'e1', note: 'GET /tenants/42/events?since=7d' },
+                { edge: 'e0' },
                 { edge: 'e2', note: 'WHERE tenant_id = $1 AND created_at >= $2: pruning keeps only the current (and maybe previous) month; inside it, an index on (tenant_id, created_at) does the rest.' },
                 { edge: 'e2', reverse: true, note: 'Rows from one or two small partitions whose indexes are hot in cache.' },
+                { edge: 'e0', reverse: true },
                 { edge: 'e1', reverse: true },
               ],
             },
@@ -123,7 +127,9 @@ EXPLAIN EXECUTE q('2026-02-15');   -- with a generic plan
               id: 'f2', name: 'Nightly retention',
               steps: [
                 { edge: 'e3', note: 'Create next months\' partitions before any row needs them, so inserts never fall into the default.' },
+                { edge: 'e3', reverse: true },
                 { edge: 'e3', note: 'DETACH PARTITION events_2024_12 CONCURRENTLY: the parent keeps serving reads and writes.' },
+                { edge: 'e3', reverse: true, note: 'The detached month is now a standalone table.' },
                 { edge: 'e4', note: 'Export the detached table to the archive, then DROP it: no DELETE, no VACUUM, no bloat.' },
               ],
             },
