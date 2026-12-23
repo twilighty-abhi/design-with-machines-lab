@@ -12,6 +12,7 @@ import { lesson as gcPacer } from './l6-gc-pacer-assists.ts'
 import { lesson as greenTea } from './l6-gc-green-tea.ts'
 import { lesson as cleanupWeak } from './l6-gc-cleanup-weak.ts'
 import { lesson as allocRuntime } from './l6-allocation-runtime.ts'
+import { lesson as allocReducing } from './l6-allocation-reducing.ts'
 
 // Level l6 modules 1–7 (issue #22).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -29,4 +30,5 @@ export const lessons: Lesson[] = [
   greenTea,
   cleanupWeak,
   allocRuntime,
+  allocReducing,
 ]
