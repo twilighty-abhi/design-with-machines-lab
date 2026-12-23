@@ -5,6 +5,7 @@ import { lesson as foundModularityDependencies } from './b2/b2-found-modularity-
 import { lesson as archCleanDependencyRule } from './b2/b2-arch-clean-dependency-rule.ts'
 import { lesson as commSyncAsync } from './b2/b2-comm-sync-async.ts'
 import { lesson as commEventDriven } from './b2/b2-comm-event-driven.ts'
+import { lesson as commOrchestrationChoreography } from './b2/b2-comm-orchestration-choreography.ts'
 import { lesson as docAdrs } from './b2/b2-doc-adrs.ts'
 import { lesson as docC4Diagrams } from './b2/b2-doc-c4-diagrams.ts'
 import { lesson as evoStranglerFig } from './b2/b2-evo-strangler-fig.ts'
@@ -18,6 +19,7 @@ export const lessons: Lesson[] = [
   archCleanDependencyRule,
   commSyncAsync,
   commEventDriven,
+  commOrchestrationChoreography,
   docAdrs,
   docC4Diagrams,
   evoStranglerFig,
