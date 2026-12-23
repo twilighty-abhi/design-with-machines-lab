@@ -9,6 +9,7 @@ import { lesson as plugins } from './l6-plugins.ts'
 import { lesson as toolingAst } from './l6-tooling-ast.ts'
 import { lesson as toolingAnalyzers } from './l6-tooling-analyzers.ts'
 import { lesson as toolingGoFix } from './l6-tooling-go-fix.ts'
+import { lesson as cliFlagsSubcommands } from './l6-cli-flags-subcommands.ts'
 
 // Level l6 modules 25–30 (issue #25).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -23,4 +24,5 @@ export const lessons: Lesson[] = [
   toolingAst,
   toolingAnalyzers,
   toolingGoFix,
+  cliFlagsSubcommands,
 ]
