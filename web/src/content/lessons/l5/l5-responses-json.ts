@@ -38,7 +38,7 @@ export const lesson: Lesson = {
     "### The ResponseWriter contract (net/http docs)",
     "- Changing the header map after `WriteHeader` (or after the first `Write`) has no effect, except for declared trailers.\n- If `WriteHeader` isn't called explicitly, the first `Write` triggers `WriteHeader(http.StatusOK)`.\n- If no `Content-Type` is set, `Write` sniffs the first 512 bytes with `http.DetectContentType`; JSON typically comes out as `text/plain; charset=utf-8`. Set it yourself.\n- Calling `WriteHeader` a second time does nothing except log `http: superfluous response.WriteHeader call` with the caller's file and line.\n- A 1xx status (other than 101) may be written before the final status; an informational header doesn't count as the final one.",
     "### Encode before you write",
-    "`json.NewEncoder(w).Encode(v)` streams into the response. If encoding fails halfway (an unsupported value such as a channel or a `NaN` float, or a `MarshalJSON` method returning an error), the status (200) is already gone and the client receives a truncated body. `json.Marshal` into a byte slice first, and only then write the headers and body. The cost is one buffer per response, fine for typical API payloads.",
+    "Encoding can fail: an unsupported value such as a channel or a `NaN` float, or a `MarshalJSON` method returning an error. The common pattern `w.WriteHeader(status)` followed by `json.NewEncoder(w).Encode(v)` commits the status before encoding even starts; when encoding then fails, the client gets that status with an empty body (`Encoder.Encode` buffers one whole value internally and writes nothing on error), and an ignored error means no one notices. `json.Marshal` into a byte slice first, and only then write the headers, status and body, so a failure can still become a clean 500. The cost is one buffer per response, fine for typical API payloads.",
     "### http.Error",
     "`http.Error(w, msg, code)` deletes `Content-Length`, sets `Content-Type: text/plain; charset=utf-8` and `X-Content-Type-Options: nosniff`, writes the status and `msg` plus a newline. It's fine for plain-text services; a JSON API wants the same idea with a JSON body.",
     "### One error envelope",
@@ -124,7 +124,7 @@ func main() {
     { lines: [24, 38], text: "`writeError` builds the one error envelope used everywhere: a stable `code` for programs, a `message` for humans." },
     { lines: [40, 44], text: "`Score` is a `float64`. JSON has no representation for NaN or infinity, so `json.Marshal` returns an error for them." },
     { lines: [46, 58], text: "User 2 has a NaN score, a stand-in for any value that can't be encoded. The handler uses the helpers for both outcomes and `return`s after the error." },
-    { lines: [60, 64], text: "200 with the user; 404 with the envelope; and for user 2 a clean 500. With `json.NewEncoder(w).Encode(u)` the client would instead have received a 200 with a broken body. The real cause goes to the log (stderr), not to the client." },
+    { lines: [60, 64], text: "200 with the user; 404 with the envelope; and for user 2 a clean 500. Had the handler written the 200 and then called `json.NewEncoder(w).Encode(u)`, the client would instead have received a 200 with an empty body. The real cause goes to the log (stderr), not to the client." },
   ],
   mistakes: [
     {
@@ -158,10 +158,11 @@ writeJSON(w, http.StatusOK, user)`,
       title: 'Streaming JSON straight into the response',
       wrong: go`
 w.Header().Set("Content-Type", "application/json")
-json.NewEncoder(w).Encode(v) // error ignored; status already 200 if it fails midway`,
+w.WriteHeader(http.StatusOK)
+json.NewEncoder(w).Encode(v) // error ignored; the 200 is already sent`,
       right: go`
 writeJSON(w, http.StatusOK, v) // marshal first, then write`,
-      explanation: "If encoding fails partway, the 200 and part of the body are already sent. Marshal into memory first for normal API responses. Streaming is right only for very large or long-lived responses (next lesson), where you accept that errors mid-stream end the connection.",
+      explanation: "The status is committed before encoding runs. If encoding fails, the client gets a 200 with an empty body, and the ignored error hides it. Marshal into memory first for normal API responses. Streaming is right only for very large or long-lived responses (next lesson), where you accept that an error mid-stream can only end the connection.",
     },
     {
       title: 'Leaking internal errors',
@@ -209,7 +210,7 @@ text/plain; charset=utf-8`,
     },
     {
       kind: 'mcq',
-      prompt: 'Why marshal to a byte slice before writing, instead of `json.NewEncoder(w).Encode(v)`?',
+      prompt: 'Why marshal to a byte slice before calling `WriteHeader`, instead of `w.WriteHeader(status)` followed by `json.NewEncoder(w).Encode(v)`?',
       options: [
         'json.Marshal is always faster',
         'Encoder doesn\'t support structs',

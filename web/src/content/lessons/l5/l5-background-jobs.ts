@@ -190,7 +190,7 @@ thumb:9 failed: bad image`,
     { lines: [19, 37], text: "The queue is a buffered channel (capacity `size`) and a fixed number of workers started with `wg.Go`. Each worker ranges over the channel until it is closed." },
     { lines: [40, 48], text: "`Enqueue` tries to send and falls into `default` if the buffer is full. The handler can map `ErrQueueFull` to `503 Service Unavailable` instead of piling up goroutines." },
     { lines: [50, 67], text: "Retries with exponential backoff: wait 1 ms, 2 ms, 4 ms between attempts, give up after four. Real code would also stop waiting when `ctx` is cancelled (the exercise does)." },
-    { lines: [75, 81], text: "`Close` is the shutdown protocol: closing the channel stops new work and ends each worker's `range` after the queue drains; `Wait` returns when all workers have exited. The log is sorted because workers finish in any order." },
+    { lines: [75, 81], text: "`Close` is the shutdown protocol, called after the last `Enqueue` (a send on a closed channel panics): closing the channel ends each worker's `range` after the queue drains; `Wait` returns when all workers have exited. The log is sorted because workers finish in any order." },
     { lines: [85, 91], text: "A request context is cancelled when its handler returns. `context.WithoutCancel` produces a context whose `Err()` stays nil but which still carries the request ID, which is what a job started from a handler needs." },
     { lines: [93, 113], text: "`email:2` fails twice with a timeout, then succeeds on attempt 3. `thumb:9` fails every time and is reported after four attempts; a durable queue would mark it dead for inspection." },
   ],
@@ -206,12 +206,12 @@ thumb:9 failed: bad image`,
 	u := createUser(r)
 	ctx := context.WithoutCancel(r.Context()) // keep values, drop cancellation
 	if err := h.queue.Enqueue(welcomeJob(ctx, u)); err != nil {
-		http.Error(w, "busy, try again", http.StatusServiceUnavailable)
-		return
+		// The user already exists; don't fail the signup over an email.
+		h.log.Warn("welcome email not queued", "user", u.ID, "err", err)
 	}
 	w.WriteHeader(http.StatusCreated)
 }`,
-      explanation: "The server cancels `r.Context()` when `signup` returns, so the send fails with `context canceled` almost every time. Detach with `context.WithoutCancel` and hand the work to a bounded queue that shutdown can wait for.",
+      explanation: "The server cancels `r.Context()` when `signup` returns, so the send fails with `context canceled` almost every time. Detach with `context.WithoutCancel` and hand the work to a bounded queue that shutdown can wait for. Here the user row is already written, so a full queue is logged rather than turned into a 503 that would invite the client to sign up again; work that must not be lost belongs in a durable queue written in the same transaction.",
     },
     {
       title: 'Unbounded goroutines per request',

@@ -176,7 +176,7 @@ for {
     },
     {
       title: 'A global WriteTimeout killing streams',
-      explanation: "With `WriteTimeout: 30 * time.Second`, every SSE stream is cut after 30 seconds and the browser reconnects in a loop. Keep the strict server default and, in the streaming handler only, call `rc.SetWriteDeadline(time.Time{})` or extend the deadline before each write.",
+      explanation: "With `WriteTimeout: 30 * time.Second`, every SSE stream is cut after 30 seconds and the browser reconnects in a loop. Keep the strict server-wide `WriteTimeout` for ordinary endpoints and, in the streaming handler only, call `rc.SetWriteDeadline(time.Time{})` or extend the deadline before each write.",
     },
   ],
   bestPractices: [
