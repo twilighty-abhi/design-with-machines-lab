@@ -310,7 +310,7 @@ return 0, false`,
         "`WHERE created_at > $1 ORDER BY country`",
       ],
       answer: 1,
-      explanation: "Equality on the leading columns (`country`, `city`) plus a range on the next column (`created_at`) bounds the scan to one contiguous slice of the index. Option C can use `country` but then must check `created_at` on every entry for that country; option A lacks the leading column (only skip scan could help).",
+      explanation: "Equality on the leading columns (`country`, `city`) plus a range on the next column (`created_at`) bounds the scan to one contiguous slice of the index. Option C bounds the scan only by `country`: without a constraint on `city`, `created_at` is checked on every entry for that country (PostgreSQL 18's skip scan can sometimes jump between `city` values, but only when there are few of them); option A lacks the leading column (only skip scan could help).",
     },
     {
       kind: 'predict',
