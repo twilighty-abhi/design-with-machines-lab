@@ -12,6 +12,7 @@ import { lesson as bce } from './l6-bce.ts'
 import { lesson as linkerFlags } from './l6-linker-flags.ts'
 import { lesson as runtimeMaps } from './l6-runtime-maps.ts'
 import { lesson as runtimeChannels } from './l6-runtime-channels.ts'
+import { lesson as runtimeScheduler } from './l6-runtime-scheduler.ts'
 
 // Level l6 modules 17–24 (issue #24).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -29,4 +30,5 @@ export const lessons: Lesson[] = [
   linkerFlags,
   runtimeMaps,
   runtimeChannels,
+  runtimeScheduler,
 ]
