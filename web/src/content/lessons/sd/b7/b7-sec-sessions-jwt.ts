@@ -831,7 +831,7 @@ func main() {
     { title: 'RFC 8725: JSON Web Token Best Current Practices', url: 'https://www.rfc-editor.org/rfc/rfc8725', kind: 'spec' },
     { title: 'RFC 6265: HTTP State Management Mechanism (cookies)', url: 'https://www.rfc-editor.org/rfc/rfc6265', kind: 'spec' },
     { title: 'OWASP Session Management Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html', kind: 'official' },
-    { title: 'OWASP JSON Web Token Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html', kind: 'official' },
+    { title: 'OWASP JSON Web Token Cheat Sheet for Java', url: 'https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html', kind: 'official' },
     { title: 'OWASP Password Storage Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html', kind: 'official' },
     { title: 'NIST SP 800-63B: Authentication and Lifecycle Management', url: 'https://pages.nist.gov/800-63-4/sp800-63b.html', kind: 'spec' },
     { title: 'Go: package crypto/hmac', url: 'https://pkg.go.dev/crypto/hmac', kind: 'package' },
