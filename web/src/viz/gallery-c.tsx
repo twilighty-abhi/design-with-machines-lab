@@ -14,4 +14,8 @@ export const galleryC: { title: string; spec: VizSpec }[] = [
   { title: 'Concurrency: pipeline', spec: { kind: 'concurrency', props: { scenario: 'pipeline' } } },
   { title: 'Concurrency: fan-in', spec: { kind: 'concurrency', props: { scenario: 'fan-in', workers: 3 } } },
   { title: 'Concurrency: scheduler (G-M-P, conceptual)', spec: { kind: 'concurrency', props: { scenario: 'scheduler', workers: 4 } } },
+  { title: 'Concurrency: sync.RWMutex readers and a writer', spec: { kind: 'concurrency', props: { scenario: 'rwmutex', workers: 3 } } },
+  { title: 'Concurrency: pipeline stopped early (leak)', spec: { kind: 'concurrency', props: { scenario: 'pipeline-cancel' } } },
+  { title: 'Concurrency: pipeline stopped early (done channel fix)', spec: { kind: 'concurrency', props: { scenario: 'pipeline-cancel', fix: true } } },
+  { title: 'Concurrency: close(done) broadcast', spec: { kind: 'concurrency', props: { scenario: 'done-broadcast', workers: 3 } } },
 ]

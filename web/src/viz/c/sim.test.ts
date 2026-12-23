@@ -161,5 +161,113 @@ for (const procs of [1, 2, 4, 8]) {
   }
 }
 
+// 8. sync.RWMutex: invariants over many seeds, writer preference, release together
+{
+  for (const workers of [2, 3, 4]) {
+    let overlap = false
+    let together = false
+    for (let seed = 1; seed <= 150; seed++) {
+      const { snaps } = run('rwmutex', seed, { workers })
+      for (const x of snaps) {
+        const m = x.rwmutexes.find((r) => r.name === 'mu')!
+        check('rwmutex: never a writer and readers at once', m.writer === null || m.readers.length === 0, { seed, t: x.t, m })
+        check('rwmutex: holders are not waiting', ![...m.readers, ...(m.writer ? [m.writer] : [])].some((id) => m.waitR.includes(id) || m.waitW.includes(id)), { seed, t: x.t })
+        check('rwmutex: at most one writer waits here (one writer)', m.waitW.length <= 1)
+        if (m.readers.length > 1) overlap = true
+        // writer preference: blocked readers only while a writer holds or waits
+        check('rwmutex: readers wait only behind a writer', m.waitR.length === 0 || m.writer !== null || m.waitW.length > 0, { seed, t: x.t, m })
+        check('rwmutex: blocked reason', m.waitR.every((id) => x.gs[id - 1].reason === 'sync.RWMutex.RLock') && m.waitW.every((id) => x.gs[id - 1].reason === 'sync.RWMutex.Lock'))
+        if (x.events.some((e) => /all [2-9] waiting readers/.test(e.text))) together = true
+      }
+      // no reader acquires while a writer was waiting in the previous snapshot
+      for (let i = 1; i < snaps.length; i++) {
+        const a = snaps[i - 1].rwmutexes[0]
+        const b = snaps[i].rwmutexes[0]
+        const newReaders = b.readers.filter((id) => !a.readers.includes(id) && !a.waitR.includes(id))
+        check('rwmutex: no new reader while a writer waits', a.waitW.length === 0 || newReaders.length === 0, { seed, t: snaps[i].t, a, b })
+      }
+      const f = last(snaps)
+      check('rwmutex: reads before/after the write', f.output.filter((o) => o.startsWith('reader')).length === 2 * workers && f.output.includes('writer: set mode v2'), f.output)
+      // plain Mutex comparison: readers serialize
+      const plain = run('rwmutex', seed, { workers, fix: true })
+      check('rwmutex plain: exits', last(plain.snaps).ended?.kind === 'exit')
+      check('rwmutex plain: one holder at a time', plain.snaps.every((x) => x.rwmutexes.length === 0 && x.mutexes.length === 1))
+    }
+    check('rwmutex: readers overlap in some run', overlap, workers)
+    check('rwmutex: several readers released together by Unlock in some run', together, workers)
+  }
+  // the default seed shows all four behaviours
+  const def = SCENARIOS.rwmutex
+  const { snaps } = run('rwmutex', def.seed)
+  const ms = snaps.map((x) => x.rwmutexes[0])
+  check('rwmutex default: 2+ readers together', ms.some((m) => m.readers.length >= 2))
+  check('rwmutex default: writer waits for readers', ms.some((m) => m.waitW.length > 0 && m.readers.length > 0))
+  check('rwmutex default: reader blocked by a waiting writer', ms.some((m) => m.waitR.length > 0 && m.writer === null && m.waitW.length > 0))
+  check('rwmutex default: Unlock releases readers together', snaps.some((x) => x.events.some((e) => /all [2-9] waiting readers/.test(e.text))))
+
+  // direct unit tests: deadlock reason lines and fatal errors
+  const dl: ProgramDef = {
+    main: 'main',
+    rwmutexes: ['rw'],
+    procs: {
+      main: [
+        { op: 'rlock', rw: 'rw', line: 1 },
+        { op: 'wlock', rw: 'rw', line: 2 }, // "upgrade": waits for itself
+      ],
+    },
+  }
+  const e = last(simulate(dl, 1)).ended
+  check('rw deadlock: kind', e?.kind === 'deadlock', e)
+  check('rw deadlock: reason line', !!e?.message.includes('goroutine 1 [sync.RWMutex.Lock]:'), e?.message)
+  const rec: ProgramDef = {
+    main: 'main',
+    rwmutexes: ['rw'],
+    procs: {
+      main: [
+        { op: 'rlock', rw: 'rw', line: 1 },
+        { op: 'go', proc: 'w', line: 2 },
+        { op: 'sleep', n: 3, line: 3 },
+        { op: 'rlock', rw: 'rw', line: 4 }, // recursive read lock behind a waiting writer
+      ],
+      w: [{ op: 'wlock', rw: 'rw', line: 10 }],
+    },
+  }
+  const e2 = last(simulate(rec, 1)).ended
+  check('rw recursive RLock deadlock', !!e2?.message.includes('goroutine 1 [sync.RWMutex.RLock]:') && e2.message.includes('goroutine 2 [sync.RWMutex.Lock]:'), e2?.message)
+  const bad = (op: 'runlock' | 'wunlock') => last(simulate({ main: 'main', rwmutexes: ['rw'], procs: { main: [{ op, rw: 'rw', line: 1 }] } }, 1)).ended
+  check('rw: RUnlock of unlocked', bad('runlock')?.message[0] === 'fatal error: sync: RUnlock of unlocked RWMutex', bad('runlock'))
+  check('rw: Unlock of unlocked', bad('wunlock')?.message[0] === 'fatal error: sync: Unlock of unlocked RWMutex', bad('wunlock'))
+}
+
+// 9. pipeline-cancel: leak without the done channel, none with it
+for (let seed = 1; seed <= 60; seed++) {
+  const leak = run('pipeline-cancel', seed)
+  const f = last(leak.snaps)
+  check('pipeline-cancel: output', f.output.join(',') === '1,main: doing other work', f.output)
+  check('pipeline-cancel: stages blocked on send while main moves on', leak.snaps.some((x) => x.gs[0].status === 'sleeping' && x.gs.slice(1).every((g) => g.status === 'blocked' && g.reason === 'chan send')), seed)
+  check('pipeline-cancel: verdict says 2 leaked', !leak.built.check!(f).ok && leak.built.check!(f).text.startsWith('2 goroutines leaked'), leak.built.check!(f))
+  check('pipeline-cancel: stages killed at exit', f.gs.filter((g) => g.status === 'killed').length === 2)
+  const fixed = run('pipeline-cancel', seed, { fix: true })
+  const ff = last(fixed.snaps)
+  check('pipeline-cancel fix: output', ff.output.join(',') === '1,main: doing other work', ff.output)
+  check('pipeline-cancel fix: no leak', fixed.built.check!(ff).ok && ff.gs.every((g) => g.id === 1 || g.status === 'done'), { seed, gs: ff.gs })
+}
+check('pipeline-cancel: fix prop honoured', defaultParams(SCENARIOS['pipeline-cancel'], { fix: true }).fix === true)
+check('pipeline-cancel: fix defaults off', defaultParams(SCENARIOS['pipeline-cancel'], {}).fix === false)
+
+// 10. done-broadcast: one close wakes every waiting worker
+for (const workers of [2, 3, 5]) {
+  for (let seed = 1; seed <= 60; seed++) {
+    const { snaps, built } = run('done-broadcast', seed, { workers })
+    const closeSnap = snaps.filter((x) => x.events.some((e) => /G1 \(main\) closed done$/.test(e.text)))
+    check('done-broadcast: closed once', closeSnap.length === 1, { workers, seed })
+    const woken = closeSnap[0]?.events.filter((e) => e.text.includes('woken: done closed')).length
+    check('done-broadcast: one close wakes all workers', woken === workers, { workers, seed, woken })
+    const f = last(snaps)
+    check('done-broadcast: verdict', built.check!(f).ok && f.output.at(-1) === 'main: all workers stopped', f.output)
+    check('done-broadcast: all jobs handled', f.output.filter((o) => o.includes('handled job')).length === 3)
+  }
+}
+
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) throw new Error(`${failed} simulator test(s) failed`)

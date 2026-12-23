@@ -4,7 +4,7 @@
  * Every simulator instruction points at the source line it models.
  */
 import type { ConcurrencyScenario } from '../../types/viz.ts'
-import type { Env, Instr, ProgramDef, Snapshot, Val } from './sim.ts'
+import { STRUCT0, type Env, type Instr, type ProgramDef, type Snapshot, type Val } from './sim.ts'
 
 export interface Params {
   workers: number
@@ -930,6 +930,388 @@ ${prods.map((p) => `\t\tproducer("${p.name}", 2, ${p.delay}*time.Millisecond),`)
   },
 }
 
+// ---------------------------------------------------------------------------
+// sync.RWMutex, pipeline cancellation, done-channel broadcast
+
+const rwmutex: ScenarioDef = {
+  id: 'rwmutex',
+  title: 'sync.RWMutex: many readers or one writer',
+  explain: [
+    '`Get` takes the read lock (`RLock`), `Set` takes the write lock (`Lock`). Any number of readers may hold the read lock at the same time; watch several readers sit inside `Get` together in the Shared state panel.',
+    'The writer\'s `Lock` waits until every reader has called `RUnlock`. While it waits, a reader that calls `RLock` again is blocked too, even though only readers hold the lock: this **writer preference** keeps a steady stream of readers from starving the writer. It is also why a goroutine must never `RLock` twice (recursive read locking can deadlock).',
+    'When the writer calls `Unlock`, all the readers that queued behind it get the read lock together. Tick the comparison box to use a plain `sync.Mutex`: the readers then take turns, and the run takes longer.',
+  ],
+  workers: { label: 'readers', min: 2, max: 4, def: 3 },
+  toggle: { label: 'plain sync.Mutex (compare)', def: false },
+  seed: 22,
+  build: ({ workers: N, fix: plain }) => {
+    const R = plain ? 'Lock' : 'RLock'
+    const RU = plain ? 'Unlock' : 'RUnlock'
+    const source = `package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+)
+
+type Config struct {
+	mu   sync.${plain ? 'Mutex' : 'RWMutex'} // guards data
+	data map[string]string
+}
+
+func (c *Config) Get(key string) string {
+	c.mu.${R}()
+	defer c.mu.${RU}()
+	time.Sleep(20 * time.Millisecond) // a slow read, done while holding the lock
+	return c.data[key]
+}
+
+func (c *Config) Set(key, val string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.data[key] = val
+}
+
+func main() {
+	cfg := &Config{data: map[string]string{"mode": "v1"}}
+	var wg sync.WaitGroup
+	for r := 1; r <= ${N}; r++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for range 2 {
+				fmt.Println("reader", r, "sees mode", cfg.Get("mode"))
+			}
+		}()
+	}
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		time.Sleep(10 * time.Millisecond)
+		cfg.Set("mode", "v2")
+		fmt.Println("writer: set mode v2")
+	}()
+	wg.Wait()
+}
+`
+    const L = lines(source)
+    const V = 'cfg.data["mode"]'
+    const get: Instr[] = plain
+      ? [
+          { op: 'lock', m: 'mu', line: L('c.mu.Lock()', 1) },
+          { op: 'sleep', n: 6, line: L('time.Sleep(20') },
+          { op: 'load', v: V, into: 'v', line: L('return c.data[key]') },
+          { op: 'unlock', m: 'mu', line: L('defer c.mu.Unlock()', 1) },
+        ]
+      : [
+          { op: 'rlock', rw: 'mu', line: L('c.mu.RLock()') },
+          { op: 'sleep', n: 6, line: L('time.Sleep(20') },
+          { op: 'load', v: V, into: 'v', line: L('return c.data[key]') },
+          { op: 'runlock', rw: 'mu', line: L('defer c.mu.RUnlock()') },
+        ]
+    const reader: Instr[] = [
+      ...forLoop('i', 1, 2, [
+        ...get,
+        { op: 'print', text: (e) => `reader ${s(e, 'r')} sees mode ${s(e, 'v')}`, line: L('fmt.Println("reader"') },
+      ]),
+      { op: 'wgDone', wg: 'wg', line: L('defer wg.Done()', 1) },
+    ]
+    const writer: Instr[] = [
+      { op: 'sleep', n: 1, line: L('time.Sleep(10') },
+      plain ? { op: 'lock', m: 'mu', line: L('c.mu.Lock()', 2) } : { op: 'wlock', rw: 'mu', line: L('c.mu.Lock()') },
+      { op: 'store', v: V, val: 'v2', line: L('c.data[key] = val') },
+      plain ? { op: 'unlock', m: 'mu', line: L('defer c.mu.Unlock()', 2) } : { op: 'wunlock', rw: 'mu', line: L('defer c.mu.Unlock()') },
+      { op: 'print', text: 'writer: set mode v2', line: L('fmt.Println("writer') },
+      { op: 'wgDone', wg: 'wg', line: L('defer wg.Done()', 2) },
+    ]
+    const main: Instr[] = [
+      ...forLoop('r', 1, N, [
+        { op: 'wgAdd', wg: 'wg', n: 1, line: L('wg.Add(1)', 1) },
+        { op: 'go', proc: 'reader', args: (e) => ({ r: e.r }), name: (e) => `func1 (reader ${s(e, 'r')})`, line: L('go func()', 1) },
+      ]),
+      { op: 'wgAdd', wg: 'wg', n: 1, line: L('wg.Add(1)', 2) },
+      { op: 'go', proc: 'writer', name: 'func2 (writer)', line: L('go func()', 2) },
+      { op: 'wgWait', wg: 'wg', line: L('wg.Wait()') },
+    ]
+    return {
+      source,
+      prog: {
+        procs: { main, reader, writer },
+        main: 'main',
+        wgs: ['wg'],
+        mutexes: plain ? ['mu'] : [],
+        rwmutexes: plain ? [] : ['mu'],
+        vars: [{ name: V, val: 'v1' }],
+      },
+      check: (f) => {
+        if (plain)
+          return {
+            ok: true,
+            text: `Plain Mutex: every Get held mu alone, so the ${2 * N} reads ran one after another. The run ended at t=${f.t}; compare with the RWMutex.`,
+          }
+        const peak = f.rwmutexes.find((m) => m.name === 'mu')?.peakReaders ?? 0
+        return {
+          ok: true,
+          text: `Up to ${peak} readers held mu at the same time, and the writer always held it alone. The run ended at t=${f.t}.`,
+        }
+      },
+    }
+  },
+}
+
+const pipelineCancel: ScenarioDef = {
+  id: 'pipeline-cancel',
+  title: 'Stopping a pipeline early: leak vs done channel',
+  explain: [
+    'main wants only the first value from `gen → sq`, then moves on. Without the fix nobody receives again: `sq` blocks forever on `out <- n * n`, and `gen` blocks on `out <- n` because `sq` stopped receiving. Both goroutines are **leaked**: the deadlock detector stays silent because main is still alive.',
+    'With the done channel (the Go blog\'s "Pipelines and cancellation" pattern), every send in a stage is a `select` that also waits on `<-done`. One `close(done)` from main makes that case ready in every stage, so each returns and its deferred `close(out)` runs.',
+    'Tick "done channel" and step to the end: the stages finish before main does, instead of being killed blocked when the program exits.',
+  ],
+  toggle: { label: 'done channel', def: false },
+  seed: 1,
+  build: ({ fix }) => {
+    const source = fix
+      ? `package main
+
+import (
+	"fmt"
+	"time"
+)
+
+func gen(done <-chan struct{}, nums ...int) <-chan int {
+	out := make(chan int)
+	go func() {
+		defer close(out)
+		for _, n := range nums {
+			select {
+			case out <- n:
+			case <-done:
+				return
+			}
+		}
+	}()
+	return out
+}
+
+func sq(done <-chan struct{}, in <-chan int) <-chan int {
+	out := make(chan int)
+	go func() {
+		defer close(out)
+		for n := range in {
+			select {
+			case out <- n * n:
+			case <-done:
+				return
+			}
+		}
+	}()
+	return out
+}
+
+func main() {
+	done := make(chan struct{})
+	out := sq(done, gen(done, 1, 2, 3, 4))
+	fmt.Println(<-out) // main only wants the first value
+	close(done)        // tell every stage to stop
+	fmt.Println("main: doing other work")
+	time.Sleep(100 * time.Millisecond)
+}
+`
+      : `package main
+
+import (
+	"fmt"
+	"time"
+)
+
+func gen(nums ...int) <-chan int {
+	out := make(chan int)
+	go func() {
+		defer close(out)
+		for _, n := range nums {
+			out <- n // blocks forever once sq stops receiving
+		}
+	}()
+	return out
+}
+
+func sq(in <-chan int) <-chan int {
+	out := make(chan int)
+	go func() {
+		defer close(out)
+		for n := range in {
+			out <- n * n // blocks forever once main stops receiving
+		}
+	}()
+	return out
+}
+
+func main() {
+	out := sq(gen(1, 2, 3, 4))
+	fmt.Println(<-out) // main only wants the first value
+	fmt.Println("main: doing other work")
+	time.Sleep(100 * time.Millisecond) // gen and sq are stuck meanwhile
+}
+`
+    const L = lines(source)
+    const sendOrDone = (ch: string, val: (e: Env) => Val, line: number): Instr =>
+      fix
+        ? { op: 'select', cases: [{ kind: 'send', ch, val }, { kind: 'recv', ch: 'done', to: 'stop' }], line }
+        : { op: 'send', ch, val, line }
+    const gen: Instr[] = [
+      ...forLoop('k', 1, 4, [sendOrDone('gen.out', (e) => e.k, fix ? L('select {', 1) : L('out <- n'))]),
+      { op: 'label', name: 'stop' },
+      { op: 'close', ch: 'gen.out', line: L('defer close(out)', 1) },
+    ]
+    const sq: Instr[] = [
+      ...rangeLoop('gen.out', 'n', L('for n := range in'), [
+        { op: 'work', n: 1, what: 'n * n', line: fix ? L('case out <- n * n') : L('out <- n * n') },
+        sendOrDone('sq.out', (e) => n(e, 'n') * n(e, 'n'), fix ? L('select {', 2) : L('out <- n * n')),
+      ]),
+      { op: 'label', name: 'stop' },
+      { op: 'close', ch: 'sq.out', line: L('defer close(out)', 2) },
+    ]
+    const main: Instr[] = [
+      ...(fix ? [{ op: 'make', ch: 'done', line: L('done := make') } as Instr] : []),
+      { op: 'make', ch: 'gen.out', line: L('out := make', 1) },
+      { op: 'go', proc: 'gen', name: 'gen.func1', line: L('go func()', 1) },
+      { op: 'make', ch: 'sq.out', line: L('out := make', 2) },
+      { op: 'go', proc: 'sq', name: 'sq.func1', line: L('go func()', 2) },
+      { op: 'recv', ch: 'sq.out', into: 'v', line: L('fmt.Println(<-out)') },
+      { op: 'print', text: (e) => s(e, 'v'), line: L('fmt.Println(<-out)') },
+      ...(fix ? [{ op: 'close', ch: 'done', line: L('close(done)') } as Instr] : []),
+      { op: 'print', text: 'main: doing other work', line: L('fmt.Println("main') },
+      { op: 'sleep', n: 10, line: L('time.Sleep') },
+    ]
+    return {
+      source,
+      prog: {
+        procs: { main, gen, sq },
+        main: 'main',
+        chans: [
+          ...(fix ? [{ name: 'done', cap: 0, zero: STRUCT0 }] : []),
+          { name: 'gen.out', cap: 0, zero: 0 },
+          { name: 'sq.out', cap: 0, zero: 0 },
+        ],
+      },
+      check: (f) => {
+        const stuck = f.gs.filter((g) => g.id !== 1 && g.status !== 'done')
+        return stuck.length === 0
+          ? { ok: true, text: 'No leak: close(done) let every stage return before main finished.' }
+          : {
+              ok: false,
+              text: `${stuck.length} goroutine${stuck.length === 1 ? '' : 's'} leaked (${stuck.map((g) => g.name).join(', ')}): blocked on a send nobody will ever receive. Only the program's exit stopped them; in a server they would stay forever.`,
+            }
+      },
+    }
+  },
+}
+
+const doneBroadcast: ScenarioDef = {
+  id: 'done-broadcast',
+  title: 'close(done): one close wakes every worker',
+  explain: [
+    'Each worker loops on a `select` that waits for either a job or `<-done`. A send on `jobs` is received by exactly **one** worker.',
+    'After the jobs are handed out, every worker is parked in its `select`. main then calls `close(done)` once. A receive from a closed channel is always ready, so that single close wakes **all** of them in the same step (see the event log), and every later `<-done` returns immediately too.',
+    'Each worker returns and calls `wg.Done()`; `wg.Wait()` lets main finish only after all of them stopped. `context.Context` cancellation works the same way: `ctx.Done()` is a channel that gets closed.',
+  ],
+  workers: { label: 'workers', min: 2, max: 5, def: 3 },
+  seed: 1,
+  build: ({ workers: N }) => {
+    const J = 3
+    const source = `package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+)
+
+func worker(id int, jobs <-chan int, done <-chan struct{}, wg *sync.WaitGroup) {
+	defer wg.Done()
+	for {
+		select {
+		case <-done:
+			fmt.Println("worker", id, "stopping")
+			return
+		case j := <-jobs:
+			time.Sleep(10 * time.Millisecond) // handle the job
+			fmt.Println("worker", id, "handled job", j)
+		}
+	}
+}
+
+func main() {
+	jobs := make(chan int)
+	done := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := 1; i <= ${N}; i++ {
+		wg.Add(1)
+		go worker(i, jobs, done, &wg)
+	}
+	for j := 1; j <= ${J}; j++ {
+		jobs <- j
+	}
+	time.Sleep(100 * time.Millisecond) // the workers go idle
+	close(done)                        // one close: every <-done is now ready
+	wg.Wait()
+	fmt.Println("main: all workers stopped")
+}
+`
+    const L = lines(source)
+    const worker: Instr[] = [
+      { op: 'label', name: 'loop' },
+      {
+        op: 'select',
+        cases: [
+          { kind: 'recv', ch: 'done', to: 'stop' },
+          { kind: 'recv', ch: 'jobs', into: 'j', to: 'job' },
+        ],
+        line: L('select {'),
+      },
+      { op: 'label', name: 'job' },
+      { op: 'sleep', n: 2, line: L('time.Sleep(10') },
+      { op: 'print', text: (e) => `worker ${s(e, 'id')} handled job ${s(e, 'j')}`, line: L('fmt.Println("worker", id, "handled') },
+      { op: 'jmp', to: 'loop' },
+      { op: 'label', name: 'stop' },
+      { op: 'print', text: (e) => `worker ${s(e, 'id')} stopping`, line: L('fmt.Println("worker", id, "stopping")') },
+      { op: 'wgDone', wg: 'wg', line: L('defer wg.Done()') },
+    ]
+    const main: Instr[] = [
+      { op: 'make', ch: 'jobs', line: L('jobs := make') },
+      { op: 'make', ch: 'done', line: L('done := make') },
+      ...forLoop('i', 1, N, [
+        { op: 'wgAdd', wg: 'wg', n: 1, line: L('wg.Add(1)') },
+        { op: 'go', proc: 'worker', args: (e) => ({ id: e.i }), name: (e) => `worker(${s(e, 'i')})`, line: L('go worker') },
+      ]),
+      ...forLoop('j', 1, J, [{ op: 'send', ch: 'jobs', val: (e) => e.j, line: L('jobs <- j') }]),
+      { op: 'sleep', n: 14, line: L('time.Sleep(100') },
+      { op: 'close', ch: 'done', line: L('close(done)') },
+      { op: 'wgWait', wg: 'wg', line: L('wg.Wait()') },
+      { op: 'print', text: 'main: all workers stopped', line: L('fmt.Println("main') },
+    ]
+    return {
+      source,
+      prog: {
+        procs: { main, worker },
+        main: 'main',
+        wgs: ['wg'],
+        chans: [
+          { name: 'jobs', cap: 0, zero: 0 },
+          { name: 'done', cap: 0, zero: STRUCT0 },
+        ],
+      },
+      check: (f) => {
+        const stopped = f.output.filter((o) => o.endsWith(' stopping')).length
+        return stopped === N
+          ? { ok: true, text: `All ${N} workers stopped from a single close(done); nobody had to send ${N} separate messages.` }
+          : { ok: false, text: `Only ${stopped} of ${N} workers stopped.` }
+      },
+    }
+  },
+}
+
 export const SCENARIOS: Record<ScenarioDef['id'], ScenarioDef> = {
   goroutines,
   unbuffered,
@@ -942,13 +1324,16 @@ export const SCENARIOS: Record<ScenarioDef['id'], ScenarioDef> = {
   'worker-pool': workerPool,
   pipeline,
   'fan-in': fanIn,
+  rwmutex,
+  'pipeline-cancel': pipelineCancel,
+  'done-broadcast': doneBroadcast,
 }
 
-export function defaultParams(def: ScenarioDef, props: { workers?: number; buffer?: number }): Params {
+export function defaultParams(def: ScenarioDef, props: { workers?: number; buffer?: number; fix?: boolean }): Params {
   const clamp = (v: number, r: Range) => Math.min(r.max, Math.max(r.min, Math.round(v)))
   return {
     workers: def.workers ? clamp(props.workers ?? def.workers.def, def.workers) : 1,
     buffer: def.buffer ? clamp(props.buffer ?? def.buffer.def, def.buffer) : 0,
-    fix: def.toggle?.def ?? false,
+    fix: def.toggle ? (props.fix ?? def.toggle.def) : false,
   }
 }
