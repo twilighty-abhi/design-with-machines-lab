@@ -42,7 +42,7 @@ cap(ch)        | 0               | buffer size                           | buffe
     "### Comma-ok",
     "`v, ok := <-ch` sets `ok` to `true` if `v` was delivered by a send, and `false` if it is the zero value returned because the channel is **closed and empty**. Values sent before `close` are still delivered with `ok == true`.",
     "### Sends copy",
-    "\"The channel and the value expression are evaluated before communication begins\", and the value is copied into the channel (or straight to a receiver). Sending a struct sends a copy: later changes by the sender are not seen. Sending a pointer, slice or map copies only the reference, so both sides share the underlying data (see the ownership lesson).",
+    "\"Both the channel and the value expression are evaluated before communication begins\", and the value is copied into the channel (or straight to a receiver). Sending a struct sends a copy: later changes by the sender are not seen. Sending a pointer, slice or map copies only the reference, so both sides share the underlying data (see the ownership lesson).",
     "### Who gets woken",
     "When several goroutines are blocked on the same channel, the gc runtime wakes them in FIFO order of arrival, but the spec does not promise any fairness; don't build logic on it.",
   ),

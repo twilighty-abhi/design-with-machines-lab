@@ -14,6 +14,7 @@ import { lesson as lesson12 } from './l4-channels-ownership.ts'
 import { lesson as lesson13 } from './l4-unbuffered-channels.ts'
 import { lesson as lesson14 } from './l4-buffered-channels.ts'
 import { lesson as lesson15 } from './l4-send-receive-rules.ts'
+import { lesson as lesson16 } from './l4-closing-channels.ts'
 
 // Level 4 modules 1–10 (issue #4).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -33,4 +34,5 @@ export const lessons: Lesson[] = [
   lesson13, // l4-unbuffered-channels
   lesson14, // l4-buffered-channels
   lesson15, // l4-send-receive-rules
+  lesson16, // l4-closing-channels
 ]
