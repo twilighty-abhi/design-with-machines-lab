@@ -206,6 +206,105 @@ export interface DbVizProps {
   scenario?: 'pool' | 'transaction'
 }
 
+
+// ===========================================================================
+// TRACK B — system design visualizations and labs
+// Every one is a simulation/model: badge 'model', with assumptions listed.
+// ===========================================================================
+
+// arch — architecture diagram with animated request flows and validation.
+// The same engine powers the full Architecture Designer lab (/labs/architecture).
+export type ArchComponentKind =
+  | 'client' | 'cdn' | 'dns' | 'load-balancer' | 'api-gateway' | 'reverse-proxy'
+  | 'go-service' | 'microservice' | 'postgres' | 'redis' | 'kafka' | 'rabbitmq'
+  | 'object-storage' | 'worker' | 'monitoring' | 'search' | 'external-api'
+export type ArchProtocol = 'http' | 'https' | 'grpc' | 'websocket' | 'tcp' | 'sql' | 'redis' | 'amqp' | 'kafka' | 's3' | 'otlp'
+export interface ArchNode {
+  id: string
+  kind: ArchComponentKind
+  label: string
+  /** Canvas position in px (canvas is 1000×600 logical units). */
+  x: number
+  y: number
+  /** Number of instances (>1 removes it as a single point of failure where applicable). */
+  replicas?: number
+  /** Free-form config shown in the inspector, e.g. { "maxConns": 50, "region": "eu-west-1" }. */
+  config?: Record<string, string | number | boolean>
+}
+export interface ArchEdge {
+  id: string
+  from: string
+  to: string
+  protocol: ArchProtocol
+  /** Asynchronous (fire-and-forget / via a broker) vs request-response. */
+  async?: boolean
+  label?: string
+}
+export interface ArchFlow {
+  id: string
+  name: string
+  /** Ordered hops; `reverse` animates a response travelling back along the edge. */
+  steps: { edge: string; reverse?: boolean; note?: string }[]
+}
+export interface ArchDesign {
+  nodes: ArchNode[]
+  edges: ArchEdge[]
+  flows?: ArchFlow[]
+}
+export interface ArchVizProps {
+  design: ArchDesign
+  title?: string
+  /** Show the validator's findings next to the diagram. Default true. */
+  showValidation?: boolean
+  /** Allow editing (drag/connect) inside the lesson; edits are not saved. Default false. */
+  editable?: boolean
+}
+
+// dist — distributed systems simulator (nodes, network, failures) with guided experiments.
+export type DistExperiment =
+  | 'cap' | 'eventual-consistency' | 'strong-consistency' | 'leader-follower' | 'quorum'
+  | 'leader-election' | 'two-phase-commit' | 'saga' | 'idempotency' | 'backpressure'
+  | 'distributed-lock' | 'retries'
+export interface DistVizProps {
+  experiment: DistExperiment
+  /** Node count where relevant (default chosen by the experiment). */
+  nodes?: number
+}
+
+// dblab — database internals lab: in-browser mini SQL engine + internals views.
+export type DbLabScenario =
+  | 'sql-execution' | 'index-btree' | 'transactions-acid' | 'isolation-levels' | 'mvcc'
+  | 'row-locking' | 'deadlock' | 'replication' | 'sharding' | 'connection-pool' | 'caching' | 'data-growth'
+export interface DbLabVizProps {
+  scenario: DbLabScenario
+}
+
+// scale — workload/capacity simulator with documented queueing assumptions.
+export type ScaleScenario = 'single-server' | 'horizontal-scaling' | 'add-cache' | 'queue-backpressure' | 'db-bottleneck' | 'custom'
+export interface ScaleVizProps {
+  scenario: ScaleScenario
+}
+
+// concept — focused system design primitives.
+export type SdConcept = 'load-balancing' | 'consistent-hashing' | 'token-bucket' | 'cache-patterns' | 'cdn' | 'message-queue'
+export interface ConceptVizProps {
+  concept: SdConcept
+}
+
+// net — networking & web foundations.
+export type NetScenario = 'latency-numbers' | 'osi-layers' | 'tcp-handshake' | 'dns-resolution' | 'tls-handshake' | 'http-evolution' | 'url-to-page'
+export interface NetVizProps {
+  scenario: NetScenario
+}
+
+// cloud — infrastructure lab: processes, containers, Kubernetes, delivery.
+export type CloudScenario =
+  | 'linux-processes' | 'containers' | 'container-networking' | 'k8s-architecture' | 'pods'
+  | 'deployment-rollout' | 'services' | 'ingress' | 'service-discovery' | 'cicd' | 'reverse-proxy' | 'iac'
+export interface CloudVizProps {
+  scenario: CloudScenario
+}
+
 export type VizSpec =
   | { kind: 'exec'; props: ExecVizProps }
   | { kind: 'slice'; props: SliceVizProps }
@@ -220,5 +319,12 @@ export type VizSpec =
   | { kind: 'http'; props: HttpVizProps }
   | { kind: 'gc'; props: GcVizProps }
   | { kind: 'db'; props: DbVizProps }
+  | { kind: 'arch'; props: ArchVizProps }
+  | { kind: 'dist'; props: DistVizProps }
+  | { kind: 'dblab'; props: DbLabVizProps }
+  | { kind: 'scale'; props: ScaleVizProps }
+  | { kind: 'concept'; props: ConceptVizProps }
+  | { kind: 'net'; props: NetVizProps }
+  | { kind: 'cloud'; props: CloudVizProps }
 
 export type VizKind = VizSpec['kind']

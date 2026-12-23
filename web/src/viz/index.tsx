@@ -21,6 +21,13 @@ const registry: Record<VizKind, ComponentType<any>> = {
   http: lazy(() => import('./HttpViz.tsx')),
   gc: lazy(() => import('./GcViz.tsx')),
   db: lazy(() => import('./DbViz.tsx')),
+  arch: lazy(() => import('../labs/arch/ArchViz.tsx')),
+  dist: lazy(() => import('../labs/dist/DistViz.tsx')),
+  dblab: lazy(() => import('../labs/dblab/DbLabViz.tsx')),
+  scale: lazy(() => import('../labs/scale/ScaleViz.tsx')),
+  concept: lazy(() => import('../labs/scale/ConceptViz.tsx')),
+  net: lazy(() => import('../labs/cloud/NetViz.tsx')),
+  cloud: lazy(() => import('../labs/cloud/CloudViz.tsx')),
 }
 
 export function Viz({ spec }: { spec: VizSpec }) {
