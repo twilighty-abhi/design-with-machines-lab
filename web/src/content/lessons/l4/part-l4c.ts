@@ -3,6 +3,7 @@ import { lesson as once } from './l4-once.ts'
 import { lesson as atomics } from './l4-atomics.ts'
 import { lesson as atomicsLimits } from './l4-atomics-limits.ts'
 import { lesson as dataRaces } from './l4-data-races.ts'
+import { lesson as raceConditions } from './l4-race-conditions.ts'
 
 // Level 4 modules 21–30 (issue #6).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -11,4 +12,5 @@ export const lessons: Lesson[] = [
   atomics,
   atomicsLimits,
   dataRaces,
+  raceConditions,
 ]
