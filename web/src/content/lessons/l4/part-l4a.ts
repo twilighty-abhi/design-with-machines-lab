@@ -12,6 +12,7 @@ import { lesson as lesson10 } from './l4-gomaxprocs.ts'
 import { lesson as lesson11 } from './l4-channels-intro.ts'
 import { lesson as lesson12 } from './l4-channels-ownership.ts'
 import { lesson as lesson13 } from './l4-unbuffered-channels.ts'
+import { lesson as lesson14 } from './l4-buffered-channels.ts'
 
 // Level 4 modules 1–10 (issue #4).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -29,4 +30,5 @@ export const lessons: Lesson[] = [
   lesson11, // l4-channels-intro
   lesson12, // l4-channels-ownership
   lesson13, // l4-unbuffered-channels
+  lesson14, // l4-buffered-channels
 ]
