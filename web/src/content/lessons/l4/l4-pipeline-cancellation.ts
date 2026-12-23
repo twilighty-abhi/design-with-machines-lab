@@ -21,9 +21,9 @@ export const lesson: Lesson = {
     "An assembly line where the shipping dock closes early. Each station finishes its current car and then waits, holding it, for the next station to take it. Nobody ever does. Every worker stands there forever holding a car. Cancellation is the PA announcement \"line is closing\": anyone waiting to hand something off hears it, drops it, and goes home.",
   ),
   visual: {
-    spec: { kind: 'concurrency', props: { scenario: 'pipeline' } },
+    spec: { kind: 'concurrency', props: { scenario: 'pipeline-cancel' } },
     caption: md(
-      "**Conceptual simulation** (not real execution). This run consumes every value, so each stage finishes and closes its output. Now imagine main breaks out of its range loop after the first value: `sq` would block on `out <- n * n` with nobody receiving, and `gen` would block on `out <- n` because `sq` stopped receiving. Watch the lanes and note the **send** each stage spends its time waiting in: that is exactly where a cancellation case must go.",
+      "**Conceptual simulation.** main takes only the first value from `gen → sq`, then moves on to other work. Without the fix, step to the end: `sq` is stuck on `out <- n * n` and `gen` on `out <- n`, both blocked on a send nobody will receive, and they only stop because the program exits (in a server they would stay forever). Tick **done channel**: every send becomes a `select` that also waits on `<-done`, so main's single `close(done)` lets both stages return and run their deferred `close(out)` while main is still running.",
     ),
   },
   internals: md(
