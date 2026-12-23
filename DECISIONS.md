@@ -73,3 +73,26 @@ Architecture and product decisions, newest last. Each entry: context → decisio
 ## D-014 Verification is scripted, not manual
 - `verify-content.ts` (real Go), `check-links.ts` (URLs + anchors), `server` tests (sandbox escapes),
   `scripts/smoke.mjs` (browser flow). A lesson ships only when all pass.
+
+## D-015 Track B reuses the lesson schema
+- System design lessons are `Lesson` objects with optional sections (`architecture`, `tradeoffs`,
+  `failureExperiment`, `production`, `realWorld`, `goConnection`, `moreVisuals`) rendered in the spec 02 §10
+  order (intuition → visual → fundamentals → architecture → trade-offs → Go implementation → failure
+  experiment → production). One engine, one progress model, one verifier for both tracks.
+- Every SD lesson's "practical implementation" is a real, runnable Go program, and exercises are graded by
+  real Go tests — this is the explicit bridge between the tracks (plus `goConnection` links).
+
+## D-016 Labs are simulations with written assumptions
+- Architecture designer, distributed systems, database internals, scalability and cloud labs live in
+  `web/src/labs/*`, each usable as a full page (`/labs/:id`) and as an embeddable `VizSpec` kind inside lessons.
+- All are deterministic (seeded) where randomness is involved, carry a "Conceptual model" badge and an
+  assumptions panel, and never present synthetic metrics as benchmarks. The architecture validator is a set of
+  explained heuristics, labeled as such — not a proof that a design works.
+
+## D-017 Design challenges are answer-first
+- Each of the 14 parts is answered by the learner before its reference unlocks (stored in progress);
+  references are presented as one reasonable design with trade-offs, never "the answer".
+
+## D-018 Track C is a project path
+- Production System Engineering is an ordered set of stages of combined projects (`tracks.ts` `prodStages`,
+  `projects-prod.ts`), each citing both Go and system design lessons.
