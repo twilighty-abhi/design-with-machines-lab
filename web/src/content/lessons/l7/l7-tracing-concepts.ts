@@ -63,6 +63,14 @@ export const lesson: Lesson = {
       "The trace ID stays the same on every hop; the parent ID changes to whichever span made the call. Spans are sent to the backend separately and assembled there by trace ID. A model of the data flow.",
     ),
   },
+  moreVisuals: [
+    {
+      spec: { kind: 'trace-waterfall', props: { preset: 'checkout' } },
+      caption: md(
+        "The same kind of request as the backend shows it once the spans are assembled by trace ID: one row per span, indented under its parent, drawn on a shared time axis. Each hop appears twice, as the caller's **client** span and the callee's **server** span; the gap between them is network and queueing time. Step through the spans, and note the highlighted **critical path** and the span with the largest **self time**. The timings are illustrative, not recorded.",
+      ),
+    },
+  ],
   internals: md(
     "### Vocabulary",
     list(

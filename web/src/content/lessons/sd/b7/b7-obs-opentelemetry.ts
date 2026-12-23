@@ -648,6 +648,14 @@ export const lesson: Lesson = {
       "Model. Instrumentation is middleware: the tracing layer **extracts** `traceparent` from the incoming request, starts a server span named after the **route pattern** and stores it in the request's `context.Context`; the metrics layer times the request and records it by route and status; outgoing calls made with that context **inject** a new `traceparent`. Step through a request and note that the handler itself never touches headers.",
     ),
   },
+  moreVisuals: [
+    {
+      spec: { kind: 'trace-waterfall', props: { preset: 'checkout' } },
+      caption: md(
+        "Model, illustrative timings. What the trace backend shows once every service's exported spans are assembled by trace id. Every cross-service hop is a **client** span in the caller with a **server** span as its child in the callee; the attributes use semantic-convention keys (`http.route`, `rpc.system`, `db.system`). The ◆ critical path and the largest-self-time span show where the request's time went: here, the payment provider call. Switch to **Async queue** to see a **producer** span whose **consumer** child runs after the request has already returned.",
+      ),
+    },
+  ],
   internals: md(
     "### API, SDK, exporter",
     "- **API** (`go.opentelemetry.io/otel`, `.../otel/trace`, `.../otel/metric`): interfaces such as `trace.Tracer`, `trace.Span`, `metric.Meter`. With no SDK installed, every call is a cheap no-op, which is why libraries can depend on it safely.\n- **SDK** (`go.opentelemetry.io/otel/sdk/trace`, `.../sdk/metric`): `TracerProvider` and `MeterProvider` implementations with a **resource** (who is emitting: `service.name`, `service.version`, `deployment.environment`...), a **sampler**, span processors (normally the batching one) and metric readers.\n- **Exporters** (`.../exporters/otlp/otlptrace/otlptracegrpc`, `.../otlpmetric/otlpmetricgrpc` and HTTP variants) speak OTLP. Their endpoint and headers can come from the standard environment variables (`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES`).",
