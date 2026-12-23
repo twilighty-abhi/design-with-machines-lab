@@ -40,7 +40,7 @@ How they were written and merged is recorded in `tracker/` (issues #1–#30, PRs
 | Web bundle | entry chunk 648 KB / 186 KB gzip; lessons, pages, editor and data load on demand |
 
 ## Review
-Every lesson was reviewed after writing (PRs #40-#47): about 240 corrections across L1-L7 and B1-B8. Each PR file in
+Every lesson was reviewed after writing (PRs #40-#47): 198 of the 487 lessons were corrected, across L1-L7 and B1-B8. Each PR file in
 `tracker/prs/` lists its corrections one per line and the points its reviewer was unsure about.
 
 ## Next
