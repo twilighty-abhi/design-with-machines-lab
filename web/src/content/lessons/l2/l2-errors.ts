@@ -254,7 +254,7 @@ errors.As(err, target)`,
       right: `var target *MyErr
 errors.As(err, &target)`,
       explanation: md(
-        "`errors.As` needs a pointer to the variable it should fill. `go vet` reports it, and at run time it panics:",
+        "`errors.As` needs a pointer to the variable it should fill. `go vet` reports it when `MyErr`'s `Error` method has a pointer receiver (the usual case; with a value receiver `*MyErr` is itself a valid target type, so vet stays silent), and at run time it always panics because the pointer is nil:",
         fence(`main.go:15:14: second argument to errors.As must be a non-nil pointer to either a type that implements error, or to any interface type
 panic: errors: target must be a non-nil pointer`, 'text'),
       ),
