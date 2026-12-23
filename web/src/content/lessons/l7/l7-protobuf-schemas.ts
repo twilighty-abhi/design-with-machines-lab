@@ -73,7 +73,7 @@ message User {
       "Enums become typed `int32` constants like `Status_STATUS_ACTIVE`, with a `String` method.",
       "Messages contain internal state: always use `*User`, never copy a message by value (`go vet` flags copies), and compare with `proto.Equal`, not `==` or `reflect.DeepEqual`.",
     ),
-  },
+  ),
   deepDive: md(
     "### Marshal and unmarshal",
     fence(go`u := &shopv1.User{Id: 150, Name: "go", Scores: []int32{3, 270}, Active: true}
