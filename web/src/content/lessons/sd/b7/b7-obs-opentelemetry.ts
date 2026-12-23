@@ -190,7 +190,7 @@ func main() {
 		}
 		resp.Body.Close()
 	}
-	call("book", "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01") // caller already traced
+	call("book", "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")     // caller already traced
 	call("sold-out", "00-4BF92F3577B34DA6A3CE929D0E0E4736-00F067AA0BA902B7-01") // invalid: uppercase
 
 	fmt.Println("exported spans (in end order):")
