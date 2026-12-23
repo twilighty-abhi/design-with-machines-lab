@@ -29,31 +29,6 @@ export const level3: Level = {
   ],
   projectIds: ['p-rest-api', 'p-url-shortener', 'p-weather-client', 'p-markdown-tool', 'p-file-indexer', 'p-simple-auth'],
   status: 'planned',
-  contentPlan: `Level 3 is authored in six groups, in this order. Network, file-system and server code cannot run in the sandbox (no network, no host files), so those examples are \`runnable: false\` with a reason, and their exercises are graded with \`test\` checks against in-memory fakes (\`strings.Reader\`, \`bytes.Buffer\`, \`testing/fstest.MapFS\`, \`net/http/httptest\`).
-
-### 1. Project and package design (modules 1–4)
-- **Visuals:** \`toolchain\` viz for how a multi-package module builds; static directory trees for layouts (cmd/, internal/).
-- **Exercises:** \`mcq\` and \`findbug\` questions on package boundaries, import cycles and exported API; one \`complete\` exercise that refactors a single file into well-named functions/types.
-
-### 2. Files and encodings (modules 5–8)
-- **Visuals:** \`exec\` traces of an \`io.Reader\` being drained in chunks through \`bufio\`; \`exec\` trace of \`json.Unmarshal\` filling a struct (fields matched by tag).
-- **Exercises:** \`test\`-checked \`challenge\` exercises over \`io.Reader\` inputs (line counter, CSV aggregator, JSON round-trip with tags and a custom \`MarshalJSON\`). The encoding/json/v2 package (GA in Go 1.27) is introduced as a deep dive next to the v1 API.
-
-### 3. HTTP and context (modules 9–14)
-- **Visuals:** \`http\` viz for the request lifecycle with routes like \`GET /items/{id}\` and \`POST /items\` (Go 1.22 ServeMux patterns) and middleware chains \`["logging", "auth"]\`; \`concurrency\` \`select\` scenario to show a context deadline racing a slow operation (labeled conceptual).
-- **Exercises:** \`test\` checks using \`httptest.NewRecorder\` and \`httptest.NewServer\` (loopback-only inside the test process) for handlers, routing with \`Request.PathValue\`, middleware ordering and client timeouts; \`findbug\` on unclosed response bodies and ignored \`ctx\`.
-
-### 4. Standard-library toolbox (modules 15–18)
-- **Visuals:** \`utf8\` viz reused for string iteration and \`strings.Builder\`; \`exec\` traces for time arithmetic; \`interface\` viz reused to show how \`reflect\` reads an interface value’s (type, value) pair.
-- **Exercises:** \`predict\` questions on time formatting with the reference time and on regexp matches; \`test\`-checked exercises (log-line parser with \`regexp\`, struct-tag validator with \`reflect\`).
-
-### 5. Generics (modules 19–21)
-- **Visuals:** \`exec\` trace of instantiation and type inference; \`interface\` viz for constraints as type sets.
-- **Exercises:** \`test\`-checked \`challenge\` exercises: generic \`Map/Filter/Reduce\`, a generic \`Set[T comparable]\` with iterator methods (\`iter.Seq\`, range-over-func since Go 1.23), a generic method (Go 1.27), a constraint with \`~\` terms; \`debug\` exercises with real compiler errors (missing constraint, non-comparable type argument).
-
-### 6. Testing and logging (modules 22–29)
-- **Visuals:** an \`exec\`-style trace of \`go test\` running subtests and cleanups.
-- **Exercises:** the exercises in this group are themselves tests: learners write \`main_test.go\` content (table-driven tests, \`t.Run\` subtests, \`t.Cleanup\`, \`t.TempDir\`, golden files, a fuzz target with a seed corpus, a benchmark using \`b.Loop\` from Go 1.24). Logging exercises use \`log/slog\` (Go 1.21) with a \`TextHandler\`/\`JSONHandler\` writing to a buffer whose content is checked.`,
   modules: [
     {
       id: 'l3-m01-project-structure',

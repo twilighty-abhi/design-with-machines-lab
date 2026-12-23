@@ -31,28 +31,6 @@ export const levelB3: Level = {
   ],
   projectIds: ['pc-postgres-service'],
   status: 'planned',
-  contentPlan: `Level B3 is driven by the database internals lab (\`dblab\`, an in-browser mini SQL engine, labeled as a simulation) and by small Go programs that implement the core data structures. Real PostgreSQL behavior is cited from postgresql.org/docs and kept separate from the simplified model.
-
-### Visuals and labs by module
-- **m1 relational model**: \`dblab\` \`sql-execution\` (parse → plan → execute on a small table; joins and GROUP BY).
-- **m2 query execution**: \`dblab\` \`sql-execution\` with EXPLAIN output; \`dblab\` \`data-growth\` to watch a sequential scan degrade as rows grow from 10^3 to 10^6.
-- **m3 indexes**: \`dblab\` \`index-btree\` (insert keys, watch splits, run range scans); \`dblab\` \`data-growth\` with and without an index.
-- **m4 transactions**: \`dblab\` \`transactions-acid\`, \`isolation-levels\` (dirty/non-repeatable/phantom reads, write skew), \`mvcc\` (xmin/xmax visibility), \`row-locking\` and \`deadlock\`; Go \`db\` viz scenario \`transaction\`.
-- **m5 schema design**: \`arch\` diagram of an OLTP database feeding a reporting replica; ER-style examples in Markdown tables.
-- **m6 scaling databases**: \`dblab\` \`replication\` (lag, read-your-writes) and \`sharding\` (hash vs range, cross-shard query); \`dist\` \`leader-follower\` for failover.
-- **m7 NoSQL**: \`concept\` \`consistent-hashing\` (wide-column/key-value partitioning); \`arch\` designs placing \`postgres\`, \`redis\` and \`search\` nodes by access pattern.
-- **m8 data access**: \`dblab\` \`connection-pool\` and \`caching\`; Go \`db\` viz scenario \`pool\`; \`concept\` \`cache-patterns\`; \`scale\` \`db-bottleneck\` and \`add-cache\`.
-
-### Go implementation exercises (graded by real Go, stdlib only)
-- m2: a tiny iterator-model executor (Scan → Filter → Project) over in-memory rows.
-- m3: B-tree search and insert-with-split (order 4) tested against a sorted-slice oracle; an LSM memtable flush + merge of two sorted runs.
-- m4: an MVCC key-value store with snapshot reads (\`Begin/Get/Put/Commit\`, first-committer-wins); a deadlock detector that finds a cycle in a wait-for graph; a write-ahead log replayed after a simulated crash.
-- m5: a migration runner that applies numbered migrations exactly once against an injected store.
-- m6: hash vs range shard routing (\`ShardFor(key)\`) and a read router that sends reads after a write to the leader.
-- m8: a bounded connection pool built on a buffered channel with context-aware acquire; a cache-aside wrapper with singleflight-style request coalescing.
-
-### Cross-links
-Go track: SQL and PostgreSQL (l5-m13, l5-m14), database/sql (l5-m15), pooling (l5-m17), transactions and isolation (l5-m18), migrations (l5-m19), repositories (l5-m20), caching and Redis (l5-m21, l5-m22).`,
   modules: [
     {
       id: 'b3-m1-relational-model',

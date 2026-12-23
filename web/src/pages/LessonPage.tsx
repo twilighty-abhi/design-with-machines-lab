@@ -12,7 +12,7 @@ import { Quiz } from '../components/Quiz.tsx'
 import { ExerciseCard } from '../components/ExerciseCard.tsx'
 import { Viz } from '../viz/index.tsx'
 import { Eyebrow, Empty, ButtonLink } from '../components/ui.tsx'
-import { glossary } from '../content/catalog.ts'
+import { useGlossary } from '../lib/glossary.ts'
 
 type SectionDef = [id: string, label: string]
 
@@ -198,7 +198,9 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
     const id = window.location.hash.slice(1)
     if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 100)
   }, [])
-  const terms = glossary.filter((g) => lesson.glossary?.includes(g.id) || g.lessons?.includes(lesson.id))
+  const { terms: glossary } = useGlossary()
+  // The lesson's own `glossary` field is the single source of its terms; definitions load lazily.
+  const terms = glossary?.filter((g) => lesson.glossary?.includes(g.id)) ?? []
   let n = 0
   return (
     <div className="mx-auto flex max-w-6xl gap-10">

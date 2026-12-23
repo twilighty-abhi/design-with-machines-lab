@@ -40,8 +40,9 @@ How they were written and merged is recorded in `tracker/` (issues #1–#30, PRs
 ## Next
 1. **Review pass.** Lessons were written by 28 parallel agents. Each was verified by real Go, but prose was only spot-checked.
    A human read-through per level (accuracy, tone, overlap between neighbouring lessons) is the most valuable next step.
-2. **Bundle.** Lesson bodies load on demand (main chunk 2.4 MB, 0.76 MB gzip). The catalog itself (levels with content
-   plans, projects, challenges, glossary) could also be split per page.
+2. **Bundle.** Done (PR 51): every page is a lazy chunk, CodeMirror loads with the first editor, and the entry
+   chunk carries only levels plus a slim lesson/project index (2.36 MB / 762 KB gzip -> 631 KB / 181 KB gzip).
+   Still eager: module `concepts`/`summary` (~55 KB raw, used by the command-palette search).
 3. **Visual requests from authors** (see the PR files): a module-graph / MVS viz, struct⇄JSON mapping, rwmutex and
    pipeline-cancel concurrency scenarios, a circuit-breaker state viz, a trace waterfall, event-time windows,
    itab/two-word interface layout, an auth-failure variant of HttpViz, more `ArchComponentKind`s (etcd/apiserver,
@@ -49,9 +50,9 @@ How they were written and merged is recorded in `tracker/` (issues #1–#30, PRs
    `ConcurrencyVizProps.fix`, `ArchEdge.role: 'consume'`, a scope panel in ExecViz.
 4. **Race detector:** `-race` needs cgo; lessons show documented output. Install gcc for the runner to make it live,
    and reword L4's completion criterion that mentions `-race`.
-5. **CI (GitHub Actions):** tsc + build, `gen-lesson-index --check`, verify-content, check-links, lab tests,
-   `go test` for server and examples. Also type-check `web/scripts/`.
-6. **Glossary:** older terms carry a `lessons` field while newer links live only on lessons; generate one from the other.
+5. **CI (GitHub Actions):** done (PR 51): `.github/workflows/ci.yml` and a weekly, non-blocking `links.yml`;
+   `web/scripts/` is type-checked by `tsconfig.scripts.json`. Not yet run on GitHub (repo not pushed).
+6. **Glossary:** done (PR 51): lesson `glossary` fields are the single source; term -> lessons is derived.
 7. **Time-sensitive content** to refresh on toolchain or ecosystem bumps: recorded tool output (allocation counts,
    `go list -m -u`, govulncheck), action versions in workflow snippets, the Kafka docs URL version.
 8. Config validators (actionlint, kubeconform, terraform validate, nginx -t) for lab and lesson snippets were not run.

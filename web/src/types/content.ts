@@ -221,9 +221,9 @@ export interface LessonSummary {
   title: string
   minutes: number
   skills: SkillId[]
-  objectives: string[]
   quizCount: number
   exerciseIds: string[]
+  /** Glossary term ids, copied from Lesson.glossary (the single source of term -> lesson links). */
   glossary?: string[]
 }
 
@@ -307,8 +307,7 @@ export interface GlossaryTerm {
   id: string
   term: string
   definition: Md
-  /** Lesson ids where it's taught. */
-  lessons?: string[]
+  /** Lessons that teach a term are derived from each Lesson's `glossary` field (lib/glossary.ts). */
   related?: string[]
   link?: string
 }

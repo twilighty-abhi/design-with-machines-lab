@@ -6,7 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b8-m4-storage-media-search',
   title: 'Designing search autocomplete',
   minutes: 18,
-  glossary: ['sd-trie', 'sd-top-k'],
+  glossary: ['sd-trie', 'sd-top-k', 'sd-inverted-index'],
   objectives: [
     'Turn a per-keystroke latency budget into design decisions: in-memory data, precomputation and caching',
     'Explain how a trie answers prefix queries and why caching top-k results per node makes lookups O(prefix length)',

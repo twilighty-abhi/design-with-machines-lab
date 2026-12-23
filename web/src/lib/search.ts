@@ -1,24 +1,34 @@
 /** Client-side full-text search over every piece of course content. */
 import { useEffect, useState } from 'react'
-import { challenges, glossary, levels, projects, reference, lessonIndex } from '../content/catalog.ts'
+import { levels, lessonIndex } from '../content/catalog.ts'
+import { flatById } from './course.ts'
+import { lessonsForTerm, loadGlossary } from './glossary.ts'
+import type { DesignChallenge, GlossaryTerm, Project, ReferenceSection } from '../types/content.ts'
 
-/** Lesson text and exercise prompts load lazily (a separate chunk) the first time search is used. */
+/**
+ * Only levels, modules and lesson titles are always loaded. Two lazy parts arrive the first
+ * time search is used, each in its own chunk: the catalog extras (projects, challenges,
+ * glossary, reference; small, so their hits show up quickly) and the lesson text corpus.
+ */
 type LessonDocs = Record<string, { body: string; exercises: { title: string; prompt: string }[] }>
 let lessonDocs: LessonDocs | undefined
+let extras: { projects: Project[]; challenges: DesignChallenge[]; glossary: GlossaryTerm[]; reference: ReferenceSection[] } | undefined
 let loading: Promise<void> | undefined
 const listeners = new Set<() => void>()
+const arrived = () => { docs = undefined; for (const l of listeners) l() }
 export function loadSearchCorpus(): Promise<void> {
-  loading ??= import('../content/generated/lesson-search.ts').then(
-    (m) => {
-      lessonDocs = Object.fromEntries(m.lessonSearchDocs.map((d) => [d.id, d]))
-      docs = undefined
-      for (const l of listeners) l()
-    },
+  loading ??= Promise.all([
+    Promise.all([import('../content/projects-all.ts'), import('../content/challenges.ts'), loadGlossary(), import('../content/reference.ts')]).then(
+      ([p, c, g, r]) => { extras = { projects: p.projects, challenges: c.challenges, glossary: g, reference: r.reference }; arrived() },
+    ),
+    import('../content/generated/lesson-search.ts').then((m) => { lessonDocs = Object.fromEntries(m.lessonSearchDocs.map((d) => [d.id, d])); arrived() }),
+  ]).then(
+    () => {},
     (e: unknown) => { loading = undefined; throw e },
   )
   return loading
 }
-/** Re-renders when the full-text corpus arrives; returns whether it has. */
+/** Re-renders as the lazy parts arrive; returns whether all of them have. */
 export function useSearchCorpus(enabled = true): boolean {
   const [, bump] = useState(0)
   useEffect(() => {
@@ -28,7 +38,7 @@ export function useSearchCorpus(enabled = true): boolean {
     loadSearchCorpus().catch(() => {})
     return () => { listeners.delete(l) }
   }, [enabled])
-  return !!lessonDocs
+  return !!lessonDocs && !!extras
 }
 
 export type HitKind = 'lesson' | 'planned' | 'module' | 'level' | 'project' | 'glossary' | 'reference' | 'exercise' | 'challenge' | 'lab'
@@ -51,17 +61,21 @@ function build(): Doc[] {
         if (l) {
           const full = lessonDocs?.[l.id]
           add('lesson', l.title, `${lv.id.toUpperCase()} · ${m.title}`, `/lesson/${l.id}`,
-            [meta.summary, ...l.objectives, full?.body ?? '', ...(m.concepts)].join(' '))
+            [meta.summary, full?.body ?? '', ...(m.concepts)].join(' '))
           for (const ex of full?.exercises ?? []) add('exercise', ex.title, `Exercise · ${l.title}`, `/lesson/${l.id}#exercise`, ex.prompt)
         } else add('planned', meta.title, `Planned · ${lv.id.toUpperCase()} · ${m.title}`, `/lesson/${meta.id}`, meta.summary + ' ' + m.concepts.join(' '))
       }
     }
   }
+  const { projects = [], challenges = [], glossary = [], reference = [] } = extras ?? {}
   for (const p of projects) add('project', p.title, `Project · ${p.tier}`, `/projects/${p.id}`, [p.summary, p.description, ...p.learn, ...p.features].join(' '))
   for (const c of challenges) add('challenge', c.title, `Design challenge · ${c.tier}`, `/challenges/${c.id}`, [c.summary, c.problem, ...c.functional].join(' '))
   for (const [id, t, b] of [['architecture', 'Architecture designer', 'canvas components load balancer api gateway kafka redis postgres validation single point of failure'], ['distributed', 'Distributed systems lab', 'cap quorum raft leader election partition saga idempotency backpressure 2pc'], ['database', 'Database internals lab', 'sql b-tree index explain mvcc isolation deadlock replication sharding'], ['scalability', 'Scalability simulator', 'throughput latency p99 queueing cache load balancer rate limit consistent hashing'], ['cloud', 'Cloud & networking lab', 'docker containers kubernetes pods deployment ingress ci/cd terraform tcp dns tls http']])
     add('lab', t, 'Lab', `/labs/${id}`, b)
-  for (const g of glossary) add('glossary', g.term, 'Glossary', `/glossary#${g.id}`, g.definition)
+  for (const g of glossary) {
+    const taught = lessonsForTerm(g.id).map((id) => flatById[id]?.meta.title).filter(Boolean)
+    add('glossary', g.term, taught.length ? `Glossary · ${taught[0]}${taught.length > 1 ? ` +${taught.length - 1}` : ''}` : 'Glossary', `/glossary#${g.id}`, g.definition)
+  }
   for (const sec of reference) for (const it of sec.items) add('reference', it.title, `Reference · ${sec.title}`, `/reference#${sec.id}`, (it.description ?? '') + ' ' + (it.code ?? ''))
   return out
 }
