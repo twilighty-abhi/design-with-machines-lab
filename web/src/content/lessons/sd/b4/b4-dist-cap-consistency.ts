@@ -558,7 +558,7 @@ func TestMonotonicViolation(t *testing.T) {
     "CAP (Gilbert and Lynch): with message loss, no register is both linearizable and always available. The choice exists only during a partition.",
     "\"CA\" is not a distributed design; describe what happens during a partition (refuse = CP, diverge = AP).",
     "PACELC adds the everyday trade-off: without partitions, consistency costs latency.",
-    "Consistency models range from linearizable through sequential, causal and session guarantees to eventual; stronger models cannot stay available under partitions.",
+    "Consistency models range from linearizable through sequential, causal and session guarantees to eventual; linearizable and sequential consistency cannot stay available under partitions, while causal and session guarantees can for clients that stick to one replica.",
     "Choose per operation, provide session guarantees cheaply, and never order cross-machine events with wall clocks.",
   ],
   furtherReading: [
