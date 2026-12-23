@@ -244,7 +244,7 @@ if errors.Is(err, ErrNotFound) {
 	http.Error(w, "not found", http.StatusNotFound)
 	return
 }`,
-      explanation: "If handlers check `sql.ErrNoRows`, every fake must mimic `database/sql`, and moving to pgx's native API (with its own `pgx.ErrNoRows`), a cache or another store means auditing every handler. Translate once, at the boundary.",
+      explanation: "If handlers check `sql.ErrNoRows`, every fake must mimic `database/sql`, and adding a cache in front of the store, or switching to a store that isn't SQL, means auditing every handler. Translate once, at the boundary.",
     },
     {
       title: 'Declaring a huge interface next to the implementation',
