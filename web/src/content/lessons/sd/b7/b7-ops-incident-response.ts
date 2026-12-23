@@ -1,4 +1,5 @@
-import type { ArchDesign, Lesson } from '../../../../types/content.ts'
+import type { Lesson } from '../../../../types/content.ts'
+import type { ArchDesign } from '../../../../types/viz.ts'
 import { fence, md } from '../b6/md.ts'
 
 const exampleCode = `package main
