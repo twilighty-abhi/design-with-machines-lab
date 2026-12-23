@@ -202,8 +202,12 @@ export function Layout({ children }: { children: ReactNode }) {
       const t = e.target as HTMLElement
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable
       if (e.key === 'k' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); setPalette(true); return }
-      if (typing || e.metaKey || e.ctrlKey || e.altKey) return
+      if (typing || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return
       if (document.querySelector('[role="dialog"]')) return
+      // Single-key shortcuts belong to the page only when focus is on the page itself, a link or a
+      // plain button. Diagrams and other focusable widgets (the architecture lab uses f, + and -) keep their keys.
+      const plain = t === document.body || t === document.documentElement || (/^(A|BUTTON|SUMMARY|MAIN)$/.test(t.tagName) && !t.closest('svg'))
+      if (!plain) return
       const wasG = Date.now() - pendingG.current < 900
       pendingG.current = 0
       if (wasG && GO_KEYS[e.key]) { e.preventDefault(); navigate(GO_KEYS[e.key]); return }

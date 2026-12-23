@@ -45,9 +45,11 @@ and gets feedback that teaches.
   `web/scripts/`, `App.tsx`, `main.tsx`, `Editor.tsx`, `CodeEditor.tsx`.
 
 ## Verification
-- `flock ../.tsc.lock npm run build` (tsc + bundle) after merging `main` at `80210cd`: clean.
+- `flock ../.tsc.lock npm run build` (tsc + bundle) after merging `main` at `7075ee1`: clean.
 - `node scripts/gen-lesson-index.ts`: 487 lessons indexed, 0 problems (generated files not committed).
 - `web/scripts/smoke.mjs` against a server built from this branch on port 8795: 33 PASS, 0 FAIL, no browser errors.
+- Keyboard shortcuts exercised in a browser: on a lesson page, inside the architecture lab diagram (no shell
+  shortcut fires) and while typing in the editor (none fires).
 - Screenshots at 1360px (light) and 390px (dark) of every top-level page plus a lesson, a project and a
   challenge: no console errors and no horizontal overflow.
 - Not run: `verify-content` (no content changed) and the server tests (no server change).
@@ -55,5 +57,6 @@ and gets feedback that teaches.
 ## Notes for the merge
 - Branch contains two merges of `main` (after race, then after platform); no rebase.
 - The visual gallery page was left alone, so it is the one page without the new header.
-- A visualization that handles `f`, `g`, `+`, `-`, `[`, `]` or `?` itself would now also trigger a shell shortcut.
-  None does today; the shell ignores keys typed into inputs, editors and open dialogs.
+- Shell shortcuts and widgets: the architecture lab uses `f`, `+` and `-` on its diagram. Single-key shell
+  shortcuts therefore fire only when focus is on the page body, a link or a plain button outside an `svg`, and
+  never when the event was already handled (`defaultPrevented`), so diagram keys keep working.
