@@ -2,6 +2,7 @@ import type { Lesson } from '../../../types/content.ts'
 import { lesson as distributedFailure } from './l7-distributed-failure.ts'
 import { lesson as distributedConsistency } from './l7-distributed-consistency.ts'
 import { lesson as grpcBasics } from './l7-grpc-basics.ts'
+import { lesson as grpcStreaming } from './l7-grpc-streaming.ts'
 
 // Level l7 modules 8–14 (issue #27).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -9,4 +10,5 @@ export const lessons: Lesson[] = [
   distributedFailure,
   distributedConsistency,
   grpcBasics,
+  grpcStreaming,
 ]
