@@ -127,7 +127,7 @@ bob: you borrowed Concurrency in Go`,
   },
   walkthrough: [
     { lines: [8, 15], text: "The `loan` side of a would-be cycle. Instead of importing `notify`, it declares the one-method interface it needs. Doc comments start with the identifier's name, as `go doc` and pkg.go.dev expect." },
-    { lines: [17, 28], text: "`loan` exports exactly three things: `Notifier`, `Desk` and its constructor, and `Lend`. The `notify` field is unexported, so nobody outside can swap it after construction." },
+    { lines: [17, 28], text: "`loan` exports only `Notifier`, `Desk`, its constructor `NewDesk`, and `Lend`. The `notify` field is unexported, so nobody outside can swap it after construction." },
     { lines: [30, 46], text: "The `notify` side. `*Outbox` satisfies `loan.Notifier` implicitly. Its zero value works because `append` on a nil slice allocates, and `Sent` returns a copy so callers can't reach into its state." },
     { lines: [48, 59], text: "`main` is the only package that would import both. Writing to the copy returned by `Sent` doesn't affect the outbox, which still prints both messages." },
   ],

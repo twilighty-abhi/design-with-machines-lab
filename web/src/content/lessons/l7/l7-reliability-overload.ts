@@ -64,7 +64,7 @@ export const lesson: Lesson = {
     "### Retries amplify overload",
     "Each layer that retries three times multiplies load by up to four at that layer; three layers deep that is up to 64×. Use retry budgets (retry at most, say, 10% extra traffic), exponential backoff with jitter, and honor `Retry-After`. Never retry a 503 that says the server is overloaded without backing off.",
     "### Circuit breakers",
-    "On the client side, a circuit breaker stops calling a dependency that is failing, for a cool-down period, then probes it carefully. It sheds load *for* the struggling dependency and fails fast for your own callers. (Implemented in the distributed systems module.)",
+    "On the client side, a circuit breaker stops calling a dependency that is failing, for a cool-down period, then probes it carefully. It sheds load *for* the struggling dependency and fails fast for your own callers. The lesson [Resilient clients](/lesson/l7-communication-resilience) implements one.",
   ),
   example: {
     runnable: true,

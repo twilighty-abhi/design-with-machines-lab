@@ -66,7 +66,7 @@ CGO_ENABLED=0 go build -trimpath -o bin/ ./cmd/...`, 'sh'),
     "This assumes `staticcheck` and `govulncheck` were added with `go get -tool`. Note `gofmt -l` exits 0 even when it lists files, hence the explicit check.",
     "### Recorded output",
     "These were captured locally with Go 1.27.5 on a small sample module.",
-    "`go vet` on a formatting bug:",
+    "`go vet` on a format-string bug:",
     fence(`$ go vet ./...
 price/bad.go:6:29: fmt.Sprintf format %s has arg cents of wrong type int`, 'text'),
     "`go test -cover` and the per-function report:",
@@ -76,7 +76,7 @@ $ go tool cover -func=cover.out
 example.com/shop/price/price.go:6:	Total		83.3%
 example.com/shop/price/price.go:18:	Label		0.0%
 total:					(statements)	71.4%`, 'text'),
-    "And `-race` on this course's machine, which has no C compiler (CI runners such as GitHub's `ubuntu-latest` do have one):",
+    "And `-race` where no C compiler is available, as in this course's code sandbox (CI runners such as GitHub's `ubuntu-latest` do have one):",
     fence(`$ go test -race ./...
 go: -race requires cgo; enable cgo by setting CGO_ENABLED=1`, 'text'),
     "### Keeping it fast",

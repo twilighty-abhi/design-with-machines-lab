@@ -122,7 +122,8 @@ ALTER TABLE users ADD COLUMN full_name text;
 
 -- step 3: backfill in batches, repeated until 0 rows are updated
 UPDATE users SET full_name = name
-WHERE id IN (SELECT id FROM users WHERE full_name IS NULL LIMIT 1000);
+WHERE id IN (SELECT id FROM users
+             WHERE full_name IS NULL AND name IS NOT NULL LIMIT 1000);
 
 -- step 6: contract, releases later
 ALTER TABLE users DROP COLUMN name;`, 'sql'),
@@ -242,7 +243,7 @@ at 10%: 1002 users; at 50%: 5002 users; lost on ramp-up: 0`,
         'Add it and drop the old table in the same migration',
       ],
       answer: 1,
-      explanation: "A NOT NULL column without a default fails for old code that doesn't set it (and can't be added to a table with existing rows at all). Expand nullable, write, backfill, then constrain.",
+      explanation: "A NOT NULL column without a default fails for old code that doesn't set it (and can't be added to a table with existing rows at all). Expand nullable, write, backfill, then constrain. On a big PostgreSQL table, constrain without a long lock: add `CHECK (country IS NOT NULL) NOT VALID`, then `VALIDATE CONSTRAINT` (which does not block writes); PostgreSQL 12+ can then `SET NOT NULL` without rescanning.",
     },
     {
       kind: 'predict',

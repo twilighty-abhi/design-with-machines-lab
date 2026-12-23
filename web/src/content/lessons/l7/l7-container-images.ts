@@ -164,7 +164,7 @@ loc, err := time.LoadLocation("America/New_York")`,
       title: 'Building a dynamically linked binary for a static base',
       wrong: `RUN go build -o /out/api ./cmd/api`,
       right: `RUN CGO_ENABLED=0 go build -o /out/api ./cmd/api`,
-      explanation: "With cgo on, the binary depends on the glibc dynamic loader. On `static` or `scratch` the container fails immediately with `exec /api: no such file or directory`, which is confusing because `/api` is right there; it's the loader that's missing.",
+      explanation: "With cgo on, a binary that uses `net` or `os/user` (almost every service) links against glibc and depends on its dynamic loader. On `static` or `scratch` the container fails immediately with `exec /api: no such file or directory`, which is confusing because `/api` is right there; it's the loader that's missing.",
     },
   ],
   bestPractices: [

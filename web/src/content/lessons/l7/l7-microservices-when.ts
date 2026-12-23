@@ -25,7 +25,7 @@ export const lesson: Lesson = {
   ),
   internals: md(
     "### The distributed-systems tax, in numbers",
-    "If a request needs *n* services to respond synchronously and each is independently available a fraction *p* of the time, the chain is available about *pⁿ*. At 99.9% per service: one hop 99.90%, five hops 99.50%, ten hops 99.00%, which is over seven hours of failed requests a month. Latency adds up the same way, and tail latency gets worse: the slowest of *n* calls dominates. (Real failures are often correlated, so treat this as a model, not a law.)",
+    "If a request needs *n* services to respond synchronously and each is independently available a fraction *p* of the time, the chain is available about *pⁿ*. At 99.9% per service: one hop 99.90%, five hops 99.50%, ten hops 99.00%, which is over seven hours of failed requests a month. Latency compounds too: in a sequential chain the hops' latencies add, and in a fan-out the request waits for the slowest of *n* calls, so the chance that *some* call hits its own p99 grows with *n* (tail amplification). (Real failures are often correlated, so treat this as a model, not a law.)",
     "### What else you sign up for",
     "- Network failure handling on every call: timeouts, retries, idempotency (see [Designing for partial failure](/lesson/l7-distributed-failure)).\n- No cross-service transactions: sagas, outboxes and eventual consistency.\n- Versioned contracts between teams (protobuf or OpenAPI), deployed independently.\n- Per-service CI/CD, observability (distributed tracing), on-call and infrastructure cost.",
     "### A modular monolith in Go",

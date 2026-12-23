@@ -30,7 +30,7 @@ export const lesson: Lesson = {
     ),
     "Prometheus also has a **summary**, which computes quantiles in the client; those quantiles can't be aggregated across instances, so histograms are usually preferred for services.",
     "### Why not averages",
-    "Latency distributions are skewed. If 99 requests take 10 ms and one takes 5 s, the mean is about 60 ms, a number no user experienced. The p99 (5 s) shows the problem. Alert on percentiles or on the fraction of requests over a threshold, both of which histograms give you.",
+    "Latency distributions are skewed. If 98 requests take 10 ms and two take 5 s, the mean is about 110 ms, a number no user experienced. The p99 (5 s) shows the problem. Alert on percentiles or on the fraction of requests over a threshold, both of which histograms give you.",
     "### What to measure",
     list(
       "**RED** for every request-driven service: **R**ate (requests/s), **E**rrors (failed requests/s), **D**uration (latency histogram). Three metrics, labelled by route and status class, cover most service dashboards.",

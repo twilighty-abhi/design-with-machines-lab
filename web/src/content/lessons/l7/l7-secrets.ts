@@ -301,7 +301,7 @@ func main() {
       kind: 'debug',
       difficulty: 'medium',
       prompt: md(
-        "This `Secret` type only implements `String`, so it still leaks through `%#v`, `encoding/json` (which would print `{}` and hide the field) and slog. Make it redact itself on **every** path: `%v`, `%+v`, `%s`, `%#v`, `json.Marshal` and a slog `JSONHandler`.",
+        "This `Secret` type only implements `String`. That covers `%v` and `%s`, but `%#v` still prints the plaintext field, and `encoding/json` and slog's `JSONHandler` silently encode it as `{}` (hidden, but indistinguishable from an empty value). Make it redact itself explicitly on **every** path: `%v`, `%+v`, `%s`, `%#v`, `json.Marshal` and a slog `JSONHandler`.",
         "Requirements: `%#v` of a `Secret` prints `Secret([REDACTED])`; JSON encodes it as the string `\"[REDACTED]\"`; slog logs the string `[REDACTED]`; `Reveal()` still returns the plaintext.",
       ),
       starter: `package main

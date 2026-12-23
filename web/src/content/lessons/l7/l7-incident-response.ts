@@ -125,7 +125,7 @@ func main() {
 	events := []Event{
 		{at("14:21"), "mitigated", "rolled back orders v1.42 -> v1.41; errors back to baseline"},
 		{at("14:02"), "impact-start", "orders v1.42 reaches 100%; checkouts with discount codes fail"},
-		{at("14:09"), "alert", "page: checkout availability burn rate 1h=31 5m=40"},
+		{at("14:09"), "alert", "page: checkout availability burn rate 1h=14.6 5m=120"},
 		{at("14:12"), "ack", "on-call acknowledges, declares SEV2, opens #inc-checkout"},
 		{at("14:15"), "note", "incident commander: roll back the 14:00 deploy first"},
 		{at("15:40"), "resolved", "fix for nil map in discount code merged and deployed"},
@@ -152,7 +152,7 @@ func main() {
 	}
 }`,
     expectedOutput: `14:02  impact-start orders v1.42 reaches 100%; checkouts with discount codes fail
-14:09  alert        page: checkout availability burn rate 1h=31 5m=40
+14:09  alert        page: checkout availability burn rate 1h=14.6 5m=120
 14:12  ack          on-call acknowledges, declares SEV2, opens #inc-checkout
 14:15  note         incident commander: roll back the 14:00 deploy first
 14:21  mitigated    rolled back orders v1.42 -> v1.41; errors back to baseline
