@@ -7,6 +7,8 @@ import { lesson as l2LenCapReslicing } from './l2-len-cap-reslicing.ts'
 import { lesson as l2LenCapPrealloc } from './l2-len-cap-prealloc.ts'
 import { lesson as l2AppendAliasing } from './l2-append-aliasing.ts'
 import { lesson as l2CopyCloneEdit } from './l2-copy-clone-edit.ts'
+import { lesson as l2MapsIdioms } from './l2-maps-idioms.ts'
+import { lesson as l2MapsReference } from './l2-maps-reference.ts'
 
 // Level 2 modules 1–12 (issue #1).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -19,4 +21,6 @@ export const lessons: Lesson[] = [
   l2LenCapPrealloc,
   l2AppendAliasing,
   l2CopyCloneEdit,
+  l2MapsIdioms,
+  l2MapsReference,
 ]
