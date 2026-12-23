@@ -1,5 +1,10 @@
 import type { Lesson } from '../../../types/content.ts'
+import { lesson as l2Arrays } from './l2-arrays.ts'
+import { lesson as l2ArraysWhen } from './l2-arrays-when.ts'
 
 // Level 2 modules 1–12 (issue #1).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
-export const lessons: Lesson[] = []
+export const lessons: Lesson[] = [
+  l2Arrays,
+  l2ArraysWhen,
+]
