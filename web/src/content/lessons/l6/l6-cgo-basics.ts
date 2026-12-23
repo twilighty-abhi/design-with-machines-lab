@@ -81,7 +81,7 @@ export const lesson: Lesson = {
     "**cgo** lets a Go package call C. You write `import \"C\"` and put C code, usually `#include` lines, in a comment directly above it. The go command then runs the `cgo` tool, which generates Go and C glue, compiles the C part with the system C compiler (gcc or clang), and links everything into one binary.",
     "Go has cgo because the world has decades of C: SQLite, system libraries, GPU drivers, codecs, vendor SDKs. Rewriting them isn't always realistic, and cgo makes them usable from Go.",
     "But C and Go disagree about memory. Go has a moving-stack, garbage-collected heap; C has `malloc`/`free` and keeps raw pointers wherever it likes. Most of cgo's rules exist to stop C from holding pointers the Go GC doesn't know about. This lesson covers the mechanics and those rules. The next one covers what cgo costs you.",
-    "> This course's sandbox, like the machine its examples were recorded on, has **no C compiler**, so cgo programs here are shown statically. Their expected output is what the code computes, not a recorded run. The exercises practice the same ownership rules in pure Go.",
+    "> This course's sandbox has **no C compiler**, so cgo programs here can't run in the browser. Their output was recorded with Go 1.27.5 and gcc on linux/amd64. The exercises practice the same ownership rules in pure Go.",
   ),
   analogy: md(
     "Go and C are two countries with different property laws. In Go-land a caretaker (the GC) tracks every house and can move houses around. In C-land you own what you buy and you must demolish it yourself. cgo is the border crossing: you can carry copies of documents across (`C.CString`, `C.GoString`), you can show a C official your Go house for the length of a visit (passing a Go pointer during a call), but the official may not keep the address after you leave, because the caretaker might move or demolish the house.",
@@ -191,7 +191,7 @@ func goLog(msg *C.char) {
   ),
   example: {
     runnable: false,
-    notRunnableReason: 'cgo needs a C compiler (gcc or clang), which the sandbox does not have. Expected output below is computed by hand from the code, not recorded.',
+    notRunnableReason: 'cgo needs a C compiler (gcc or clang), which the sandbox does not have. The output below was recorded with `go run .` (Go 1.27.5, gcc, linux/amd64).',
     code: cgoProgram,
     expectedOutput: `3
 [0 1 4 9 16]
@@ -199,11 +199,11 @@ hello, cgo
 hello`,
   },
   walkthrough: [
-    { lines: [3, 20], text: "The preamble: two `#include`s and two `static` C functions. Static functions may be called from Go; static *variables* may not be referenced." },
-    { lines: [21, 21], text: "`import \"C\"` must come immediately after the preamble, in its own import declaration. It also makes the file cgo-only: with `CGO_ENABLED=0` this file is excluded from the build." },
-    { lines: [28, 30], text: "`C.CString` mallocs a NUL-terminated copy; `defer C.free(...)` releases it on every return path. `count_vowels` sees `e`, `o`, `o` and returns 3." },
-    { lines: [32, 34], text: "A `[]C.int` is Go memory with C-compatible elements. Passing `&nums[0]` is allowed: it's pinned during the call and holds no Go pointers. C writes 0, 1, 4, 9, 16 into it." },
-    { lines: [36, 37], text: "`C.GoString` copies up to the NUL; `C.GoBytes` copies exactly 5 bytes. Both produce ordinary Go values that remain valid after `C.free`." },
+    { lines: [3, 18], text: "The preamble: two `#include`s and two `static` C functions. Static functions may be called from Go; static *variables* may not be referenced." },
+    { lines: [19, 19], text: "`import \"C\"` must come immediately after the preamble, in its own import declaration. It also makes the file cgo-only: with `CGO_ENABLED=0` this file is excluded from the build." },
+    { lines: [27, 29], text: "`C.CString` mallocs a NUL-terminated copy; `defer C.free(...)` releases it on every return path. `count_vowels` sees `e`, `o`, `o` and returns 3." },
+    { lines: [31, 33], text: "A `[]C.int` is Go memory with C-compatible elements. Passing `&nums[0]` is allowed: it's pinned during the call and holds no Go pointers. C writes 0, 1, 4, 9, 16 into it." },
+    { lines: [35, 36], text: "`C.GoString` copies up to the NUL; `C.GoBytes` copies exactly 5 bytes. Both produce ordinary Go values that remain valid after `C.free`." },
   ],
   mistakes: [
     {
@@ -230,7 +230,11 @@ C.process(unsafe.Pointer(&r))`,
 defer C.free(unsafe.Pointer(cname))
 r := C.struct_req{name: cname, n: 1} // a C struct holding a C pointer
 C.process(&r)`,
-      explanation: "The struct contains a Go string, i.e. a pointer to Go memory that isn't pinned. When that string's bytes live in the Go heap, the default `cgocheck=1` check panics at the call with a `runtime error: argument of cgo function has Go pointer to unpinned Go ...` message. Build C-side structs with C memory.",
+      explanation: md(
+        "The struct contains a Go string, i.e. a pointer to Go memory that isn't pinned. When that string's bytes live in the Go heap, the default `cgocheck=1` check panics at the call. Recorded with Go 1.27.5 and gcc:",
+        fence(`panic: runtime error: argument of cgo function has Go pointer to unpinned Go string`, 'text'),
+        "Build C-side structs with C memory.",
+      ),
     },
     {
       title: 'Letting C keep a Go pointer',
