@@ -6,7 +6,7 @@
  * explicit `.ts` extensions for relative imports, so Node can load content
  * directly (scripts/verify-content runs every example through real Go).
  */
-import type { Md, VizSpec } from './viz.ts'
+import type { ArchDesign, Md, VizSpec } from './viz.ts'
 export type { Md } from './viz.ts'
 
 /**
@@ -31,6 +31,16 @@ export type SkillId =
   | 'backend'
   | 'performance'
   | 'production'
+  // Track B — system design
+  | 'cs-foundations'
+  | 'architecture'
+  | 'databases'
+  | 'distributed'
+  | 'scalability'
+  | 'cloud'
+  | 'reliability'
+  | 'security'
+  | 'system-design'
 
 export type Difficulty = 'easy' | 'medium' | 'hard'
 
@@ -168,6 +178,26 @@ export interface Lesson {
   furtherReading: Link[]
   /** Glossary term ids referenced in this lesson. */
   glossary?: string[]
+
+  // ---- Optional sections used by Track B (system design) lessons. ----------
+  // Progression: intro (intuition) → visual → internals (technical fundamentals)
+  // → architecture → tradeoffs → example/walkthrough (practical Go implementation)
+  // → failureExperiment → production → mistakes → practices → quiz → exercises
+  // → realWorld → summary → furtherReading.
+  /** Additional visuals beyond `visual` (any lesson may use this). */
+  moreVisuals?: { spec: VizSpec; caption: Md }[]
+  /** Architecture diagram for the concept (usually kind 'arch'). */
+  architecture?: { spec: VizSpec; caption: Md }
+  /** When to choose what, and what it costs. Never a universal answer. */
+  tradeoffs?: Md
+  /** A guided failure experiment (usually a 'dist' / 'dblab' / 'scale' / 'cloud' spec) with what to try and observe. */
+  failureExperiment?: { spec?: VizSpec; instructions: Md }
+  /** Production considerations: operations, monitoring, cost, security. */
+  production?: Md
+  /** Real-world examples, with sources where claims are specific. */
+  realWorld?: Md
+  /** Explicit link to the Go track: lessons that teach the Go needed and how this concept maps to Go code. */
+  goConnection?: { lessons: string[]; note: Md }
 }
 
 /** A lesson listed in the roadmap. `ready` lessons have full content in the lesson registry. */
@@ -190,8 +220,12 @@ export interface Module {
   lessons: LessonMeta[]
 }
 
+export type TrackId = 'go' | 'sd' | 'prod'
+
 export interface Level {
-  id: string // "l1".."l7"
+  id: string // "l1".."l7" (Go track), "b1".."b8" (system design track)
+  /** Learning track; defaults to 'go' when omitted. */
+  track?: TrackId
   number: number
   title: string
   goal: string
@@ -220,6 +254,10 @@ export interface ProjectMilestone {
 
 export interface Project {
   id: string
+  /** Track C (production system engineering) projects combine both tracks. Defaults to 'go'. */
+  track?: TrackId
+  /** For track 'prod': lesson ids from the system design track this project applies. */
+  sdConcepts?: string[]
   title: string
   tier: 'beginner' | 'intermediate' | 'advanced' | 'professional'
   levelId: string
@@ -253,4 +291,63 @@ export interface ReferenceSection {
   id: string
   title: string
   items: { title: string; code?: string; description?: Md }[]
+}
+
+// ----- Learning tracks -----------------------------------------------------
+
+export interface Track {
+  id: TrackId
+  title: string
+  short: string
+  description: string
+  /** Level ids in order (empty for 'prod', which is a project path). */
+  levelIds: string[]
+}
+
+/** Track C: an ordered path of combined projects. */
+export interface ProdStage {
+  id: string
+  title: string
+  summary: Md
+  /** Project ids (track 'prod') in order. */
+  projectIds: string[]
+  /** Recommended Go and system design lessons before this stage. */
+  prerequisites: string[]
+}
+
+// ----- System design challenges ---------------------------------------------
+
+/** A step where the learner writes their own answer first, then compares with the reference. */
+export interface ChallengeStep {
+  prompt: Md
+  /** Hidden until the learner submits an answer for this step. */
+  reference: Md
+}
+
+export interface DesignChallenge {
+  id: string
+  title: string
+  tier: 'beginner' | 'intermediate' | 'advanced'
+  summary: string
+  /** 1. */ problem: Md
+  /** 2. */ functional: string[]
+  /** 3. */ nonFunctional: string[]
+  /** 4. Questions the learner should ask; each answer revealed on demand. */
+  clarifyingQuestions: { q: string; a: Md }[]
+  /** 5. */ estimation: ChallengeStep
+  /** 6. */ api: ChallengeStep
+  /** 7. */ schema: ChallengeStep
+  /** 8. Learner sketches in the architecture designer; reference is a design + explanation. */
+  highLevel: { prompt: Md; reference: ArchDesign; explanation: Md }
+  /** 9. */ lowLevel: ChallengeStep
+  /** 10. */ scalability: ChallengeStep
+  /** 11. */ reliability: ChallengeStep
+  /** 12. */ security: ChallengeStep
+  /** 13. */ cost: ChallengeStep
+  /** 14. Self-assessment rubric. */
+  evaluation: string[]
+  /** Lessons (either track) that prepare for this challenge. */
+  relatedLessons: string[]
+  /** How you would build the core of it in Go. */
+  goImplementation?: Md
 }
