@@ -1,5 +1,5 @@
 import type { Lesson } from '../../../../types/content.ts'
-import { fence, md } from '../b2/md.ts'
+import { md } from '../b2/md.ts'
 
 export const lesson: Lesson = {
   id: 'b8-method-estimation-drills',
