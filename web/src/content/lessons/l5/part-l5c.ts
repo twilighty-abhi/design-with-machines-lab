@@ -11,6 +11,7 @@ import { lesson as rateLimiting } from './l5-rate-limiting.ts'
 import { lesson as apiDocs } from './l5-api-docs.ts'
 import { lesson as configuration } from './l5-configuration.ts'
 import { lesson as envVars } from './l5-env-vars.ts'
+import { lesson as gracefulShutdown } from './l5-graceful-shutdown.ts'
 
 // Level l5 modules 21–30 (issue #21).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -27,4 +28,5 @@ export const lessons: Lesson[] = [
   apiDocs,
   configuration,
   envVars,
+  gracefulShutdown,
 ]
