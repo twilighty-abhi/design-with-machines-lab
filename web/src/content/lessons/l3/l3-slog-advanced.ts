@@ -152,10 +152,10 @@ func main() {
     { lines: [9, 18], text: "`User` implements `slog.LogValuer`. Whenever a `User` is an attribute value, the handler logs `LogValue()`'s result, a group with only the ID. The e-mail and token can't leak through this path." },
     { lines: [20, 32], text: "The wrapper embeds the real handler (so `Enabled` is promoted) and overrides `Handle`: if the context carries a request ID, it appends an attribute, then delegates." },
     { lines: [34, 40], text: "`WithAttrs` and `WithGroup` re-wrap the inner handler's result. Without these, `base.With(...)` on line 52 would return a plain `JSONHandler` and the request ID would never appear." },
-    { lines: [42, 52], text: "Build the handler chain once: JSON handler (time removed for stable output) inside the wrapper. `With` returns a derived logger; every record it writes starts with `service=checkout`." },
-    { lines: [54, 59], text: "`slog.Group` nests attributes into an object. The `user` attribute is resolved through `LogValue`, so the output is `{\"id\":42}`." },
-    { lines: [61, 63], text: "`InfoContext` passes `ctx` to the handler, which adds `request_id`. The plain `Info` calls above use `context.Background()`, so they have none." },
-    { lines: [65, 66], text: "`WithGroup(\"db\")` opens a group: the record's own attributes land inside `db`, while `service`, added before the group was opened, stays at the top level." },
+    { lines: [42, 53], text: "Build the handler chain once: JSON handler (time removed for stable output) inside the wrapper. `With` returns a derived logger; every record it writes starts with `service=checkout`." },
+    { lines: [55, 60], text: "`slog.Group` nests attributes into an object. The `user` attribute is resolved through `LogValue`, so the output is `{\"id\":42}`." },
+    { lines: [62, 64], text: "`InfoContext` passes `ctx` to the handler, which adds `request_id`. The plain `Info` calls above use `context.Background()`, so they have none." },
+    { lines: [66, 67], text: "`WithGroup(\"db\")` opens a group: the record's own attributes land inside `db`, while `service`, added before the group was opened, stays at the top level." },
   ],
   mistakes: [
     {
