@@ -14,6 +14,7 @@ import { lesson as l2NestedStructs } from './l2-nested-structs.ts'
 import { lesson as l2NestedCopying } from './l2-nested-copying.ts'
 import { lesson as l2StructTags } from './l2-struct-tags.ts'
 import { lesson as l2PointersNewEscape } from './l2-pointers-new-escape.ts'
+import { lesson as l2ReceiversChoosing } from './l2-receivers-choosing.ts'
 
 // Level 2 modules 1–12 (issue #1).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -33,4 +34,5 @@ export const lessons: Lesson[] = [
   l2NestedCopying,
   l2StructTags,
   l2PointersNewEscape,
+  l2ReceiversChoosing,
 ]
