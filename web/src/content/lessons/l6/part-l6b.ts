@@ -13,6 +13,7 @@ import { lesson as compilerInspecting } from './l6-compiler-inspecting.ts'
 import { lesson as interfaceRepresentation } from './l6-interface-representation.ts'
 import { lesson as interfaceCosts } from './l6-interface-costs.ts'
 import { lesson as reflectionInternals } from './l6-reflection-internals.ts'
+import { lesson as reflectionPerformance } from './l6-reflection-performance.ts'
 
 // Level l6 modules 8–16 (issue #23).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -31,4 +32,5 @@ export const lessons: Lesson[] = [
   interfaceRepresentation,
   interfaceCosts,
   reflectionInternals,
+  reflectionPerformance,
 ]
