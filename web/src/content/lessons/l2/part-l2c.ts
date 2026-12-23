@@ -8,6 +8,7 @@ import { lesson as sentinelErrors } from './l2-sentinel-errors.ts'
 import { lesson as errorTypes } from './l2-error-types.ts'
 import { lesson as errorsIsAs } from './l2-errors-is-as.ts'
 import { lesson as panicLesson } from './l2-panic.ts'
+import { lesson as recoverLesson } from './l2-recover.ts'
 
 // Level 2 modules 20–26 (issue #3).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -21,4 +22,5 @@ export const lessons: Lesson[] = [
   errorTypes,
   errorsIsAs,
   panicLesson,
+  recoverLesson,
 ]
