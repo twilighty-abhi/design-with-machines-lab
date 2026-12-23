@@ -42,7 +42,7 @@ export const lesson: Lesson = {
     list(
       "**Head sampling** decides when the root span starts, usually with a ratio based on the trace ID, and records the decision in the `sampled` flag of `traceparent`. Downstream services follow the parent's decision (a *parent-based* sampler), so traces are complete. Cheap, but it decides before knowing whether the request will be slow or fail: at 1% you keep only 1% of your errors.",
       "**Tail sampling** buffers all spans of a trace (for example in the OpenTelemetry Collector) and decides once the trace is complete: keep all errors, all requests over 1 s, and 1% of the rest. Much better visibility; costs memory and a stateful collector tier that must see all spans of a trace.",
-      "Because ratio samplers are a deterministic function of the trace ID, every service that sees the same trace makes the same decision even without propagation.",
+      "Because ratio samplers are a deterministic function of the trace ID, every service that uses the same ratio makes the same decision for a given trace even without propagation.",
     ),
     "### Traces versus metrics",
     "Traces explain individual requests; metrics show distributions cheaply. Use latency histograms to notice that p99 rose, then exemplars or a trace search (`duration > 1s`) to find representative slow traces and read them.",
@@ -122,7 +122,7 @@ func main() {
   },
   walkthrough: [
     { lines: [8, 23], text: "A recorded trace as a flat list of spans with parent links, the same shape a tracing backend stores. Times are relative to the trace start." },
-    { lines: [25, 34], text: "Rebuilding the tree: a span's children are the spans whose `Parent` is its ID." },
+    { lines: [25, 33], text: "Rebuilding the tree: a span's children are the spans whose `Parent` is its ID." },
     { lines: [36, 50], text: "Self time marks every millisecond covered by at least one child and counts the rest. Pricing, inventory and recs overlap, so their union (40–110 ms) counts once." },
     { lines: [52, 58], text: "Draw each span as a bar at its start offset (1 `#` ≈ 5 ms), indenting children." },
     { lines: [60, 62], text: "Reading the output: the root has only 4 ms of self time, so the latency is in its children. Auth and cart run **sequentially** (2–12, 12–40): could they overlap? The three calls at 40 ms run in **parallel**, and the request waits 70 ms for `inventory.Check`, the critical path. Making pricing faster would change nothing." },

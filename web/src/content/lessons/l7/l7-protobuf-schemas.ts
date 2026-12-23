@@ -210,7 +210,7 @@ func main() {
     {
       title: 'Copying or comparing messages like plain structs',
       wrong: go`a := *req       // copies internal state; go vet: assignment copies lock value
-if *req == *other { // doesn't compile for messages with slices or maps
+if *req == *other { // doesn't compile: generated messages are deliberately not comparable
 }`,
       right: go`a := proto.Clone(req).(*pb.User)
 if proto.Equal(req, other) {
