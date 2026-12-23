@@ -12,16 +12,32 @@ const scan = (v: unknown) => {
   else if (v && typeof v === 'object') Object.values(v).forEach(scan)
 }
 scan(lessonList); scan(levels); scan(projects); scan(glossary); scan(reference)
-const skip = (u: string) => /localhost|127\.0\.0\.1|example\.(com|org)|proxy\.golang\.org,direct/.test(u)
+// Skip loopback, example domains and RFC 5737 / RFC 3849 documentation addresses used in prose.
+const skip = (u: string) => /localhost|127\.0\.0\.1|example\.(com|org|net)|proxy\.golang\.org,direct|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|\[2001:db8/.test(u) || /^https?:\/\/$/.test(u)
 
 const pageCache = new Map<string, Promise<{ status: number; body: string }>>()
 const get = (u: string) => {
   if (!pageCache.has(u))
-    pageCache.set(u, fetch(u, { redirect: 'follow', headers: { 'User-Agent': 'go-academy-linkcheck' }, signal: AbortSignal.timeout(20000) })
-      .then(async (r) => ({ status: r.status, body: await r.text() }))
-      .catch((e) => ({ status: 0, body: String(e) })))
+    pageCache.set(u, (async () => {
+      // Some sites (e.g. Wikipedia) reject unknown bot user agents; retry with a curl-style one.
+      for (const ua of ['go-academy-linkcheck', 'curl/8.5.0']) {
+        try {
+          const r = await fetch(u, { redirect: 'follow', headers: { 'User-Agent': ua }, signal: AbortSignal.timeout(20000) })
+          if (r.status === 403 && ua !== 'curl/8.5.0') continue
+          return { status: r.status, body: await r.text() }
+        } catch (e) {
+          if (ua === 'curl/8.5.0') return { status: 0, body: String(e) }
+        }
+      }
+      return { status: 0, body: '' }
+    })())
   return pageCache.get(u)!
 }
+
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** id/name attributes, quoted or not; GitHub prefixes rendered-markdown ids with "user-content-". */
+const hasAnchor = (body: string, a: string) =>
+  new RegExp(`(id|name)=["']?(user-content-)?${esc(decodeURIComponent(a))}(["'\\s>])`).test(body)
 
 const list = [...urls].filter((u) => !skip(u)).sort()
 const bad: string[] = []
@@ -32,7 +48,7 @@ await Promise.all(Array.from({ length: 8 }, async () => {
     const [base, anchor] = u.split('#')
     const r = await get(base)
     if (r.status < 200 || r.status >= 400) bad.push(`${r.status} ${u}`)
-    else if (anchor && r.body && !new RegExp(`(id|name)=["']${anchor.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`).test(r.body)) bad.push(`missing anchor ${u}`)
+    else if (anchor && r.body && !hasAnchor(r.body, anchor)) bad.push(`missing anchor ${u}`)
   }
 }))
 for (const b of bad) console.log('✗', b)
