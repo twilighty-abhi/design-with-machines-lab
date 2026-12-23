@@ -233,7 +233,7 @@ buf = append(buf, 3)  // overwrites the 2 in log!`,
 func withExtra(s []int) []int {
 	return append(s[:len(s):len(s)], 2) // full slice expression: cap == len
 }`,
-      explanation: "When the caller's slice has spare capacity, a callee's `append` writes into memory the caller considers free. The two results then alias each other. Capping capacity with `s[:len(s):len(s)]` (or cloning) forces `append` to allocate. The full slice expression is covered in the next module.",
+      explanation: "When the caller's slice has spare capacity, a callee's `append` writes into memory the caller considers free. The two results then alias each other. Capping capacity with `s[:len(s):len(s)]` (or cloning) forces `append` to allocate. The full slice expression was introduced in [Slice internals](/lesson/l2-slices-internals); [Reslicing and the full slice expression](/lesson/l2-len-cap-reslicing) covers it in depth.",
     },
     {
       title: 'Storing a caller\'s slice without copying',

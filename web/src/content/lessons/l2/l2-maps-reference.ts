@@ -78,7 +78,7 @@ export const lesson: Lesson = {
   ],
   internals: md(
     "### Spec guarantees",
-    "- Maps are reference types in the sense that a map value refers to an underlying data structure; copying a map value does not copy the entries. The zero value is `nil`, and writing to a nil map panics.\n- Map elements are **not addressable**: `&m[k]` and `m[k].Field = v` are compile errors.\n- The spec says nothing about concurrency; the Go memory model says programs with data races have undefined results, and the `sync` package documents that maps need external synchronization.",
+    "- The zero value of a map is `nil`, and writing to a nil map panics. Copying a map value does not copy the entries: every copy refers to the same underlying data structure (Effective Go: \"Like slices, maps hold references to an underlying data structure\").\n- Map elements are **not addressable**: `&m[k]` and `m[k].Field = v` are compile errors.\n- The spec says nothing about concurrency; the Go memory model says a program with a data race may behave unpredictably, and the Go FAQ states that map operations are not atomic, so concurrent access needs external synchronization.",
     "### gc implementation detail",
     "- A `map[K]V` value is a single pointer to the runtime's map header, so passing it costs one word.\n- The runtime sets a \"writing\" flag during map writes. If another access sees the flag, it calls `fatal(\"concurrent map writes\")` (or `concurrent map read and map write`). A fatal error is **not a panic**: deferred functions don't run and `recover` cannot stop it. Detection is best-effort; a race can also go undetected and silently corrupt data, which is why `go test -race` exists.",
   ),

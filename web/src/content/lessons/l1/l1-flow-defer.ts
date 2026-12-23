@@ -36,7 +36,7 @@ export const lesson: Lesson = {
 		'Avoid the defer-in-a-loop pitfall and know that os.Exit skips deferred calls',
 	],
 	skills: ['fundamentals', 'errors'],
-	intro: `\`defer f(args)\` schedules the call \`f(args)\` to run **when the surrounding function returns** — whether it returns normally, returns early from any of five \`return\` statements, or unwinds because of a panic.
+	intro: `\`defer f(args)\` schedules the call \`f(args)\` to run **when the surrounding function returns** — whether it returns normally, returns early from any of its \`return\` statements, or unwinds because of a panic.
 
 The problem it solves is cleanup. Without it, every exit path of a function must remember to close the file, unlock the mutex or finish the span — and the one path someone adds next year forgets. With \`defer\`, you put the cleanup **right next to the acquisition**:
 

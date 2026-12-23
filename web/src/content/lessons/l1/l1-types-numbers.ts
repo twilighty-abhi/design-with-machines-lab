@@ -37,12 +37,12 @@ The default choices: \`int\` for integers, \`float64\` for real numbers. Reach f
 - **Default types:** an untyped integer constant becomes \`int\`, a floating constant \`float64\`, a rune constant \`rune\`, a complex constant \`complex128\` — e.g. in \`x := 3\` and \`y := 2.5\`.
 
 ### gc implementation detail
-On the 64-bit targets you'll use almost everywhere (amd64, arm64), \`int\` and \`uint\` are **64 bits**; on 32-bit targets (386, arm, wasm-adjacent ports) they're 32. \`strconv.IntSize\` reports which one you got. Arithmetic compiles to plain machine instructions — no overflow checks are inserted, which is why wrapping costs nothing.`,
+On the 64-bit targets you'll use almost everywhere (amd64, arm64), \`int\` and \`uint\` are **64 bits**; on 32-bit targets (386, arm, mips) they're 32. \`strconv.IntSize\` reports which one you got. Arithmetic compiles to plain machine instructions — no overflow checks are inserted, which is why wrapping costs nothing.`,
   deepDive: `### Floating-point details worth knowing
 - **Fused multiply-add:** the spec allows an implementation to fuse operations like \`x*y + z\` into one FMA instruction (one rounding instead of two), and gc does so on some architectures (arm64, for example). An explicit conversion \`float64(x*y) + z\` forces the intermediate rounding if you need bit-for-bit reproducibility across architectures.
 - **NaN:** \`math.NaN()\` is not equal to anything, including itself. Use \`math.IsNaN\`.
 - **Integer vs float exactness:** \`float64\` has a 53-bit significand, so integers above 2⁵³ (9007199254740992) can't all be represented. Don't store 64-bit IDs in a float64 (a common JSON-in-JavaScript pitfall too).
-- **Overflow detection:** Go has no checked-arithmetic operators. Check before you compute (\`a > math.MaxInt64 - b\`), or use \`math/bits\` (\`bits.Add64\`, \`bits.Mul64\`) which return carry/high bits, or \`math/big\` for arbitrary precision.`,
+- **Overflow detection:** Go has no checked-arithmetic operators. Check before you compute (for \`b > 0\`, \`a > math.MaxInt64 - b\` means \`a + b\` would overflow), or use \`math/bits\` (\`bits.Add64\`, \`bits.Mul64\`) which return carry/high bits, or \`math/big\` for arbitrary precision.`,
   example: {
     code: `package main
 

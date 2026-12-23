@@ -196,8 +196,8 @@ func main() {
 	_ = parsePort("9000")
 }
 `,
-			bugLines: [9],
-			explanation: '`p` was declared in the init statement, so it does not exist after the if: `undefined: p`. Declare `p, err := strconv.Atoi(s)` on its own line, then `if err != nil { return 8080 }`.',
+			bugLines: [6, 9],
+			explanation: '`p` was declared in the init statement, so it does not exist after the if. The compiler reports both ends of the mistake: `declared and not used: p` on line 6 (nothing inside the if uses `p`) and `undefined: p` on line 9. Declare `p, err := strconv.Atoi(s)` on its own line, then `if err != nil { return 8080 }`.',
 		},
 		{
 			kind: 'mcq',

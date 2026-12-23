@@ -32,7 +32,7 @@ For nested loops, Go adds **labels**: \`break outer\` and \`continue outer\` act
 	internals: `**Spec guarantees.**
 
 - In \`for init; cond; post\`, \`init\` runs once, \`cond\` is checked before every iteration, and \`post\` runs after each iteration — including after \`continue\`. Any clause may be omitted; \`for ;; {}\` is just \`for {}\` (gofmt removes the semicolons).
-- \`init\` may be a short variable declaration but \`post\` may not; neither may declare more than one statement. Use parallel assignment for two counters: \`for i, j := 0, n-1; i < j; i, j = i+1, j-1\`.
+- \`init\` may be a short variable declaration but \`post\` may not, and each clause is a single simple statement. Use parallel assignment for two counters: \`for i, j := 0, n-1; i < j; i, j = i+1, j-1\`.
 - **Per-iteration variables (Go 1.22+).** Variables declared by the init statement are *fresh for each iteration*: each iteration gets its own \`i\`, initialised from the previous iteration’s value before \`post\` runs. Before Go 1.22 one \`i\` was shared by all iterations, so closures and goroutines capturing it all saw the final value. The new semantics apply to packages in a module whose \`go.mod\` declares \`go 1.22\` or later.
 - \`break\` terminates the innermost \`for\`, \`switch\` or \`select\`; \`continue\` advances the innermost \`for\`. With a label, both act on the labeled \`for\` (for \`break\`, a labeled \`switch\`/\`select\` too).
 - An unused label is a compile error (\`label outer defined and not used\`).

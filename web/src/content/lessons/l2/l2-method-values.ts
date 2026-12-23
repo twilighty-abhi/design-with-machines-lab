@@ -137,7 +137,8 @@ export const lesson: Lesson = {
     fence(`// net/http: register a method of your server type as a handler
 mux.HandleFunc("GET /users", srv.listUsers)
 
-// defer and go take method values too
+// defer and go evaluate the receiver (and arguments) immediately,
+// the same snapshot rule as a method value; the call happens later
 defer mu.Unlock()
 go w.Run(ctx)
 
