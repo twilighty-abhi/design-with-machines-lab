@@ -1,10 +1,11 @@
 ---
 id: 53
 title: "UI revamp: easier to read, faster to learn from"
-status: open
+status: merged
 branch: ui/revamp
 base: main
 closes: []
+merge_commit: 2e5baa2
 ---
 
 ## Summary
