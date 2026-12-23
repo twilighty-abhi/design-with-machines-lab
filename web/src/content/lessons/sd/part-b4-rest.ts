@@ -14,7 +14,8 @@ import { lesson as distributedLocks } from './b4/b4-coord-distributed-locks.ts'
 import { lesson as failureDetection } from './b4/b4-coord-failure-detection.ts'
 import { lesson as deliverySemantics } from './b4/b4-msg-delivery-semantics.ts'
 import { lesson as orderingPartitions } from './b4/b4-msg-ordering-partitions.ts'
+import { lesson as inboxDedup } from './b4/b4-msg-inbox-dedup.ts'
 
 // Level B4 remaining lessons (issue #9).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
-export const lessons: Lesson[] = [whyDistributed, failureModels, timeClocks, sessionGuarantees, eventualCrdts, multiLeaderLeaderless, consistentHashing, raftLog, coordination, twoPhaseCommit, outboxCdc, distributedLocks, failureDetection, deliverySemantics, orderingPartitions]
+export const lessons: Lesson[] = [whyDistributed, failureModels, timeClocks, sessionGuarantees, eventualCrdts, multiLeaderLeaderless, consistentHashing, raftLog, coordination, twoPhaseCommit, outboxCdc, distributedLocks, failureDetection, deliverySemantics, orderingPartitions, inboxDedup]
