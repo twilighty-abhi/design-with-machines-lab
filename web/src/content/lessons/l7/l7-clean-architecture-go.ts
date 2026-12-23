@@ -221,9 +221,9 @@ import "example.com/library/services"`,
 package loan`,
       explanation: md(
         "Splitting by layer makes cycles likely, and Go refuses them at build time:",
-        fence(`package example.com/library/services
-	imports example.com/library/models
-	imports example.com/library/services: import cycle not allowed`, 'text'),
+        fence(`package example.com/library/models
+	imports example.com/library/services from models.go
+	imports example.com/library/models from services.go: import cycle not allowed`, 'text'),
         "Grouping by feature keeps the types and the code that uses them in one package.",
       ),
     },
