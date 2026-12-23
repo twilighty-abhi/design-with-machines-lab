@@ -13,7 +13,19 @@ const scan = (v: unknown) => {
 }
 scan(lessonList); scan(levels); scan(projects); scan(glossary); scan(reference)
 // Skip loopback, example domains and RFC 5737 / RFC 3849 documentation addresses used in prose.
-const skip = (u: string) => /localhost|127\.0\.0\.1|example\.(com|org|net)|proxy\.golang\.org,direct|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|\[2001:db8/.test(u) || /^https?:\/\/$/.test(u)
+// Also skip hosts that only exist inside a config snippet: single-label names (http://orders/),
+// cluster-internal names (*.svc, *.cluster.local), the reserved .example/.test/.internal TLDs,
+// and link-local metadata addresses.
+const internalHost = (u: string) => {
+  const m = /^https?:\/\/([^/:?#]+)/.exec(u)
+  if (!m) return false
+  const h = m[1].toLowerCase()
+  return !h.includes('.') || /\.(svc|cluster\.local|example|test|internal|invalid)$/.test(h) || /\.svc\./.test(h) || h.startsWith('169.254.')
+}
+const skip = (u: string) =>
+  /localhost|127\.0\.0\.1|example\.(com|org|net)|proxy\.golang\.org,direct|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|\[2001:db8/.test(u) ||
+  /^https?:\/\/$/.test(u) ||
+  internalHost(u)
 
 const pageCache = new Map<string, Promise<{ status: number; body: string }>>()
 const get = (u: string) => {
