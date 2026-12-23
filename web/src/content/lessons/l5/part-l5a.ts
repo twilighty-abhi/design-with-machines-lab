@@ -1,5 +1,12 @@
 import type { Lesson } from '../../../types/content.ts'
+import { lesson as httpArchitecture } from './l5-http-architecture.ts'
+import { lesson as restResources } from './l5-rest-resources.ts'
+import { lesson as restConventions } from './l5-rest-conventions.ts'
 
 // Level l5 modules 1–10 (issue #19).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
-export const lessons: Lesson[] = []
+export const lessons: Lesson[] = [
+  httpArchitecture,
+  restResources,
+  restConventions,
+]
