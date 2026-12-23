@@ -172,10 +172,10 @@ more goroutines than Ps: true`,
 		instructions: `Threads and goroutines **share memory**, which is exactly what makes them dangerous.
 
 1. In the simulation, run the unsynchronized counter with 4 goroutines. Watch two goroutines read the same old value and both write value+1 — a **lost update**. Then switch to the \`mutex\` scenario and compare.
-2. In the example program, change line 21 to write a shared variable: declare \`total := 0\` before the loop and do \`total += i * i\` inside the goroutine. Run it several times. The sum is now usually wrong and different each run (in this sandbox, with few P's, it may occasionally look right — that is worse, not better).
+2. In the example program, change line 21 to write a shared variable: declare \`racy := 0\` before the loop, do \`racy += i * i\` inside the goroutine, and print \`racy\` after \`wg.Wait()\`. Run it several times. The sum is now usually wrong and different each run (in this sandbox, with few P's, it may occasionally look right — that is worse, not better).
 3. Locally, run it with \`go run -race .\`: the race detector reports \`WARNING: DATA RACE\` with both stack traces.
 
-Why: \`total += x\` is read-modify-write. Two threads on two cores can interleave those steps. Separate **processes** could never race on \`total\` — they don't share it — which is the isolation you trade away for cheap communication.`,
+Why: \`racy += x\` is read-modify-write. Two threads on two cores can interleave those steps. Separate **processes** could never race on \`racy\` — they don't share it — which is the isolation you trade away for cheap communication.`,
 	},
 	production: `- **Size GOMAXPROCS to the CPU you actually get.** Before Go 1.25, a Go process in a container limited to 2 CPUs on a 64-core node defaulted to 64 P's and suffered CFS throttling; teams used \`go.uber.org/automaxprocs\`. Go 1.25+ reads the cgroup CPU limit on Linux. CPU *requests* (without limits) are not considered.
 - **Thread count is bounded.** Blocking syscalls and cgo calls each hold an OS thread; the runtime crashes the program if it exceeds \`debug.SetMaxThreads\` (10,000 by default). Unbounded blocking file I/O or cgo can hit this.

@@ -30,7 +30,7 @@ The goal is not precision. A factor of 2 rarely changes the design; a factor of 
 		},
 	],
 	internals: `### Numbers to keep in your head
-- A day is 86,400 s ≈ **10⁵ s** (the shortcut overstates the rate by ~15%); a month ≈ 2.6 × 10⁶ s; a year ≈ 3.2 × 10⁷ s.
+- A day is 86,400 s ≈ **10⁵ s** (dividing by 10⁵ instead of 86,400 understates the rate by ~14%); a month ≈ 2.6 × 10⁶ s; a year ≈ 3.2 × 10⁷ s.
 - **1 million per day ≈ 12 per second.** 1 billion per day ≈ 12,000 per second.
 - Powers of ten for sizes: KB 10³, MB 10⁶, GB 10⁹, TB 10¹², PB 10¹⁵ bytes. Binary units (KiB = 2¹⁰, MiB = 2²⁰ …) differ by 2.4% at KiB and ~10% at TiB — irrelevant for estimates, but say which you mean.
 - **Bits vs bytes**: network links are quoted in bits per second. 1 Gbit/s ≈ 125 MB/s. Forgetting the factor 8 is the most common estimation bug.
