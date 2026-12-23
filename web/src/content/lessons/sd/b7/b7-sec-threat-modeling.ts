@@ -1,4 +1,5 @@
 import type { Lesson } from '../../../../types/content.ts'
+import type { ArchDesign } from '../../../../types/viz.ts'
 import { md } from '../b6/md.ts'
 
 const exampleCode = `package main
@@ -313,25 +314,25 @@ func TestNoBoundaryNoThreats(t *testing.T) {
 }
 `
 
-const photoDesign = {
+const photoDesign: ArchDesign = {
   nodes: [
-    { id: 'user', kind: 'client' as const, label: 'User (internet)', x: 70, y: 280, config: { 'trust zone': 'internet', stride: 'S R' } },
-    { id: 'cdn', kind: 'cdn' as const, label: 'CDN', x: 230, y: 140, config: { 'trust zone': 'edge', serves: 'public thumbnails only' } },
-    { id: 'gw', kind: 'api-gateway' as const, label: 'API gateway', x: 260, y: 280, replicas: 2, config: { 'trust zone': 'edge', controls: 'TLS, OIDC token check, rate limit, body size limit' } },
-    { id: 'photos', kind: 'go-service' as const, label: 'photos service', x: 490, y: 280, replicas: 3, config: { 'trust zone': 'internal', controls: 'object-level authz, input validation' } },
-    { id: 'db', kind: 'postgres' as const, label: 'Metadata DB', x: 720, y: 400, config: { 'trust zone': 'internal', controls: 'least-privilege role, encryption at rest' } },
-    { id: 'bucket', kind: 'object-storage' as const, label: 'Photo bucket', x: 720, y: 160, config: { 'trust zone': 'cloud storage', controls: 'private, signed URLs, encryption' } },
-    { id: 'audit', kind: 'monitoring' as const, label: 'Audit log', x: 490, y: 500, config: { 'trust zone': 'logging (append-only)', stride: 'T R I D' } },
-    { id: 'pay', kind: 'external-api' as const, label: 'Payment provider', x: 900, y: 280, config: { 'trust zone': 'third party', data: 'card token only' } },
+    { id: 'user', kind: 'client', label: 'User (internet)', x: 70, y: 280, config: { 'trust zone': 'internet', stride: 'S R' } },
+    { id: 'cdn', kind: 'cdn', label: 'CDN', x: 230, y: 140, config: { 'trust zone': 'edge', serves: 'public thumbnails only' } },
+    { id: 'gw', kind: 'api-gateway', label: 'API gateway', x: 260, y: 280, replicas: 2, config: { 'trust zone': 'edge', controls: 'TLS, OIDC token check, rate limit, body size limit' } },
+    { id: 'photos', kind: 'go-service', label: 'photos service', x: 490, y: 280, replicas: 3, config: { 'trust zone': 'internal', controls: 'object-level authz, input validation' } },
+    { id: 'db', kind: 'postgres', label: 'Metadata DB', x: 720, y: 400, config: { 'trust zone': 'internal', controls: 'least-privilege role, encryption at rest' } },
+    { id: 'bucket', kind: 'object-storage', label: 'Photo bucket', x: 720, y: 160, config: { 'trust zone': 'cloud storage', controls: 'private, signed URLs, encryption' } },
+    { id: 'audit', kind: 'monitoring', label: 'Audit log', x: 490, y: 500, config: { 'trust zone': 'logging (append-only)', stride: 'T R I D' } },
+    { id: 'pay', kind: 'external-api', label: 'Payment provider', x: 900, y: 280, config: { 'trust zone': 'third party', data: 'card token only' } },
   ],
   edges: [
-    { id: 'e1', from: 'user', to: 'gw', protocol: 'https' as const, label: 'boundary: internet → edge' },
-    { id: 'e0', from: 'user', to: 'cdn', protocol: 'https' as const },
-    { id: 'e2', from: 'gw', to: 'photos', protocol: 'grpc' as const, label: 'boundary: edge → internal' },
-    { id: 'e3', from: 'photos', to: 'db', protocol: 'sql' as const },
-    { id: 'e4', from: 'photos', to: 'bucket', protocol: 's3' as const, label: 'boundary' },
-    { id: 'e5', from: 'photos', to: 'audit', protocol: 'otlp' as const, async: true },
-    { id: 'e6', from: 'photos', to: 'pay', protocol: 'https' as const, label: 'boundary: internal → third party' },
+    { id: 'e1', from: 'user', to: 'gw', protocol: 'https', label: 'boundary: internet → edge' },
+    { id: 'e0', from: 'user', to: 'cdn', protocol: 'https' },
+    { id: 'e2', from: 'gw', to: 'photos', protocol: 'grpc', label: 'boundary: edge → internal' },
+    { id: 'e3', from: 'photos', to: 'db', protocol: 'sql' },
+    { id: 'e4', from: 'photos', to: 'bucket', protocol: 's3', label: 'boundary' },
+    { id: 'e5', from: 'photos', to: 'audit', protocol: 'otlp', async: true },
+    { id: 'e6', from: 'photos', to: 'pay', protocol: 'https', label: 'boundary: internal → third party' },
   ],
   flows: [
     {
