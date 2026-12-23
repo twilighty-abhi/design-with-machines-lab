@@ -1,5 +1,10 @@
-// STUB — replaced by the lab implementation.
-import { VizFrame } from '../../viz/kit.tsx'
-export default function ScaleViz() {
-  return <VizFrame title="scale/ScaleViz" fidelity="model"><p className="text-ink-3">Not implemented yet.</p></VizFrame>
+/**
+ * VizSpec 'scale': the scalability simulator preset to one scenario, for lessons.
+ * Synthetic numbers from a queueing model (badge 'model'); see ASSUMPTIONS.
+ */
+import type { ScaleVizProps } from '../../types/viz.ts'
+import { Simulator } from './Simulator.tsx'
+
+export default function ScaleViz({ scenario }: ScaleVizProps) {
+  return <Simulator key={scenario} scenario={scenario} />
 }
