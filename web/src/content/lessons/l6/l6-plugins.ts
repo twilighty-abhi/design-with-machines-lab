@@ -51,9 +51,13 @@ fmt.Println(greet("gopher"))     // hi, gopher`),
     "### Documented limitations (package docs, Go 1.27)",
     "- Supported only on **Linux, FreeBSD and macOS**, and only with **cgo** enabled: on other systems, or with `CGO_ENABLED=0`, `Open` and `Lookup` return `plugin: not implemented`.\n- Host and plugins must be built with **exactly the same toolchain version, build tags and certain flags and environment variables**, and every shared dependency must come from **exactly the same source**. Otherwise loading fails or the program crashes at run time.\n- A plugin is initialized once and **cannot be closed or unloaded**.\n- The race detector supports plugins poorly, and initialization order becomes harder to reason about.\n- Loading code at run time is an attack surface: anyone who can place a `.so` where you load from can run code in your process.",
     "The docs conclude that, in practice, the application and its plugins must all be built together by one person or system, and that at that point it may be simpler to generate a file of blank imports and build one static binary.",
-    "### What this sandbox shows",
-    "The course sandbox has no C toolchain, so cgo is off. Building a plugin there fails immediately (recorded with Go 1.27.5):",
-    fence(`$ go build -buildmode=plugin -o greeter.so .
+    "### Building and running it for real",
+    "The course sandbox runs with cgo off, so the plugin can't be built there. On a Linux machine with a C compiler, the two programs above build and run like this (recorded with Go 1.27.5 on linux/amd64; the plugin and host are separate modules in sibling directories):",
+    fence(`$ cd greeter && go build -buildmode=plugin -o ../host/greeter.so .
+$ cd ../host && go run .
+hi, gopher`, 'text'),
+    "With cgo disabled (`CGO_ENABLED=0`, as in the sandbox or a typical static-binary build), the build fails immediately:",
+    fence(`$ CGO_ENABLED=0 go build -buildmode=plugin -o greeter.so .
 -buildmode=plugin requires external (cgo) linking, but cgo is not enabled`, 'text'),
   ),
   deepDive: md(

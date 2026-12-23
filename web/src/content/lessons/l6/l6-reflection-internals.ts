@@ -153,7 +153,7 @@ reflect: reflect.Value.SetString using value obtained using unexported field`, '
     "### Creating types at run time",
     "`reflect.StructOf`, `SliceOf`, `MapOf`, `FuncOf` build new type descriptors at run time and cache them. They can't add methods, which is one reason reflection can't create new types that satisfy interfaces.",
     "### What reflection cannot see",
-    "Local variable names, comments, unexported **package-level** identifiers in other packages, and generic type parameters as such (a `reflect.Type` is always a concrete instantiated type, e.g. `main.List[int]`).",
+    "Local variable names, comments, package-level variables and functions (there is no lookup by name, exported or not), and generic type parameters as such (a `reflect.Type` is always a concrete instantiated type, e.g. `main.List[int]`).",
   ),
   example: {
     runnable: true,
@@ -224,11 +224,11 @@ secret   string kind=string offset=16 exported=false
 Retries  []int  kind=slice  offset=32 exported=true`,
   },
   walkthrough: [
-    { lines: [28, 31], text: "`TypeOf` returns the type descriptor from the interface's type word. It is the same descriptor `TypeFor[Config]()` returns, so `==` is true." },
-    { lines: [33, 36], text: "`ValueOf(cfg)` wraps the copy made when `cfg` was converted to `any`. Not addressable, so `SetInt` panics with the message shown." },
-    { lines: [38, 43], text: "`ValueOf(&cfg)` wraps the pointer; `Elem()` follows it to the original variable, which is addressable. Setting fields through it changes `cfg`: `8080 true`." },
-    { lines: [45, 48], text: "The unexported field `secret` is addressable (it lives inside `cfg`) and readable, but read-only: `SetString` panics." },
-    { lines: [50, 54], text: "The `StructField` table comes straight from the type descriptor: name, type, kind, byte offset and export status. The offsets are amd64 values (`bool` padded to 8, `string` is 16 bytes)." },
+    { lines: [28, 30], text: "`TypeOf` returns the type descriptor from the interface's type word. It is the same descriptor `TypeFor[Config]()` returns, so `==` is true." },
+    { lines: [33, 35], text: "`ValueOf(cfg)` wraps the copy made when `cfg` was converted to `any`. Not addressable, so `SetInt` panics with the message shown." },
+    { lines: [38, 42], text: "`ValueOf(&cfg)` wraps the pointer; `Elem()` follows it to the original variable, which is addressable. Setting fields through it changes `cfg`: `8080 true`." },
+    { lines: [45, 47], text: "The unexported field `secret` is addressable (it lives inside `cfg`) and readable, but read-only: `SetString` panics." },
+    { lines: [50, 53], text: "The `StructField` table comes straight from the type descriptor: name, type, kind, byte offset and export status. The offsets are amd64 values (`bool` padded to 8, `string` is 16 bytes)." },
   ],
   mistakes: [
     {
@@ -272,7 +272,7 @@ v = v.Elem()`,
   quiz: [
     {
       kind: 'findbug',
-      prompt: 'This helper panics with `using unaddressable value`. Click the line that causes it.',
+      prompt: 'This helper panics with `using unaddressable value`. Click the two lines responsible.',
       code: `func Reset(target any) {
 	v := reflect.ValueOf(target)
 	for i := 0; i < v.NumField(); i++ {

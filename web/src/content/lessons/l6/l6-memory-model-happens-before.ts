@@ -170,7 +170,7 @@ var wg sync.WaitGroup
 wg.Go(func() { a = "hi" })
 wg.Wait()
 fmt.Println(a)`,
-      explanation: "The memory model says explicitly that the exit of a goroutine is not synchronized before any event. The loop is a racy read: the compiler is allowed to load `a` once and spin forever. This is the memory model's own example of an incorrect program.",
+      explanation: "The memory model says explicitly that the exit of a goroutine is not synchronized before any event. The loop is a racy read: the compiler is allowed to load `a` once and spin forever. The memory model uses this exact pattern (a goroutine assigns `a`, another reads it with no synchronization) as its example of an incorrect program.",
     },
     {
       title: 'Double-checked locking with a plain pointer',

@@ -73,7 +73,7 @@ const (
 \`
 
 // enumConsts returns the constants declared with type typ, in order.
-// It handles the iota pattern: later specs with no type inherit it.
+// It handles the iota pattern: specs with no type and no value inherit it.
 func enumConsts(f *ast.File, typ string) []string {
 	var names []string
 	for _, decl := range f.Decls {
@@ -84,7 +84,7 @@ func enumConsts(f *ast.File, typ string) []string {
 		inEnum := false
 		for _, spec := range gd.Specs {
 			vs := spec.(*ast.ValueSpec)
-			if vs.Type != nil {
+			if vs.Type != nil || vs.Values != nil { // not an implicit repetition
 				id, ok := vs.Type.(*ast.Ident)
 				inEnum = ok && id.Name == typ
 			}
@@ -181,7 +181,7 @@ func ParseStatus(s string) (Status, error) {
   },
   walkthrough: [
     { lines: [13, 22], text: "The input: a normal Go file with an iota enum. A real generator would read the package's files from disk." },
-    { lines: [24, 48], text: "**Parse and model.** Walk `const` declarations. A spec with an explicit type sets whether we are in the enum; specs without a type (`Paid`, `Shipped`) inherit it, mirroring the language rule. The model is just a slice of names." },
+    { lines: [24, 48], text: "**Parse and model.** Walk `const` declarations. A spec with an explicit type or value decides whether we are in the enum (`Max = 10` would be an untyped constant, not a `Status`). Specs with neither (`Paid`, `Shipped`) repeat the previous spec and inherit its type, mirroring the language rule. The model is just a slice of names." },
     { lines: [50, 74], text: "**Render.** The template writes the header, package clause and two functions. `{{- range .Names}}` trims the newline before each case so the output has no blank lines, and `case X: return \"X\"` is deliberately written on one line: formatting will fix the layout." },
     { lines: [76, 92], text: "Parse the input, fill the model (`f.Name.Name` is the package name), and execute the template into a buffer." },
     { lines: [93, 99], text: "**Format.** `format.Source` splits each `case X: return …` onto two lines and normalizes indentation. If the template had produced invalid Go, we'd get an error here instead of a broken file." },

@@ -120,10 +120,10 @@ false`,
   walkthrough: [
     { lines: [9, 31], text: "The same design as `runtime/cgo.Handle`: a global `sync.Map` from integer to value and an atomic counter. The value stays reachable from the map, so the GC keeps it alive however long C holds the integer." },
     { lines: [33, 38], text: "A pure-Go stand-in for a C API with a `void *user_data` slot (the sandbox has no C compiler). What matters is the type: C stores a plain integer." },
-    { lines: [45, 47], text: "Register the handle, not `&l`. C may legally keep an integer forever; it may not keep a Go pointer after the call returns." },
-    { lines: [49, 52], text: "Each \"callback\" turns the integer back into the Go value with `Value()` and a type assertion, then mutates it. All three appends land in the same `logger`." },
-    { lines: [53, 54], text: "The first handle is 1. Zero is never issued, so C code can use 0 as \"no handle\"." },
-    { lines: [56, 58], text: "`Delete` removes the map entry. Forgetting it is a leak: the value stays reachable from the global map forever. The real `Handle.Value` panics if used after `Delete`." },
+    { lines: [46, 48], text: "Register the handle, not `&l`. C may legally keep an integer forever; it may not keep a Go pointer after the call returns." },
+    { lines: [50, 53], text: "Each \"callback\" turns the integer back into the Go value with `Value()` and a type assertion, then mutates it. All three appends land in the same `logger`." },
+    { lines: [54, 55], text: "The first handle is 1. Zero is never issued, so C code can use 0 as \"no handle\"." },
+    { lines: [57, 59], text: "`Delete` removes the map entry. Forgetting it is a leak: the value stays reachable from the global map forever. The real `Handle.Value` panics if used after `Delete`." },
   ],
   mistakes: [
     {
