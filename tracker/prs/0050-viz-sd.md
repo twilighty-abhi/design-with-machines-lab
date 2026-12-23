@@ -1,11 +1,11 @@
 ---
 id: 50
 title: "System-design visualizations and lab props requested by lesson authors"
-status: open
+status: merged
 branch: content/viz-sd
 base: main
 closes: [41]
-merge_commit:
+merge_commit: e307676
 ---
 
 ## Summary
