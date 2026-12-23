@@ -3,6 +3,7 @@ import { lesson as lbAffinityGlobal } from './b5/b5-lb-affinity-global.ts'
 import { lesson as cacheCdnHttp } from './b5/b5-cache-cdn-http.ts'
 import { lesson as cacheInvalidationStampede } from './b5/b5-cache-invalidation-stampede.ts'
 import { lesson as asyncKafkaRabbitmq } from './b5/b5-async-kafka-rabbitmq.ts'
+import { lesson as asyncStreamProcessing } from './b5/b5-async-stream-processing.ts'
 
 // Level b5 all remaining lessons (issue #11), in curriculum order.
 export const lessons: Lesson[] = [
@@ -10,4 +11,5 @@ export const lessons: Lesson[] = [
   cacheCdnHttp,
   cacheInvalidationStampede,
   asyncKafkaRabbitmq,
+  asyncStreamProcessing,
 ]
