@@ -41,6 +41,10 @@ export type RuleId =
   | 'external-on-request-path'
   | 'disconnected'
   | 'flow-gap'
+  | 'etcd-quorum'
+  | 'etcd-bypass'
+  | 'secret-plaintext'
+  | 'consume-role'
 
 export const RULES: Record<RuleId, string> = {
   'dangling-edge': 'Edges must connect two existing, different components',
@@ -64,6 +68,10 @@ export const RULES: Record<RuleId, string> = {
   'external-on-request-path': 'Synchronous third-party calls have a timeout',
   disconnected: 'Every component is connected',
   'flow-gap': 'Flows follow existing, connected edges',
+  'etcd-quorum': 'etcd runs an odd number of members, at least 3',
+  'etcd-bypass': 'Only the Kubernetes API server talks to the cluster\'s etcd',
+  'secret-plaintext': 'Secrets are fetched over TLS',
+  'consume-role': 'A consume edge points at a broker',
 }
 
 /** Max synchronous hops (edges) in one call chain before we warn. */
@@ -96,7 +104,7 @@ export function validate(d: ArchDesign): Finding[] {
 
   // --- client talks to a datastore/broker directly ----------------------------
   for (const e of edges) {
-    if (is(e.from, 'client') && is(e.to, 'postgres', 'redis', 'kafka', 'rabbitmq', 'search')) {
+    if (is(e.from, 'client') && is(e.to, 'postgres', 'redis', 'kafka', 'rabbitmq', 'search', 'etcd')) {
       add({
         severity: 'error', rule: 'client-to-datastore', nodeIds: [e.from, e.to], edgeIds: [e.id],
         message: `${L(e.from)} connects straight to ${L(e.to)}${L(e.to) === KIND_META[kindOf(e.to)!].label ? '' : ` (${KIND_META[kindOf(e.to)!].label})`}.`,
@@ -123,6 +131,7 @@ export function validate(d: ArchDesign): Finding[] {
     else if (to === 'redis' && p !== 'redis' && p !== 'tcp') problem = `Redis is reached over ${PROTOCOL_LABEL[p]}; it speaks RESP.`
     else if (to === 'kafka' && p !== 'kafka' && p !== 'tcp') problem = `Kafka is reached over ${PROTOCOL_LABEL[p]}; clients use the Kafka protocol.`
     else if (to === 'rabbitmq' && p !== 'amqp' && p !== 'tcp') problem = `RabbitMQ is reached over ${PROTOCOL_LABEL[p]}; clients use AMQP.`
+    else if (to === 'etcd' && p !== 'grpc' && p !== 'tcp') problem = `etcd is reached over ${PROTOCOL_LABEL[p]}; etcd v3 clients use its gRPC API.`
     else if (to === 'cdn' && from === 'worker') { problem = 'A worker sends requests to the CDN. CDNs serve users; workers usually write to the origin (object storage) instead.'; sev = 'info' }
     if (problem) {
       add({
@@ -446,6 +455,65 @@ export function validate(d: ArchDesign): Finding[] {
         fix: 'Connect it to what calls it and what it calls, or delete it.',
       })
     }
+  }
+
+  // --- etcd: quorum size ----------------------------------------------------------
+  for (const n of d.nodes) {
+    if (n.kind !== 'etcd') continue
+    const m = replicasOf(n)
+    if (m < 3) {
+      add({
+        severity: 'warning', rule: 'etcd-quorum', nodeIds: [n.id], edgeIds: [],
+        message: `${n.label} runs ${m} etcd member${m === 1 ? '' : 's'}: it cannot survive losing one.`,
+        why: `etcd only accepts writes while a majority (quorum) of members is up. With ${m} member${m === 1 ? '' : 's'} the quorum is ${Math.floor(m / 2) + 1}, so one failure stops all writes${m === 2 ? ', which makes 2 members less available than 1' : ''}.`,
+        fix: 'Run 3 members (tolerates 1 failure) or 5 (tolerates 2), spread over failure domains; set replicas to 3 or 5.',
+      })
+    } else if (m % 2 === 0) {
+      add({
+        severity: 'info', rule: 'etcd-quorum', nodeIds: [n.id], edgeIds: [],
+        message: `${n.label} runs an even number of etcd members (${m}).`,
+        why: `A quorum of ${m} members is ${m / 2 + 1}, so it tolerates ${m / 2 - 1} failure${m / 2 - 1 === 1 ? '' : 's'}: the same as ${m - 1} members, with one more member to replicate every write to.`,
+        fix: `Use ${m - 1} or ${m + 1} members.`,
+      })
+    }
+  }
+
+  // --- etcd behind a Kubernetes API server ------------------------------------------
+  for (const n of d.nodes) {
+    if (n.kind !== 'etcd') continue
+    if (!edges.some((e) => e.to === n.id && is(e.from, 'kube-apiserver'))) continue
+    const bypass = edges.filter((e) => e.to === n.id && !is(e.from, 'kube-apiserver', 'etcd') && !isTelemetry(e, nodes))
+    if (bypass.length) {
+      add({
+        severity: 'warning', rule: 'etcd-bypass', nodeIds: [n.id, ...bypass.map((e) => e.from)], edgeIds: bypass.map((e) => e.id),
+        message: `${bypass.map((e) => L(e.from)).join(', ')} talk${bypass.length === 1 ? 's' : ''} to the cluster's etcd (${n.label}) directly instead of through the API server.`,
+        why: 'The API server is what authenticates, authorizes (RBAC), validates and audits every change to cluster state, and it caches and watches etcd for all controllers. Direct etcd access skips all of that, and anyone with etcd credentials can read every Secret.',
+        fix: 'Point the component at the Kubernetes API server instead, and restrict etcd to the API servers (client certificates, network policy). Give applications that need their own coordination store a separate etcd cluster.',
+      })
+    }
+  }
+
+  // --- secrets over plaintext ------------------------------------------------------------
+  for (const e of edges) {
+    if (!is(e.to, 'secret-manager') && !is(e.from, 'secret-manager')) continue
+    if (e.protocol !== 'http' && e.protocol !== 'tcp' && e.protocol !== 'udp') continue
+    add({
+      severity: 'warning', rule: 'secret-plaintext', nodeIds: [e.from, e.to], edgeIds: [e.id],
+      message: `${L(e.from)} → ${L(e.to)} carries secrets over ${PROTOCOL_LABEL[e.protocol]}, without TLS.`,
+      why: 'Anyone who can observe that network path, including a compromised neighbour inside a "private" network, can read the secrets and the tokens used to fetch them.',
+      fix: 'Use HTTPS (or gRPC with TLS) to the secret manager, and authenticate the caller with its workload identity rather than a static token.',
+    })
+  }
+
+  // --- consume role on a non-broker ---------------------------------------------------
+  for (const e of edges) {
+    if (e.role !== 'consume' || is(e.to, ...BROKERS)) continue
+    add({
+      severity: 'info', rule: 'consume-role', nodeIds: [e.from, e.to], edgeIds: [e.id],
+      message: `${L(e.from)} → ${L(e.to)} is marked as a consume edge, but ${L(e.to)} is not a broker.`,
+      why: 'role "consume" means the arrow points from a consumer to the Kafka or RabbitMQ broker it pulls from; on any other edge it is ignored.',
+      fix: 'Remove the role, or point the edge at the broker the consumer reads from.',
+    })
   }
 
   // --- flows ----------------------------------------------------------------------

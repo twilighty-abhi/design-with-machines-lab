@@ -218,6 +218,7 @@ export type ArchComponentKind =
   | 'client' | 'cdn' | 'dns' | 'load-balancer' | 'api-gateway' | 'reverse-proxy'
   | 'go-service' | 'microservice' | 'postgres' | 'redis' | 'kafka' | 'rabbitmq'
   | 'object-storage' | 'worker' | 'monitoring' | 'search' | 'external-api'
+  | 'etcd' | 'kube-apiserver' | 'secret-manager'
 export type ArchProtocol = 'http' | 'https' | 'grpc' | 'websocket' | 'tcp' | 'udp' | 'sql' | 'redis' | 'amqp' | 'kafka' | 's3' | 'otlp'
 export interface ArchNode {
   id: string
@@ -239,6 +240,12 @@ export interface ArchEdge {
   /** Asynchronous (fire-and-forget / via a broker) vs request-response. */
   async?: boolean
   label?: string
+  /**
+   * 'consume': the arrow points from a consumer to the broker it pulls from
+   * (Kafka fetch, SQS poll). Drawn as a pull, and the consumer is only
+   * degraded (not down) when the broker fails. Replaces label-based guessing.
+   */
+  role?: 'consume'
 }
 export interface ArchFlow {
   id: string
@@ -265,10 +272,13 @@ export type DistExperiment =
   | 'cap' | 'eventual-consistency' | 'strong-consistency' | 'leader-follower' | 'quorum'
   | 'leader-election' | 'two-phase-commit' | 'saga' | 'idempotency' | 'backpressure'
   | 'distributed-lock' | 'retries'
+  | 'gossip' | 'hash-ring' | 'outbox'
 export interface DistVizProps {
   experiment: DistExperiment
   /** Node count where relevant (default chosen by the experiment). */
   nodes?: number
+  /** Initial PRNG seed (default 1). Pick one whose run shows the effect the caption describes. */
+  seed?: number
 }
 
 // dblab — database internals lab: in-browser mini SQL engine + internals views.
@@ -277,12 +287,50 @@ export type DbLabScenario =
   | 'row-locking' | 'deadlock' | 'replication' | 'sharding' | 'connection-pool' | 'caching' | 'data-growth'
 export interface DbLabVizProps {
   scenario: DbLabScenario
+  /** Start a step-based scenario at this 0-based step (earlier steps are replayed). Default 0. */
+  initialStep?: number
 }
 
 // scale — workload/capacity simulator with documented queueing assumptions.
 export type ScaleScenario = 'single-server' | 'horizontal-scaling' | 'add-cache' | 'queue-backpressure' | 'db-bottleneck' | 'custom'
+  | 'bulkhead'
+/** Simulator knobs a lesson may preset (a subset of the simulator's config; unspecified knobs keep the scenario's values). */
+export interface ScaleInitial {
+  rps?: number
+  arrival?: 'open' | 'closed'
+  users?: number
+  ramp?: boolean
+  lb?: boolean
+  servers?: number
+  cores?: number
+  cpuMs?: number
+  memPerReqMB?: number
+  timeoutMs?: number
+  queueBounded?: boolean
+  queueCap?: number
+  db?: boolean
+  dbConns?: number
+  dbMs?: number
+  writeFrac?: number
+  replicas?: number
+  cache?: boolean
+  hitRate?: number
+  async?: boolean
+  /** A second downstream dependency (e.g. a recommendations API) called by a fraction of requests. */
+  dep?: boolean
+  /** Fraction of requests (0..1) that call the dependency. */
+  depFrac?: number
+  /** Dependency response time (ms). */
+  depMs?: number
+  /** Per-dependency bulkhead: cap concurrent calls to the dependency per server; excess calls fail fast to a fallback. */
+  bulkhead?: boolean
+  /** Bulkhead size (concurrent dependency calls per server). */
+  bulkheadCap?: number
+}
 export interface ScaleVizProps {
   scenario: ScaleScenario
+  /** Override some knobs of the scenario's starting configuration. */
+  initial?: ScaleInitial
 }
 
 // concept — focused system design primitives.
@@ -303,6 +351,88 @@ export type CloudScenario =
   | 'deployment-rollout' | 'services' | 'ingress' | 'service-discovery' | 'cicd' | 'reverse-proxy' | 'iac'
 export interface CloudVizProps {
   scenario: CloudScenario
+}
+
+
+// circuit-breaker — closed → open → half-open state machine driven by a
+// dependency whose health changes over time. Step-based, deterministic.
+export type BreakerScenario =
+  | 'outage' // dependency fails for a while, then recovers
+  | 'flapping' // dependency recovers briefly and fails again: probes re-open the breaker
+  | 'slow-calls' // calls time out instead of erroring: timeouts count as failures
+export interface CircuitBreakerVizProps {
+  scenario?: BreakerScenario
+  /** Consecutive failures that open the breaker. Default 3. */
+  threshold?: number
+  /** Cooldown while open before a half-open probe, in ticks. Default 4. */
+  cooldown?: number
+  /** Successful probes needed in half-open to close again. Default 1. */
+  probes?: number
+  /** Start with the breaker disabled (every call goes to the dependency) to compare. Default false. */
+  disabled?: boolean
+}
+
+// trace-waterfall — a distributed trace as a span waterfall with the
+// critical path and the slowest span (by self time) highlighted.
+export interface TraceSpan {
+  id: string
+  /** Parent span id; omit for the root span. */
+  parent?: string
+  service: string
+  name: string
+  /** Start offset from the trace start, in ms. */
+  start: number
+  /** Duration in ms. */
+  duration: number
+  kind?: 'server' | 'client' | 'internal' | 'producer' | 'consumer'
+  status?: 'ok' | 'error'
+  attrs?: Record<string, string | number | boolean>
+}
+export type TracePreset = 'checkout' | 'n-plus-one' | 'fan-out' | 'async-queue'
+export interface TraceWaterfallVizProps {
+  /** Built-in example trace (ignored when `spans` is given). Default 'checkout'. */
+  preset?: TracePreset
+  /** A hand-authored trace. Times are illustrative; label them as such in the caption. */
+  spans?: TraceSpan[]
+  title?: string
+}
+
+// stream-windows — event time vs processing time: tumbling or sliding
+// windows, a watermark, allowed lateness and late events.
+export interface StreamEvent {
+  id: string
+  /** When it happened (event time), in seconds. */
+  eventTime: number
+  /** When the processor sees it (processing time), in seconds. */
+  arrival: number
+  /** Optional key shown on the event. */
+  key?: string
+}
+export interface StreamWindowsVizProps {
+  window?: 'tumbling' | 'sliding'
+  /** Window length in seconds. Default 10. */
+  size?: number
+  /** Sliding windows only: slide in seconds. Default size / 2. */
+  slide?: number
+  /** Watermark = max event time seen − this delay. Default 4. */
+  watermarkDelay?: number
+  /** Accept late events into a fired window for this long after its end (updates the result). Default 0. */
+  allowedLateness?: number
+  /** Event set (default: a built-in set with out-of-order and late events). */
+  events?: StreamEvent[]
+}
+
+// latency-histogram — latency samples, histogram buckets, mean vs percentiles,
+// histogram_quantile interpolation error and an SLO line.
+export type LatencyPreset = 'healthy' | 'long-tail' | 'bimodal' | 'saturated'
+export interface LatencyHistogramVizProps {
+  preset?: LatencyPreset
+  /** Bucket upper bounds in ms (Prometheus `le`), ascending. Default 5..2500 ms. */
+  buckets?: number[]
+  /** SLO latency threshold in ms. Default 300. */
+  sloMs?: number
+  /** Number of synthetic samples. Default 2000. */
+  samples?: number
 }
 
 export type VizSpec =
@@ -326,5 +456,9 @@ export type VizSpec =
   | { kind: 'concept'; props: ConceptVizProps }
   | { kind: 'net'; props: NetVizProps }
   | { kind: 'cloud'; props: CloudVizProps }
+  | { kind: 'circuit-breaker'; props: CircuitBreakerVizProps }
+  | { kind: 'trace-waterfall'; props: TraceWaterfallVizProps }
+  | { kind: 'stream-windows'; props: StreamWindowsVizProps }
+  | { kind: 'latency-histogram'; props: LatencyHistogramVizProps }
 
 export type VizKind = VizSpec['kind']

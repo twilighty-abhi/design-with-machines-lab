@@ -22,11 +22,19 @@ export const lesson: Lesson = {
     "A ship's hull is divided into watertight compartments (bulkheads), so one breach floods one compartment, not the ship. A house's electrical circuit breaker cuts power when something is shorting, instead of letting the wires overheat, and you reset it once the fault is fixed, carefully, one appliance at a time (half-open).",
   ),
   visual: {
-    spec: { kind: 'http', props: { routes: ['GET /orders/{id}'], middleware: ['timeout', 'circuit-breaker', 'bulkhead', 'retry-budget'] } },
+    spec: { kind: 'circuit-breaker', props: { scenario: 'outage', threshold: 3, cooldown: 4 } },
     caption: md(
-      "A request passing a chain of wrappers. In a resilient *client*, the same layering wraps each outbound call: a deadline from the caller's ctx, a breaker that may reject immediately, a bulkhead slot, then the call with budgeted retries. The panel models an HTTP request lifecycle; it is a conceptual view.",
+      "The breaker you build in the exercise, as a state machine (simulation, one call per tick). Step through an outage: three consecutive failures open the breaker, calls are then rejected at once while the dependency gets no traffic, and after the cooldown a single probe decides between closing and re-opening. Switch to **Slow calls** to see why timeouts must count as failures, and tick **No breaker** to compare how much load the failing dependency receives.",
     ),
   },
+  moreVisuals: [
+    {
+      spec: { kind: 'http', props: { routes: ['GET /orders/{id}'], middleware: ['timeout', 'circuit-breaker', 'bulkhead', 'retry-budget'] } },
+      caption: md(
+        "A request passing a chain of wrappers. In a resilient *client*, the same layering wraps each outbound call: a deadline from the caller's ctx, a breaker that may reject immediately, a bulkhead slot, then the call with budgeted retries. The panel models an HTTP request lifecycle; it is a conceptual view.",
+      ),
+    },
+  ],
   internals: md(
     "### Timeouts on Go clients",
     "`http.DefaultClient` has **no timeout**. Set `http.Client.Timeout` (covers the whole exchange including reading the body) or, better, pass a ctx deadline per request with `http.NewRequestWithContext`. Tune the `Transport` too:",

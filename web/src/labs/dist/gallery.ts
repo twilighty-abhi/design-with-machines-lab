@@ -15,6 +15,9 @@ const TITLES: [DistExperiment, string][] = [
   ['backpressure', 'Backpressure'],
   ['distributed-lock', 'Distributed lock: leases and fencing tokens'],
   ['retries', 'Retries: storms vs backoff, jitter and budgets'],
+  ['gossip', 'Gossip heartbeats and failure detection'],
+  ['hash-ring', 'Consistent hashing: adding and removing nodes'],
+  ['outbox', 'Transactional outbox vs dual write'],
 ]
 
 /** One spec per guided experiment (default node counts). */

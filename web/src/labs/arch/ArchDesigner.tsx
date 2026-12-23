@@ -18,7 +18,7 @@ import { Button, Field, Segmented, Status, cx, inputCls } from '../../viz/b/ui.t
 import { Diagram, type Sel, type View } from './Diagram.tsx'
 import { KindIcon } from './icons.tsx'
 import {
-  CATEGORY_COLOR, GRID, KINDS, KIND_META, NODE_H, NODE_W, PROTOCOLS, PROTOCOL_DESC, PROTOCOL_LABEL,
+  BROKERS, CATEGORY_COLOR, GRID, KINDS, KIND_META, NODE_H, NODE_W, PROTOCOLS, PROTOCOL_DESC, PROTOCOL_LABEL,
   blastRadius, bounds, defaultProtocol, dependencies, describeEdge, freeSpot, nodeById, parseDesign, snap, suggestFlow, uid, type Pt,
 } from './model.ts'
 import { validate, type Finding } from './validate.ts'
@@ -800,6 +800,7 @@ function CanvasLegend() {
       <li className="flex items-center gap-1.5"><svg width="28" height="8" aria-hidden><line x1="0" y1="4" x2="28" y2="4" stroke="var(--ink-3)" strokeWidth="1.5" /></svg> sync (caller waits)</li>
       <li className="flex items-center gap-1.5"><svg width="28" height="8" aria-hidden><line x1="0" y1="4" x2="28" y2="4" stroke="var(--ink-3)" strokeWidth="1.5" strokeDasharray="7 5" /></svg> async (message)</li>
       <li className="flex items-center gap-1.5"><span className="rounded-full bg-e-req px-1.5 font-mono text-[9px] font-bold text-white dark:text-bg">REQ</span><span className="rounded-full border border-e-req px-1.5 font-mono text-[9px] font-bold text-e-req">RES</span> request / response</li>
+      <li className="flex items-center gap-1.5"><svg width="28" height="10" aria-hidden><line x1="5" y1="5" x2="28" y2="5" stroke="var(--ink-3)" strokeWidth="1.5" strokeDasharray="7 5" /><circle cx="4" cy="5" r="3" fill="var(--surface)" stroke="var(--ink-3)" strokeWidth="1.5" /></svg> pull (consumer fetches from a broker)</li>
       <li>stacked card = replicas</li>
       <li>✕ down · ! impacted · ~ degraded</li>
     </ul>
@@ -952,6 +953,17 @@ function EdgeInspector({ e, design, update, onDelete }: { e: ArchEdge; design: A
           options={[{ value: 'sync', label: 'Sync — caller waits' }, { value: 'async', label: 'Async — message' }]}
         />
       </div>
+      {byId.get(e.to) && BROKERS.includes(byId.get(e.to)!.kind) && (
+        <div className="space-y-1">
+          <div className="text-xs font-medium text-ink-3">Role of this edge into {byId.get(e.to)!.label}</div>
+          <Segmented
+            label="Publish or consume"
+            value={e.role === 'consume' ? 'consume' : 'publish'}
+            onChange={(v) => update(e.id, { role: v === 'consume' ? 'consume' : undefined, ...(v === 'consume' ? { async: true } : {}) })}
+            options={[{ value: 'publish', label: 'Publish — sends messages' }, { value: 'consume', label: 'Consume — pulls messages' }]}
+          />
+        </div>
+      )}
       <Field label="Label (optional, e.g. “OrderPlaced”, “consume”)">
         {(id) => <input id={id} className={cx(inputCls, 'w-full font-sans')} value={e.label ?? ''} maxLength={40} onChange={(ev) => update(e.id, { label: ev.target.value || undefined }, 'elabel:' + e.id)} />}
       </Field>

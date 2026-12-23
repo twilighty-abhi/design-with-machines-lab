@@ -66,7 +66,7 @@ client 2:                       acquire -> token 34  write(token=34) -> ok, stor
         design: {
           nodes: [
             { id: 'w', kind: 'worker', label: 'Scheduler workers (Go)', x: 180, y: 300, replicas: 3, config: { role: 'one active leader, others standby', lease: '10s TTL' } },
-            { id: 'etcd', kind: 'microservice', label: 'etcd cluster (Raft)', x: 500, y: 150, replicas: 5, config: { quorum: 3, tolerates: '2 member failures' } },
+            { id: 'etcd', kind: 'etcd', label: 'etcd cluster (Raft)', x: 500, y: 150, replicas: 5, config: { quorum: 3, tolerates: '2 member failures' } },
             { id: 'db', kind: 'postgres', label: 'Jobs database', x: 800, y: 300, replicas: 2, config: { fencing: 'reject writes with stale leader token' } },
             { id: 'q', kind: 'kafka', label: 'Task topic', x: 500, y: 470, replicas: 3 },
             { id: 'exec', kind: 'worker', label: 'Executors (Go)', x: 800, y: 470, replicas: 4 },

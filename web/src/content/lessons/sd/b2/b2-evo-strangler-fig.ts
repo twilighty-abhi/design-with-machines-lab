@@ -105,7 +105,7 @@ func inRollout(userID string, percent uint32) bool {
             { id: 'l-d', from: 'legacy', to: 'ldb', protocol: 'sql' },
             { id: 'o-d', from: 'orders', to: 'odb', protocol: 'sql' },
             { id: 'l-k', from: 'legacy', to: 'bus', protocol: 'kafka', async: true, label: 'customer changes' },
-            { id: 'o-k', from: 'orders', to: 'bus', protocol: 'kafka', label: 'consume customer changes' },
+            { id: 'o-k', from: 'orders', to: 'bus', protocol: 'kafka', role: 'consume', label: 'consume customer changes' },
             { id: 'p-m', from: 'proxy', to: 'mon', protocol: 'otlp', async: true },
           ],
           flows: [

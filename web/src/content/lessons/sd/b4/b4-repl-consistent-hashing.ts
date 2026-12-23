@@ -23,12 +23,18 @@ export const lesson: Lesson = {
     "A round table with seats numbered 0 to 359 and a few waiters standing at fixed seats. Each guest is served by the first waiter clockwise from their seat. A new waiter who steps in at seat 200 takes over only the guests between the previous waiter and seat 200; everyone else keeps their waiter. If each waiter instead stands at many scattered seats (virtual nodes), every waiter ends up with a fair share of guests.",
   ),
   visual: {
-    spec: { kind: 'concept', props: { concept: 'consistent-hashing' } },
+    spec: { kind: 'dist', props: { experiment: 'hash-ring' } },
     caption: md(
-      "Keys and nodes hashed onto a ring; each key belongs to the next node clockwise. Add or remove a node and see which keys move; increase virtual nodes and watch the load even out. A **model** of the algorithm.",
+      "A cache cluster addressed by a consistent-hash ring. Press **Add a node** and count the keys that change owner, then switch the scheme to hash mod N and add a node again; watch the hit rate dip by the share of moved keys. Raise the virtual nodes to even out the shares. **Simulation (model)** of the algorithm: membership changes take effect instantly, and assumptions are listed in the panel.",
     ),
   },
   moreVisuals: [
+    {
+      spec: { kind: 'concept', props: { concept: 'consistent-hashing' } },
+      caption: md(
+        "The ring itself: keys and nodes hashed onto a circle, each key owned by the next node clockwise. Add or remove a node and see which arcs change hands. A **model** of the algorithm.",
+      ),
+    },
     {
       spec: { kind: 'dblab', props: { scenario: 'sharding' } },
       caption: md(
@@ -188,10 +194,10 @@ with 1 point per node: 93 11 120 9776`,
     { lines: [69, 75], text: "The same ring with only one point per node: one node owns almost everything. Virtual nodes are what make consistent hashing balanced." },
   ],
   failureExperiment: {
-    spec: { kind: 'concept', props: { concept: 'consistent-hashing' } },
+    spec: { kind: 'dist', props: { experiment: 'hash-ring' } },
     instructions: md(
-      "Measure movement and balance as the cluster changes. This is a **model** of the algorithm.",
-      "1. Start with 3 nodes and 1 virtual node each. Note how many keys each node owns. **Expect:** very uneven arcs.\n2. Raise virtual nodes. **Expect:** shares converge towards one third each.\n3. Add a fourth node. **Expect:** only keys on the arcs it takes over move, roughly a quarter of them, and they come from all three existing nodes (thanks to virtual nodes), not just one.\n4. Remove a node. **Expect:** only its keys move, spread over the survivors. Compare: with mod N, how many keys would have moved?\n5. Think about one key getting 50% of requests. Does adding nodes help? (No: that key still has one owner.)",
+      "Measure movement and balance as the cluster changes. This is a **simulation (model)** of the algorithm with 600 keys and uniform lookups.",
+      "1. Start with 3 nodes and 1 virtual node each. Read the ownership table. **Expect:** very uneven shares; one node may own most keys.\n2. Raise virtual nodes to 50. **Expect:** shares converge towards one third each.\n3. Play a few ticks, then **Add a node**. **Expect:** roughly a quarter of the keys move, all to the new node, taken from all three existing nodes. The hit rate dips by about that much and recovers as misses refill. With 1 virtual node, the same join takes keys from a single neighbour.\n4. **Remove the last node**, or crash any node. **Expect:** only that node's keys move, spread over the survivors.\n5. Switch the scheme to hash mod N and add a node again. **Expect:** about three quarters of the keys move and the hit rate collapses.\n6. Think about one key getting 50% of requests. Does adding nodes help? (No: that key still has one owner.)",
     ),
   },
   production: md(

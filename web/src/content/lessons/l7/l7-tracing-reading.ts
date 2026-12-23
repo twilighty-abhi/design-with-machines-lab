@@ -22,11 +22,19 @@ export const lesson: Lesson = {
     "A project plan (Gantt chart). Tasks that run in parallel don't add up; the project takes as long as its longest chain of dependent tasks. Speeding up a task that isn't on that chain doesn't move the delivery date. A task whose bar is long but whose subtasks fill it is just waiting; one with lots of empty space is doing work itself or waiting on something nobody recorded.",
   ),
   visual: {
-    spec: { kind: 'http', props: { routes: ['GET /checkout'], middleware: ['tracing', 'auth'], withDB: true } },
+    spec: { kind: 'trace-waterfall', props: { preset: 'fan-out' } },
     caption: md(
-      "Follow one request through middleware, handler and database. Each stage is a span in the trace: the tracing middleware's server span is the root here, and the DB query is a child of the handler's span. Time not covered by any child shows up as self time. Conceptual model.",
+      "A handler that calls three backends in parallel (80, 250 and 120 ms) and waits for all of them. The **critical path** (◆) runs only through the 250 ms call and the database query beneath it: the other calls finish earlier, so speeding them up would not shorten the request. The query has the largest **self time**, so it is where to look first. The failed ads call is marked as an error even though the page used a fallback. Illustrative timings; switch to **N+1 queries** to see the other classic shape.",
     ),
   },
+  moreVisuals: [
+    {
+      spec: { kind: 'http', props: { routes: ['GET /checkout'], middleware: ['tracing', 'auth'], withDB: true } },
+      caption: md(
+        "Follow one request through middleware, handler and database. Each stage is a span in the trace: the tracing middleware's server span is the root here, and the DB query is a child of the handler's span. Time not covered by any child shows up as self time. Conceptual model.",
+      ),
+    },
+  ],
   internals: md(
     "### Reading a waterfall",
     list(

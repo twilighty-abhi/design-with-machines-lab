@@ -202,7 +202,8 @@ priority               1029      0      471 500/500`,
     { lines: [87, 92], text: "Results: with no shedding only 285 of 1500 requests are useful and 1215 were served late, wasted work. Every shedding policy serves over 1000 requests in time with zero waste. Only the priority policy serves **all 500** critical requests in time; the others shed critical and best-effort traffic alike." },
   ],
   failureExperiment: {
-    spec: { kind: 'scale', props: { scenario: 'custom' } },
+    // Preset: one server (100 req/s of CPU), 130 req/s offered, bounded queue of 20, 1 s client timeout.
+    spec: { kind: 'scale', props: { scenario: 'custom', initial: { lb: false, servers: 1, rps: 130, db: false, cache: false, queueBounded: true, queueCap: 20, timeoutMs: 1000 } } },
     instructions: md(
       "**Simulation**, then Go.",
       "1. In the custom simulator, set one server with a bounded queue and offered load 30% above its capacity, with a client timeout. Note goodput and p99. Switch to an unbounded queue and compare: same CPU busy, far fewer useful responses.\n2. Switch to closed-loop users. Load now drops by itself as responses slow, because each user waits before sending again. Real clients that *retry* on timeout behave worse than either model: they add load exactly when the system is slowest.\n3. In the Go example, raise the deadline from 10 to 100 ticks. Predict which policy changes most. The overload lasts only 100 ticks, so the longest wait is 50 ticks: the unbounded queue now serves all 1500 in time, while the shedding policies still reject 450 or more requests that could have been served. Shedding thresholds must match what clients actually tolerate; shedding pays off when overload lasts longer than clients are willing to wait.\n4. Change the bounded queue from 50 to 500 and rerun. A very large bound behaves like no bound: requests wait until they are useless.",

@@ -349,8 +349,8 @@ export const lesson: Lesson = {
         design: {
           nodes: [
             { id: 'ci', kind: 'worker', label: 'CI/CD (no secrets in images)', x: 110, y: 110 },
-            { id: 'store', kind: 'external-api', label: 'Secret store (Vault / cloud)', x: 470, y: 110, config: { 'encrypted at rest': true, 'audit log': 'every read', versions: 'current + previous' } },
-            { id: 'kms', kind: 'external-api', label: 'KMS (holds the KEK)', x: 830, y: 110, config: { 'key leaves KMS': false, operations: 'wrap / unwrap' } },
+            { id: 'store', kind: 'secret-manager', label: 'Secret store (Vault / cloud)', x: 470, y: 110, config: { 'encrypted at rest': true, 'audit log': 'every read', versions: 'current + previous' } },
+            { id: 'kms', kind: 'secret-manager', label: 'KMS (holds the KEK)', x: 830, y: 110, config: { 'key leaves KMS': false, operations: 'wrap / unwrap' } },
             { id: 'svc', kind: 'go-service', label: 'billing service', x: 470, y: 330, replicas: 3, config: { identity: 'service account billing', 'secret source': 'mounted file, re-read on change', logging: 'slog.LogValuer redaction' } },
             { id: 'db', kind: 'postgres', label: 'billing DB', x: 250, y: 500, config: { credentials: 'dynamic, 1h lease' } },
             { id: 'blob', kind: 'object-storage', label: 'Encrypted documents', x: 700, y: 500, config: { stored: 'ciphertext + wrapped DEK' } },

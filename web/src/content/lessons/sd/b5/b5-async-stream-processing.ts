@@ -21,11 +21,19 @@ export const lesson: Lesson = {
     "Counting votes on election night. Ballots are stamped with the polling-station time (event time) but reach the counting centre in batches, some delayed by traffic (processing time). Officials announce a district's result once they are confident nearly all of its ballots are in (a watermark), keep accepting stragglers for a while (allowed lateness), and log any ballot that turns up after certification for review (a side output). A ballot accidentally delivered twice must not be counted twice (deduplication).",
   ),
   visual: {
-    spec: { kind: 'concept', props: { concept: 'message-queue' } },
+    spec: { kind: 'stream-windows', props: { window: 'tumbling', size: 10, watermarkDelay: 4, allowedLateness: 0 } },
     caption: md(
-      "A stream processor is a consumer that never finishes. Slow the consumer down and watch the backlog grow: every event in that backlog will be processed later than it happened, which is exactly the gap between processing time and event time this lesson is about. Conceptual simulation; assumptions are listed in the panel.",
+      "Simulation (model). Events arrive one per step in processing-time order and are counted in 10-second tumbling windows by **event time**. The watermark trails the largest event time seen by 4 s; a window fires when the watermark passes its end. `e7` arrives out of order but before the watermark, so it still counts; `e11` and `e13` arrive after their windows fired and are dropped. Raise **Allowed lateness** to 10 s and they update their windows instead; raise the **watermark delay** and fewer events are late, but every result is emitted later. The last column shows how windowing by processing time would mis-count the same stream.",
     ),
   },
+  moreVisuals: [
+    {
+      spec: { kind: 'concept', props: { concept: 'message-queue' } },
+      caption: md(
+        "A stream processor is a consumer that never finishes. Slow the consumer down and watch the backlog grow: every event in that backlog will be processed later than it happened, which is exactly the gap between processing time and event time this lesson is about. Conceptual simulation; assumptions are listed in the panel.",
+      ),
+    },
+  ],
   internals: md(
     "### Event time vs processing time",
     "- **Event time**: when the thing happened, a timestamp carried in the event.\n- **Processing time**: when the processor sees it.",

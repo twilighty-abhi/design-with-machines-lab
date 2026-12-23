@@ -22,9 +22,9 @@ export const lesson: Lesson = {
     "A team chat where everyone posts \"still here\" every few minutes. If someone is quiet for an hour you assume they left, but they might be in a long meeting. A colleague who normally posts every two minutes going quiet for ten is suspicious; one who posts every forty minutes going quiet for ten is not. And news like \"Sam has left\" spreads by people mentioning it to whoever they talk to next: within a few rounds of conversations, everyone knows.",
   ),
   visual: {
-    spec: { kind: 'dist', props: { experiment: 'leader-election', nodes: 5 } },
+    spec: { kind: 'dist', props: { experiment: 'gossip', nodes: 7 } },
     caption: md(
-      "Raft uses the simplest detector: followers expect a heartbeat from the leader and start an election when their (randomized) election timeout passes without one. Crash the leader and watch the timeouts run out; change the timeout and see the trade-off between fast detection and needless elections. **Simulation.**",
+      "Seven members gossip their heartbeat tables to two random peers every round; each member suspects a peer whose counter has not risen for *T* ticks. Crash a member and read off when the first and the last live member noticed; pause one for 30 ticks and watch a healthy member get suspected, then refuted. Switch the detector to phi accrual to compare. **Simulation (model)** with seeded randomness; assumptions are listed in the panel.",
     ),
   },
   internals: md(
@@ -180,10 +180,10 @@ false suspicions of live nodes at round 20: 0`,
     { lines: [67, 76], text: "Every live member is still being heard from at round 20: no false suspicions with this timeout. Lower `suspectAfter` to 2 and run again to watch false suspicions appear." },
   ],
   failureExperiment: {
-    spec: { kind: 'dist', props: { experiment: 'leader-election', nodes: 5 } },
+    spec: { kind: 'dist', props: { experiment: 'gossip', nodes: 7 } },
     instructions: md(
-      "Tune a heartbeat timeout. **Simulation**: heartbeats every 6 ticks; election timeout uniformly random in [T, 2T].",
-      "1. Default timeout T = 25. Play until a leader is stable. Crash it. **Expect:** a new leader within roughly T to 2T ticks plus one election round.\n2. Set T = 10 (just above the heartbeat interval) and add network jitter. **Expect:** followers occasionally time out although the leader is alive: needless elections and term increases. These are false suspicions.\n3. Set T = 60. **Expect:** no false elections, but after crashing the leader the cluster is leaderless for much longer.\n4. Turn off timeout randomization. **Expect:** followers time out together and split votes repeatedly. Randomization is part of the failure detector's design, not a detail.",
+      "Tune a gossip failure detector. **Simulation (model)**: every member gossips its heartbeat table every 5 ticks; latency 3 ± 1 ticks; the suspicion timeout *T* is in ticks.",
+      "1. Defaults (T = 30, fan-out 2). Play to about t = 60, then crash N3. **Expect:** the first suspicion about *T* ticks after N3's last counter increase, and all six live members within a few more gossip rounds. The detection table shows both times.\n2. Set T = 15 and add 20% message loss. **Expect:** false suspicions of live members with no fault injected, each refuted when a newer counter arrives. Now set T = 60: no false alarms, but the crash takes about twice as long to detect.\n3. Back to T = 30. Pause N2 for 30 ticks (a GC pause or VM freeze). **Expect:** members suspect N2 although it never crashed; the suspicion clears when N2 resumes gossiping. A detector cannot tell slow from dead.\n4. Set fan-out to 1, then 3. **Expect:** fewer rounds to spread news means faster, more uniform detection, at the cost of more messages.\n5. Switch the detector to phi accrual (threshold 3) and repeat step 1. **Expect:** no fixed *T*: the threshold is reached after about 3 × ln 10 ≈ 7 mean gossip gaps. Lower the threshold to 1 and false suspicions return.",
     ),
   },
   production: md(

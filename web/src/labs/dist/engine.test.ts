@@ -8,6 +8,7 @@ import { EXPERIMENTS, META, ORDER, defaultOpts } from './content.ts'
 import type { DistExperiment } from '../../types/viz.ts'
 import { SAGA_STEPS } from './txn.ts'
 import { distGallery } from './gallery.ts'
+import { assign, RING_KEYS } from './membership.ts'
 
 function cfg(id: DistExperiment, seed: number, opts: Record<string, string | number | boolean> = {}, nodes?: number): RunCfg {
   const m = META[id]
@@ -223,6 +224,88 @@ test('backpressure: unbounded grows, bounded policies stay bounded', () => {
     const r = run(EXPERIMENTS.backpressure, cfg('backpressure', 1, { policy }), [], 200)
     assert.ok(r.frames[200].metrics.queue <= 80, policy)
     assert.ok(r.frames[200].metrics.latency < u.frames[200].metrics.latency, policy)
+  }
+})
+
+test('gossip: every live member detects a crash within a bound; no false suspicions with a safe timeout', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const r = run(EXPERIMENTS.gossip, cfg('gossip', seed, { tfail: 40 }), [{ t: 100, kind: 'crash', node: 'N3' }], 300)
+    const d = r.sim.g.detects[0]
+    assert.ok(d.all !== undefined && d.all - d.at <= 90, `seed ${seed}: detected after ${d.all - d.at}`)
+    assert.equal(r.frames[300].metrics.falseTotal, 0, `seed ${seed}`)
+    // a crashed member never refutes: the suspicion is permanent
+    for (const n of r.sim.nodes) if (n.up) assert.ok(n.d.suspects.N3 !== undefined)
+  }
+})
+
+test('gossip: a short timeout or a long pause produces false suspicions that are later refuted', () => {
+  let short = 0
+  let paused = 0
+  for (let seed = 1; seed <= 10; seed++) {
+    short += run(EXPERIMENTS.gossip, cfg('gossip', seed, { tfail: 15 }), [], 300).frames[300].metrics.falseTotal
+    const p = run(EXPERIMENTS.gossip, cfg('gossip', seed, { tfail: 25 }), [{ t: 60, kind: 'pause', node: 'N2', ticks: 30 }], 200)
+    if (p.frames[200].metrics.falseTotal > 0) paused++
+    assert.equal(p.frames[200].metrics.wrong, 0, `seed ${seed}: suspicion of the paused member must be refuted`)
+  }
+  assert.ok(short > 0)
+  assert.ok(paused >= 8)
+})
+
+test('gossip: phi accrual (threshold 3) detects crashes and stays quiet otherwise', () => {
+  for (let seed = 1; seed <= 10; seed++) {
+    const r = run(EXPERIMENTS.gossip, cfg('gossip', seed, { detector: 'phi', phiMax: 3 }), [{ t: 100, kind: 'crash', node: 'N5' }], 350)
+    const d = r.sim.g.detects[0]
+    assert.ok(d.all !== undefined, `seed ${seed}`)
+    assert.equal(r.frames[350].metrics.falseTotal, 0, `seed ${seed}`)
+  }
+})
+
+test('hash ring: a join moves about 1/N of keys, all to the new node; mod N moves most keys', () => {
+  for (let seed = 1; seed <= 5; seed++) {
+    const ring = run(EXPERIMENTS['hash-ring'], cfg('hash-ring', seed, { vnodes: 50 }), [{ t: 20, kind: 'custom', id: 'add' }], 40)
+    const [c] = ring.sim.g.changes
+    assert.ok(c.moved / RING_KEYS > 0.15 && c.moved / RING_KEYS < 0.4, `ring moved ${c.moved}`)
+    assert.deepEqual(Object.keys(c.to), ['C4'])
+    assert.ok(Object.keys(c.from).length === 3, 'keys come from every old node')
+    const mod = run(EXPERIMENTS['hash-ring'], cfg('hash-ring', seed, { scheme: 'modn' }), [{ t: 20, kind: 'custom', id: 'add' }], 40)
+    assert.ok(mod.sim.g.changes[0].moved / RING_KEYS > 0.6)
+    // moved keys miss once: the hit rate dips right after the change
+    assert.ok(ring.frames[22].metrics.hitRate < 100 && mod.frames[22].metrics.hitRate < ring.frames[22].metrics.hitRate)
+  }
+})
+
+test('hash ring: a crash moves only the crashed node\'s keys', () => {
+  const r = run(EXPERIMENTS['hash-ring'], cfg('hash-ring', 1, { vnodes: 50 }, 4), [{ t: 10, kind: 'crash', node: 'C2' }], 20)
+  const [c] = r.sim.g.changes
+  assert.deepEqual(Object.keys(c.from), ['C2'])
+  assert.ok(!Object.keys(c.to).includes('C2'))
+  assert.equal(assign(['C1', 'C2'], 'ring', 10).length, RING_KEYS)
+})
+
+test('outbox: never loses an event; the inbox makes relay duplicates harmless; dual write loses events', () => {
+  for (let seed = 1; seed <= 15; seed++) {
+    const faults: Action[] = [
+      { t: 25, kind: 'custom', id: 'crash-svc' },
+      { t: 45, kind: 'custom', id: 'crash-relay' },
+      { t: 80, kind: 'net', net: { loss: 0.15 } },
+      { t: 110, kind: 'crash', node: 'B' },
+      { t: 135, kind: 'restart', node: 'B', durable: true },
+      { t: 150, kind: 'custom', id: 'crash-relay' },
+      { t: 200, kind: 'net', net: { loss: 0 } },
+      { t: 220, kind: 'custom', id: 'workload', arg: 'off' },
+    ]
+    for (const dedup of [false, true]) {
+      const r = run(EXPERIMENTS.outbox, cfg('outbox', seed, { mode: 'outbox', dedup }), faults, 420)
+      const m = r.frames[420].metrics
+      assert.equal(m.lost, 0, `seed ${seed}`)
+      assert.equal(m.backlog, 0, `seed ${seed}: backlog drains`)
+      assert.equal(m.published, m.committed, `seed ${seed}`)
+      assert.ok(m.dupDeliveries > 0, `seed ${seed}: relay crash republishes`)
+      if (dedup) assert.equal(m.dupEffects, 0, `seed ${seed}`)
+      else assert.ok(m.dupEffects > 0, `seed ${seed}`)
+    }
+    const dual = run(EXPERIMENTS.outbox, cfg('outbox', seed, { mode: 'dual' }), faults, 420)
+    assert.ok(dual.frames[420].metrics.lost > 0, `seed ${seed}`)
   }
 })
 

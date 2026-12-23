@@ -59,7 +59,7 @@ jobs:
         working-directory: web
         run: node scripts/gen-lesson-index.ts --check
       - name: Lab engine tests
-        run: for t in web/src/labs/*/*.test.ts web/src/viz/c/sim.test.ts; do echo "==> $t"; node "$t"; done
+        run: for t in web/src/labs/*/*.test.ts web/src/viz/c/sim.test.ts web/src/viz/sd/models.test.ts; do echo "==> $t"; node "$t"; done
 
   content:
     name: Verify content with real Go

@@ -22,11 +22,19 @@ export const lesson: Lesson = {
     "Average latency is like the average depth of a river: \"one metre on average\" does not stop you drowning in the three-metre channel. Percentiles are the depth chart; histograms are the chart printed at a fixed resolution, and the resolution decides how precisely you know where the deep channel is.",
   ),
   visual: {
-    spec: { kind: 'scale', props: { scenario: 'single-server' } },
+    spec: { kind: 'latency-histogram', props: { preset: 'long-tail', sloMs: 300 } },
     caption: md(
-      "A simulated single server (queueing model, labeled as a model). Raise the request rate and watch tail latency: it stays flat while utilization is moderate, then climbs steeply as the server approaches saturation. That knee is why you monitor **saturation** (CPU, queue length, pool waits) alongside latency: it warns you before the tail explodes.",
+      "Synthetic latencies (a seeded model, not measurements) arriving in batches. With a long tail the **mean** sits well above the median and still far below the p99, so it describes almost no real request. The table shows what a Prometheus histogram actually stores, cumulative counts per `le` bound, and how far `histogram_quantile()` can be from the true percentile when the rank falls in a wide bucket. Move the SLO threshold off a bucket bound to see why boundaries should sit exactly at your SLO.",
     ),
   },
+  moreVisuals: [
+    {
+      spec: { kind: 'scale', props: { scenario: 'single-server' } },
+      caption: md(
+        "A simulated single server (queueing model, labeled as a model). Raise the request rate and watch tail latency: it stays flat while utilization is moderate, then climbs steeply as the server approaches saturation. That knee is why you monitor **saturation** (CPU, queue length, pool waits) alongside latency: it warns you before the tail explodes.",
+      ),
+    },
+  ],
   internals: md(
     "### Percentiles from raw samples",
     "The **nearest-rank** p-th percentile of `n` sorted samples is the value at rank `ceil(p/100 × n)` (1-based). Simple and exact, but it needs every sample, and percentiles **cannot be averaged**: the mean of ten instances' p99s is not the fleet p99.",

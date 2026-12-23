@@ -482,6 +482,12 @@ export const lesson: Lesson = {
   },
   moreVisuals: [
     {
+      spec: { kind: 'circuit-breaker', props: { scenario: 'flapping', threshold: 3, cooldown: 4 } },
+      caption: md(
+        "Simulation (model, one call per tick). A consecutive-failure breaker, like the one in this lesson's example, in front of a dependency that fails, recovers briefly and fails again. Step through and watch the failure count reach the threshold, the breaker reject calls instantly while open, and the half-open probe either close it or re-open it with a fresh cooldown. Tick **No breaker** to compare how many calls hit the failing dependency and how long callers wait; try **Slow calls** to see timeouts counted as failures.",
+      ),
+    },
+    {
       spec: { kind: 'scale', props: { scenario: 'queue-backpressure' } },
       caption: md(
         "Simulation (model, documented queueing assumptions). When arrivals exceed capacity, an unbounded queue grows and every request's latency grows with it, until callers time out and retry, adding even more load. A bounded queue that rejects early (backpressure / load shedding) keeps latency for accepted work stable.",

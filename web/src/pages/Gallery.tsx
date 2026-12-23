@@ -9,9 +9,10 @@ import { distGallery } from '../labs/dist/gallery.ts'
 import { dbGallery } from '../labs/dblab/gallery.ts'
 import { scaleGallery } from '../labs/scale/gallery.ts'
 import { cloudGallery } from '../labs/cloud/gallery.ts'
+import { sdVizGallery } from '../viz/sd/gallery.ts'
 
 export default function Lab() {
-  const items = [...galleryA, ...galleryB, ...galleryC, ...archGallery, ...distGallery, ...dbGallery, ...scaleGallery, ...cloudGallery]
+  const items = [...galleryA, ...galleryB, ...galleryC, ...archGallery, ...distGallery, ...dbGallery, ...scaleGallery, ...cloudGallery, ...sdVizGallery]
   const [sel, setSel] = useState(0)
   const it = items[sel]
   return (

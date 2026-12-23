@@ -236,10 +236,10 @@ orders=3, messages=4, effects applied=3`,
     { lines: [81, 88], text: "The broker holds four messages for three events, and the consumer applies three effects. At-least-once delivery plus idempotent consumers gives effectively-once processing." },
   ],
   failureExperiment: {
-    spec: { kind: 'dist', props: { experiment: 'idempotency' } },
+    spec: { kind: 'dist', props: { experiment: 'outbox' } },
     instructions: md(
-      "An outbox relay retries exactly like a client after a lost response. This experiment shows the receiving side. **Simulation.**",
-      "1. Idempotency key **off**, play. **Expect:** a lost response leads to a retry and a duplicate charge. This is what a consumer without deduplication does with a republished outbox event.\n2. Turn the key **on**. **Expect:** the retry finds the stored result. For an outbox consumer, the event id is the idempotency key.\n3. Add 20% message loss and let it run. **Expect:** many retries, no duplicates with the key. Why must the key record and the effect be written atomically?\n4. Relate it back: in the outbox example, which crash causes the duplicate, and why can the relay not simply mark the row before publishing?",
+      "Break both designs at the worst moment. **Simulation (model)**: an order service, its database, a polling relay, a broker and a consumer that reserves stock; crashed services are restarted after 10 ticks.",
+      "1. Mode **dual write**. Play, then press **Crash service after commit**. **Expect:** the order is in the database but no event was ever published: the orders table marks it EVENT LOST, and no retry can recover it.\n2. Crash the broker for about 20 ticks, then restart it. **Expect:** every order placed meanwhile is committed without an event.\n3. Switch to **outbox** (the same injections replay). **Expect:** nothing is lost: the event rows committed with the orders, the backlog grows while the broker is down and drains afterwards.\n4. Press **Crash relay after publish**. **Expect:** the broker has the event, the row is still unpublished, and after the restart the relay publishes it again. Without the inbox the consumer reserves stock twice.\n5. Turn on the **consumer inbox**. **Expect:** the duplicate is skipped. Why must the inbox record and the stock reservation be written in one transaction, and why can the relay not simply mark the row before publishing?",
     ),
   },
   production: md(

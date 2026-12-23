@@ -56,7 +56,7 @@ C2:                                         acquire lease (token 35) ... write(y
           nodes: [
             { id: 'w1', kind: 'worker', label: 'Worker 1', x: 120, y: 180 },
             { id: 'w2', kind: 'worker', label: 'Worker 2', x: 120, y: 420 },
-            { id: 'lock', kind: 'go-service', label: 'Lock service (etcd)', x: 440, y: 300, replicas: 3, config: { ttl: '15s', token: 'key create revision' } },
+            { id: 'lock', kind: 'etcd', label: 'Lock service (etcd)', x: 440, y: 300, replicas: 3, config: { ttl: '15s', token: 'key create revision' } },
             { id: 'db', kind: 'postgres', label: 'Protected table', x: 780, y: 300, config: { check: 'UPDATE ... WHERE fence <= $token' } },
           ],
           edges: [

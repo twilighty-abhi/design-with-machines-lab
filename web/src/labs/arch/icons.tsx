@@ -40,6 +40,12 @@ export function KindGlyph({ kind }: { kind: ArchComponentKind }) {
       return <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M6 16l4-5 3 3 5-6" /></>
     case 'external-api': // plug / link out
       return <><path d="M14 4h6v6" /><path d="M20 4l-9 9" /><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" /></>
+    case 'etcd': // three Raft members around a key
+      return <><circle cx="12" cy="4.5" r="2" /><circle cx="4.5" cy="18" r="2" /><circle cx="19.5" cy="18" r="2" /><path d="M10.6 6L5.8 16.2M13.4 6l4.8 10.2M6.5 18h11" /><circle cx="10.5" cy="12.5" r="1.8" /><path d="M12.3 12.5h3.2M14.5 12.5v1.6" /></>
+    case 'kube-apiserver': // helm wheel with an API bracket hub
+      return <><circle cx="12" cy="12" r="7.5" /><circle cx="12" cy="12" r="2.2" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></>
+    case 'secret-manager': // padlock with keyhole
+      return <><rect x="5" y="10.5" width="14" height="10" rx="1.8" /><path d="M8 10.5V7.5a4 4 0 018 0v3" /><circle cx="12" cy="15" r="1.4" /><path d="M12 16.4v2" /></>
   }
 }
 

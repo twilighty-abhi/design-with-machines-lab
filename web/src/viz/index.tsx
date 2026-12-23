@@ -28,6 +28,10 @@ const registry: Record<VizKind, ComponentType<any>> = {
   concept: lazy(() => import('../labs/scale/ConceptViz.tsx')),
   net: lazy(() => import('../labs/cloud/NetViz.tsx')),
   cloud: lazy(() => import('../labs/cloud/CloudViz.tsx')),
+  'circuit-breaker': lazy(() => import('./sd/BreakerViz.tsx')),
+  'trace-waterfall': lazy(() => import('./sd/TraceViz.tsx')),
+  'stream-windows': lazy(() => import('./sd/WindowsViz.tsx')),
+  'latency-histogram': lazy(() => import('./sd/HistogramViz.tsx')),
 }
 
 export function Viz({ spec }: { spec: VizSpec }) {

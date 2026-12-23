@@ -217,6 +217,56 @@ test('parseDesign rejects junk and accepts templates', () => {
   assert.deepEqual(parseDesign(JSON.stringify(t)).design, t)
 })
 
+// --- new kinds and the consume role ------------------------------------------------
+test('etcd quorum: < 3 members warns, even count is info, 3 and 5 are fine', () => {
+  const mk = (r: number) => design([['api', 'kube-apiserver', 2], ['etcd', 'etcd', r]], [['api', 'etcd', 'grpc']])
+  assert.equal(find(mk(1), 'etcd-quorum')[0].severity, 'warning')
+  assert.equal(find(mk(2), 'etcd-quorum')[0].severity, 'warning')
+  assert.equal(find(mk(4), 'etcd-quorum')[0].severity, 'info')
+  hasNot(mk(3), 'etcd-quorum')
+  hasNot(mk(5), 'etcd-quorum')
+})
+test('etcd bypass: only with an API server in front; telemetry and peers are fine', () => {
+  const k8s = design(
+    [['api', 'kube-apiserver', 2], ['etcd', 'etcd', 3], ['ctl', 'worker', 1, { schedule: 'controller' }], ['mon', 'monitoring']],
+    [['api', 'etcd', 'grpc'], ['ctl', 'etcd', 'grpc'], ['etcd', 'mon', 'otlp', true]],
+  )
+  const f = find(k8s, 'etcd-bypass')
+  assert.equal(f.length, 1)
+  assert.deepEqual(f[0].edgeIds, ['e2'])
+  // an application's own etcd (locks, elections) has no API server: no finding
+  hasNot(design([['svc', 'go-service', 3], ['etcd', 'etcd', 3]], [['svc', 'etcd', 'grpc']]), 'etcd-bypass')
+})
+test('etcd: wrong protocol warns, clients must not reach it', () => {
+  has(design([['svc', 'go-service', 2], ['etcd', 'etcd', 3]], [['svc', 'etcd', 'http']]), 'protocol-mismatch')
+  hasNot(design([['svc', 'go-service', 2], ['etcd', 'etcd', 3]], [['svc', 'etcd', 'grpc']]), 'protocol-mismatch')
+  has(design([['c', 'client'], ['etcd', 'etcd', 3]], [['c', 'etcd', 'grpc']]), 'client-to-datastore')
+  // etcd is a datastore: it does not call services
+  has(design([['svc', 'go-service', 2], ['etcd', 'etcd', 3]], [['etcd', 'svc', 'grpc']]), 'datastore-initiates')
+})
+test('secret manager over plaintext warns; HTTPS is fine', () => {
+  has(design([['svc', 'go-service', 2], ['sm', 'secret-manager']], [['svc', 'sm', 'http']]), 'secret-plaintext')
+  hasNot(design([['svc', 'go-service', 2], ['sm', 'secret-manager']], [['svc', 'sm', 'https']]), 'secret-plaintext')
+})
+test("role 'consume': counts as a consumer, does not break the consumer, round-trips through JSON", () => {
+  const d = design(
+    [['api', 'go-service', 2], ['k', 'kafka', 3], ['w', 'worker', 2], ['db', 'postgres', 2], ['mon', 'monitoring']],
+    [['api', 'k', 'kafka', true], ['w', 'k', 'kafka', true], ['w', 'db', 'sql'], ['api', 'mon', 'otlp', true], ['w', 'mon', 'otlp', true]],
+  )
+  // without the role (and no label) the worker looks like a second producer
+  has(d, 'broker-no-consumer')
+  has(d, 'worker-no-queue')
+  const withRole: ArchDesign = { ...d, edges: d.edges.map((e) => (e.id === 'e2' ? { ...e, role: 'consume' as const } : e)) }
+  hasNot(withRole, 'broker-no-consumer')
+  hasNot(withRole, 'worker-no-queue')
+  // broker down: the consumer is degraded, not impacted
+  assert.equal(blastRadius(withRole, ['k']).get('w'), 'degraded')
+  assert.deepEqual(parseDesign(JSON.stringify(withRole)).design!.edges[1].role, 'consume')
+  // on a non-broker the role is flagged (info)
+  const odd: ArchDesign = { ...withRole, edges: withRole.edges.map((e) => (e.id === 'e3' ? { ...e, role: 'consume' as const } : e)) }
+  assert.equal(find(odd, 'consume-role')[0].severity, 'info')
+})
+
 console.log(`${passed} passed, ${failures.length} failed`)
 for (const f of failures) console.log('FAIL', f)
 if (failures.length) throw new Error(`${failures.length} validator test(s) failed`)

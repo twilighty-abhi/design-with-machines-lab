@@ -91,7 +91,7 @@ export const lesson: Lesson = {
             { id: 'l-s', from: 'lb', to: 'shop', protocol: 'http' },
             { id: 's-d', from: 'shop', to: 'db', protocol: 'sql' },
             { id: 's-k', from: 'shop', to: 'bus', protocol: 'kafka', async: true, label: 'order.placed' },
-            { id: 'b-k', from: 'billing', to: 'bus', protocol: 'kafka', label: 'consume order.placed' },
+            { id: 'b-k', from: 'billing', to: 'bus', protocol: 'kafka', role: 'consume', label: 'consume order.placed' },
             { id: 'b-d', from: 'billing', to: 'db', protocol: 'sql' },
             { id: 'b-m', from: 'billing', to: 'mon', protocol: 'otlp', async: true },
           ],
