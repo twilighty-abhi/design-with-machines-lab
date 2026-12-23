@@ -90,7 +90,7 @@ export const lesson: Lesson = {
     spec: {
       kind: 'exec',
       props: {
-        title: 'Go memory vs C memory across a cgo call (static trace: needs a C compiler to run)',
+        title: 'Go memory vs C memory across a cgo call (recorded trace: cgo cannot run in the sandbox)',
         code: traceCode,
         steps: [
           {
@@ -157,7 +157,7 @@ export const lesson: Lesson = {
       },
     },
     caption: md(
-      "Two heaps: one Go manages, one C manages. Conversions copy across the border; Go pointers may visit C only for the duration of a call. This trace is hand-written from the cgo documentation, not recorded, because there is no C compiler available here. Addresses are illustrative.",
+      "Two heaps: one Go manages, one C manages. Conversions copy across the border; Go pointers may visit C only for the duration of a call. The output `hi [0 1 4]` is recorded from a real run of this program (go1.27.5 with gcc, `CGO_ENABLED=1`); the browser sandbox still cannot build cgo, so it is shown as a trace. Addresses are illustrative.",
     ),
   },
   internals: md(
