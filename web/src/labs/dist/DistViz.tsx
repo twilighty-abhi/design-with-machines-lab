@@ -22,15 +22,15 @@ type Injectable = Action extends infer A ? (A extends { t: number } ? Omit<A, 't
 
 export default function DistViz(props: DistVizProps) {
   if (!(props.experiment in META)) return <p className="text-err">Unknown distributed-systems experiment: {String(props.experiment)}</p>
-  return <DistLab key={props.experiment} experiment={props.experiment} nodes={props.nodes} />
+  return <DistLab key={`${props.experiment}|${props.seed ?? 1}`} experiment={props.experiment} nodes={props.nodes} seed={props.seed} />
 }
 
-export function DistLab({ experiment, nodes: nodesProp, full }: { experiment: DistExperiment; nodes?: number; full?: boolean }) {
+export function DistLab({ experiment, nodes: nodesProp, seed: seedProp, full }: { experiment: DistExperiment; nodes?: number; seed?: number; full?: boolean }) {
   const meta = META[experiment]
   const exp = EXPERIMENTS[experiment]
   const reduced = useReducedMotion()
   const clampNodes = (n: number) => (meta.nodes ? Math.min(meta.nodes.max, Math.max(meta.nodes.min, n)) : 3)
-  const [seed, setSeed] = useState(1)
+  const [seed, setSeed] = useState(() => (seedProp && seedProp >= 1 ? Math.floor(seedProp) : 1))
   const [nodes, setNodes] = useState(() => clampNodes(nodesProp ?? meta.nodes?.def ?? 3))
   const [opts, setOpts] = useState<Record<string, OptVal>>(() => defaultOpts(meta))
   const [actions, setActions] = useState<Action[]>([])

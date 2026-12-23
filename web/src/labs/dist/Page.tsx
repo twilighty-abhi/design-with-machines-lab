@@ -17,8 +17,9 @@ function initial(): DistExperiment {
 
 const GROUPS: { title: string; ids: DistExperiment[] }[] = [
   { title: 'Consistency & replication', ids: ['cap', 'eventual-consistency', 'strong-consistency', 'leader-follower', 'quorum'] },
+  { title: 'Partitioning & membership', ids: ['hash-ring', 'gossip'] },
   { title: 'Coordination', ids: ['leader-election', 'distributed-lock'] },
-  { title: 'Transactions across services', ids: ['two-phase-commit', 'saga'] },
+  { title: 'Transactions across services', ids: ['two-phase-commit', 'saga', 'outbox'] },
   { title: 'Reliability patterns', ids: ['idempotency', 'retries', 'backpressure'] },
 ]
 

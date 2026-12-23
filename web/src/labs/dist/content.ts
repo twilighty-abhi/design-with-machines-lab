@@ -9,6 +9,8 @@ import { cap, eventual, leaderFollower, quorum, strong } from './kv.ts'
 import { raft } from './raft.ts'
 import { saga, twoPhase } from './txn.ts'
 import { backpressure, distLock, idempotency, retries } from './patterns.ts'
+import { gossip, hashRing, RING_KEYS } from './membership.ts'
+import { outbox } from './outbox.ts'
 import { SNIPPETS } from './snippets.ts'
 
 export type OptDef =
@@ -566,6 +568,141 @@ export const META: Record<DistExperiment, ExpMeta> = {
     snippetTitle: 'Backoff with full jitter + retry budget',
     refs: [{ label: 'AWS Builders\' Library: Timeouts, retries and backoff with jitter', url: 'https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/' }],
   },
+  gossip: {
+    title: 'Gossip heartbeats and failure detection',
+    short: 'Heartbeat counters spread by gossip; timeouts or phi accrual turn silence into suspicion.',
+    goal: 'See how gossip spreads liveness through a cluster without a central monitor, how long it takes every member to notice a crash, and when a healthy member is wrongly suspected.',
+    steps: [
+      'Play for about 60 ticks: every member gossips its heartbeat table, and all counters keep rising. Nobody is suspected.',
+      'Crash one member. Watch the suspicion spread: the table "Crashes and detection time" shows when the first and when the last live member noticed.',
+      'Pause another member for 30 ticks (a long GC pause or VM freeze). Members suspect it although it is alive, and the suspicion is refuted when its counter rises again.',
+      'Lower the suspicion timeout to 15 and add 20% message loss: false suspicions appear without any fault. Raise it to 60: no false alarms, but crashes take much longer to detect.',
+      'Set fan-out to 1: news needs more rounds, so detection is slower and false suspicions appear at the same T. Then set it to 3. Finally switch the detector to phi accrual, which learns the normal gap between counter increases instead of using a fixed T.',
+    ],
+    observe: [
+      'Detection time is the timeout plus the time the last increase took to spread, and it differs from member to member.',
+      'Silence is all a member sees: a crashed node, a paused node and a lossy link look the same until the counter moves again.',
+      'Each member reaches its verdict on its own; for a while members disagree about who is alive.',
+    ],
+    explain: [
+      'Gossip-style failure detection (van Renesse, Minsky and Hayden, 1998): every member increments its own heartbeat counter each round and sends its whole table to a few random peers. A receiver keeps the larger counter per member, which is an idempotent merge, so duplicated or reordered gossip is harmless. Information reaches all N members in about log N rounds.',
+      'Each member records when a peer\'s counter last increased. With a fixed timeout, a peer is suspected once that time exceeds T. The trade-off is direct: a short T detects crashes fast and suspects healthy-but-slow members; a long T is accurate and slow.',
+      'Phi accrual (Hayashibara et al., 2004) outputs a suspicion level instead of a yes/no verdict. This simulation uses the exponential approximation that Cassandra uses: φ = t / (mean interval × ln 10), where t is the time since the last increase and the mean is learned from recent intervals. φ = 1 means about a 10% chance the member is merely late, φ = 3 about 0.1%.',
+      'A suspicion is a hint, not a fact. Systems that act on it (failover, rebalancing) must make wrong suspicions safe, for example with fencing or by requiring consensus.',
+    ],
+    assumptions: [
+      ...COMMON,
+      'Gossip-style heartbeats only: no SWIM indirect probing, no suspicion messages and no membership removal after a cleanup time.',
+      'Every member gossips to `fan-out` distinct random members every round, including members that are down (it cannot know they are down).',
+      'Phi uses the exponential approximation with the mean of the last 8 observed intervals per member.',
+      'A restarted member resumes its counter above every value it has seen, so peers accept it as alive again.',
+    ],
+    options: [
+      { key: 'detector', label: 'Detector', type: 'select', def: 'timeout', choices: [{ value: 'timeout', label: 'fixed timeout' }, { value: 'phi', label: 'phi accrual' }] },
+      { key: 'tfail', label: 'Suspicion timeout T', type: 'range', min: 10, max: 80, def: 30, help: 'Timeout detector: suspect a member whose counter has not risen for T ticks' },
+      { key: 'phiMax', label: 'Phi threshold', type: 'range', min: 1, max: 8, def: 3, help: 'Phi detector: suspect when φ exceeds this (Cassandra defaults to 8)' },
+      { key: 'interval', label: 'Gossip interval', type: 'range', min: 3, max: 10, def: 5 },
+      { key: 'fanout', label: 'Fan-out', type: 'range', min: 1, max: 3, def: 2 },
+    ],
+    nodes: { min: 4, max: 9, def: 7, label: 'Members' },
+    net: { latency: 3, jitter: 1, loss: 0 },
+    charts: [{ title: 'Suspicions held by live members', series: [{ key: 'correct', label: 'of crashed members' }, { key: 'wrong', label: 'of live members (false)' }, { key: 'falseTotal', label: 'false suspicions so far' }] }],
+    durable: 'counter',
+    network: true,
+    snippetTitle: 'Gossip heartbeat table + phi accrual',
+    refs: [{ label: 'van Renesse, Minsky, Hayden: A Gossip-Style Failure Detection Service (1998)', url: 'https://doi.org/10.1007/978-1-4471-1283-9_4' }],
+  },
+  'hash-ring': {
+    title: 'Consistent hashing: adding and removing nodes',
+    short: 'Count the keys that move on a ring with virtual nodes vs hash mod N.',
+    goal: `See how many of ${RING_KEYS} cache keys change owner when a node joins or leaves, with a consistent-hash ring and with hash mod N, and what that does to the cache hit rate.`,
+    steps: [
+      'Start with 3 nodes and 1 virtual node each. Read the ownership table: the shares are very uneven.',
+      'Raise virtual nodes to 50. The shares approach one third each.',
+      'Play a few ticks, then press "Add a node". About a quarter of the keys move, all of them to the new node, taken from every old node. The hit rate dips by about that much and recovers as misses refill.',
+      'Switch the scheme to "hash mod N" (the run replays) and add a node again: about three quarters of the keys move and the hit rate collapses.',
+      'Crash a node: only its keys move, spread over the survivors (with many virtual nodes) instead of all landing on its single successor.',
+    ],
+    observe: [
+      'Ring: keys moved ≈ 1 / (new number of nodes). Mod N: keys stay only if hash % N equals hash % (N+1), about 1 / (N+1) of them.',
+      'Moved keys are cache misses on their new owner until they are loaded again.',
+      'With 1 virtual node per server, one join takes keys from a single neighbour; with many, from everyone.',
+    ],
+    explain: [
+      'With hash(key) % N, changing N changes almost every key\'s owner, so a cache cluster loses most of its hits and a database would have to copy most of its data.',
+      'A consistent-hash ring (Karger et al., 1997) hashes nodes and keys onto the same circle. A key belongs to the first node point clockwise from it, so a joining node only takes over the arcs just before its points, and a leaving node hands only its own arcs to its successors.',
+      'One point per node makes arcs, and so loads, very unequal. Many virtual nodes per server make each server\'s share the sum of many small arcs, which evens out the load and spreads a failed server\'s keys over many survivors.',
+      'Every client must use the same membership, hash function and virtual-node count, or clients disagree about owners. Hashing spreads keys, not load: one very hot key still has one owner.',
+    ],
+    assumptions: [
+      'Model, not a cluster: ownership is recomputed instantly on every membership change; real systems spread the new membership with some delay.',
+      `${RING_KEYS} keys with uniform random lookups; FNV-1a with a bit mixer as the hash for keys and virtual-node points.`,
+      'Caches start warm. A miss loads the key from the database (not drawn) and fills it; capacity is unlimited.',
+      'A crashed node is dropped from the ring immediately; on restart it rejoins with its old cache or an empty one.',
+      'Network controls are hidden: this is an aggregate model of many lookups per tick; one sampled lookup is drawn as a message.',
+    ],
+    options: [
+      { key: 'scheme', label: 'Scheme', type: 'select', def: 'ring', choices: [{ value: 'ring', label: 'consistent-hash ring' }, { value: 'modn', label: 'hash mod N' }] },
+      { key: 'vnodes', label: 'Virtual nodes per server', type: 'range', min: 1, max: 100, def: 1 },
+      { key: 'rps', label: 'Lookups per tick', type: 'range', min: 10, max: 100, step: 10, def: 40 },
+    ],
+    nodes: { min: 2, max: 5, def: 3, label: 'Initial nodes' },
+    net: { latency: 3, jitter: 0, loss: 0 },
+    charts: [
+      { title: 'Cache hit rate % (5-tick average)', series: [{ key: 'hitRate', label: 'hit rate' }] },
+      { title: 'Key share per node %', series: [{ key: 'maxShare', label: 'largest share' }, { key: 'minShare', label: 'smallest share' }, { key: 'ideal', label: 'even share' }] },
+      { title: 'Keys moved by the last change %', series: [{ key: 'lastMoved', label: 'moved' }] },
+    ],
+    durable: 'cache',
+    network: false,
+    snippetTitle: 'Hash ring with virtual nodes vs mod N',
+    refs: [{ label: 'Karger et al.: Consistent hashing and random trees (STOC 1997)', url: 'https://doi.org/10.1145/258533.258660' }],
+  },
+  outbox: {
+    title: 'Transactional outbox vs dual write',
+    short: 'Crash between two writes: a lost event (dual write) or a duplicate (outbox), absorbed by an inbox.',
+    goal: 'See why writing to the database and then publishing to a broker can lose events, how an outbox table and a relay fix that, and why the relay\'s at-least-once delivery needs an idempotent consumer.',
+    steps: [
+      'Mode "dual write". Play, then press "Crash service after commit". The order is in the database but its event is never published: the orders table marks it EVENT LOST.',
+      'Switch to "outbox" (the run replays). The same crash now loses nothing: the event row committed with the order and the relay publishes it.',
+      'Press "Crash relay after publish": the broker has the event but the row is still unpublished, so after the restart the relay publishes it again. Without the inbox the consumer reserves stock twice.',
+      'Turn on the consumer inbox: the duplicate delivery is skipped and every order has exactly one effect.',
+      'Crash the broker for a while in each mode. Dual write drops events published while it is down; the outbox backlog grows and drains after the restart.',
+    ],
+    observe: [
+      'Dual write: a crash or broker outage between the two writes leaves the DB and the broker permanently disagreeing.',
+      'Outbox: events are never lost, only delayed (backlog) or duplicated (republished after a crash).',
+      'The inbox turns at-least-once delivery into an exactly-once effect.',
+    ],
+    explain: [
+      'A service that commits to its database and then publishes to a broker performs two writes with no shared transaction. If it crashes between them, or the broker is unreachable, the second write never happens and no retry can fix it, because nothing durable remembers it is owed.',
+      'The transactional outbox writes the event as a row in the same local transaction as the business change. A relay (a polling publisher here; log-based CDC in many systems) publishes unpublished rows and marks them after the broker acknowledges.',
+      'Marking after the ack means a crash between the ack and the mark republishes the event: the relay is at-least-once. Consumers therefore record processed event ids (an inbox) in the same transaction as their effect and skip ids they have seen.',
+    ],
+    assumptions: [
+      ...COMMON,
+      'The database, broker and consumer keep their state across a durable restart; the service and the relay are restarted by a supervisor 10 ticks after a crash.',
+      'The relay handles one batch at a time: poll up to 3 unpublished rows, publish them, wait for every ack, mark them, then poll again. A batch with a lost reply or ack is abandoned after 20 ticks and its rows are published again.',
+      'The broker appends every publish and delivers each message once to one consumer. Broker-side redelivery and partitions are not modeled.',
+      'An order whose event is neither in the broker nor in an unpublished outbox row 30 ticks after the commit is counted as lost.',
+    ],
+    options: [
+      { key: 'mode', label: 'Mode', type: 'select', def: 'dual', choices: [{ value: 'dual', label: 'dual write (DB, then broker)' }, { value: 'outbox', label: 'transactional outbox + relay' }] },
+      { key: 'dedup', label: 'Consumer inbox (dedup by event id)', type: 'toggle', def: false },
+      { key: 'poll', label: 'Relay poll interval', type: 'range', min: 2, max: 20, def: 6 },
+      { key: 'every', label: 'Ticks between orders', type: 'range', min: 4, max: 30, def: 10 },
+      auto,
+    ],
+    net: { latency: 3, jitter: 1, loss: 0 },
+    charts: [
+      { title: 'Events', series: [{ key: 'committed', label: 'orders committed' }, { key: 'published', label: 'events published' }, { key: 'lost', label: 'events lost' }] },
+      { title: 'Duplicates', series: [{ key: 'dupDeliveries', label: 'duplicate deliveries' }, { key: 'dupEffects', label: 'duplicate effects' }, { key: 'backlog', label: 'outbox backlog' }] },
+    ],
+    durable: 'its data',
+    network: true,
+    snippetTitle: 'Outbox relay + inbox consumer',
+    refs: [{ label: 'Chris Richardson: Pattern: Transactional outbox', url: 'https://microservices.io/patterns/data/transactional-outbox.html' }],
+  },
 }
 
 export const EXPERIMENTS: Record<DistExperiment, Experiment> = {
@@ -581,11 +718,15 @@ export const EXPERIMENTS: Record<DistExperiment, Experiment> = {
   backpressure,
   'distributed-lock': distLock,
   retries,
+  gossip,
+  'hash-ring': hashRing,
+  outbox,
 }
 
 export const ORDER: DistExperiment[] = [
   'cap', 'eventual-consistency', 'strong-consistency', 'leader-follower', 'quorum', 'leader-election',
   'two-phase-commit', 'saga', 'idempotency', 'backpressure', 'distributed-lock', 'retries',
+  'gossip', 'hash-ring', 'outbox',
 ]
 
 export function defaultOpts(meta: ExpMeta): Record<string, OptVal> {
