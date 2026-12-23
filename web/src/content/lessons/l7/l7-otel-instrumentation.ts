@@ -40,7 +40,7 @@ client := &http.Client{
 }
 req, _ := http.NewRequestWithContext(ctx, http.MethodPost, inventoryURL, body) // ctx carries the parent span
 resp, err := client.Do(req)`),
-    "The handler wrapper also records request-duration histograms. Keep span names low-cardinality: name them after the route, for example with `otelhttp.WithSpanNameFormatter` returning `r.Pattern`.",
+    "The handler wrapper also records request-duration histograms. Keep span names low-cardinality and meaningful. Wrapping the whole mux runs before routing, so the span can't know the route yet; one option is wrapping per route, `mux.Handle(\"POST /orders\", otelhttp.NewHandler(h, \"POST /orders\"))`, so the operation name is the pattern.",
     "### gRPC",
     fence(go`srv := grpc.NewServer(grpc.StatsHandler(otelgrpc.NewServerHandler()))
 conn, err := grpc.NewClient(target,
