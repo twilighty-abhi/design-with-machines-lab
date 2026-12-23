@@ -22,6 +22,20 @@ export const lesson: Lesson = {
   analogy: md(
     "Tags are shipping labels stuck on boxes. The warehouse (the compiler) doesn't read them; it just keeps them attached. The courier (`encoding/json`) reads the label to know which address to use, or whether to leave the box behind. A smudged label (bad syntax) isn't an error at the warehouse; the courier simply can't read it.",
   ),
+  visual: {
+    spec: { kind: 'structjson', props: { preset: 'tags' } },
+    caption: md(
+      "Step through `json.Marshal` field by field: the `json` tag renames the key, `-` skips the field, `-,` produces a key that is literally `\"-\"`, `string` quotes the number, an untagged field keeps its Go name, and the unexported `age` is invisible to encoding/json. Switch to Unmarshal to see the same tags applied in reverse on a round trip.",
+    ),
+  },
+  moreVisuals: [
+    {
+      spec: { kind: 'structjson', props: { preset: 'omit' } },
+      caption: md(
+        "`omitempty` vs `omitzero` (Go 1.24+): an empty non-nil slice is *empty* but not *zero*; a zero `time.Time` or struct is never *empty*, only *zero*. The output line is exactly what go1.27.5 prints.",
+      ),
+    },
+  ],
   internals: md(
     "### Spec guarantees",
     "- A field declaration may be followed by an optional string literal **tag**, which becomes an attribute of every field in that declaration. Tags are made visible through reflection and are part of the type's identity (two struct types differing only in tags are different types, though convertible).\n- The spec gives tags no further meaning.",

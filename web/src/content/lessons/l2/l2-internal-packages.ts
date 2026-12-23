@@ -21,6 +21,12 @@ export const lesson: Lesson = {
   analogy: md(
     "`internal/` is a staff-only corridor between departments of the same company building. Employees of any department in the building (packages under the parent directory) can use it to share supplies; visitors from other buildings (other modules, or other subtrees) can't, even if the doors inside are labelled \"public\".",
   ),
+  visual: {
+    spec: { kind: 'visibility', props: { preset: 'internal' } },
+    caption: md(
+      "The `internal/` rule is about import paths: a package under `.../X/internal/` may be imported only by packages inside `X`. So `cmd/shop` can import `example.com/shop/internal/db` but not `cart/internal/pricing`, and another module can import neither. Pick a package to stand in and see which imports the go command allows; the error text is the real one.",
+    ),
+  },
   internals: md(
     "### The rule (enforced by the go command)",
     "- An import of a path containing the element `internal` is allowed only if the importing package's path is inside the tree rooted at the parent of that `internal` element.\n- `example.com/app/auth/internal/hash` → parent `example.com/app/auth` → importable by `example.com/app/auth` and `example.com/app/auth/...`, but **not** by `example.com/app/billing` or `example.com/app` itself.\n- Matching is by whole path **elements**: `example.com/app/authx` is not inside `example.com/app/auth`, and a directory named `internalize` is not special.\n- If a path has several `internal` elements, the **last** one applies (it's the most restrictive).\n- Violations are build errors:",

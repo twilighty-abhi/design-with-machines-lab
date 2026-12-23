@@ -63,31 +63,45 @@ export const lesson: Lesson = {
     "An interface value is a luggage tag with two lines. The first line says what kind of bag this is and, for a specific airline's interface, which counters handle each service (the itab: \"check-in: desk 4, oversize: desk 9\"). The second line says where the bag is. Two tags pointing at different bags of the same kind share the same first line. An empty tag has both lines blank; a tag that names a bag type but has no location is not empty.",
   ),
   visual: {
-    spec: {
-      kind: 'interface',
-      props: {
-        interfaces: [
-          { name: 'Shape', methods: [{ sig: 'Area() float64' }, { sig: 'Name() string' }] },
-          { name: 'fmt.Stringer', methods: [{ sig: 'String() string' }] },
-          { name: 'any', methods: [] },
-        ],
-        types: [
-          { name: 'Rect', methods: [
-            { sig: 'Area() float64', receiver: 'value' },
-            { sig: 'Name() string', receiver: 'value' },
-          ] },
-          { name: 'Square', methods: [
-            { sig: 'Area() float64', receiver: 'pointer' },
-            { sig: 'Name() string', receiver: 'pointer' },
-            { sig: 'String() string', receiver: 'pointer' },
-          ] },
-        ],
-      },
-    },
+    spec: { kind: 'ifacelayout', props: { preset: 'eface-iface' } },
     caption: md(
-      "Connect types to interfaces, then inspect the interface value: its first word identifies the dynamic type (for `Shape`, through an itab listing `Area` and `Name` for that type), its second word locates the data. Each connection you make corresponds to one itab the runtime would build for that (interface, type) pair. Try storing a nil `*Square` in `Shape` to see a non-nil interface with a nil data word.",
+      "Step through the two words of real interface values: `e any` is an **eface** (`_type`, `data`), `s fmt.Stringer` an **iface** (`tab` → itab, `data`). Watch 42 point into the runtime's static small-integer table, `Celsius(21.5)` get a heap copy, `e = s` reuse the same data pointer with `itab.Type`, and a nil `*Celsius` make `s` non-nil. The layout is the gc implementation (labelled as such); the program and its output are real.",
     ),
   },
+  moreVisuals: [
+    {
+      spec: { kind: 'ifacelayout', props: { preset: 'nil-pointer' } },
+      caption: md(
+        "The typed-nil trap at the word level: returning a nil `*MyErr` as `error` sets the tab word, so `err == nil` compares (tab, nil) with (nil, nil) and is false.",
+      ),
+    },
+    {
+      spec: {
+        kind: 'interface',
+        props: {
+          interfaces: [
+            { name: 'Shape', methods: [{ sig: 'Area() float64' }, { sig: 'Name() string' }] },
+            { name: 'fmt.Stringer', methods: [{ sig: 'String() string' }] },
+            { name: 'any', methods: [] },
+          ],
+          types: [
+            { name: 'Rect', methods: [
+              { sig: 'Area() float64', receiver: 'value' },
+              { sig: 'Name() string', receiver: 'value' },
+            ] },
+            { name: 'Square', methods: [
+              { sig: 'Area() float64', receiver: 'pointer' },
+              { sig: 'Name() string', receiver: 'pointer' },
+              { sig: 'String() string', receiver: 'pointer' },
+            ] },
+          ],
+        },
+      },
+      caption: md(
+        "Connect types to interfaces, then inspect the interface value: its first word identifies the dynamic type (for `Shape`, through an itab listing `Area` and `Name` for that type), its second word locates the data. Each connection you make corresponds to one itab the runtime would build for that (interface, type) pair. Try storing a nil `*Square` in `Shape` to see a non-nil interface with a nil data word.",
+      ),
+    },
+  ],
   internals: md(
     "### Spec guarantees",
     "- An interface value holds a dynamic type and a value of that type, or is `nil` (no type).\n- `x == nil` for an interface is true only when there is no dynamic type.\n- Two interface values are equal if their dynamic types are identical and their dynamic values are equal, or both are nil. Comparing two values whose dynamic type is not comparable **panics** at run time.\n- A method call `x.M()` calls the method of the dynamic type.",

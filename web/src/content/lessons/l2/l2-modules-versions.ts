@@ -59,6 +59,20 @@ export const lesson: Lesson = {
   analogy: md(
     "MVS is a group booking a minibus: each passenger states the **minimum** number of seats they need (\"at least 12\"), and the organiser books the largest of those minimums, not the biggest bus in the catalogue. Booking the same way tomorrow gives the same bus, even if a bigger model came out overnight. A major version is a **new route number**: the 42 and the 42X may share a terminus name, but they're different lines, and you can ride both on the same day.",
   ),
+  visual: {
+    spec: { kind: 'modgraph', props: { preset: 'basic' } },
+    caption: md(
+      "The Go Modules Reference example. A needs C ≥ v1.3.0 and B needs C ≥ v1.4.0, so MVS selects **v1.4.0**: the highest of the minimums, not the newest release (v1.5.0 exists but nobody requires it). C v1.3.0 is still visited, because its own requirements count. Toggle the `go get` to see an upgrade pull D up as well.",
+    ),
+  },
+  moreVisuals: [
+    {
+      spec: { kind: 'modgraph', props: { preset: 'major' } },
+      caption: md(
+        "Semantic import versioning: `example.com/c` and `example.com/c/v2` are different module paths, so MVS selects a version of each independently and both end up in the build. Upgrading the v1 line never touches v2.",
+      ),
+    },
+  ],
   internals: md(
     "### Version syntax",
     "- `v1.4.2`: release. `v1.5.0-rc.1`: **pre-release**, ordered *before* `v1.5.0`. Comparison is numeric per field: `v1.10.0` > `v1.9.3`.\n- `v0.x.y`: no compatibility promise yet. `v1.0.0` is the first stable API.\n- `v0.0.0-20240115093000-1a2b3c4d5e6f`: a **pseudo-version**, generated for a commit without a tag (base version, UTC timestamp, commit hash).\n- `v2.0.0+incompatible`: a v2+ tag in a repository that never adopted modules (no `go.mod`).",

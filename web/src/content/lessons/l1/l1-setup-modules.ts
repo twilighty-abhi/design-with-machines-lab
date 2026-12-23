@@ -19,6 +19,10 @@ Modules exist because the original GOPATH model had no versions: every project o
 
 The vocabulary: a **package** is one directory of \`.go\` files compiled together; its **import path** is the module path plus the directory, e.g. \`github.com/ana/todo/store\`. You import packages, but you version and download modules.`,
   analogy: `A module is like a published book edition: \`go.mod\` is its copyright page (title = module path, "requires Go 1.27", and a bibliography of other editions it cites), packages are its chapters, and \`go.sum\` is a list of fingerprints of every cited edition so nobody can slip you a tampered copy.`,
+  visual: {
+    spec: { kind: 'modgraph', props: { preset: 'quote' } },
+    caption: "Step through **minimal version selection** for a module that requires `rsc.io/quote v1.5.2` (the requirements shown are copied from the real go.mod files). The go command walks the `require` edges and, per module path, keeps the highest version it reaches. Newer releases nobody requires, such as `rsc.io/sampler v1.99.99`, are never picked. Tick the `go get` box to raise a requirement yourself and watch the selection follow.",
+  },
   internals: `### Anatomy of go.mod
 \`\`\`text
 module github.com/ana/todo

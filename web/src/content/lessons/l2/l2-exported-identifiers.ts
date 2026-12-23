@@ -21,6 +21,12 @@ export const lesson: Lesson = {
   analogy: md(
     "A package is a shop. Capitalized names are the goods on the shelves in the front room: any customer (importing package) can pick them up. Lower-case names are the stock room: all staff (files in the package) walk in freely, customers never do. There's no lock on individual drawers inside the stock room, and staff from a different shop count as customers, however friendly.",
   ),
+  visual: {
+    spec: { kind: 'visibility', props: { preset: 'exported' } },
+    caption: md(
+      "Step through references from `cmd/shop` into package `cart`. The first letter decides: `New`, `Items` and `Total` are exported; `discount`, `applyDiscount` and `maxItems` are not, and the compiler errors shown are the real go1.27.5 messages. The last step shows that inside `cart` itself every name is visible. Switch the \"you are writing code in\" package to explore freely.",
+    ),
+  },
   internals: md(
     "### Spec guarantees",
     "- An identifier is **exported** if its first character is a Unicode upper-case letter (category Lu) **and** it is declared in the package block, or it is a field name or method name. All other identifiers are unexported.\n- Unexported identifiers can be used only inside the package that declares them; referring to one from another package is a compile error.\n- Letters without case (Chinese, Japanese, …) are not upper case, so `日本` is unexported; prefix such names with an upper-case Latin letter to export them. A leading `_` is also unexported.\n- Local variables, parameters and labels are never exported, whatever their case.",
