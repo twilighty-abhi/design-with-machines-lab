@@ -275,8 +275,16 @@ price.Add(discount) // did this change the order? depends on what Price returned
 	return
 }
 order.Lines = append(order.Lines, ...)`,
-      right: `if err := order.AddLine(req.SKU, req.Qty, price); errors.Is(err, ErrBadQuantity) {
+      right: `err := order.AddLine(req.SKU, req.Qty, price)
+switch {
+case errors.Is(err, ErrBadQuantity), errors.Is(err, ErrCurrencyMismatch):
 	http.Error(w, err.Error(), http.StatusBadRequest)
+	return
+case errors.Is(err, ErrSubmitted):
+	http.Error(w, err.Error(), http.StatusConflict)
+	return
+case err != nil:
+	http.Error(w, "internal error", http.StatusInternalServerError)
 	return
 }`,
       explanation: "Rules checked in one handler are missing from the next entry point (a queue consumer, an admin CLI). Put the rule in the aggregate and let adapters map its error.",

@@ -190,7 +190,7 @@ func Titles(s Storage) []string { /* only calls List */ }`,
       right: `type BookLister interface{ List() ([]Book, error) }
 
 func Titles(s BookLister) []string { /* ... */ }`,
-      explanation: "`Titles` only lists, but every fake passed to it must implement six methods, and any change to `Backup` recompiles it. Ask for the one method you use.",
+      explanation: "`Titles` only lists, but every fake passed to it must implement six methods, and a change to `Backup`'s signature breaks all of those fakes even though `Titles` never backs anything up. Ask for the one method you use.",
     },
     {
       title: 'Embedding as inheritance: expecting "virtual" dispatch',
