@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m5-communication',
   title: 'Event-driven architecture',
   minutes: 18,
+  glossary: ['sd-event-driven-architecture', 'sd-event-notification', 'sd-event-carried-state-transfer', 'sd-event-sourcing', 'sd-cqrs', 'sd-projection', 'sd-domain-event'],
   objectives: [
     'Distinguish commands from events, and name the four patterns Fowler groups under "event-driven"',
     'Explain event notification and event-carried state transfer, and what each does to coupling and data freshness',

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m2-architecture-styles',
   title: 'Layered and hexagonal architecture',
   minutes: 35,
+  glossary: ['sd-layered-architecture', 'sd-hexagonal-architecture', 'sd-port', 'sd-adapter', 'sd-dependency-rule', 'sd-composition-root'],
   objectives: [
     'Describe layered architecture and the dependency rule it enforces',
     'Explain ports and adapters (hexagonal architecture): driving vs driven sides, and who owns the port',

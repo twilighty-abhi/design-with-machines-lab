@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m4-api-design',
   title: 'Pagination, errors and idempotent APIs',
   minutes: 18,
+  glossary: ['sd-cursor-pagination', 'sd-problem-details', 'sd-idempotency', 'sd-idempotency-key', 'sd-retry'],
   objectives: [
     'Explain why offset pagination duplicates and skips rows under concurrent writes, and what it costs on large tables',
     'Implement keyset (seek) pagination with a unique tie-breaker and opaque cursors',

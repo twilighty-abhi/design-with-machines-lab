@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m3-domain-design',
   title: 'Bounded contexts and context maps',
   minutes: 18,
+  glossary: ['sd-bounded-context', 'sd-ubiquitous-language', 'sd-context-map', 'sd-anti-corruption-layer', 'sd-open-host-service', 'sd-published-language', 'sd-conformist', 'sd-shared-kernel'],
   objectives: [
     'Explain ubiquitous language and why one model for the whole business breaks down',
     'Identify bounded contexts from language, ownership and rules, not from database tables',

@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m7-documentation',
   title: 'Diagrams that communicate: the C4 model',
   minutes: 12,
+  glossary: ['sd-c4-model', 'sd-system-context-diagram', 'sd-container-diagram'],
   objectives: [
     'Name the C4 abstractions (person, software system, container, component, code) and the diagram for each level',
     'Draw a system context diagram and a container diagram for the same system, each for its audience',

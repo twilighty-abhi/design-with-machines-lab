@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m6-twelve-factor',
   title: 'Stateless, disposable processes',
   minutes: 14,
+  glossary: ['sd-stateless-service', 'sd-disposability', 'sd-backing-service', 'graceful-shutdown', 'sd-probe', 'sd-sticky-session'],
   objectives: [
     'Explain what "stateless process" means in practice and where each kind of state should live instead',
     'Describe the termination sequence a container platform uses (SIGTERM, grace period, SIGKILL)',

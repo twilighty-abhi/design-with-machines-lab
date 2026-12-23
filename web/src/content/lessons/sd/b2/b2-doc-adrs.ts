@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m7-documentation',
   title: 'Architecture decision records',
   minutes: 12,
+  glossary: ['sd-adr', 'sd-quality-attribute', 'sd-tradeoff-point'],
   objectives: [
     'Explain what an architecture decision record (ADR) is and which decisions deserve one',
     'Write an ADR with context, decision, status and consequences, including the negative consequences',

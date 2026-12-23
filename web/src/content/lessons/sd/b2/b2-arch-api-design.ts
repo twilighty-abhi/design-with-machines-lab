@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m4-api-design',
   title: 'API design: REST, gRPC and events',
   minutes: 45,
+  glossary: ['sd-rest', 'sd-grpc', 'sd-protobuf', 'sd-problem-details', 'sd-idempotency-key', 'sd-event-driven-architecture'],
   objectives: [
     'Choose between REST, gRPC and asynchronous events for a given interaction, with explicit criteria',
     'Design resource-oriented HTTP APIs: methods, status codes, problem details and versioning',

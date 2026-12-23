@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m1-foundations',
   title: 'Coupling and cohesion',
   minutes: 16,
+  glossary: ['sd-coupling', 'sd-cohesion', 'sd-connascence', 'sd-temporal-coupling', 'sd-afferent-efferent-coupling', 'sd-instability'],
   objectives: [
     'Define coupling and cohesion and explain why "low coupling, high cohesion" makes change cheaper',
     'Recognize kinds of coupling inside code (data, stamp, control, common) and between services (temporal, deployment, schema)',

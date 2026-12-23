@@ -6,6 +6,7 @@ export const lesson: Lesson = {
   moduleId: 'b2-m2-architecture-styles',
   title: 'Clean architecture and the dependency rule',
   minutes: 14,
+  glossary: ['sd-clean-architecture', 'sd-dependency-rule', 'sd-dependency-inversion', 'sd-entity', 'sd-port', 'sd-adapter'],
   objectives: [
     'Name the four rings of clean architecture and what belongs in each',
     'State the dependency rule and show how data crosses a boundary without breaking it',
