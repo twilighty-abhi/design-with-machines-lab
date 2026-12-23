@@ -3,6 +3,8 @@ import { lesson as foundQualityAttributes } from './b2/b2-found-quality-attribut
 import { lesson as foundCouplingCohesion } from './b2/b2-found-coupling-cohesion.ts'
 import { lesson as foundModularityDependencies } from './b2/b2-found-modularity-dependencies.ts'
 import { lesson as archCleanDependencyRule } from './b2/b2-arch-clean-dependency-rule.ts'
+import { lesson as commSyncAsync } from './b2/b2-comm-sync-async.ts'
+import { lesson as commEventDriven } from './b2/b2-comm-event-driven.ts'
 import { lesson as docAdrs } from './b2/b2-doc-adrs.ts'
 import { lesson as docC4Diagrams } from './b2/b2-doc-c4-diagrams.ts'
 import { lesson as evoStranglerFig } from './b2/b2-evo-strangler-fig.ts'
@@ -14,6 +16,8 @@ export const lessons: Lesson[] = [
   foundCouplingCohesion,
   foundModularityDependencies,
   archCleanDependencyRule,
+  commSyncAsync,
+  commEventDriven,
   docAdrs,
   docC4Diagrams,
   evoStranglerFig,
