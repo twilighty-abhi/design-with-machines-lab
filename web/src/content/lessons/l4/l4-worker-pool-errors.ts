@@ -1,5 +1,5 @@
 import type { Lesson } from '../../../types/content.ts'
-import { fence, md } from './md-l4b.ts'
+import { md } from './md-l4b.ts'
 
 export const lesson: Lesson = {
   id: 'l4-worker-pool-errors',
