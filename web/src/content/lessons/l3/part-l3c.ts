@@ -9,7 +9,7 @@ import type { Lesson } from '../../../types/content.ts'
 // import { lesson as regexpLesson } from './l3-regexp.ts'
 // import { lesson as reflectBasics } from './l3-reflect-basics.ts'
 // import { lesson as reflectSetting } from './l3-reflect-setting.ts'
-// import { lesson as genericsWhy } from './l3-generics-why.ts'
+import { lesson as genericsWhy } from './l3-generics-why.ts'
 // import { lesson as genericsFirst } from './l3-generics-first.ts'
 // import { lesson as genericTypes } from './l3-generic-types.ts'
 // import { lesson as genericMethods } from './l3-generic-methods.ts'
@@ -25,7 +25,7 @@ export const lessons: Lesson[] = [
   // regexpLesson,
   // reflectBasics,
   // reflectSetting,
-  // genericsWhy,
+  genericsWhy,
   // genericsFirst,
   // genericTypes,
   // genericMethods,
