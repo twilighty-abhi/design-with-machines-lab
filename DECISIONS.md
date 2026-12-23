@@ -60,3 +60,16 @@ Architecture and product decisions, newest last. Each entry: context → decisio
 ## D-012 Track B curriculum is ours to design (queued)
 - Spec 02 refers to an "accompanying course specification" with eight levels that was never provided. We will
   design eight Track B levels from the outline in spec 02 §1 and record the structure here when work starts.
+
+## D-013 AppArmor exception for bwrap (Ubuntu 24.04+)
+- **Context**: `kernel.apparmor_restrict_unprivileged_userns=1` blocks bwrap's user namespaces.
+- **Decision** (approved by the user, 2026-12-23): install `/etc/apparmor.d/go-academy-bwrap`, granting `userns`
+  only to `/usr/bin/bwrap` (`scripts/apparmor-bwrap.sh`). Rejected: disabling the sysctl globally; a WASI
+  fallback (single-threaded, diverges from real Go behavior).
+- **Hardening found while enabling it**: bwrap's root tmpfs is writable → `--remount-ro /`; bwrap injects `PWD`
+  → stripped by the in-sandbox helper; cold-cache compiles overflow the 16 MiB /tmp → compile temp dir moved
+  to the per-job directory.
+
+## D-014 Verification is scripted, not manual
+- `verify-content.ts` (real Go), `check-links.ts` (URLs + anchors), `server` tests (sandbox escapes),
+  `scripts/smoke.mjs` (browser flow). A lesson ships only when all pass.
