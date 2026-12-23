@@ -160,7 +160,7 @@ CALL	runtime.panicBounds(SB)       ; offset 21`, 'text'),
   },
   walkthrough: [
     { lines: [5, 8], text: "`//go:noinline` keeps `add` as a real function so it shows up in the listing; without it, the compiler would inline it into `main`. Its whole body compiles to `ADDQ BX, AX; RET`: arguments in AX and BX, result in AX." },
-    { lines: [10, 17], text: "`sum` takes a slice, which is three words: pointer, length, capacity in AX, BX, CX. The range loop compiles to the 9-instruction loop in the visual, with no bounds check." },
+    { lines: [10, 17], text: "`sum` takes a slice, which is three words: pointer, length, capacity in AX, BX, CX. The whole function is the 10 instructions in the visual; the loop itself is just four (`ADDQ`, `INCQ`, `CMPQ`, `JGT`), with no bounds check." },
     { lines: [19, 21], text: "In `main`, the listing shows `MOVL $2, AX; MOVL $3, BX; CALL main.add(SB)`: the constants loaded straight into the argument registers. Then the converted results are passed to `fmt.Fprintln`." },
   ],
   mistakes: [

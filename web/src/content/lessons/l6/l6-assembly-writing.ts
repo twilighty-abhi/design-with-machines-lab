@@ -74,10 +74,10 @@ func sum(xs []int64) int64`),
     "### ABI0: the stack-based convention for assembly",
     "Hand-written assembly uses **ABI0**: all arguments and results live in memory at fixed offsets from the `FP` pseudo-register. Each value sits at the next offset aligned to its size, and **results start at the next pointer-aligned offset** after the arguments. Go code calls through ABIInternal (registers), so the linker generates small wrappers that move values between registers and the stack. That indirection is one reason tiny assembly functions can be *slower* than the Go code they replace, and why the compiler can never inline them.",
     "### go vet checks your offsets",
-    "The `asmdecl` analyzer in `go vet` compares every `TEXT` block with its Go declaration. Recorded with Go 1.27.5 after deliberately breaking the file:",
+    "The `asmdecl` analyzer in `go vet` compares every `TEXT` block with its Go declaration. Recorded with Go 1.27.5 after deliberately breaking the file three ways: the frame size changed to `$0-24`, the result stored at `ret+16(FP)`, and an extra 4-byte `MOVL` to `ret+24(FP)` on the next line:",
     fence(`sum/sum_amd64.s:6:1: [amd64] sum: wrong argument size 24; expected $...-32
 sum/sum_amd64.s:18:1: [amd64] sum: invalid offset ret+16(FP); expected ret+24(FP)
-sum/sum_amd64.s:18:1: [amd64] sum: invalid MOVL of ret+24(FP); int64 is 8-byte value`, 'text'),
+sum/sum_amd64.s:19:1: [amd64] sum: invalid MOVL of ret+24(FP); int64 is 8-byte value`, 'text'),
     "Run `go vet` for every GOARCH you have assembly for. Wrong offsets otherwise compile fine and corrupt memory.",
     "### //go:noescape",
     "The compiler can't see inside assembly, so by default it assumes any pointer argument escapes and moves the data to the heap. `//go:noescape` on the declaration promises the function does not retain or leak its pointer arguments, so callers can keep slices on the stack. A false promise is a memory-safety bug.",
@@ -99,7 +99,7 @@ $ go list -tags purego -f '{{.GoFiles}} {{.SFiles}}' ./sum
     "`go test -bench . -count 3` on a 1,024-element slice, on a shared and heavily loaded 16-thread machine:",
     fence(`asm:     357.5 ns/op   547.4 ns/op   404.4 ns/op
 pure Go: 700.6 ns/op   620.9 ns/op   605.7 ns/op`, 'text'),
-    "The numbers are noisy and overlap less than you might think from \"assembly is fast\": this naive loop does one add per element just like the compiler's. Real wins come from instructions the compiler won't use for you (SIMD, carry chains, crypto extensions), and they must be demonstrated with `benchstat` over many runs on quiet hardware. Go 1.27 also ships experimental `simd` and `simd/archsimd` packages (enabled with `GOEXPERIMENT=simd`) that expose vector instructions from Go code, which may make some hand-written vector assembly unnecessary over time.",
+    "The assembly looks faster here, but don't trust it yet: the runs vary by 50% from one to the next, and both versions execute essentially the same loop of one load-and-add per element, which is what the compiler already emits for the range loop. A gap like this is unproven until `benchstat` on quiet hardware confirms it. Real wins come from instructions the compiler won't use for you (SIMD, carry chains, crypto extensions), and they must be demonstrated with `benchstat` over many runs on quiet hardware. Go 1.27 also ships experimental `simd` and `simd/archsimd` packages (enabled with `GOEXPERIMENT=simd`) that expose vector instructions from Go code, which may make some hand-written vector assembly unnecessary over time.",
     "### What goes wrong without a fallback",
     "If the fallback's constraint misses a platform, that platform fails to build. Recorded with `sum_generic.go` limited to `//go:build purego` and `GOARCH=arm64 go build ./sum/`:",
     fence(`# example.com/fastsum/sum
