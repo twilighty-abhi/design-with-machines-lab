@@ -13,6 +13,7 @@
  *  - VizSpec exec steps reference valid line numbers
  *  - walkthrough line ranges are inside the example
  *  - quiz answers are in range
+ *  - glossary: ids are unique, and every lesson glossary id and related id exists
  * Exit code 1 on any failure.
  */
 import { execFile } from 'node:child_process'
@@ -20,7 +21,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:
 import { tmpdir } from 'node:os'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { lessonList } from '../src/content/index.ts'
+import { lessonList, glossary } from '../src/content/index.ts'
 import type { Lesson } from '../src/types/content.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -143,6 +144,10 @@ const filter = process.argv[2]
 const targets = lessonList.filter((l) => !filter || l.id.includes(filter))
 const ids = new Set<string>()
 for (const l of lessonList) { if (ids.has(l.id)) failures.push(`✗ duplicate lesson id ${l.id}`); ids.add(l.id) }
+const termIds = new Set<string>()
+for (const g of glossary) { if (termIds.has(g.id)) failures.push(`✗ duplicate glossary id ${g.id}`); termIds.add(g.id) }
+for (const g of glossary) for (const r of g.related ?? []) if (!termIds.has(r)) failures.push(`✗ glossary ${g.id}: unknown related id ${r}`)
+for (const l of lessonList) for (const t of l.glossary ?? []) if (!termIds.has(t)) fail(l, `unknown glossary id ${t}`)
 
 await warmCache()
 const POOL = 4
