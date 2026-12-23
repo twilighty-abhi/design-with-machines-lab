@@ -30,7 +30,7 @@ export const lesson: Lesson = {
   internals: md(
     "### Concurrency: why RWMutex",
     "Go maps are not safe for concurrent use when any goroutine writes; the runtime detects many such cases and crashes with `fatal error: concurrent map read and map write`. A `sync.RWMutex` lets any number of readers hold `RLock` together while `Lock` is exclusive. Caches are read-heavy, which is exactly the RWMutex sweet spot. Keep critical sections tiny: copy what you need out of the map and unlock before calling anything slow.",
-    "`sync.Map` is an alternative, optimized for keys that are written once and read many times, or for goroutines touching disjoint keys. Its API is untyped (`any`) and it cannot hold per-entry metadata atomically with the value, so a mutex plus a typed map is usually clearer for TTL and LRU caches.",
+    "`sync.Map` is an alternative, optimized for keys that are written once and read many times, or for goroutines touching disjoint keys. Its API is untyped (`any`), and operations that touch more than one entry (an LRU recency update plus eviction, a consistent sweep) still need a lock of their own, so a mutex plus a typed map is usually clearer for TTL and LRU caches.",
     "### Expiry: lazy plus a janitor",
     "Checking `now < expiresAt` on every `Get` guarantees callers never see a stale value. It doesn't free memory for keys nobody reads again, so a janitor goroutine calls `DeleteExpired` on a `time.Ticker` and stops when its context is cancelled. Inject the clock (`now func() time.Time`) so tests can move time without sleeping.",
     "### Size: LRU with container/list",

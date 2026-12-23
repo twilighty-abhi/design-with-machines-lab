@@ -60,7 +60,7 @@ ORDER BY id
 LIMIT 100;
 -- for each row, after the broker confirms:
 UPDATE outbox SET published_at = now() WHERE id = $1;`, 'sql'),
-    "It must mark a row **only after** the broker confirms it, and should stop at the first failure so events keep their order. With several relay instances, add `FOR UPDATE SKIP LOCKED` inside a transaction (as with job queues), or run a single leader to preserve global order.",
+    "It must mark a row **only after** the broker confirms it, and should stop at the first failure so events keep their order. With several relay instances, add `FOR UPDATE SKIP LOCKED` inside a transaction (as with job queues), or run a single leader to preserve global order. One subtlety: a `bigserial` ID is assigned when the row is inserted, not when its transaction commits, so a slow transaction can commit row 10 after the relay has already published row 11. Nothing is lost (row 10 is still unpublished and goes out on the next pass), but strict ordering across concurrent writers is not guaranteed by `ORDER BY id`. If consumers need order, rely on it per entity (for example a per-order version number they check), or use log-based CDC, which reads changes in commit order.",
     "### Delivery semantics",
     "The relay can publish a row and crash before the `UPDATE`. On restart it publishes that row again. The outbox is therefore **at-least-once**: give each event a stable ID (the outbox row ID or a UUID in the payload) and make consumers idempotent, exactly as in the previous lesson. Publish with that ID as the broker's deduplication key where supported (JetStream `WithMsgID`, Kafka idempotent producers) to shrink the duplicate window further.",
     "### Housekeeping",
