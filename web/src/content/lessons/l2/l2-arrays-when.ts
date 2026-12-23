@@ -189,7 +189,7 @@ c[0]++
 counts["a"] = c`,
       explanation: md(
         "Map values are not addressable, so you cannot modify part of one in place:",
-        fence(`./main.go:12:2: cannot assign to m["a"][0] (neither addressable nor a map index expression)`, 'text'),
+        fence(`./main.go:12:2: cannot assign to counts["a"][0] (neither addressable nor a map index expression)`, 'text'),
         "Read the value, modify the copy, write it back.",
       ),
     },

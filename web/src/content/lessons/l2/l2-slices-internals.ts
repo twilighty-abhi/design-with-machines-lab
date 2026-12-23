@@ -58,7 +58,7 @@ export const lesson: Lesson = {
     "### Why append returns a value",
     "`append` might return a header with a different pointer (after reallocation) and always returns a different length. Since the slice header was passed by value, the only way to hand those new values back is to return them, which is why the idiom is always `s = append(s, x)`. The compiler enforces using the result: `append(s, 2) (value of type []int) is not used`.",
     "### Memory retention",
-    "A small slice keeps its *entire* backing array reachable. `small := huge[:3]` pins all of `huge` in memory for as long as `small` lives. If you keep a tiny piece of a large buffer long-term, copy it out with `slices.Clone(huge[:3])` so the big array can be collected.",
+    "A small slice keeps its *entire* backing array reachable. `small := huge[:3]` pins all of `huge` in memory for as long as `small` lives. If you keep a tiny piece of a large buffer long-term, copy it out with `slices.Clone(huge[:3])` so the big array can be collected. [Preallocating and memory retention](/lesson/l2-len-cap-prealloc) covers this in depth.",
     "### Useful helpers (package slices, Go 1.21+)",
     "`slices.Clone` (independent copy), `slices.Grow(s, n)` (ensure room for n more without changing len), `slices.Clip(s)` (equivalent to `s[:len(s):len(s)]`), `slices.Insert` and `slices.Delete`. `slices.Concat` arrived in Go 1.22.",
   ),

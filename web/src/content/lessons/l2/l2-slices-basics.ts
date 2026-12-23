@@ -17,7 +17,7 @@ export const lesson: Lesson = {
   intro: md(
     "Go has two sequence types. An **array** `[5]int` has a fixed length that is part of its type, and it is a plain value: assigning or passing it copies all five elements. A **slice** `[]int` has no length in its type; it is a small descriptor that *refers to* a run of elements stored in an array somewhere else.",
     "Why both? Arrays give Go predictable, allocation-free memory layout (a `[16]byte` hash is just 16 bytes inline). But fixed lengths are useless for most data, and copying whole arrays on every call is expensive. Slices solve both problems: variable length, cheap to pass, and they still index straight into contiguous memory with bounds checks.",
-    "In everyday Go you will write slices almost everywhere and arrays rarely. This lesson covers creating and slicing them; the next lesson opens the hood on `len`, `cap`, `append` and `copy`.",
+    "In everyday Go you will write slices almost everywhere and arrays rarely. This lesson covers creating and slicing them; [Slice internals](/lesson/l2-slices-internals) opens the hood on `len`, `cap`, `append` and `copy`.",
   ),
   analogy: md(
     "An array is a row of numbered lockers bolted to the floor. A slice is a sticky note that says *\"lockers 2 through 4\"*. You can hand out many sticky notes for the same row; whoever opens locker 2 through any note sees the same contents. Photocopying the sticky note does not copy the lockers.",
@@ -42,9 +42,7 @@ export const lesson: Lesson = {
   ),
   deepDive: md(
     "### Arrays still have real uses",
-    "Arrays shine where the size is part of the meaning: `[32]byte` from `crypto/sha256.Sum256`, `[4]byte` for an IPv4 address, small fixed matrices. Because arrays of comparable elements are themselves comparable, they also work as map keys, which slices never can:",
-    fence(`seen := map[[2]int]bool{}
-seen[[2]int{3, 4}] = true // a grid coordinate as a key`),
+    "Arrays shine where the size is part of the meaning: `[32]byte` from `crypto/sha256.Sum256`, `[4]byte` for an IPv4 address, composite map keys such as `[2]int` grid coordinates. [When arrays are the right tool](/lesson/l2-arrays-when) covers these cases.",
     "### `[]T{}` versus `nil` in practice",
     "Most of the standard library treats nil and empty slices identically: `len`, `range`, `append` all work on nil. The difference shows up when something inspects nil-ness: `encoding/json` encodes a nil slice as `null` and an empty slice as `[]`, and `reflect.DeepEqual(nilSlice, []int{})` is `false`. Return nil for \"no results\" unless an API contract says otherwise.",
   ),
@@ -232,7 +230,8 @@ func Chunk(s []int, size int) [][]int {
 	var chunks [][]int
 	for len(s) > size {
 		// s[:size:size] caps each chunk so appending to it can never
-		// overwrite the next chunk (see the next lesson).
+		// overwrite the next chunk (the full slice expression, covered
+		// in the reslicing lesson).
 		chunks = append(chunks, s[:size:size])
 		s = s[size:]
 	}
