@@ -7,6 +7,7 @@ import { lesson as messageQueues } from './l5-message-queues.ts'
 import { lesson as outbox } from './l5-outbox.ts'
 import { lesson as websockets } from './l5-websockets.ts'
 import { lesson as websocketHub } from './l5-websocket-hub.ts'
+import { lesson as rateLimiting } from './l5-rate-limiting.ts'
 
 // Level l5 modules 21–30 (issue #21).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -19,4 +20,5 @@ export const lessons: Lesson[] = [
   outbox,
   websockets,
   websocketHub,
+  rateLimiting,
 ]
