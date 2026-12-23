@@ -9,6 +9,8 @@ import { lesson as routingPatterns } from './l3-routing-patterns.ts'
 import { lesson as routingPrecedence } from './l3-routing-precedence.ts'
 import { lesson as middlewarePattern } from './l3-middleware-pattern.ts'
 import { lesson as middlewareCommon } from './l3-middleware-common.ts'
+import { lesson as contextBasics } from './l3-context-basics.ts'
+import { lesson as contextHttp } from './l3-context-http.ts'
 
 // Level l3 modules 9–14 (issue #16).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -23,4 +25,6 @@ export const lessons: Lesson[] = [
   routingPrecedence,
   middlewarePattern,
   middlewareCommon,
+  contextBasics,
+  contextHttp,
 ]
