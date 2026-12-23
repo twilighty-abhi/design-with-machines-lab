@@ -5,6 +5,7 @@ import { lesson as redis } from './l5-redis.ts'
 import { lesson as backgroundJobs } from './l5-background-jobs.ts'
 import { lesson as messageQueues } from './l5-message-queues.ts'
 import { lesson as outbox } from './l5-outbox.ts'
+import { lesson as websockets } from './l5-websockets.ts'
 
 // Level l5 modules 21–30 (issue #21).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -15,4 +16,5 @@ export const lessons: Lesson[] = [
   backgroundJobs,
   messageQueues,
   outbox,
+  websockets,
 ]
