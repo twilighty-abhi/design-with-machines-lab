@@ -7,10 +7,14 @@
 import type { ReactNode } from 'react'
 
 const KW = new Set('break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var'.split(' '))
-const TYPES = new Set('any bool byte comparable complex64 complex128 error float32 float64 int int8 int16 int32 int64 rune string uint uint8 uint16 uint32 uint64 uintptr true false nil iota'.split(' '))
+const TYPES = new Set('any bool byte comparable complex64 complex128 error float32 float64 int int8 int16 int32 int64 rune string uint uint8 uint16 uint32 uint64 uintptr'.split(' '))
+const CONSTS = new Set('true false nil iota'.split(' '))
 const BUILTINS = new Set('append cap clear close complex copy delete imag len make max min new panic print println real recover'.split(' '))
 
 type Tok = { t: string; c?: string }
+
+const NUM = /0[xX][0-9a-fA-F_]*(?:\.[0-9a-fA-F_]*)?(?:[pP][+-]?\d+)?i?|0[bB][01_]+|0[oO][0-7_]+|\d[\d_]*(?:\.[\d_]*)?(?:[eE][+-]?\d+)?i?|\.\d[\d_]*(?:[eE][+-]?\d+)?i?/y
+const ID = /[A-Za-z_\u00C0-\uFFFF][A-Za-z0-9_\u00C0-\uFFFF]*/y
 
 function tokenize(code: string): Tok[] {
   const out: Tok[] = []
@@ -19,13 +23,12 @@ function tokenize(code: string): Tok[] {
   const push = (t: string, c?: string) => out.push({ t, c })
   while (i < n) {
     const ch = code[i]
-    const rest = code.slice(i)
-    if (rest.startsWith('//')) {
+    if (code.startsWith('//', i)) {
       const e = code.indexOf('\n', i)
       const end = e < 0 ? n : e
       push(code.slice(i, end), 'tok-com'); i = end; continue
     }
-    if (rest.startsWith('/*')) {
+    if (code.startsWith('/*', i)) {
       const e = code.indexOf('*/', i + 2)
       const end = e < 0 ? n : e + 2
       push(code.slice(i, end), 'tok-com'); i = end; continue
@@ -40,15 +43,18 @@ function tokenize(code: string): Tok[] {
       while (j < n && code[j] !== ch && code[j] !== '\n') j += code[j] === '\\' ? 2 : 1
       push(code.slice(i, Math.min(j + 1, n)), 'tok-str'); i = Math.min(j + 1, n); continue
     }
-    const num = /^(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\d[\d_]*(?:\.[\d_]*)?(?:[eE][+-]?\d+)?i?|\.\d[\d_]*(?:[eE][+-]?\d+)?)/.exec(rest)
-    if (num && !/[A-Za-z_]/.test(code[i - 1] ?? '')) { push(num[0], 'tok-num'); i += num[0].length; continue }
-    const id = /^[A-Za-z_À-￿][A-Za-z0-9_À-￿]*/.exec(rest)
+    NUM.lastIndex = i
+    const num = NUM.exec(code)
+    if (num && num.index === i && !/[A-Za-z0-9_.]/.test(code[i - 1] ?? '')) { push(num[0], 'tok-num'); i += num[0].length; continue }
+    ID.lastIndex = i
+    const id = ID.exec(code)
     if (id) {
       const w = id[0]
-      const after = code.slice(i + w.length)
+      const after = code.slice(i + w.length, i + w.length + 64)
       let c: string | undefined
       if (KW.has(w)) c = 'tok-kw'
       else if (TYPES.has(w)) c = 'tok-type'
+      else if (CONSTS.has(w)) c = 'tok-num'
       else if (BUILTINS.has(w) && /^\s*\(/.test(after)) c = 'tok-fn'
       else if (/^\(/.test(after)) c = 'tok-fn'
       push(w, c); i += w.length; continue
