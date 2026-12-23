@@ -2150,7 +2150,6 @@ export const glossarySd: GlossaryTerm[] = [
     term: 'Information hiding',
     definition: 'Parnas’s principle that each module should hide a design decision likely to change (a data format, an algorithm, a vendor) behind a stable interface. Decomposing by what is likely to change, rather than by processing steps, keeps changes local.',
     related: ['sd-coupling', 'sd-cohesion', 'sd-anti-corruption-layer'],
-    link: 'https://dl.acm.org/doi/10.1145/361598.361623',
   },
   {
     id: 'sd-acyclic-dependencies',
