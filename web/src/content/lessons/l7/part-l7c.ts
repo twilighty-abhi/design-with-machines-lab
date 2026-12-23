@@ -4,6 +4,7 @@ import { lesson as c2 } from './l7-docker-basics.ts'
 import { lesson as c3 } from './l7-docker-multistage.ts'
 import { lesson as c4 } from './l7-container-images.ts'
 import { lesson as c5 } from './l7-container-runtime-tuning.ts'
+import { lesson as c6 } from './l7-k8s-deploying.ts'
 
 // Level l7 modules 15–22 (issue #28).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -13,4 +14,5 @@ export const lessons: Lesson[] = [
   c3,
   c4,
   c5,
+  c6,
 ]
