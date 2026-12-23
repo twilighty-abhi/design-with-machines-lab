@@ -165,7 +165,7 @@ queued: 0`,
     { lines: [28, 34], text: "Asynchronous design: placing an order only records an event. (Production code uses the outbox from the consistency lesson so the event commits with the order.)" },
     { lines: [36, 44], text: "The consumer processes the backlog when it can and stops to retry later on failure, keeping the event." },
     { lines: [46, 52], text: "Availability of a synchronous chain is the product of each hop's availability." },
-    { lines: [54, 69], text: "With email down, the sync order fails; the async order succeeds and the email is sent once the service recovers." },
+    { lines: [54, 68], text: "With email down, the sync order fails; the async order succeeds and the email is sent once the service recovers." },
   ],
   mistakes: [
     {
