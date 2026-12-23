@@ -546,7 +546,7 @@ kind: Ingress
 metadata:
   name: shop
 spec:
-  ingressClassName: nginx
+  ingressClassName: example-ingress   # your controller; the community ingress-nginx was retired in 2026
   tls:
     - hosts:
         - shop.example.com

@@ -142,7 +142,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: \${{ matrix.go }}
-      - run: go test ./...`, 'yaml'),
+      - run: go test ./...`, 'yaml fragment'),
     "Six jobs (3 OSes × 2 Go versions) run in parallel. `fail-fast: false` lets the others finish when one fails, so you see the whole picture.",
     "### Hardening checklist",
     "- Top-level `permissions: contents: read`; grant more per job.\n- For third-party actions, consider pinning to a full commit SHA instead of a tag, since tags can be moved.\n- Don't run untrusted pull-request code with secrets: `pull_request` from forks gets no secrets by default; be very careful with `pull_request_target`.",

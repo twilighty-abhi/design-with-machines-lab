@@ -40,7 +40,7 @@ export const lesson: Lesson = {
     "### distroless static (recommended default)",
     fence(`FROM gcr.io/distroless/static-debian13:nonroot
 COPY --from=build /out/api /api
-ENTRYPOINT ["/api"]`, 'dockerfile'),
+ENTRYPOINT ["/api"]`, 'dockerfile fragment'),
     "### scratch, with the files copied in",
     fence(`FROM golang:1.27 AS build
 WORKDIR /src

@@ -65,7 +65,7 @@ export const lesson: Lesson = {
           path: /readyz
           port: http
         periodSeconds: 5
-        failureThreshold: 2`, 'yaml'),
+        failureThreshold: 2`, 'yaml fragment'),
     "Any status from 200 to 399 counts as success for an `httpGet` probe. Keep probe handlers cheap and fast: they run every few seconds on every pod, and the default `timeoutSeconds` is 1.",
     "### main with a drain delay",
     fence(`func main() {
@@ -97,7 +97,7 @@ export const lesson: Lesson = {
     fence(`lifecycle:
   preStop:
     sleep:
-      seconds: 5`, 'yaml'),
+      seconds: 5`, 'yaml fragment'),
     "### Why also fail readiness while draining?",
     "Kubernetes already stops routing Service traffic to a terminating pod. Failing `/readyz` while draining additionally helps load balancers and meshes that health-check your pods directly, and it makes the state visible in `kubectl get pods`. It's cheap insurance.",
   ),
