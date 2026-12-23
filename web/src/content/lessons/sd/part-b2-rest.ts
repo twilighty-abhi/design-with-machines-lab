@@ -3,6 +3,8 @@ import { lesson as foundQualityAttributes } from './b2/b2-found-quality-attribut
 import { lesson as foundCouplingCohesion } from './b2/b2-found-coupling-cohesion.ts'
 import { lesson as foundModularityDependencies } from './b2/b2-found-modularity-dependencies.ts'
 import { lesson as archCleanDependencyRule } from './b2/b2-arch-clean-dependency-rule.ts'
+import { lesson as docAdrs } from './b2/b2-doc-adrs.ts'
+import { lesson as docC4Diagrams } from './b2/b2-doc-c4-diagrams.ts'
 
 // Level B2 remaining lessons (issue #7), in curriculum order.
 export const lessons: Lesson[] = [
@@ -10,4 +12,6 @@ export const lessons: Lesson[] = [
   foundCouplingCohesion,
   foundModularityDependencies,
   archCleanDependencyRule,
+  docAdrs,
+  docC4Diagrams,
 ]
