@@ -5,6 +5,8 @@ import { lesson as foundModularityDependencies } from './b2/b2-found-modularity-
 import { lesson as archCleanDependencyRule } from './b2/b2-arch-clean-dependency-rule.ts'
 import { lesson as dddBoundedContexts } from './b2/b2-ddd-bounded-contexts.ts'
 import { lesson as dddAggregates } from './b2/b2-ddd-aggregates.ts'
+import { lesson as apiVersioningEvolution } from './b2/b2-api-versioning-evolution.ts'
+import { lesson as apiPaginationIdempotency } from './b2/b2-api-pagination-idempotency.ts'
 import { lesson as commSyncAsync } from './b2/b2-comm-sync-async.ts'
 import { lesson as commEventDriven } from './b2/b2-comm-event-driven.ts'
 import { lesson as commOrchestrationChoreography } from './b2/b2-comm-orchestration-choreography.ts'
@@ -23,6 +25,8 @@ export const lessons: Lesson[] = [
   archCleanDependencyRule,
   dddBoundedContexts,
   dddAggregates,
+  apiVersioningEvolution,
+  apiPaginationIdempotency,
   commSyncAsync,
   commEventDriven,
   commOrchestrationChoreography,
