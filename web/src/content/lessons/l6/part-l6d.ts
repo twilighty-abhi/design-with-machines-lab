@@ -4,6 +4,7 @@ import { lesson as genericsAdvancedConstraints } from './l6-generics-advanced-co
 import { lesson as genericsImplementation } from './l6-generics-implementation.ts'
 import { lesson as concurrencyContention } from './l6-concurrency-contention.ts'
 import { lesson as concurrencyLockFree } from './l6-concurrency-lock-free.ts'
+import { lesson as concurrencyPoolMapUnique } from './l6-concurrency-pool-map-unique.ts'
 
 // Level l6 modules 25–30 (issue #25).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -13,4 +14,5 @@ export const lessons: Lesson[] = [
   genericsImplementation,
   concurrencyContention,
   concurrencyLockFree,
+  concurrencyPoolMapUnique,
 ]
