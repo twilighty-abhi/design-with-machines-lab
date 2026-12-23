@@ -15,7 +15,7 @@ import { lesson as genericTypes } from './l3-generic-types.ts'
 import { lesson as genericMethods } from './l3-generic-methods.ts'
 import { lesson as iterators } from './l3-iterators.ts'
 import { lesson as constraintsTypeSets } from './l3-constraints-type-sets.ts'
-// import { lesson as constraintsCustom } from './l3-constraints-custom.ts'
+import { lesson as constraintsCustom } from './l3-constraints-custom.ts'
 
 export const lessons: Lesson[] = [
   timeBasics,
@@ -31,5 +31,5 @@ export const lessons: Lesson[] = [
   genericMethods,
   iterators,
   constraintsTypeSets,
-  // constraintsCustom,
+  constraintsCustom,
 ]
