@@ -4,7 +4,8 @@
  * Run: `node web/src/labs/scale/engine.test.ts` (Node 22+ strips the types).
  */
 import assert from 'node:assert/strict'
-import { DEFAULT_CONFIG, Simulation, analyze, erlangC, mmc, type SimConfig } from './engine.ts'
+import { DEFAULT_CONFIG, Simulation, analyze, erlangC, mmc, withInitial, type SimConfig } from './engine.ts'
+import { SCENARIOS } from './scenarios.ts'
 import { simulateMQ, type MqParams } from './mq.ts'
 import { HashRing, fnv32a, hash32, maxInWindow, modOwner, runLFU, runLRU, runLimiter, simulateLB, traffic, type LbOptions } from './concepts.ts'
 
@@ -208,6 +209,49 @@ test('message queue: at-least-once duplicates but never loses; at-most-once lose
   assert.ok(fm.lost >= 1, 'crash mid-processing loses the in-flight message')
   const one = simulateMQ({ ...base, crash: false, commitEvery: 1 })
   assert.equal(one.frames[one.frames.length - 1].duplicates, 0)
+})
+
+test('bulkhead scenario: a slow dependency starves other requests; a bulkhead isolates it', () => {
+  const cfg = SCENARIOS.bulkhead.cfg
+  for (const seed of [1, 42]) {
+    const off = new Simulation({ ...cfg, seed }).runAll().summary()
+    const on = new Simulation({ ...cfg, seed, bulkhead: true }).runAll().summary()
+    const rate = (c: { arrivals: number; ok: number }) => c.ok / c.arrivals
+    assert.ok(off.byClass && on.byClass)
+    assert.ok(rate(off.byClass.other) < 0.7, `no bulkhead: requests without the dependency should fail a lot, got ${rate(off.byClass.other)}`)
+    assert.equal(off.fallbacks, 0)
+    assert.ok(rate(on.byClass.other) > 0.99, `bulkhead: requests without the dependency recover, got ${rate(on.byClass.other)}`)
+    assert.ok(on.fallbacks > 0, 'bulkhead full → fallbacks')
+    assert.ok(on.fallbacks <= on.ok, 'fallbacks are counted as successes')
+    // healthy dependency: the bulkhead is never full
+    const healthy = new Simulation({ ...cfg, seed, bulkhead: true, depMs: 40 }).runAll().summary()
+    assert.equal(healthy.fallbacks, 0)
+    assert.ok(rate(healthy.byClass!.other) > 0.99)
+  }
+})
+
+test('dependency runs are deterministic and leave dependency-free runs untouched', () => {
+  const cfg = { ...SCENARIOS.bulkhead.cfg, bulkhead: true, durationS: 20 }
+  const a = new Simulation(cfg).runAll()
+  const b = new Simulation(cfg).runAll()
+  assert.deepEqual(a.summary(), b.summary())
+  assert.deepEqual(a.buckets, b.buckets)
+  // dep=false must not consume random numbers: same summary as before the feature (byClass null)
+  const plain = new Simulation({ ...DEFAULT_CONFIG, depMs: 9999, bulkhead: true }).runAll().summary()
+  const plain2 = new Simulation(DEFAULT_CONFIG).runAll().summary()
+  assert.deepEqual(plain, plain2)
+  assert.equal(plain.byClass, null)
+})
+
+test('withInitial merges only known keys with matching types', () => {
+  const c = withInitial(DEFAULT_CONFIG, { rps: 123, bulkhead: true, db: true })
+  assert.equal(c.rps, 123)
+  assert.equal(c.bulkhead, true)
+  assert.equal(c.db, true)
+  const bad = withInitial(DEFAULT_CONFIG, { rps: 'x' as unknown as number, ...({ nope: 1 } as object) })
+  assert.equal(bad.rps, DEFAULT_CONFIG.rps)
+  assert.ok(!('nope' in bad))
+  assert.equal(withInitial(DEFAULT_CONFIG, undefined), DEFAULT_CONFIG)
 })
 
 console.log(`\n${passed} passed`)

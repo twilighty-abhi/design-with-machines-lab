@@ -446,9 +446,9 @@ export const lesson: Lesson = {
     "A ship's hull is divided by **bulkheads** into watertight compartments: a hole floods one compartment, not the whole ship. A restaurant does the same when the dessert station breaks: it stops offering desserts (degradation), offers fruit instead (fallback), and keeps serving main courses, rather than letting every waiter queue at the broken station until no tables are served at all.",
   ),
   visual: {
-    spec: { kind: 'scale', props: { scenario: 'custom' } },
+    spec: { kind: 'scale', props: { scenario: 'bulkhead' } },
     caption: md(
-      "Simulation (model, synthetic numbers). Enable the database and raise **Query time** a lot: the slow tier holds connections and server capacity, queues grow, and every request (not only the ones that need the slow data) slows down until client timeouts fire. Then turn on **Bound each server's queue** and a **Client timeout**: excess work is rejected early instead of piling up. The simulator models one shared pool per tier; a bulkhead applies the same bound **per dependency** so the slow one cannot consume the others' share.",
+      "Simulation (queueing model, synthetic numbers). 30% of requests also call a recommendations API that has become slow (2 s), and every request in flight holds a server slot while it waits. Run it without a bulkhead: the slow calls take most of the slots, and about half of the requests that never touch recommendations time out behind them. Turn on the **bulkhead** (10 concurrent calls per server): extra calls fail fast to a fallback, and the other 70% of requests are served normally. Then try a bulkhead as large as the server's capacity and watch the protection disappear.",
     ),
   },
   internals: md(

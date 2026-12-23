@@ -4,9 +4,9 @@
  * Used by ScaleViz (lesson embed) and Page (/labs/scalability).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { ScaleScenario } from '../../types/viz.ts'
+import type { ScaleInitial, ScaleScenario } from '../../types/viz.ts'
 import { useReducedMotion, VizFrame } from '../../viz/kit.tsx'
-import { analyze, effectiveServers, maxInflight, MAX_REQUESTS, Simulation, type Bucket, type SimConfig, type Summary } from './engine.ts'
+import { analyze, effectiveServers, maxInflight, MAX_REQUESTS, Simulation, withInitial, type Bucket, type SimConfig, type Summary } from './engine.ts'
 import { SCENARIOS, type ControlGroup } from './scenarios.ts'
 import { GO_SNIPPETS } from './snippets.ts'
 import { fmtNum } from './helpers.ts'
@@ -24,6 +24,7 @@ const ASSUMPTIONS: ReactNode[] = [
   <><b>Network.</b> A fixed round-trip latency is added to every response; the load balancer adds no delay and spreads load by round robin, random choice or least connections (in-flight + queued). Without an LB only one server is reachable.</>,
   <><b>Database.</b> Each DB node runs up to “connections” queries at once, each taking the query time regardless of concurrency (optimistic: real DBs slow down past their core count). Waiting for a connection is FIFO. Writes go to the primary; reads round-robin over primary and replicas; replication lag and its stale reads are not modeled.</>,
   <><b>Cache.</b> Read requests check the cache first (fixed latency, infinite capacity); a hit skips the DB with the given probability, independently per request. Writes do not touch the cache. Hot keys and stampedes are not modeled here (see the cache-patterns concept).</>,
+  <><b>Slow dependency and bulkhead.</b> When on, a share of requests (chosen at random) calls a second downstream service after its CPU work. The call takes the dependency time (same distribution as other service times), uses no CPU and has unlimited capacity, but the request keeps its in-flight slot (memory) while it waits. The server does not cancel the call when the client times out (no deadline propagation), so a late answer is wasted work. With the bulkhead, at most N calls per server wait on the dependency at once; any extra call fails immediately and the request is answered from a fallback (counted as a success and shown as “fallbacks”).</>,
   <><b>Async queue.</b> When on, writes are acknowledged after enqueueing; background workers perform the DB write later, holding a primary connection. A full bounded queue rejects the request.</>,
   <><b>Measurement.</b> The first 10 % of simulated time is warm-up and excluded from the summary. Charts use 60 time buckets. A run stops early after {MAX_REQUESTS.toLocaleString()} requests. Same seed + same settings → identical results.</>,
   <><b>Analytic cross-check</b> treats each tier as an independent M/M/c queue (an open Jackson network): ρ = λ/(c·μ), Erlang C for the wait, Little’s law L = λW. It assumes Poisson arrivals, exponential service, infinite queues, no timeouts or memory limits, and steady state; the caveats list says when the simulation departs from that.</>,
@@ -93,6 +94,8 @@ function seriesOf(buckets: Bucket[], cfg: SimConfig) {
     dbWait: buckets.map((b) => b.dbWait),
     queue: buckets.map((b) => b.queue),
     backlog: buckets.map((b) => b.asyncBacklog),
+    fbPct: buckets.map((b) => (b.arrivals ? (b.fallbacks / b.arrivals) * 100 : 0)),
+    depIn: buckets.map((b) => b.depInFlight),
   }
 }
 
@@ -104,15 +107,17 @@ const CFG_LABEL: Partial<Record<keyof SimConfig, string>> = {
   db: 'database', dbConns: 'DB connections', dbMs: 'query ms', writeFrac: 'write fraction', replicas: 'read replicas',
   cache: 'cache', hitRate: 'hit rate', cacheMs: 'cache ms', async: 'async queue', asyncBounded: 'async bounded', asyncCap: 'async cap', workers: 'workers',
   seed: 'seed', durationS: 'duration s',
+  dep: 'slow dependency', depFrac: 'dependency share', depMs: 'dependency ms', bulkhead: 'bulkhead', bulkheadCap: 'bulkhead slots',
 }
 const show = (v: unknown) => (typeof v === 'boolean' ? (v ? 'on' : 'off') : String(v))
 
 interface Snap { cfg: SimConfig; summary: Summary; buckets: Bucket[] }
 
 // --------------------------------------------------------------------------- main
-export function Simulator({ scenario, full = false }: { scenario: ScaleScenario; full?: boolean }) {
+export function Simulator({ scenario, full = false, initial }: { scenario: ScaleScenario; full?: boolean; initial?: ScaleInitial }) {
   const def = SCENARIOS[scenario] ?? SCENARIOS.custom
-  const [cfg, setCfg] = useState<SimConfig>(def.cfg)
+  const start = useMemo(() => withInitial(def.cfg, initial), [def.cfg, initial])
+  const [cfg, setCfg] = useState<SimConfig>(start)
   const [showAll, setShowAll] = useState(full || scenario === 'custom')
   const reduced = useReducedMotion()
   const run = useRun(cfg, reduced)
@@ -141,7 +146,7 @@ export function Simulator({ scenario, full = false }: { scenario: ScaleScenario;
           <div className="min-w-0 space-y-2" aria-label="Simulation settings">
             <div className="flex flex-wrap items-center gap-2">
               <Btn primary onClick={run.replay} label="Run the simulation again">{run.running ? 'Running…' : '↻ Run again'}</Btn>
-              <Btn onClick={() => setCfg(def.cfg)}>Reset</Btn>
+              <Btn onClick={() => setCfg(start)}>Reset</Btn>
               <Toggle label="all knobs" checked={showAll} onChange={setShowAll} />
             </div>
             <ProgressLine p={run.progress} running={run.running} t={run.t} dur={cfg.durationS} />
@@ -218,6 +223,19 @@ export function Simulator({ scenario, full = false }: { scenario: ScaleScenario;
               )}
             </Group>
 
+            <Group title="Slow dependency & bulkhead" open={open('dep')}>
+              <Toggle label={<><b>Dependency</b> called after CPU (e.g. recommendations)</>} checked={cfg.dep} onChange={(v) => set('dep', v)} />
+              {cfg.dep && (
+                <>
+                  <Slider label="Requests that call it" value={cfg.depFrac} min={0.05} max={1} step={0.05} onChange={(v) => set('depFrac', v)} fmt={(v) => Math.round(v * 100) + ' %'} />
+                  <Slider label="Dependency time" value={cfg.depMs} min={5} max={5000} step={5} onChange={(v) => set('depMs', v)} fmt={(v) => fmtNum(v) + ' ms'} />
+                  <Toggle label={<><b>Bulkhead</b>: cap calls per server, fall back when full</>} checked={cfg.bulkhead} onChange={(v) => set('bulkhead', v)} />
+                  {cfg.bulkhead && <Slider label="Bulkhead slots / server" value={cfg.bulkheadCap} min={1} max={100} onChange={(v) => set('bulkheadCap', v)} />}
+                  <p className="text-[11px] text-ink-3">Healthy concurrency (Little’s law) ≈ {fmtNum(((cfg.arrival === 'open' ? cfg.rps : 0) * cfg.depFrac * cfg.depMs) / 1000 / effectiveServers(cfg), 1)} calls per server{cfg.arrival === 'open' ? '' : ' (open load only)'}.</p>
+                </>
+              )}
+            </Group>
+
             <Group title="Cache" open={open('cache')}>
               <Toggle label={<><b>Cache</b> in front of the DB (reads)</>} checked={cfg.cache} onChange={(v) => set('cache', v)} disabled={!cfg.db} hint={cfg.db ? undefined : 'Needs the database'} />
               {cfg.cache && cfg.db && (
@@ -247,6 +265,9 @@ export function Simulator({ scenario, full = false }: { scenario: ScaleScenario;
               {cfg.db && (
                 <LineChart title="Database connections" unit="connections (avg)" x={s.x} xMax={cfg.durationS} series={[{ label: 'in use', values: s.dbIn, style: 2 }, { label: 'waiting', values: s.dbWait, style: 3 }]} refs={[{ y: cfg.dbConns * (1 + cfg.replicas), label: 'max' }]} />
               )}
+              {cfg.dep && (
+                <LineChart title="Dependency" unit="calls in flight (avg) · fallbacks %" x={s.x} xMax={cfg.durationS} series={[{ label: 'calls in flight', values: s.depIn, style: 2 }, ...(cfg.bulkhead ? [{ label: 'fallbacks % of arrivals', values: s.fbPct, style: 3 }] : [])]} refs={cfg.bulkhead ? [{ y: cfg.bulkheadCap * effectiveServers(cfg), label: 'bulkhead slots' }] : []} />
+              )}
               <LineChart title="Queue length" unit="requests (avg)" x={s.x} xMax={cfg.durationS} series={[{ label: 'server queues', values: s.queue }, ...(cfg.async && cfg.db ? [{ label: 'async backlog', values: s.backlog, style: 1 }] : [])]} refs={cfg.queueBounded ? [{ y: cfg.queueCap * effectiveServers(cfg), label: 'total cap' }] : []} />
             </div>
             <CrossCheck cfg={cfg} sum={sum} an={an} lambda={lambda} />
@@ -256,7 +277,11 @@ export function Simulator({ scenario, full = false }: { scenario: ScaleScenario;
         <Compare cfg={cfg} sum={sum} buckets={run.buckets} snapA={snapA} setSnapA={setSnapA} />
         {(def.sweep || full) && <Sweep cfg={cfg} />}
         <Assumptions items={ASSUMPTIONS} open={full} />
-        <GoPanel title="In Go: a load-shedding middleware (bounded queue → fast 503)" code={GO_SNIPPETS.loadShedding} note="The bounded-queue behavior of this simulator, as real net/http middleware: a semaphore for running requests, a second one for running + queued, reject when both are full." />
+        {cfg.dep ? (
+          <GoPanel title="In Go: a per-dependency bulkhead with a fallback" code={GO_SNIPPETS.bulkhead} note="The bulkhead of this simulator in Go: a buffered channel of N slots per dependency; a non-blocking acquire rejects at once, and the caller serves a fallback." />
+        ) : (
+          <GoPanel title="In Go: a load-shedding middleware (bounded queue → fast 503)" code={GO_SNIPPETS.loadShedding} note="The bounded-queue behavior of this simulator, as real net/http middleware: a semaphore for running requests, a second one for running + queued, reject when both are full." />
+        )}
       </div>
     </VizFrame>
   )
@@ -339,6 +364,11 @@ function Topology({ cfg, snap, t }: { cfg: SimConfig; snap: RunState['snap']; t:
           ) : (
             <Node shape="⛁" title="No database" sub="requests only use CPU" dim />
           )}
+          {cfg.dep && (
+            <Node shape="⇢" title="Dependency" sub={`${Math.round(cfg.depFrac * 100)} % of requests · ${fmtNum(cfg.depMs)} ms${cfg.bulkhead ? ` · bulkhead ${cfg.bulkheadCap}/server` : ' · no bulkhead'}`}>
+              {snap?.dep && <UtilBar label="calls" value={snap.dep.inflight} max={cfg.bulkhead ? snap.dep.cap * n : Infinity} width={56} />}
+            </Node>
+          )}
           {cfg.async && cfg.db && snap && (
             <Node shape="☰" title="Async queue → workers" sub="writes, done later">
               <UtilBar label="queue" value={snap.async.backlog} max={snap.async.cap} width={56} />
@@ -363,6 +393,14 @@ function Kpis({ sum, an, cfg }: { sum: Summary | null; an: ReturnType<typeof ana
       <Stat label="p50 / p95" value={sum?.lat ? `${fmtNum(sum.lat.p50)} / ${fmtNum(sum.lat.p95)}` : '–'} sub="ms" />
       <Stat label="p99" value={ms(sum?.lat?.p99)} sub={cfg.timeoutMs ? `timeout ${fmtNum(cfg.timeoutMs)} ms` : 'no timeout'} tone={sum?.lat && cfg.timeoutMs && sum.lat.p99 > cfg.timeoutMs * 0.5 ? 'warn' : undefined} />
       <Stat label="Errors" value={sum ? pct(sum.errorRate) : '…'} sub={sum ? `${sum.rejects} rej. · ${sum.timeouts} timeouts` : ''} tone={sum && sum.errorRate > 0.01 ? 'err' : sum ? 'ok' : undefined} />
+      {cfg.dep && sum?.byClass && (
+        <Stat
+          label="Success: no-dep / dep"
+          value={`${pct(sum.byClass.other.arrivals ? sum.byClass.other.ok / sum.byClass.other.arrivals : 0)} / ${pct(sum.byClass.dep.arrivals ? sum.byClass.dep.ok / sum.byClass.dep.arrivals : 0)}`}
+          sub={cfg.bulkhead ? `${sum.fallbacks} fallbacks` : 'requests without / with the dependency'}
+          tone={sum.byClass.other.arrivals && sum.byClass.other.ok / sum.byClass.other.arrivals < 0.99 ? 'err' : 'ok'}
+        />
+      )}
       <Stat label="Bottleneck" value={<span className="text-sm">{an.bottleneck}</span>} sub={`max ≈ ${fmtNum(an.capacity)} req/s`} />
       {sum?.truncated && <p className="col-span-full text-xs text-warn">Run stopped early at {MAX_REQUESTS.toLocaleString()} requests (event cap). Shorten the duration or lower the load.</p>}
     </div>

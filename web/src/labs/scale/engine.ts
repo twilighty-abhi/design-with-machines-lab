@@ -11,6 +11,8 @@
  * Everything here is a MODEL with synthetic numbers. See ASSUMPTIONS.
  */
 
+import type { ScaleInitial } from '../../types/viz.ts'
+
 // --------------------------------------------------------------------------- RNG
 /** mulberry32: small, fast, seedable PRNG. Same seed → same run. */
 export function rng(seed: number) {
@@ -78,7 +80,21 @@ export interface SimConfig {
   asyncBounded: boolean
   asyncCap: number
   workers: number
+
+  /** A second downstream dependency (e.g. a recommendations API), called after CPU by a fraction of requests. */
+  dep: boolean
+  /** Share of requests (0..1) that call the dependency. */
+  depFrac: number
+  /** Mean dependency response time (ms). Unlimited capacity: it is slow, not saturated. */
+  depMs: number
+  /** Per-dependency bulkhead: at most `bulkheadCap` concurrent dependency calls per server; extra calls fail fast to a fallback. */
+  bulkhead: boolean
+  bulkheadCap: number
 }
+
+/** Compile-time check: every knob a lesson may preset (ScaleInitial) is a simulator config key. */
+type AssertKeys<T extends true> = T
+export type _ScaleInitialKeysCheck = AssertKeys<Exclude<keyof ScaleInitial, keyof SimConfig> extends never ? true : false>
 
 export const DEFAULT_CONFIG: SimConfig = {
   seed: 42, durationS: 60,
@@ -89,6 +105,17 @@ export const DEFAULT_CONFIG: SimConfig = {
   db: false, dbConns: 10, dbMs: 25, writeFrac: 0.2, replicas: 0,
   cache: false, hitRate: 0.8, cacheMs: 1,
   async: false, asyncBounded: true, asyncCap: 1000, workers: 4,
+  dep: false, depFrac: 0.3, depMs: 40, bulkhead: false, bulkheadCap: 10,
+}
+
+/** Merge lesson-provided overrides over a scenario config (only known keys with the right type). */
+export function withInitial(cfg: SimConfig, initial?: ScaleInitial): SimConfig {
+  if (!initial) return cfg
+  const out: SimConfig = { ...cfg }
+  for (const [k, v] of Object.entries(initial)) {
+    if (k in cfg && typeof v === typeof (cfg as unknown as Record<string, unknown>)[k]) (out as unknown as Record<string, unknown>)[k] = v
+  }
+  return out
 }
 
 /** Without a load balancer clients only know one address, so only one server is used. */
@@ -165,6 +192,8 @@ export interface Bucket {
   ok: number
   rejects: number
   timeouts: number
+  /** Successful responses served by the fallback because the bulkhead was full (included in ok). */
+  fallbacks: number
   lat: { mean: number; p50: number; p95: number; p99: number } | null
   /** Time-weighted averages over the bucket. */
   cpuUtil: number // 0..1 across all cores of all servers
@@ -174,6 +203,8 @@ export interface Bucket {
   queue: number // admission queues, all servers
   asyncBacklog: number
   inSystem: number
+  /** Dependency calls in flight, all servers. */
+  depInFlight: number
 }
 
 export interface TierStat { name: string; util: number; meanWaitMs: number; samples: number }
@@ -184,6 +215,10 @@ export interface Summary {
   ok: number
   rejects: number
   timeouts: number
+  /** Successes served by a fallback (bulkhead full); included in ok. */
+  fallbacks: number
+  /** Only when the dependency is on: outcomes split by whether a request needs the dependency. */
+  byClass: { dep: { arrivals: number; ok: number }; other: { arrivals: number; ok: number } } | null
   throughput: number // successful responses / s
   offered: number // arrivals / s
   errorRate: number
@@ -233,8 +268,8 @@ function latStats(xs: number[]) {
 }
 
 // --------------------------------------------------------------------------- simulation
-const E = { Arrive: 0, CpuDone: 1, CacheDone: 2, DbDone: 3, Timeout: 4, Think: 5, JobDbDone: 6, JobDone: 7 } as const
-const St = { AdmQ: 0, CpuQ: 1, Cpu: 2, Cache: 3, DbWait: 4, Db: 5, Done: 6 } as const
+const E = { Arrive: 0, CpuDone: 1, CacheDone: 2, DbDone: 3, Timeout: 4, Think: 5, JobDbDone: 6, JobDone: 7, DepDone: 8 } as const
+const St = { AdmQ: 0, CpuQ: 1, Cpu: 2, Cache: 3, DbWait: 4, Db: 5, Done: 6, Dep: 7 } as const
 
 interface Req {
   arr: number // server arrival time (s)
@@ -246,6 +281,10 @@ interface Req {
   timedOut: boolean
   /** Time entered current wait queue. */
   qt: number
+  /** Needs the slow dependency. */
+  usesDep: boolean
+  /** Served by the fallback (bulkhead full). */
+  fallback: boolean
 }
 
 interface Job { t: number; db: number; st: number }
@@ -275,6 +314,8 @@ export class Simulation {
   private dbBusy: number[]
   private dbQ: Fifo[]
   private dbRR = 0
+  // dependency calls in flight per server
+  private depIn: number[]
   // async
   private jobs: Job[] = []
   private jobQ = new Fifo()
@@ -289,11 +330,12 @@ export class Simulation {
   private gSys = new Gauge()
   private gDbPrim = new Gauge()
   private gWorkers = new Gauge()
+  private gDep = new Gauge()
   // bucket counters
-  private b = { arrivals: 0, ok: 0, rejects: 0, timeouts: 0, lat: [] as number[] }
+  private b = { arrivals: 0, ok: 0, rejects: 0, timeouts: 0, fallbacks: 0, lat: [] as number[] }
   private bucketEnd: number
   // window totals
-  private w = { arrivals: 0, ok: 0, rejects: 0, timeouts: 0, lat: [] as number[], sojournSum: 0, departures: 0, cpuWait: 0, cpuWaitN: 0, dbWait: 0, dbWaitN: 0, jobLag: 0, jobN: 0 }
+  private w = { arrivals: 0, ok: 0, rejects: 0, timeouts: 0, fallbacks: 0, lat: [] as number[], sojournSum: 0, departures: 0, cpuWait: 0, cpuWaitN: 0, dbWait: 0, dbWaitN: 0, jobLag: 0, jobN: 0, depArr: 0, depOk: 0, otherArr: 0, otherOk: 0, depTime: 0, depN: 0 }
   private peakQ = 0
   private peakIn = 0
 
@@ -309,6 +351,7 @@ export class Simulation {
     this.warmS = cfg.durationS * 0.1
     this.inflight = Array(this.n).fill(0)
     this.busy = Array(this.n).fill(0)
+    this.depIn = Array(this.n).fill(0)
     this.admQ = Array.from({ length: this.n }, () => new Fifo())
     this.cpuQ = Array.from({ length: this.n }, () => new Fifo())
     const dbn = cfg.db ? 1 + Math.max(0, cfg.replicas) : 0
@@ -341,9 +384,12 @@ export class Simulation {
     if (this.reqs.length >= MAX_REQUESTS) { this.truncated = true; return }
     const c = this.cfg
     const id = this.reqs.length
-    const req: Req = { arr: t, server: 0, user, st: St.AdmQ, write: c.db && this.r() < c.writeFrac, db: 0, timedOut: false, qt: t }
+    const req: Req = { arr: t, server: 0, user, st: St.AdmQ, write: c.db && this.r() < c.writeFrac, db: 0, timedOut: false, qt: t, usesDep: false, fallback: false }
+    // Only draw when the dependency is on, so runs without it keep their exact random stream.
+    if (c.dep) req.usesDep = this.r() < c.depFrac
     this.reqs.push(req)
     this.count('arrivals', t)
+    if (c.dep && t > this.warmS) { if (req.usesDep) this.w.depArr++; else this.w.otherArr++ }
     this.gSys.add(t, 1, this.warmS)
     // pick a server
     let s = 0
@@ -478,8 +524,28 @@ export class Simulation {
     if (next >= 0) { this.gAsync.add(t, -1, this.warmS); this.startJob(next, t) }
   }
 
-  // ---- after CPU
+  // ---- after CPU: the dependency call (if any), then the DB path
   private afterCpu(id: number, t: number) {
+    const c = this.cfg
+    const req = this.reqs[id]
+    if (c.dep && req.usesDep) {
+      const s = req.server
+      if (c.bulkhead && this.depIn[s] >= c.bulkheadCap) {
+        // bulkhead full: fail fast to the fallback (e.g. a cached or empty list) and carry on
+        req.fallback = true
+      } else {
+        this.depIn[s]++
+        this.gDep.add(t, 1, this.warmS)
+        req.st = St.Dep
+        req.qt = t
+        this.ev.push(t + this.svc(c.depMs / 1000), E.DepDone, id)
+        return
+      }
+    }
+    this.afterDep(id, t)
+  }
+
+  private afterDep(id: number, t: number) {
     const c = this.cfg
     const req = this.reqs[id]
     if (!c.db) return this.complete(id, t)
@@ -524,6 +590,8 @@ export class Simulation {
     if (wasTimedOut) return // finished after the client gave up: wasted work
     const rt = (t - req.arr + this.rtt) * 1000
     this.count('ok', t)
+    if (req.fallback) this.count('fallbacks', t)
+    if (this.cfg.dep && req.arr > this.warmS) { if (req.usesDep) this.w.depOk++; else this.w.otherOk++ }
     this.b.lat.push(rt)
     if (t > this.warmS) this.w.lat.push(rt)
     this.reply(req, t)
@@ -558,20 +626,20 @@ export class Simulation {
     }
   }
 
-  private count(k: 'arrivals' | 'ok' | 'rejects' | 'timeouts', t: number) {
+  private count(k: 'arrivals' | 'ok' | 'rejects' | 'timeouts' | 'fallbacks', t: number) {
     this.b[k]++
     if (t > this.warmS) this.w[k]++
   }
 
   private flushBucket(t: number) {
-    const gs = [this.gCpu, this.gIn, this.gDb, this.gDbWait, this.gQ, this.gAsync, this.gSys, this.gDbPrim, this.gWorkers]
+    const gs = [this.gCpu, this.gIn, this.gDb, this.gDbWait, this.gQ, this.gAsync, this.gSys, this.gDbPrim, this.gWorkers, this.gDep]
     for (const g of gs) g.flush(t, this.warmS)
     const dt = this.bucketS
     const c = this.cfg
     const lat = latStats(this.b.lat)
     this.buckets.push({
       t0: t - dt, t1: t,
-      arrivals: this.b.arrivals, ok: this.b.ok, rejects: this.b.rejects, timeouts: this.b.timeouts,
+      arrivals: this.b.arrivals, ok: this.b.ok, rejects: this.b.rejects, timeouts: this.b.timeouts, fallbacks: this.b.fallbacks,
       lat: lat && { mean: lat.mean, p50: lat.p50, p95: lat.p95, p99: lat.p99 },
       cpuUtil: this.gCpu.takeBucket() / dt / (this.n * c.cores),
       memMB: c.baseMemMB + (this.gIn.takeBucket() / dt / this.n) * c.memPerReqMB,
@@ -580,10 +648,11 @@ export class Simulation {
       queue: this.gQ.takeBucket() / dt,
       asyncBacklog: this.gAsync.takeBucket() / dt,
       inSystem: this.gSys.takeBucket() / dt,
+      depInFlight: this.gDep.takeBucket() / dt,
     })
     this.gDbPrim.takeBucket()
     this.gWorkers.takeBucket()
-    this.b = { arrivals: 0, ok: 0, rejects: 0, timeouts: 0, lat: [] }
+    this.b = { arrivals: 0, ok: 0, rejects: 0, timeouts: 0, fallbacks: 0, lat: [] }
   }
 
   /** Process events up to simulated time `until` (or at most maxEvents). Returns events processed. */
@@ -647,6 +716,14 @@ export class Simulation {
         this.complete(e.a, t)
         break
       }
+      case E.DepDone: {
+        const req = this.reqs[e.a]
+        this.depIn[req.server]--
+        this.gDep.add(t, -1, this.warmS)
+        if (t > this.warmS) { this.w.depTime += t - req.qt; this.w.depN++ }
+        this.afterDep(e.a, t)
+        break
+      }
       case E.JobDbDone:
         this.dbRelease(0, t)
         this.jobFinished(t)
@@ -671,13 +748,14 @@ export class Simulation {
       })),
       db: this.dbBusy.map((b, i) => ({ busy: b, conns: c.dbConns, wait: this.dbQ[i].live })),
       async: { backlog: this.jobQ.live, cap: c.asyncBounded ? c.asyncCap : Infinity, busy: this.workersBusy, workers: c.workers },
+      dep: c.dep ? { inflight: this.depIn.reduce((a, b) => a + b, 0), perServer: this.depIn.slice(), cap: c.bulkhead ? c.bulkheadCap : Infinity } : null,
     }
   }
 
   summary(): Summary {
     const c = this.cfg
     const W = Math.max(1e-9, this.now - this.warmS)
-    const gs = [this.gCpu, this.gIn, this.gDb, this.gDbWait, this.gQ, this.gAsync, this.gSys, this.gDbPrim, this.gWorkers]
+    const gs = [this.gCpu, this.gIn, this.gDb, this.gDbWait, this.gQ, this.gAsync, this.gSys, this.gDbPrim, this.gWorkers, this.gDep]
     for (const g of gs) g.flush(this.now, this.warmS)
     const lat = latStats(this.w.lat)
     const ended = this.w.ok + this.w.rejects + this.w.timeouts
@@ -689,10 +767,14 @@ export class Simulation {
       tiers.push({ name: 'DB (all nodes)', util: this.gDb.win / W / (nodes * c.dbConns), meanWaitMs: this.w.dbWaitN ? (this.w.dbWait / this.w.dbWaitN) * 1000 : 0, samples: this.w.dbWaitN })
       if (nodes > 1) tiers.push({ name: 'DB primary', util: this.gDbPrim.win / W / c.dbConns, meanWaitMs: NaN, samples: 0 })
     }
+    // Dependency: utilization = calls in flight ÷ bulkhead slots (NaN without a bulkhead: unlimited); "wait" = mean call time.
+    if (c.dep) tiers.push({ name: 'Dependency calls', util: c.bulkhead ? this.gDep.win / W / (this.n * c.bulkheadCap) : NaN, meanWaitMs: this.w.depN ? (this.w.depTime / this.w.depN) * 1000 : 0, samples: this.w.depN })
     if (c.async && c.db) tiers.push({ name: 'Workers', util: this.gWorkers.win / W / Math.max(1, c.workers), meanWaitMs: this.w.jobN ? (this.w.jobLag / this.w.jobN) * 1000 : 0, samples: this.w.jobN })
     return {
       windowS: W,
       arrivals: this.w.arrivals, ok: this.w.ok, rejects: this.w.rejects, timeouts: this.w.timeouts,
+      fallbacks: this.w.fallbacks,
+      byClass: c.dep ? { dep: { arrivals: this.w.depArr, ok: this.w.depOk }, other: { arrivals: this.w.otherArr, ok: this.w.otherOk } } : null,
       throughput: this.w.ok / W,
       offered: this.w.arrivals / W,
       errorRate: ended ? (this.w.rejects + this.w.timeouts) / ended : 0,
@@ -754,6 +836,7 @@ export function analyze(c: SimConfig, lambdaIn?: number): Analytic {
   if (n > 1 && c.lbPolicy !== 'random') caveats.push(`${c.lbPolicy === 'round-robin' ? 'Round robin' : 'Least connections'} spreads load more evenly than a random (Poisson) split, so the simulation is usually a bit better than the formula.`)
   if (c.service === 'det') caveats.push('Deterministic service: M/D/1 is exact; for c > 1 Wq ≈ Wq(M/M/c)/2 is an approximation.')
   if (c.async) caveats.push('Async workers hold a DB connection per job; the worker tier is not modeled analytically.')
+  if (c.dep) caveats.push(`The slow dependency holds an in-flight slot (memory) for ${c.depMs} ms per call without using CPU; the formulas ignore it${c.bulkhead ? ' and the bulkhead fallbacks' : ''}.`)
 
   const tiers: TierModel[] = []
   const app = mmc(lambda / n, 1000 / c.cpuMs, c.cores, c.service)
@@ -784,6 +867,7 @@ export function analyze(c: SimConfig, lambdaIn?: number): Analytic {
     const writeS = c.async ? 0 : prim.w
     meanS += (1 - c.writeFrac) * readS + c.writeFrac * writeS
   }
+  if (c.dep) meanS += (c.depFrac * c.depMs) / 1000
   caps = caps.sort((a, b) => a.cap - b.cap)
   const stable = tiers.every((t) => t.q.stable)
   return { tiers, capacity: caps[0].cap, bottleneck: caps[0].name, meanMs: stable ? meanS * 1000 : Infinity, caveats }

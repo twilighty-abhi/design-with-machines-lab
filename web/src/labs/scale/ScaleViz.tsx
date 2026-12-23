@@ -5,6 +5,6 @@
 import type { ScaleVizProps } from '../../types/viz.ts'
 import { Simulator } from './Simulator.tsx'
 
-export default function ScaleViz({ scenario }: ScaleVizProps) {
-  return <Simulator key={scenario} scenario={scenario} />
+export default function ScaleViz({ scenario, initial }: ScaleVizProps) {
+  return <Simulator key={scenario + JSON.stringify(initial ?? {})} scenario={scenario} initial={initial} />
 }

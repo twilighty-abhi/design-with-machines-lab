@@ -1,7 +1,7 @@
 import type { ScaleScenario } from '../../types/viz.ts'
 import { DEFAULT_CONFIG, type SimConfig } from './engine.ts'
 
-export type ControlGroup = 'load' | 'app' | 'db' | 'cache' | 'queue' | 'client'
+export type ControlGroup = 'load' | 'app' | 'db' | 'cache' | 'queue' | 'client' | 'dep'
 
 export interface ScenarioDef {
   id: ScaleScenario
@@ -78,6 +78,18 @@ export const SCENARIOS: Record<ScaleScenario, ScenarioDef> = {
       why: 'A connection pool is a queue in front of the DB. When queries arrive faster than the DB completes them, requests hold memory and wait. Read replicas split read traffic (at the cost of replication lag), more connections help only while the DB has spare CPU (optimistic here), and queues move work out of the request path without removing it.',
     },
   },
+  bulkhead: {
+    id: 'bulkhead',
+    title: 'Bulkheads: a slow dependency vs everything else',
+    blurb: 'Two app servers, each able to hold 48 requests in flight (memory). 30 % of requests also call a recommendations API that has just become slow (2 s). Clients time out after 1 s.',
+    cfg: base({ lb: true, servers: 2, cores: 4, rps: 200, memMB: 1024, memPerReqMB: 16, timeoutMs: 1000, db: true, dbConns: 20, dbMs: 10, writeFrac: 0.2, dep: true, depFrac: 0.3, depMs: 2000, bulkhead: false, bulkheadCap: 10 }),
+    focus: ['load', 'dep', 'app'],
+    guide: {
+      try: ['Run as is: no bulkhead, the dependency answers in 2 s.', 'Turn on the bulkhead (10 concurrent calls per server) and run again.', 'Lower the dependency time to 40 ms (healthy), then raise it again; try bulkhead sizes 2, 10 and 40.'],
+      observe: ['Without a bulkhead the slow calls hold most in-flight slots, the other requests queue behind them and time out: about half of the requests that never touch the dependency fail.', 'With the bulkhead only 10 slots per server can wait on the dependency; extra calls get the fallback at once, and the other 70 % of requests are served normally.', 'A bulkhead as large as the whole server (40+) protects nothing.'],
+      why: 'Every request in flight holds a slot (a goroutine, memory, a connection). By Little’s law a dependency that becomes 50× slower needs 50× more of them, and a shared pool hands them all to it. A bulkhead gives each dependency its own bounded pool, sized for its healthy concurrency, so a slow one fails fast into a fallback instead of starving everything else.',
+    },
+  },
   custom: {
     id: 'custom',
     title: 'Custom architecture: every knob',
@@ -93,4 +105,4 @@ export const SCENARIOS: Record<ScaleScenario, ScenarioDef> = {
   },
 }
 
-export const SCENARIO_ORDER: ScaleScenario[] = ['single-server', 'horizontal-scaling', 'add-cache', 'queue-backpressure', 'db-bottleneck', 'custom']
+export const SCENARIO_ORDER: ScaleScenario[] = ['single-server', 'horizontal-scaling', 'add-cache', 'queue-backpressure', 'db-bottleneck', 'bulkhead', 'custom']
