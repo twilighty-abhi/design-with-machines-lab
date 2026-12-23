@@ -5,6 +5,7 @@ import { lesson as cacheInvalidationStampede } from './b5/b5-cache-invalidation-
 import { lesson as asyncKafkaRabbitmq } from './b5/b5-async-kafka-rabbitmq.ts'
 import { lesson as asyncStreamProcessing } from './b5/b5-async-stream-processing.ts'
 import { lesson as trafficLoadShedding } from './b5/b5-traffic-load-shedding.ts'
+import { lesson as stratVerticalHorizontal } from './b5/b5-strat-vertical-horizontal.ts'
 
 // Level b5 all remaining lessons (issue #11), in curriculum order.
 export const lessons: Lesson[] = [
@@ -14,4 +15,5 @@ export const lessons: Lesson[] = [
   asyncKafkaRabbitmq,
   asyncStreamProcessing,
   trafficLoadShedding,
+  stratVerticalHorizontal,
 ]
