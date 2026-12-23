@@ -355,6 +355,7 @@ export const lesson: Lesson = {
   moduleId: 'b7-m7-secure-design',
   title: 'Threat modeling with STRIDE',
   minutes: 16,
+  glossary: ['sd-stride', 'sd-data-flow-diagram', 'sd-trust-boundary'],
   objectives: [
     'Answer the four threat-modeling questions for a design: what are we working on, what can go wrong, what will we do about it, did we do a good job',
     'Draw a data-flow diagram with external entities, processes, data stores, data flows and trust boundaries',

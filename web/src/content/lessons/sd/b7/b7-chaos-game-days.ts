@@ -272,6 +272,7 @@ export const lesson: Lesson = {
   moduleId: 'b7-m4-chaos',
   title: 'Game days',
   minutes: 10,
+  glossary: ['sd-game-day', 'sd-chaos-engineering', 'sd-steady-state', 'sd-abort-condition'],
   objectives: [
     'Explain what a game day tests that an automated chaos experiment does not: people, runbooks, access and communication',
     'Plan a game day: scenario, roles, scope, abort plan and what to measure',

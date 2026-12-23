@@ -378,6 +378,7 @@ export const lesson: Lesson = {
   moduleId: 'b7-m2-observability',
   title: 'Alerting on symptoms and burn rates',
   minutes: 14,
+  glossary: ['sd-burn-rate', 'sd-multiwindow-alert', 'sd-slo', 'sd-sli', 'sd-error-budget'],
   objectives: [
     'Explain why pages should fire on user-visible symptoms, not on causes like CPU or memory',
     'Judge an alerting rule by precision, recall, detection time and reset time',

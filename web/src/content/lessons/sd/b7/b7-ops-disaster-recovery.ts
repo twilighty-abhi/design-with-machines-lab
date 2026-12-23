@@ -460,6 +460,7 @@ export const lesson: Lesson = {
   moduleId: 'b7-m3-operations',
   title: 'Backups and disaster recovery',
   minutes: 14,
+  glossary: ['sd-rpo', 'sd-rto', 'sd-pitr', 'sd-pilot-light', 'sd-warm-standby', 'sd-active-passive'],
   objectives: [
     'Define RTO and RPO and derive them from business impact, per system',
     'Explain why replication and redundancy are not backups, and what protects against which failure',

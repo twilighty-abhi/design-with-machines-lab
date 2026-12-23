@@ -836,5 +836,5 @@ func main() {
     { title: 'NIST SP 800-63B: Authentication and Lifecycle Management', url: 'https://pages.nist.gov/800-63-4/sp800-63b.html', kind: 'spec' },
     { title: 'Go: package crypto/hmac', url: 'https://pkg.go.dev/crypto/hmac', kind: 'package' },
   ],
-  glossary: ['sd-session', 'sd-jwt'],
+  glossary: ['sd-session', 'sd-jwt', 'sd-session-fixation', 'sd-refresh-token-rotation', 'sd-jwt-alg-confusion'],
 }

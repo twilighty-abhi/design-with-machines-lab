@@ -262,6 +262,7 @@ export const lesson: Lesson = {
   moduleId: 'b7-m3-operations',
   title: 'Error budgets and release policy',
   minutes: 12,
+  glossary: ['sd-error-budget', 'sd-error-budget-policy', 'sd-toil', 'sd-slo'],
   objectives: [
     'Turn an SLO into an error budget, in failed requests or in minutes, over a rolling window',
     'Write an error budget policy that says in advance what happens when the budget runs low or runs out',
