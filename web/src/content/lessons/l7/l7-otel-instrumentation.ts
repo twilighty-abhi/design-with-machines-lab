@@ -179,7 +179,7 @@ func main() {
 	client := &http.Client{Transport: tracingTransport{inProcess{inventory}}}
 
 	orders := traced("orders", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		req, _ := http.NewRequestWithContext(r.Context(), "POST", "http://inventory/reserve", nil)
+		req, _ := http.NewRequestWithContext(r.Context(), "POST", "http://inventory.example.com/reserve", nil)
 		resp, err := client.Do(req)
 		if err == nil {
 			io.Copy(io.Discard, resp.Body)
@@ -397,7 +397,7 @@ func main() {
 	})
 	client := &http.Client{Transport: &Transport{Base: handlerRT{backend}, Tracer: tr}}
 	ctx := ContextWithSpan(context.Background(), SpanContext{"4bf92f3577b34da6a3ce929d0e0e4736", "00f067aa0ba902b7"})
-	req, _ := http.NewRequestWithContext(ctx, "GET", "http://backend/items", nil)
+	req, _ := http.NewRequestWithContext(ctx, "GET", "http://backend.example.com/items", nil)
 	if resp, err := client.Do(req); err == nil {
 		resp.Body.Close()
 	}
@@ -506,7 +506,7 @@ func main() {
 	})
 	client := &http.Client{Transport: &Transport{Base: handlerRT{backend}, Tracer: tr}}
 	ctx := ContextWithSpan(context.Background(), SpanContext{"4bf92f3577b34da6a3ce929d0e0e4736", "00f067aa0ba902b7"})
-	req, _ := http.NewRequestWithContext(ctx, "GET", "http://backend/items", nil)
+	req, _ := http.NewRequestWithContext(ctx, "GET", "http://backend.example.com/items", nil)
 	if resp, err := client.Do(req); err == nil {
 		resp.Body.Close()
 	}
@@ -548,7 +548,7 @@ func TestChildSpanAndInjection(t *testing.T) {
 	base := &captureRT{code: 200}
 	rt := &Transport{Base: base, Tracer: tr}
 	ctx := ContextWithSpan(context.Background(), SpanContext{"4bf92f3577b34da6a3ce929d0e0e4736", "00f067aa0ba902b7"})
-	req := httptest.NewRequestWithContext(ctx, "GET", "http://inventory/items/1", nil)
+	req := httptest.NewRequestWithContext(ctx, "GET", "http://inventory.example.com/items/1", nil)
 
 	resp, err := rt.RoundTrip(req)
 	if err != nil || resp.StatusCode != 200 {
@@ -576,7 +576,7 @@ func TestChildSpanAndInjection(t *testing.T) {
 func TestRootAndErrors(t *testing.T) {
 	tr := &Tracer{}
 	rt := &Transport{Base: &captureRT{code: 503}, Tracer: tr}
-	if _, err := rt.RoundTrip(httptest.NewRequest("POST", "http://x/", nil)); err != nil {
+	if _, err := rt.RoundTrip(httptest.NewRequest("POST", "http://api.example.com/", nil)); err != nil {
 		t.Fatal(err)
 	}
 	s := tr.Spans[0]
@@ -589,7 +589,7 @@ func TestRootAndErrors(t *testing.T) {
 
 	boom := errors.New("connection refused")
 	rt = &Transport{Base: &captureRT{err: boom}, Tracer: tr}
-	if _, err := rt.RoundTrip(httptest.NewRequest("GET", "http://x/", nil)); !errors.Is(err, boom) {
+	if _, err := rt.RoundTrip(httptest.NewRequest("GET", "http://api.example.com/", nil)); !errors.Is(err, boom) {
 		t.Fatalf("transport error must be returned, got %v", err)
 	}
 	if len(tr.Spans) != 2 || !tr.Spans[1].Error {

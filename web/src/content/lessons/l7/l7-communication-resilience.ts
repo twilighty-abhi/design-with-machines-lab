@@ -133,8 +133,8 @@ after release: <nil>
   mistakes: [
     {
       title: 'Using http.DefaultClient (or http.Get) for service calls',
-      wrong: go`resp, err := http.Get("http://inventory/items/42")`,
-      right: go`req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://inventory/items/42", nil)
+      wrong: go`resp, err := http.Get("http://inventory.example.com/items/42")`,
+      right: go`req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://inventory.example.com/items/42", nil)
 if err != nil {
 	return err
 }
