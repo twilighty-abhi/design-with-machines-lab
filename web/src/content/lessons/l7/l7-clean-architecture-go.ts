@@ -260,7 +260,7 @@ type Deleter interface{ Delete(id string) }
 
 type Store struct{}
 
-func (*Store) List() []string  { return nil }
+func (*Store) List() []string   { return nil }
 func (*Store) Delete(id string) {}
 
 type fake struct{}

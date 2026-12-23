@@ -310,9 +310,9 @@ import "fmt"
 
 type Cart struct{ items []string }
 
-func (c *Cart) Add(s string)      { c.items = append(c.items, s) }
-func (c *Cart) Items() []string   { return c.items }
-func (c *Cart) Count() int        { return len(c.items) }
+func (c *Cart) Add(s string)    { c.items = append(c.items, s) }
+func (c *Cart) Items() []string { return c.items }
+func (c *Cart) Count() int      { return len(c.items) }
 
 func main() {
 	c := &Cart{}
