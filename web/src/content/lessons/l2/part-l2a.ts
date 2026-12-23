@@ -16,6 +16,7 @@ import { lesson as l2StructTags } from './l2-struct-tags.ts'
 import { lesson as l2PointersNewEscape } from './l2-pointers-new-escape.ts'
 import { lesson as l2ReceiversChoosing } from './l2-receivers-choosing.ts'
 import { lesson as l2ValueVsPointer } from './l2-value-vs-pointer.ts'
+import { lesson as l2CopySafety } from './l2-copy-safety.ts'
 
 // Level 2 modules 1–12 (issue #1).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -37,4 +38,5 @@ export const lessons: Lesson[] = [
   l2PointersNewEscape,
   l2ReceiversChoosing,
   l2ValueVsPointer,
+  l2CopySafety,
 ]
