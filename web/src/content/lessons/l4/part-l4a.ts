@@ -7,6 +7,7 @@ import { lesson as lesson5 } from './l4-goroutines-closures.ts'
 import { lesson as lesson6 } from './l4-goroutine-stacks.ts'
 import { lesson as lesson7 } from './l4-goroutine-blocking.ts'
 import { lesson as lesson8 } from './l4-scheduler-gmp.ts'
+import { lesson as lesson9 } from './l4-scheduler-preemption.ts'
 
 // Level 4 modules 1–10 (issue #4).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -19,4 +20,5 @@ export const lessons: Lesson[] = [
   lesson6, // l4-goroutine-stacks
   lesson7, // l4-goroutine-blocking
   lesson8, // l4-scheduler-gmp
+  lesson9, // l4-scheduler-preemption
 ]
