@@ -9,6 +9,7 @@ import { lesson as dbPitfalls } from './l5-database-sql-pitfalls.ts'
 import { lesson as drivers } from './l5-drivers.ts'
 import { lesson as pooling } from './l5-connection-pooling.ts'
 import { lesson as transactions } from './l5-transactions.ts'
+import { lesson as isolation } from './l5-isolation.ts'
 
 // Level l5 modules 11–20 (issue #20).
 // Import each lesson file (with the .ts extension) and list it here in curriculum order.
@@ -23,4 +24,5 @@ export const lessons: Lesson[] = [
   drivers,
   pooling,
   transactions,
+  isolation,
 ]
