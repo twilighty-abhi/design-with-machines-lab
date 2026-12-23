@@ -546,22 +546,24 @@ env var still: info
         design: {
           nodes: [
             { id: 'git', kind: 'client', label: 'Git (manifests)', x: 100, y: 140 },
-            { id: 'api', kind: 'api-gateway', label: 'kube-apiserver + etcd', x: 380, y: 140, config: { secretsAtRest: 'encrypted with KMS provider', rbac: 'secrets: get only for orders SA' } },
-            { id: 'vault', kind: 'external-api', label: 'External secret manager', x: 380, y: 400, config: { rotation: 'automatic', audit: 'every read logged' } },
+            { id: 'api', kind: 'kube-apiserver', label: 'kube-apiserver', x: 380, y: 140, replicas: 3, config: { rbac: 'secrets: get only for orders SA' } },
+            { id: 'etcd', kind: 'etcd', label: 'etcd (cluster state)', x: 380, y: 400, replicas: 3, config: { secretsAtRest: 'encrypted with KMS provider' } },
+            { id: 'vault', kind: 'secret-manager', label: 'External secret manager', x: 700, y: 470, config: { rotation: 'automatic', audit: 'every read logged' } },
             { id: 'orders', kind: 'go-service', label: 'orders pod', x: 700, y: 270, replicas: 3, config: { '/etc/orders': 'ConfigMap volume (live updates)', DB_PASSWORD: 'Secret file at /var/run/secrets/db', GOMEMLIMIT: '230MiB', 'limits.memory': '256Mi' } },
             { id: 'db', kind: 'postgres', label: 'PostgreSQL', x: 920, y: 270 },
           ],
           edges: [
             { id: 'e1', from: 'git', to: 'api', protocol: 'https', label: 'kubectl apply / GitOps' },
-            { id: 'e2', from: 'api', to: 'orders', protocol: 'https', label: 'kubelet mounts ConfigMap + Secret' },
-            { id: 'e3', from: 'vault', to: 'orders', protocol: 'https', label: 'or fetched at start / by an operator' },
+            { id: 'e5', from: 'api', to: 'etcd', protocol: 'grpc', label: 'stores objects (only reader/writer)' },
+            { id: 'e2', from: 'orders', to: 'api', protocol: 'https', label: 'kubelet reads ConfigMap + Secret, mounts them' },
+            { id: 'e3', from: 'orders', to: 'vault', protocol: 'https', label: 'or fetched at start / by an operator' },
             { id: 'e4', from: 'orders', to: 'db', protocol: 'sql' },
           ],
         },
       },
     },
     caption: md(
-      "Configuration lives in Git and reaches pods through the API server; secrets either live in Kubernetes Secrets (encrypted at rest, tightly scoped by RBAC) or in an external secret manager that the pod or an operator reads. Never put secret values in the Git repository in plain text.",
+      "Configuration lives in Git and reaches pods through the API server, which is the only component that reads and writes etcd, where the objects are stored. Secrets either live in Kubernetes Secrets (encrypted at rest in etcd, tightly scoped by RBAC on the API server) or in an external secret manager that the pod or an operator reads. Never put secret values in the Git repository in plain text.",
     ),
   },
   tradeoffs: md(
