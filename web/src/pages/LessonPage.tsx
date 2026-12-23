@@ -186,7 +186,7 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
     const id = window.location.hash.slice(1)
     if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 100)
   }, [])
-  const terms = (lesson.glossary ?? []).map((id) => glossary.find((g) => g.id === id)).filter(Boolean)
+  const terms = glossary.filter((g) => lesson.glossary?.includes(g.id) || g.lessons?.includes(lesson.id))
   let n = 0
   return (
     <div className="mx-auto flex max-w-6xl gap-10">
@@ -269,7 +269,7 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
         </Section>
         <Section id="summary" n={++n} title="Summary">
           <ul className="space-y-1.5">{lesson.summary.map((s, i) => <li key={i} className="flex gap-3 text-ink-2"><span aria-hidden className="text-accent">→</span><Markdown text={s} className="[&_p]:my-0" /></li>)}</ul>
-          {terms.length > 0 && <p className="mt-4 text-sm text-ink-3">Glossary: {terms.map((t, i) => <span key={t!.id}>{i > 0 && ' · '}<Link className="text-accent hover:underline" to={`/glossary#${t!.id}`}>{t!.term}</Link></span>)}</p>}
+          {terms.length > 0 && <p className="mt-4 text-sm text-ink-3">Glossary: {terms.map((t, i) => <span key={t.id}>{i > 0 && ' · '}<Link className="text-accent hover:underline" to={`/glossary#${t.id}`}>{t.term}</Link></span>)}</p>}
         </Section>
         <Section id="reading" n={++n} title="Further reading">
           <ul className="space-y-2">
