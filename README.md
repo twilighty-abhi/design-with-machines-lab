@@ -1,45 +1,83 @@
 # Go Academy
 
-A visual-first, hands-on academy with three connected tracks:
+[![CI](https://github.com/twilighty-abhi/go-academy/actions/workflows/ci.yml/badge.svg)](https://github.com/twilighty-abhi/go-academy/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-- **A · Go engineering** — seven levels, 342 lessons, from first program to runtime internals and production.
-- **B · System design & architecture** — eight levels, 145 lessons, from CS fundamentals to full design case studies.
-- **C · Production system engineering** — 6 stages of combined projects that apply both tracks in Go.
+Learn Go, system design and production engineering on your own machine, with interactive visuals and code that runs on
+the real Go toolchain. It is written for software engineers who are new to Go.
 
-Every code example and exercise runs on the **real Go toolchain** in a local sandbox. Five labs — architecture
-designer, distributed systems simulator, database internals (teaching SQL engine), scalability simulator,
-cloud & networking — are simulations with their assumptions written down. Plus 10 answer-first system design
-challenges, 47 guided projects, a 675-term glossary, quick reference, spaced repetition and search (Ctrl K).
+![A lesson on slice internals, with its goals, stages and outline](docs/images/lesson.png)
 
-See `docs/STATUS.md` for exactly what is done and what is next.
+## What's inside
 
-## Run it
+| Track | Content |
+|---|---|
+| **Go engineering** | 342 lessons in 7 levels, from a first program to runtime internals and production |
+| **System design and architecture** | 145 lessons in 8 levels, from networking basics to full case studies |
+| **Production engineering** | 11 larger projects in 6 stages that combine both tracks |
 
-Linux only (the runner uses bubblewrap).
+- **Real Go, not a simulation.** Examples and 614 graded exercises are compiled and run locally in a sandbox.
+- **Labs.** Design an architecture, break a cluster, look inside a database, add load to a system, and step through
+  cloud deploys and network calls. These are simulations, and each one states its assumptions.
+- **Practice and review.** 47 projects, 10 system design challenges, quizzes, spaced repetition, a 675-term glossary
+  and search.
+- **Private.** No account. Your progress stays in your browser.
+
+| Playground | Labs |
+|---|---|
+| ![The playground running a Go program](docs/images/playground.png) | ![The list of interactive labs](docs/images/labs.png) |
+
+## Requirements
+
+- **x86-64 Linux.** The code runner uses Linux namespaces, so macOS and Windows are not supported.
+- **Node.js 22.18 or newer**, with npm
+- **bubblewrap 0.8 or newer**, and `curl`
+- Optional, for the race detector: `gcc`, `libc6-dev` and a systemd user session
+
+On Ubuntu or Debian: `sudo apt install bubblewrap curl gcc libc6-dev`. You don't need to install Go; setup downloads the
+pinned version (1.27.5) and verifies its checksum.
+
+## Quick start
 
 ```bash
-scripts/setup.sh      # downloads + verifies Go 1.27.5 into toolchain/, installs web deps
-scripts/start.sh      # builds UI + server, serves http://127.0.0.1:8790/
+git clone https://github.com/twilighty-abhi/go-academy.git
+cd go-academy
+scripts/setup.sh      # downloads Go into toolchain/ and installs the web packages
+scripts/start.sh      # builds everything and starts the app
 ```
 
-Ubuntu 24.04+ restricts unprivileged user namespaces. If the runner reports "sandbox: none", run
-`scripts/setup.sh --install-apparmor` once (installs a profile that lets only `/usr/bin/bwrap` create
-user namespaces; see `server/README.md` for the trade-off and how to undo it).
+Then open <http://127.0.0.1:8790/>.
 
-Development: `scripts/dev.sh` (server on :8790 + Vite on :5190 with hot reload).
+**Ubuntu 24.04 or newer:** if setup says AppArmor blocks user namespaces, run `scripts/setup.sh --install-apparmor` once.
+It uses `sudo` to install a profile that lets `/usr/bin/bwrap` create them. The
+[server README](server/README.md#what-is-not-protected-be-honest) explains the trade-off and how to undo it.
 
-## Checks
+## Security
 
-```bash
-cd web && node scripts/verify-content.ts   # every example, predict-question and solution vs real Go 1.27.5
-cd web && node scripts/check-links.ts      # every external URL and #anchor in the content
-cd web && npm run build                    # type-check + bundle
-for t in web/src/labs/*/*.test.ts web/src/viz/c/sim.test.ts; do node $t; done   # lab engine tests
-examples/test.sh                           # Go programs behind lab snippets
-cd server && ../toolchain/go/bin/go test ./...   # runner + sandbox isolation tests (needs bwrap)
-```
+The app listens only on your own machine and has no login. Code runs without network access or access to your files,
+but the sandbox is not a virtual machine. **Don't expose the app to the internet.** See [SECURITY.md](SECURITY.md) for
+the limits and how to report a vulnerability.
 
-## Layout & conventions
+## Development
 
-`AGENTS.md` (layout, commands, rules), `DECISIONS.md` (architecture decisions), `docs/CONTENT-GUIDE.md`
-(how to write lessons), `docs/DESIGN.md` (visual language), `docs/specs/` (product specs).
+`scripts/dev.sh` starts the server on :8790 and the UI with hot reload on :5190.
+
+| Folder | What it holds |
+|---|---|
+| `web/` | React and TypeScript app, including all lessons, visualizations and labs |
+| `server/` | Go server and sandboxed code runner, standard library only |
+| `examples/` | Tested Go programs used by the labs |
+| `docs/` | Content guides, design language, specs and [status](docs/STATUS.md) |
+| `tracker/` | Issues and pull requests from before the project was on GitHub |
+
+## Contributing
+
+Corrections, lessons and code are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Most of the code and lessons were written with AI coding agents. The code samples are checked against real Go, but the
+explanations can still contain mistakes, so please [report any you find](https://github.com/twilighty-abhi/go-academy/issues/new/choose).
+
+## License
+
+[MIT](LICENSE). A few files and dependencies have their own licenses; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Go Academy is not affiliated with Google or the Go project.
