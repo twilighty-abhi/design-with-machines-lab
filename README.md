@@ -1,10 +1,14 @@
 # Go Academy
 
 [![CI](https://github.com/twilighty-abhi/go-academy/actions/workflows/ci.yml/badge.svg)](https://github.com/twilighty-abhi/go-academy/actions/workflows/ci.yml)
+[![Website](https://img.shields.io/badge/website-live-brightgreen.svg)](https://twilighty-abhi.github.io/go-academy/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Learn Go, system design and production engineering on your own machine, with interactive visuals and code that runs on
 the real Go toolchain. It is written for software engineers who are new to Go.
+
+**[Open Go Academy on the web →](https://twilighty-abhi.github.io/go-academy/)** Read the lessons, use the labs and take the
+quizzes in your browser. Running Go code and checking exercises needs the [local install](#quick-start).
 
 ![A lesson on slice internals, with its goals, stages and outline](docs/images/lesson.png)
 

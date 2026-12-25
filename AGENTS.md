@@ -29,13 +29,15 @@ scripts/setup.sh                         # download + verify Go toolchain, npm i
 cd web && npm run dev                    # UI on :5190 (proxies /api → :8790)
 cd server && ../toolchain/go/bin/go run . # API + static on :8790
 cd web && npm run build                  # type-check + bundle to web/dist
+cd web && npm run build:pages           # static GitHub Pages build to web/dist-pages (no runner; lib/site.ts)
 cd web && node scripts/verify-content.ts [id-prefix]   # verify lesson code with real Go
 cd web && node scripts/gen-lesson-index.ts            # regenerate src/content/generated/* after adding or changing lessons (--check in CI)
 cd web && npx tsc -b                                  # type-check app, vite config and web/scripts (tsconfig.scripts.json)
 ```
 CI: `.github/workflows/ci.yml` (tsc, build, index check, lab tests, verify-content, `go test` for server and
 examples, `-race`; the server job lifts Ubuntu's AppArmor userns restriction so bwrap works) and `links.yml`
-(weekly, non-blocking link check).
+(weekly, non-blocking link check). `pages.yml` publishes the static build to
+https://twilighty-abhi.github.io/go-academy/ on pushes to `main` that touch `web/`.
 
 ## Rules
 - Lesson loading: the app imports `src/content/catalog.ts` (no lesson bodies) and loads each lesson on demand via `src/content/loadLesson.ts`; only Node scripts import `src/content/index.ts`. A lesson must live in `src/content/lessons/<folder>/<lesson-id>.ts` and export `lesson`. After adding or editing lessons, projects or challenges, run `node scripts/gen-lesson-index.ts`.
