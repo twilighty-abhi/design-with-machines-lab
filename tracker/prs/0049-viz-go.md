@@ -5,7 +5,7 @@ status: merged
 branch: content/viz-go
 base: main
 closes: [40]
-merge_commit: 92e8c19
+merge_commit: 830dda2
 ---
 
 ## Summary

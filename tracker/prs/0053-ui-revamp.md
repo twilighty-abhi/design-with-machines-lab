@@ -5,7 +5,7 @@ status: merged
 branch: ui/revamp
 base: main
 closes: []
-merge_commit: 2e5baa2
+merge_commit: 51d01a6
 ---
 
 ## Summary
@@ -46,7 +46,7 @@ and gets feedback that teaches.
   `web/scripts/`, `App.tsx`, `main.tsx`, `Editor.tsx`, `CodeEditor.tsx`.
 
 ## Verification
-- `flock ../.tsc.lock npm run build` (tsc + bundle) after merging `main` at `7075ee1`: clean.
+- `flock ../.tsc.lock npm run build` (tsc + bundle) after merging `main` at `49f8b9e`: clean.
 - `node scripts/gen-lesson-index.ts`: 487 lessons indexed, 0 problems (generated files not committed).
 - `web/scripts/smoke.mjs` against a server built from this branch on port 8795: 33 PASS, 0 FAIL, no browser errors.
 - Keyboard shortcuts exercised in a browser: on a lesson page, inside the architecture lab diagram (no shell

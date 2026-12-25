@@ -4,7 +4,7 @@ title: "Bundle splitting, scripts type-check, glossary single source, CI workflo
 status: closed
 labels: [platform]
 branch: content/platform
-closed_by: PR #51 (55047ea)
+closed_by: PR #51 (e137185)
 ---
 
 See the brief for this chunk in the PR file once opened. Scope details: docs/STATUS.md "Next".

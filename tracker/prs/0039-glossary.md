@@ -5,7 +5,7 @@ status: merged
 branch: content/glossary
 base: main
 closes: [30]
-merge_commit: 63c548d
+merge_commit: dccdf2e
 ---
 
 ## Summary

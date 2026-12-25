@@ -5,7 +5,7 @@ status: merged
 branch: content/validators
 base: main
 closes: [43]
-merge_commit: 715ebc3
+merge_commit: b901ccd
 ---
 
 ## Summary

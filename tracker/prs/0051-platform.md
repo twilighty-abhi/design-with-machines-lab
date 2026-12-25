@@ -5,7 +5,7 @@ status: merged
 branch: content/platform
 base: main
 closes: [42]
-merge_commit: 55047ea
+merge_commit: e137185
 ---
 
 ## Summary

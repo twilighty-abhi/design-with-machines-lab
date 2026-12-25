@@ -4,7 +4,7 @@ title: "Validate config snippets (Actions, Kubernetes, Dockerfile, Terraform, ng
 status: closed
 labels: [quality]
 branch: content/validators
-closed_by: PR #52 (715ebc3)
+closed_by: PR #52 (b901ccd)
 ---
 
 See the brief for this chunk in the PR file once opened. Scope details: docs/STATUS.md "Next".
