@@ -1,5 +1,5 @@
 {
-  "name": "web",
+  "name": "go-academy-web",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -36,5 +36,6 @@
     "tailwindcss": "^4.3.5",
     "typescript": "~7.1.2",
     "vite": "^8.4.5"
-  }
+  },
+  "license": "MIT"
 }
