@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-25_
 
 ## Content coverage (lessons written / outlined)
 
@@ -44,7 +44,7 @@ Every lesson was reviewed after writing (PRs #40-#47): 198 of the 487 lessons we
 `tracker/prs/` lists its corrections one per line and the points its reviewer was unsure about.
 
 ## Next
-1. **Push to GitHub** and let CI run (`.github/workflows/ci.yml`; `links.yml` weekly). Needs GitHub access on this machine.
+1. **Keep CI green** on GitHub (`.github/workflows/ci.yml`; `links.yml` weekly).
 2. **Open review questions:** each review PR file ends with "unsure" items, mostly third-party API details that could not
    be checked offline (golang-jwt, go-redis, pgx, otelhttp) and a few overlapping lessons (e.g. l6-alignment-padding
    vs l6-struct-layout). A human read-through per level is still the best final check.

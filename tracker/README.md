@@ -1,7 +1,7 @@
 # Local tracker (issues and pull requests)
 
-The repo is not pushed yet, so issues and pull requests live here as Markdown files.
-When the repo is on GitHub they can be recreated there (e.g. `gh issue create -F tracker/issues/0001-*.md`).
+This is an archive. Before the repo was on GitHub, issues and pull requests lived here as Markdown files.
+New work uses GitHub issues and pull requests; the numbers here are unrelated to the ones on GitHub.
 
 Issues and pull requests are numbered in separate sequences (like GitLab issues and merge requests): issue #4 and PR #14 are unrelated numbers; a PR names the issues it closes in `closes`.
 
