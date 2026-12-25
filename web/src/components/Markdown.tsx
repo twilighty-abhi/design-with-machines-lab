@@ -4,6 +4,7 @@
  */
 import { Fragment, type ReactNode } from 'react'
 import { CodeBlock } from './CodeBlock.tsx'
+import { withBase } from '../lib/site.ts'
 import { Callout, type CalloutTone } from './ui.tsx'
 
 function inline(text: string, keyBase = ''): ReactNode[] {
@@ -24,7 +25,7 @@ function inline(text: string, keyBase = ''): ReactNode[] {
       const href = m[5]
       const ext = href.startsWith('http')
       out.push(
-        <a key={key} href={href} {...(ext ? { target: '_blank', rel: 'noreferrer' } : {})}>
+        <a key={key} href={ext ? href : withBase(href)} {...(ext ? { target: '_blank', rel: 'noreferrer' } : {})}>
           {label}
           {ext && <span aria-hidden className="ml-0.5 text-[0.8em]">↗</span>}
         </a>,

@@ -1,5 +1,7 @@
 /** Client for the sandboxed Go runner (server/). Real execution only — no simulation here. */
 
+import { STATIC_SITE } from './site.ts'
+
 export interface CompileError { line: number; col: number; msg: string }
 export interface TestResult { name: string; passed: boolean; output: string }
 export interface RunResult {
@@ -29,6 +31,7 @@ export const raceReported = (r: RunResult) => r.exitCode === 66 && r.stderr.incl
 export class RunnerUnavailable extends Error {}
 
 async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  if (STATIC_SITE) throw new RunnerUnavailable('Go code does not run on the website. Install Go Academy on your machine to run it.')
   let res: Response
   try {
     res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal })
@@ -59,6 +62,7 @@ export const formatGo = (code: string) => post<{ code: string; error?: string }>
 
 let healthCache: Promise<Health | null> | undefined
 export function runnerHealth(force = false): Promise<Health | null> {
+  if (STATIC_SITE) return Promise.resolve(null)
   if (!healthCache || force)
     healthCache = fetch('/api/health')
       .then((r) => (r.ok ? (r.json() as Promise<Health>) : null))

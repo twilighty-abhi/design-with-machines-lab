@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { Lesson } from '../types/content.ts'
+import { STATIC_SITE } from '../lib/site.ts'
 import { useProgress } from '../store/progress.ts'
 import { flatById, neighbors, type FlatLesson } from '../lib/course.ts'
 import { completionState } from '../lib/stats.ts'
@@ -114,7 +115,7 @@ function CompletionPanel({ lesson }: { lesson: Lesson }) {
       <p className="text-lg font-semibold text-ink">Finish this lesson</p>
       <ul className="mt-2 space-y-1.5 text-[0.9375rem]">
         <li className={c.quizDone ? 'text-ok' : 'text-ink-2'}>{c.quizDone ? '✓' : '○'} Answer every knowledge-check question ({c.quiz.answered}/{c.quiz.total}){!c.quizDone && <a href="#quiz" className="ml-2 text-sm text-accent-ink hover:underline">Go to the quiz ↑</a>}</li>
-        <li className={c.exercisePassed ? 'text-ok' : 'text-ink-2'}>{c.exercisePassed ? '✓' : '○'} Pass at least one exercise with real Go{!c.exercisePassed && <a href="#exercise" className="ml-2 text-sm text-accent-ink hover:underline">Go to the exercise ↑</a>}</li>
+        {!STATIC_SITE && <li className={c.exercisePassed ? 'text-ok' : 'text-ink-2'}>{c.exercisePassed ? '✓' : '○'} Pass at least one exercise with real Go{!c.exercisePassed && <a href="#exercise" className="ml-2 text-sm text-accent-ink hover:underline">Go to the exercise ↑</a>}</li>}
       </ul>
       <div className="mt-3">
         <p className="text-sm text-ink-2">How confident do you feel with this topic?</p>
@@ -289,7 +290,7 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
         <Section id="quiz" title="Knowledge check" kicker="Answer from memory first. Getting it wrong and then seeing why is how it sticks.">
           <Quiz questions={lesson.quiz} statuses={lp?.quiz ?? {}} onAnswer={(i, c) => recordQuiz(lesson.id, i, c)} />
         </Section>
-        <Section id="exercise" title={title('exercise')} kicker="Graded by running real Go. Pass at least one to finish the lesson.">
+        <Section id="exercise" title={title('exercise')} kicker={STATIC_SITE ? 'Graded with real Go when you install the app. On the website you can read them and compare with the solution.' : 'Graded by running real Go. Pass at least one to finish the lesson.'}>
           <div className="space-y-5">{lesson.exercises.map((ex) => <ExerciseCard key={ex.id} ex={ex} lessonId={lesson.id} />)}</div>
         </Section>
         <StageHeading stage="wrap" n={stageNo('wrap')} />

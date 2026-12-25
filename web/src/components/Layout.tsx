@@ -4,6 +4,7 @@ import { useProgress } from '../store/progress.ts'
 import { search, useSearchCorpus, type Hit } from '../lib/search.ts'
 import { completion, dueReviews, rankOf, recommendNext, streakOf, xpOf } from '../lib/stats.ts'
 import { flatById, neighbors } from '../lib/course.ts'
+import { INSTALL_URL, STATIC_SITE } from '../lib/site.ts'
 import { Icon, type IconName } from './icons.tsx'
 import { Kbd, ProgressBar } from './ui.tsx'
 import { TEXT_SIZES, usePrefs } from './prefs.ts'
@@ -334,7 +335,14 @@ export function Layout({ children }: { children: ReactNode }) {
             <aside className="h-full w-72 max-w-[85vw] overflow-y-auto border-r border-line bg-bg px-3 py-4 shadow-pop" onClick={(e) => e.stopPropagation()}>{nav}</aside>
           </div>
         )}
-        <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-8">{children}</main>
+        <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-8">
+          {STATIC_SITE && (
+            <p className="mb-6 rounded-lg border border-line bg-surface-2/60 px-3 py-2 text-sm text-ink-2">
+              You're on the web version: lessons, labs and quizzes work, but Go code doesn't run here. <a href={INSTALL_URL} target="_blank" rel="noreferrer" className="font-medium text-accent-ink hover:underline">Install Go Academy ↗</a> to run code and check exercises.
+            </p>
+          )}
+          {children}
+        </main>
       </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
       <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
