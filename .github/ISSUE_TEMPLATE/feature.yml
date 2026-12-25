@@ -1,0 +1,14 @@
+name: Idea
+description: Suggest a lesson, visualization, lab or feature.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would this help you learn or do?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What do you have in mind?

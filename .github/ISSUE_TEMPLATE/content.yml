@@ -1,0 +1,22 @@
+name: Lesson problem
+description: Something in a lesson, quiz, exercise, lab or glossary entry is wrong, outdated or unclear.
+labels: [content]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where is it?
+      description: The lesson title, or the page address (for example /lesson/l2-slices-internals).
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or unclear?
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: What should it say?
+      description: If you know. A link to the Go spec, docs or source helps.
