@@ -118,8 +118,48 @@ export function pointAt(pl: Poly, t: number): Pt {
   return pts[0]
 }
 
+/** pointAt without allocating: writes the point into `out` (per-frame packet motion). */
+export function pointInto(pl: Poly, t: number, out: Pt): Pt {
+  const d = (t < 0 ? 0 : t > 1 ? 1 : t) * pl.len
+  const { pts, cum } = pl
+  const n = pts.length
+  for (let i = 1; i < n; i++) {
+    if (d <= cum[i] || i === n - 1) {
+      const L = cum[i] - cum[i - 1] || 1
+      const k = (d - cum[i - 1]) / L
+      const a = pts[i - 1], b = pts[i]
+      out[0] = a[0] + (b[0] - a[0]) * k
+      out[1] = a[1] + (b[1] - a[1]) * k
+      return out
+    }
+  }
+  out[0] = pts[0][0]; out[1] = pts[0][1]
+  return out
+}
+
 export const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t)
 export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+/** d/dt of easeInOut. */
+export const easeInOutD = (t: number) => (t < 0.5 ? 12 * t * t : 3 * (2 - 2 * t) * (2 - 2 * t))
+
+/**
+ * Interruptible glide from p0 to p1 over `dur` ms that starts with velocity v0 (units per ms) and
+ * ends at rest. With v0 = 0 it is easeInOut; a step that lands mid-glide starts the next glide
+ * from the current value and speed, so motion never snaps or stalls.
+ */
+export function glideAt(p0: number, p1: number, v0: number, el: number, dur: number): number {
+  if (el <= 0) return p0
+  if (el >= dur) return p1
+  const u = el / dur
+  const m = 1 - u
+  return p0 + (p1 - p0) * easeInOut(u) + v0 * dur * u * m * m
+}
+/** Velocity (units per ms) of glideAt at time el. */
+export function glideVel(p0: number, p1: number, v0: number, el: number, dur: number): number {
+  if (el <= 0 || el >= dur) return el <= 0 ? v0 : 0
+  const u = el / dur
+  return ((p1 - p0) * easeInOutD(u)) / dur + v0 * (1 - u) * (1 - 3 * u)
+}
 export const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
 export const easeOutBack = (t: number) => {
   const c1 = 1.5

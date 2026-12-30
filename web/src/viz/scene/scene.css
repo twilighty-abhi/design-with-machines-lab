@@ -32,7 +32,8 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.sc-svg text { white-space: pre; }
+/* geometricPrecision: text scales smoothly while the camera zooms (no font-size snapping wobble) */
+.sc-svg text { white-space: pre; text-rendering: geometricPrecision; }
 
 /* floor */
 .sc-gridline { fill: none; stroke: var(--sc-grid); stroke-width: 1; }
@@ -126,6 +127,9 @@
 }
 @keyframes sc-heat { 0%, 100% { opacity: 0.65; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.05); } }
 @keyframes sc-ring { 0% { opacity: 1; transform: scale(0.7); } 100% { opacity: 0; transform: scale(1.35); } }
+
+/* compact labels (big scene, small stage): first line only, so it can be drawn larger */
+.sc-lod .sc-lbl .sc-sub, .sc-lod .sc-lbl .sc-go { display: none; }
 
 /* overlay: labels, tags, badges */
 .sc-label, .sc-sub, .sc-go text, .sc-tag text, .sc-link-label text { paint-order: stroke; stroke-linejoin: round; }
@@ -225,7 +229,11 @@
 .reduce-motion .sc-step-enter { animation: none; }
 @media (prefers-reduced-motion: reduce) { .sc-step-enter { animation: none; } }
 
-/* card thumbnails: drawing only, no text */
+/* card thumbnails: drawing only, no text; the drawing fades in when it arrives (no pop) */
+.sc-thumb-in .sc-svg { animation: sc-thumb-in 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes sc-thumb-in { from { opacity: 0; } to { opacity: 1; } }
+.reduce-motion .sc-thumb-in .sc-svg { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sc-thumb-in .sc-svg { animation: none; } }
 .sc-thumb .sc-over, .sc-thumb .sc-link-label { display: none; }
 .sc-thumb .sc-stage { background: color-mix(in oklab, var(--sc-bg) 70%, var(--surface)); }
 }

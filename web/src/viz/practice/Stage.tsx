@@ -39,7 +39,7 @@ export function PracticeStage({ item, gauges, values, reserve, scene, label, red
       <div ref={stageRef} className="min-w-0 scroll-mt-2 space-y-3 lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100vh-6rem)] lg:flex-col">
         <div className="shrink-0"><GaugeStrip gauges={gauges} values={values} reserve={reserve} reduced={reduced} /></div>
         <div className="relative aspect-[4/3] max-h-[68vh] min-h-[260px] w-full overflow-hidden rounded-xl border border-line sm:aspect-[16/10] lg:max-h-none lg:min-h-[240px] lg:shrink">
-          <SceneStage scene={scene} label={label} hits={hits} onHit={onHit} marks={marks} className="absolute inset-0" />
+          <SceneStage scene={scene} label={label} hits={hits} onHit={onHit} marks={marks} fitPad={overlay ? { top: 44 } : undefined} className="absolute inset-0" />
           {overlay && <div className="pointer-events-none absolute left-2.5 top-2.5 max-w-[80%]">{overlay}</div>}
         </div>
         {under && <div className="shrink-0 lg:hidden">{under}</div>}
