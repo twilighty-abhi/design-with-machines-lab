@@ -18,6 +18,7 @@ import { FidelityBadge, useReducedMotion } from '../viz/kit.tsx'
 import { SceneStage } from '../viz/scene/SceneStage.tsx'
 import { MetricStrip, PacketLegend, PlayerControls, StepRail } from '../viz/scene/Player.tsx'
 import { chapterMeta, useStoryKeys } from '../viz/scene/chapters.ts'
+import { ThinkingGuide } from '../components/ThinkingGuide.tsx'
 
 const levelLabel = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' } as const
 
@@ -82,6 +83,26 @@ function StoryView({ story }: { story: Story }) {
   const prevStory = pos > 0 ? order[pos - 1] : undefined
   const nextStory = pos >= 0 ? order[pos + 1] : undefined
   const ch = chapterMeta[step.chapter]
+  // Predict first: the step's text stays de-emphasised until revealed. Any step change (keys,
+  // rail, back button) resets it, adjusted during render rather than in an effect.
+  const [revealed, setRevealed] = useState(false)
+  const [revealedFor, setRevealedFor] = useState(index)
+  if (revealedFor !== index) { setRevealedFor(index); setRevealed(false) }
+  const predicting = !!step.predict && !revealed
+  const reveal = useCallback(() => setRevealed(true), [])
+  useEffect(() => {
+    if (!predicting) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return
+      const t = e.target as HTMLElement
+      // focused controls keep Enter for themselves
+      if (/^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test(t.tagName) || t.isContentEditable) return
+      e.preventDefault()
+      reveal()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [predicting, reveal])
 
   return (
     <div className="mx-auto max-w-[88rem] space-y-5">
@@ -122,6 +143,12 @@ function StoryView({ story }: { story: Story }) {
             {ch.label} · step {index + 1} of {n}
           </p>
           <h2 className="mt-1.5 text-[1.375rem] font-semibold leading-snug tracking-tight text-ink">{step.title}</h2>
+          {step.predict && <PredictCard predict={step.predict} revealed={!predicting} onReveal={reveal} />}
+          <div
+            className={cx('transition-[opacity,filter] duration-300', predicting && 'pointer-events-none select-none opacity-35 blur-[3px] motion-reduce:blur-[2px]')}
+            aria-hidden={predicting || undefined}
+            inert={predicting || undefined}
+          >
           <div className="mt-2">
             {step.body.map((p, i) => <Markdown key={i} text={p} className="[&+&]:mt-3" />)}
           </div>
@@ -144,6 +171,7 @@ function StoryView({ story }: { story: Story }) {
               </figcaption>
             </figure>
           )}
+          </div>
           {index === n - 1 && (
             <div className="mt-6 rounded-xl border border-ok/40 bg-ok/5 p-4">
               <p className="flex items-center gap-2 font-semibold text-ink"><Icon name="check" size={16} className="text-ok" />Story complete</p>
@@ -202,6 +230,17 @@ function StoryView({ story }: { story: Story }) {
         </section>
       </div>
 
+      {story.thinking && (
+        <section aria-labelledby="think-h" className="pt-2">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 id="think-h" className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink"><Icon name="brain" size={18} className="text-accent-ink" />Think like an engineer</h2>
+            <Link to="/thinking" className="text-sm text-accent-ink hover:underline">Open the Thinking toolkit →</Link>
+          </div>
+          <p className="-mt-1 mb-3 max-w-3xl text-sm text-ink-2">The reasoning behind this story, reusable on any system. Try the questions on a service you know.</p>
+          <ThinkingGuide guide={story.thinking} />
+        </section>
+      )}
+
       <nav aria-label="More stories" className="flex flex-wrap items-stretch justify-between gap-3 border-t border-line pt-4">
         {prevStory ? (
           <Link to={`/stories/${prevStory.id}`} className="group min-w-0 rounded-xl px-3 py-2 hover:bg-surface-2">
@@ -217,6 +256,35 @@ function StoryView({ story }: { story: Story }) {
           </Link>
         ) : <span />}
       </nav>
+    </div>
+  )
+}
+
+function PredictCard({ predict, revealed, onReveal }: { predict: NonNullable<StoryStep['predict']>; revealed: boolean; onReveal: () => void }) {
+  if (revealed) {
+    return (
+      <p className="mt-3 flex items-start gap-2 rounded-lg border border-line bg-surface-2/50 px-3 py-2 text-sm text-ink-3">
+        <Icon name="target" size={15} className="mt-0.5 text-accent-ink" />
+        <span className="min-w-0"><span className="font-medium text-ink-2">Check your prediction: </span><Inline text={predict.question} /></span>
+      </p>
+    )
+  }
+  return (
+    <div className="mt-3 rounded-xl border border-accent/40 bg-accent-soft/40 px-4 py-3" role="group" aria-label="Predict first">
+      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.07em] text-accent-ink"><Icon name="target" size={14} />Predict first</p>
+      <p className="mt-1 text-[0.98rem] font-medium leading-snug text-ink"><Inline text={predict.question} /></p>
+      {predict.hint && (
+        <details className="mt-1.5 text-sm text-ink-2">
+          <summary className="cursor-pointer text-ink-3 hover:text-accent-ink">Need a hint?</summary>
+          <p className="mt-1"><Inline text={predict.hint} /></p>
+        </details>
+      )}
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        <button type="button" onClick={onReveal} className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-[0.8125rem] font-semibold text-on-accent hover:bg-accent/90">
+          <Icon name="eye" size={14} />Show me
+        </button>
+        <span className="text-xs text-ink-3">Think of your answer first, then press <kbd className="rounded border border-line bg-surface px-1 py-px text-[0.6875rem]">Enter</kbd>. The scene is already running.</span>
+      </div>
     </div>
   )
 }

@@ -16,6 +16,7 @@ import { Eyebrow, Empty, ButtonLink, Callout, Pill, buttonClass } from '../compo
 import { Icon } from '../components/icons.tsx'
 import { LessonSection as Section, LessonToc, StageHeading, StageRail, STAGES, useActiveSection, type SectionDef, type StageId } from '../components/lesson/LessonChrome.tsx'
 import { useGlossary } from '../lib/glossary.ts'
+import { ThinkingGuide } from '../components/ThinkingGuide.tsx'
 
 /** Sections present for a lesson, in teaching order (Go lessons follow spec 01 §7, SD lessons spec 02 §10), each tagged with its stage. */
 function sectionsFor(l: Lesson, sd: boolean): SectionDef[] {
@@ -23,6 +24,7 @@ function sectionsFor(l: Lesson, sd: boolean): SectionDef[] {
   const add = (stage: StageId, id: string, label: string, when: unknown = true) => { if (when) out.push({ id, label, stage }) }
   add('understand', 'intro', sd ? 'Intuition' : 'The concept')
   add('understand', 'analogy', 'An analogy')
+  add('understand', 'thinking', 'How to think about it', !!l.thinking)
   add('understand', 'visual', 'See it')
   add('understand', 'internals', sd ? 'Technical fundamentals' : 'How Go implements it')
   add('understand', 'architecture', 'Architecture', !!l.architecture)
@@ -221,6 +223,11 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
         <Section id="analogy" title="An analogy" kicker="A picture from everyday life. Analogies are approximate; the next sections are exact.">
           <div className="card border-l-[3px] border-l-e-func px-5 py-3"><Markdown text={lesson.analogy} /></div>
         </Section>
+        {lesson.thinking && (
+          <Section id="thinking" title="How to think about it" kicker="How an experienced engineer reasons about this. Read the questions first and try answering them yourself.">
+            <ThinkingGuide guide={lesson.thinking} />
+          </Section>
+        )}
         <Section id="visual" title="See it" kicker={lesson.visual ? 'Step through it. ← → move one step, Space plays.' : undefined}>
           {lesson.visual ? (<><Viz spec={lesson.visual.spec} /><Markdown text={lesson.visual.caption} className="mt-2 text-sm" /></>) : <p className="text-sm text-ink-3">This concept is best seen in the code example below.</p>}
           {lesson.moreVisuals?.map((v, i) => <div key={i} className="mt-6"><Viz spec={v.spec} /><Markdown text={v.caption} className="mt-2 text-sm" /></div>)}
