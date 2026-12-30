@@ -766,7 +766,7 @@ function NodeBox({ id, label, sub, entity, children, className, ctx }: BoxProps 
   return (
     <div
       className={cx(
-        'relative min-w-0 rounded-lg border bg-surface p-2 transition-all duration-300',
+        'relative min-w-0 rounded-lg border bg-surface p-2 transition-[border-color,box-shadow,opacity] duration-300',
         active ? 'border-accent shadow-[0_0_0_2px_var(--accent)]' : 'border-line',
         skipped && 'opacity-45',
         className,

@@ -59,10 +59,19 @@ type FrameFn = (now: number) => boolean | void // return false to unsubscribe
 const subs = new Set<FrameFn>()
 let rafId = 0
 function loop(now: number) {
+  rafId = 0
   for (const fn of [...subs]) {
-    if (fn(now) === false) subs.delete(fn)
+    let more: boolean | void
+    try {
+      more = fn(now)
+    } catch (err) {
+      // One broken callback must not stop every other animation on the page: drop it, report it.
+      more = false
+      queueMicrotask(() => { throw err })
+    }
+    if (more === false) subs.delete(fn)
   }
-  rafId = subs.size ? requestAnimationFrame(loop) : 0
+  if (subs.size && !rafId) rafId = requestAnimationFrame(loop)
 }
 /** Run `fn` every frame (one shared rAF for the whole app) until it returns false or you call the returned stop(). */
 export function onFrame(fn: FrameFn): () => void {
@@ -547,11 +556,13 @@ export const PacketLayer = forwardRef(function PacketLayer(
   // route emits, and kick() resubscribes (send/burst/new routes), so an idle layer costs nothing.
   const stopLoop = useRef<(() => void) | null>(null)
   const frameRef = useRef<FrameFn>(() => false)
+  /** Timestamp of the previous frame while the loop runs (0 = loop not running). */
+  const lastFrame = useRef(0)
   const kick = useCallback(() => {
     if (!runningRef.current || stopLoop.current) return
     stopLoop.current = onFrame((now) => {
       const more = frameRef.current(now)
-      if (more === false) stopLoop.current = null
+      if (more === false) { stopLoop.current = null; lastFrame.current = 0 }
       return more
     })
   }, [])
@@ -613,7 +624,24 @@ export const PacketLayer = forwardRef(function PacketLayer(
     lastSpawn.current.clear()
   }, [running])
 
+  const routeIndex = useRef<{ src: PacketRoute[]; byId: Map<string, PacketRoute> } | null>(null)
   frameRef.current = (now: number) => {
+      // A long gap between frames (window occluded, main thread stalled, debugger) is treated as
+      // a pause: shift every clock forward, so in-flight packets do not all land in one frame and
+      // send their responses back as a bunch.
+      const gap = lastFrame.current ? now - lastFrame.current : 0
+      lastFrame.current = now
+      if (gap > 250) {
+        const shift = gap - 1000 / 60
+        for (const p of live.current) p.t0 += shift
+        for (const [id, t] of lastSpawn.current) lastSpawn.current.set(id, t + shift)
+      }
+      // Routes can move while packets are in flight (a node dragged, a column re-spaced): packets
+      // that belong to a route follow its current geometry instead of finishing on the old line.
+      if (routeIndex.current?.src !== routesRef.current) {
+        routeIndex.current = { src: routesRef.current, byId: new Map(routesRef.current.map((r) => [r.id, r])) }
+      }
+      const byId = routeIndex.current.byId
       // spawn continuous packets
       let emitting = false
       for (const r of routesRef.current) {
@@ -636,6 +664,14 @@ export const PacketLayer = forwardRef(function PacketLayer(
       const cur = live.current
       live.current = []
       for (const p of cur) {
+        if (p.route) {
+          const r = byId.get(p.route.id)
+          if (r && r !== p.route) {
+            const s = sampler(r)
+            if (s) p.s = s
+            p.route = r
+          }
+        }
         const k = Math.max(0, Math.min(1, (now - p.t0) / p.dur))
         if (p.kind === 'burst') {
           p.el.setAttribute('r', String(4 + 14 * ease.outCubic(k)))
@@ -654,7 +690,7 @@ export const PacketLayer = forwardRef(function PacketLayer(
         } else {
           p.onArrive?.()
           if (p.route?.roundTrip && p.kind !== 'res') {
-            spawn(p.s, { kind: 'res', color: p.color, size: p.route.size ?? 4, dur: p.route.duration, reverse: true }, now)
+            spawn(p.s, { kind: 'res', color: p.color, size: p.route.size ?? 4, dur: p.route.duration, reverse: true, route: p.route }, now)
           }
         }
       }
@@ -663,7 +699,7 @@ export const PacketLayer = forwardRef(function PacketLayer(
 
   useEffect(() => {
     if (running) kick()
-    else { stopLoop.current?.(); stopLoop.current = null }
+    else { stopLoop.current?.(); stopLoop.current = null; lastFrame.current = 0 }
   }, [running, routes, kick])
   useEffect(() => () => { stopLoop.current?.(); stopLoop.current = null }, [])
 

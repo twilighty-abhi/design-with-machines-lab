@@ -193,7 +193,7 @@ export default function Services() {
                       </div>
                       {total > 0 && (
                         <div className="mt-1 h-1.5 rounded bg-surface-2" aria-hidden>
-                          <div className="h-1.5 rounded transition-all duration-300" style={{ width: `${share}%`, background: 'var(--e-gor)' }} />
+                          <div className="h-1.5 rounded transition-[width] duration-300" style={{ width: `${share}%`, background: 'var(--e-gor)' }} />
                         </div>
                       )}
                     </NodeBox>
