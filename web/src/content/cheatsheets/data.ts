@@ -7,7 +7,7 @@ import type { Cheatsheet } from '../../types/cheatsheet.ts'
 export const cheatsheet: Cheatsheet = {
   part: 'data',
   title: 'Data & storage',
-  blurb: 'Choosing a store, making reads fast, keeping copies in step, splitting data across machines, and changing it safely while others change it too.',
+  blurb: 'Choosing a store, making reads fast, keeping copies in step, splitting data across machines, and changing it safely while others change it too; then the specialist stores for analytics, metrics, sketches and blobs.',
   sections: [
     {
       title: 'SQL vs NoSQL',
@@ -921,6 +921,334 @@ return err`,
       ],
     },
     {
+      title: 'Analytics & Columnar Stores',
+      story: 'analytics-olap',
+      cards: [
+        {
+          title: 'Two workloads, two layouts',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['', 'OLTP (the API)', 'OLAP (reports)'],
+              rows: [
+                ['Query shape', 'A few rows, every column', 'Most rows, a few columns'],
+                ['Writes', 'Many small, concurrent', 'Batched appends'],
+                ['Concurrency', 'Thousands of requests', 'Dozens of analysts'],
+                ['Layout', 'Row store (Postgres, MySQL)', 'Column store (warehouse, Parquet files)'],
+                ['Latency goal', 'Milliseconds at p99', 'Seconds are fine'],
+              ],
+            },
+            { kind: 'tip', text: 'Ask: **which bytes must this query read?** A report over 3 of 40 columns still drags all 40 through a row store, about 7% useful bytes. Layout decides the cost before hardware does.' },
+            { kind: 'warn', text: 'A read replica isolates the load but keeps the row layout, and long queries fight replication: cancelled queries or minutes of lag, and `hot_standby_feedback` moves the bloat to the primary. Never let app reads share a reporting replica.' },
+          ],
+          see: [{ story: 'analytics-olap', step: 0 }, { story: 'analytics-olap', step: 1 }, { story: 'analytics-olap', step: 2 }],
+          lessons: ['b3-exec-storage-pages', 'b3-nosql-choosing', 'b3-scale-read-replicas'],
+        },
+        {
+          title: 'Why columns are fast, and where they are not',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                '**Read only the named columns.** The rest are separate files that stay on disk.',
+                '**Encode them small.** Dictionary encoding (five statuses → a 1-byte code), run-length encoding on sorted columns. Several times smaller is typical.',
+                '**Loop fast.** Vectorised engines process thousands of values from one column per batch: cache- and SIMD-friendly.',
+                '**Skip what cannot match.** Partition by date, and Parquet row-group min/max statistics skip the rest. Scanned bytes are often the bill too.',
+                'The gains multiply: fewer, smaller bytes in tighter loops is how a 40-minute scan becomes seconds.',
+              ],
+            },
+            { kind: 'warn', text: 'Columns are bad at single-row writes (one insert touches every column file) and at high concurrency. Never point a user-facing request path at the warehouse.' },
+          ],
+          see: [{ story: 'analytics-olap', step: 3 }, { story: 'analytics-olap', step: 4 }, { story: 'analytics-olap', step: 5 }, { story: 'analytics-olap', step: 9 }],
+          lessons: ['b3-exec-storage-pages', 'b3-scale-partitioning'],
+        },
+        {
+          title: 'Feeding it: ETL, ELT and change data capture',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Approach', 'How', 'Watch out for'],
+              rows: [
+                ['Nightly export (ETL)', 'A job extracts, transforms, then loads', 'Hammers the primary nightly; reports up to a day old'],
+                ['ELT', 'Load raw rows, transform inside the warehouse with versioned SQL', 'The raw layer holds everything, PII included'],
+                ['CDC', 'Read the WAL or binlog (logical decoding, often via Debezium): a snapshot, then a stream', 'At-least-once delivery; a stalled replication slot keeps WAL until the primary disk fills'],
+              ],
+            },
+            {
+              kind: 'code',
+              code: `// apply is safe to repeat: a change older than the stored row does nothing.
+func apply(ctx context.Context, tx *sql.Tx, c Change) error {
+	_, err := tx.ExecContext(ctx, \`
+		INSERT INTO orders_copy (id, lsn, deleted, doc)
+		VALUES ($1, $2, $3, $4)
+		ON CONFLICT (id) DO UPDATE
+		SET lsn = EXCLUDED.lsn, deleted = EXCLUDED.deleted, doc = EXCLUDED.doc
+		WHERE orders_copy.lsn < EXCLUDED.lsn\`,
+		c.ID, c.LSN, c.Deleted, c.Doc)
+	return err
+}`,
+              caption: '`Change` carries the row id, its commit position in the source WAL (LSN), a delete flag and the row. Deletes stay as tombstones so a replayed insert cannot resurrect a row.',
+            },
+          ],
+          see: [{ story: 'analytics-olap', step: 6 }, { story: 'analytics-olap', step: 7 }],
+          lessons: ['b4-dtx-outbox-cdc', 'b4-msg-inbox-dedup'],
+        },
+        {
+          title: 'Lakes, freshness and running the pipeline',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Option', 'What it is', 'Pick it when'],
+              rows: [
+                ['Warehouse', 'One product owns storage, SQL, transactions and access control', 'You want the simplest thing to run'],
+                ['Data lake', 'Open columnar files (Parquet) in object storage', 'Many engines read the same data; avoid lock-in'],
+                ['Lakehouse', 'Lake files plus a table format (Apache Iceberg, Delta Lake) with a transaction log', 'You want both: open files and safe concurrent writes'],
+              ],
+            },
+            {
+              kind: 'list',
+              items: [
+                '**Freshness is a requirement with a price.** Write it per dataset ("orders: under 15 minutes") and alert on CDC lag like an SLO. Seconds-fresh means tiny files and a compaction job.',
+                '**It is a production data store.** Mask or hash personal columns at ingest, grant by role and column, and let source deletions flow through as tombstones.',
+                '**Quality checks block the publish:** row counts reconciled with the source, null and range checks, freshness. Upstream schema changes are the most common break.',
+              ],
+            },
+          ],
+          see: [{ story: 'analytics-olap', step: 8 }, { story: 'analytics-olap', step: 10 }, { story: 'analytics-olap', step: 11 }],
+          lessons: ['b6-cloud-storage', 'b5-async-stream-processing', 'b7-rel-observability-slos'],
+        },
+      ],
+    },
+    {
+      title: 'Time-series & Metrics Storage',
+      story: 'time-series',
+      cards: [
+        {
+          title: 'A series, and what it costs',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                'A **series** is a metric name plus one exact label set; each is an append-only list of (timestamp, value).',
+                '**Series count = product of each label’s number of values.** 25 routes × 6 codes × 200 instances = 30,000 series for one metric.',
+                'A histogram with 12 buckets is 14 series (buckets + `_sum` + `_count`) per label combination: the most useful type and the most expensive.',
+                'Each active series holds index entries and an open chunk in memory (order of kilobytes). Series count, not sample count, is what runs out.',
+                'Prefer counters over per-request gauges: a restart resets to zero, `rate()` handles it, and a missed scrape loses resolution, not events.',
+              ],
+            },
+            { kind: 'warn', text: 'A label whose values come from users (user id, raw URL path, email, error text) is unbounded: anyone who can send a request can grow it. Label by route pattern (`r.Pattern` in Go 1.23+ gives `GET /orders/{id}`); put per-request detail in logs and traces.' },
+          ],
+          see: [{ story: 'time-series', step: 1 }, { story: 'time-series', step: 8 }, { story: 'time-series', step: 9 }, { story: 'time-series', step: 10 }],
+          lessons: ['l7-metrics-types', 'l7-metrics-prometheus'],
+        },
+        {
+          title: 'Inside a time-series database',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Piece', 'Does', 'Why it fits'],
+              rows: [
+                ['Head block + WAL', 'Recent samples in memory, grouped by series; every sample logged', 'Fast appends; a crash loses nothing'],
+                ['Immutable time blocks', 'Compressed chunks per series plus an inverted label index (2 h in Prometheus by default)', 'A time range opens a few files'],
+                ['Compaction', 'Merges small blocks into bigger ones', 'Like an LSM tree'],
+                ['Retention', 'Deletes whole block directories', 'No giant `DELETE`, no bloat'],
+                ['Delta-of-delta timestamps', 'Regular 15 s gaps become 0, 0, 0', 'About one bit per timestamp'],
+                ['XOR of values', 'Unchanged value → one bit; slow gauges → a few middle bits', '~1.37 bytes/sample in the Gorilla paper, against 16 raw'],
+              ],
+            },
+            { kind: 'tip', text: 'Pull gives a free health signal: a failed scrape records `up == 0`. Short-lived jobs push instead (push gateway or an OTLP collector). Also alert when the number of targets drops.' },
+          ],
+          see: [{ story: 'time-series', step: 2 }, { story: 'time-series', step: 3 }, { story: 'time-series', step: 4 }],
+          lessons: ['l7-metrics-prometheus', 'b3-idx-lsm-trees'],
+        },
+        {
+          title: 'Downsampling and retention tiers',
+          blocks: [
+            {
+              kind: 'code',
+              code: `type Rollup struct {
+	Min, Max, Sum float64
+	Count         int64
+}
+
+// Merge combines two buckets exactly; an average of averages would not.
+func (r *Rollup) Merge(o Rollup) {
+	if r.Count == 0 || o.Min < r.Min {
+		r.Min = o.Min
+	}
+	if r.Count == 0 || o.Max > r.Max {
+		r.Max = o.Max
+	}
+	r.Sum, r.Count = r.Sum+o.Sum, r.Count+o.Count
+}`,
+              caption: 'Keep min, max, sum and count: a 20 s spike to 100% inside 5 minutes at 30% averages to ~35% and vanishes. Mean = sum ÷ count at any level.',
+            },
+            {
+              kind: 'table',
+              head: ['Tier (illustrative)', 'Kept for', 'Used for'],
+              rows: [
+                ['Raw 15 s samples, local SSD', '15 days', 'Incidents and debugging'],
+                ['5-minute rollups', '13 months', 'Month-over-month, year-over-year'],
+                ['1-hour rollups, object storage', '5 years', 'Capacity planning'],
+              ],
+            },
+            { kind: 'warn', text: 'Downsampling is lossy and one-way. Percentiles need histogram bucket counts kept per tier; counters keep their value at bucket edges so `rate()` still works.' },
+          ],
+          see: [{ story: 'time-series', step: 5 }, { story: 'time-series', step: 6 }, { story: 'time-series', step: 7 }],
+          lessons: ['l7-metrics-types', 'b7-rel-observability-slos'],
+        },
+      ],
+    },
+    {
+      title: 'Probabilistic Data Structures',
+      story: 'probabilistic-structures',
+      cards: [
+        {
+          title: 'Which sketch answers which question',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Question', 'Structure', 'Error', 'Size (illustrative)', 'Merge'],
+              rows: [
+                ['Have I seen this?', 'Bloom filter', 'False positives only: ~1% at ~9.6 bits/item', '10M items ≈ 12 MB', 'OR the bits (same size and hashes)'],
+                ['How many distinct?', 'HyperLogLog', '~1.04/√m: ~0.8% with 16,384 registers', '~12 KB at any count', 'Max of each register'],
+                ['Who is heaviest?', 'Count-min + a top-K heap', 'Overestimates only, by at most ~e/w of the total', 'd × w counters', 'Add counters (same hashes)'],
+                ['What is the p99?', 'Histogram, HDR histogram, t-digest', 'Bucket width; ~0.1% relative; accurate tails', 'KB to hundreds of KB', 'Add counts (t-digest: approximate)'],
+              ],
+            },
+            { kind: 'tip', text: 'Ask first: **what error can the reader live with, and what does a wrong answer cost?** The sketch filters or estimates; the source of truth decides. If the answer is "no error", pay for the exact version.' },
+          ],
+          see: [{ story: 'probabilistic-structures', step: 1 }, { story: 'probabilistic-structures', step: 5 }, { story: 'probabilistic-structures', step: 7 }, { story: 'probabilistic-structures', step: 10 }],
+          lessons: ['b3-access-redis-structures', 'b8-design-rate-limiter'],
+        },
+        {
+          title: 'Bloom filters in practice',
+          blocks: [
+            {
+              kind: 'code',
+              code: `func (b *Bloom) MayContain(key string) bool {
+	h1, h2 := maphash.String(b.s1, key), maphash.String(b.s2, key)
+	for i := range b.k {
+		n := (h1 + i*h2) % b.m // k indexes from two hashes
+		if b.bits[n/64]&(1<<(n%64)) == 0 {
+			return false // definitely never added
+		}
+	}
+	return true // maybe: confirm with the database
+}`,
+              caption: '`b.k` and `b.m` are `uint64`; two seeded `maphash` hashes stand in for k independent ones (double hashing).',
+            },
+            {
+              kind: 'list',
+              items: [
+                'Sized for n: 1% needs ~9.6 bits per item (k ≈ 7); 0.1% needs ~14.4. At 2× the planned items the rate is ~16%, at 3× ~40%.',
+                'No deletes: clearing a bit erases other keys. Counting Bloom or cuckoo filters support deletes at extra cost.',
+                'LSM engines (RocksDB, Cassandra) keep one per SSTable, so a missing key skips most files.',
+              ],
+            },
+            { kind: 'warn', text: 'Export item count and share of bits set; alert well before capacity and make the rebuild a routine job. And check what a false positive means: a skipped page is fine for a crawler, a dropped payment is not.' },
+          ],
+          see: [{ story: 'probabilistic-structures', step: 2 }, { story: 'probabilistic-structures', step: 3 }, { story: 'probabilistic-structures', step: 4 }],
+          lessons: ['b3-idx-lsm-trees', 'b5-cache-invalidation-stampede'],
+        },
+        {
+          title: 'Merge distributions, never percentiles',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                'Averaging per-server p99s weighs a quiet server like a busy one: (800 + 40 + 40) ÷ 3 ≈ 293 ms when the true fleet p99 is 800 ms.',
+                'Export **histograms with the same buckets** everywhere. Counts add exactly across servers and minutes; read the quantile last: `histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))`.',
+                'Put a bucket edge at the SLO threshold (300 ms) so "what share was under 300 ms?" is exact. Prometheus summaries cannot be merged this way.',
+                'Counts of distinct users do not add either (30M + 28M counts two-day visitors twice). HLLs merge (`PFMERGE` in Redis): store the sketch, not just its number.',
+              ],
+            },
+            { kind: 'warn', text: 'Billing, contractual quotas and audit get **exact** counts from an event log, even if slower. Compare sketches to an exact count on a sample day: a buggy sketch looks just as confident as a correct one.' },
+          ],
+          see: [{ story: 'probabilistic-structures', step: 6 }, { story: 'probabilistic-structures', step: 8 }, { story: 'probabilistic-structures', step: 9 }, { story: 'probabilistic-structures', step: 11 }],
+          lessons: ['b1-est-latency-throughput', 'l7-metrics-types', 'l7-reliability-slos'],
+        },
+      ],
+    },
+    {
+      title: 'Inside Object Storage',
+      story: 'object-storage-internals',
+      cards: [
+        {
+          title: 'Replication or erasure coding',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['', '3× replication', 'Erasure code 4 + 2', 'Erasure code 10 + 4'],
+              rows: [
+                ['Raw overhead', '3×', '1.5×', '1.4×'],
+                ['Losses survived', '2', 'Any 2', 'Any 4'],
+                ['A read needs', 'One healthy node', '4 fragments: the slowest of 4', '10 fragments'],
+                ['Repairing one lost 20 TB disk reads', '~20 TB', '~80 TB', '~200 TB'],
+                ['Best for', 'Small, hot or new data', 'Warm data', 'Cold archive tiers'],
+              ],
+            },
+            { kind: 'list', items: ['Any **k of k + m** fragments rebuild the object (Reed–Solomon). Systematic codes keep the data fragments as plain bytes, so a healthy read just joins them.', 'Small objects are packed into large volumes before coding; hedged reads (ask for k + 1, use the first k) trim the tail.', 'Replication is erasure coding with k = 1, which is why it is so expensive.'] },
+          ],
+          see: [{ story: 'object-storage-internals', step: 2 }, { story: 'object-storage-internals', step: 4 }, { story: 'object-storage-internals', step: 5 }],
+          lessons: ['b6-cloud-storage', 'b8-design-file-storage'],
+        },
+        {
+          title: 'Where the nines come from',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                'Data is lost only when **more than m fragments of one stripe fail before repair finishes**. Inputs: disk failure rate (AFR), m, and the repair window.',
+                'Risk shrinks roughly like p^(m+1): each extra parity fragment multiplies durability, and faster repair helps at every level.',
+                'Crude model, made-up inputs (2% AFR, 12 h repair): ~10⁻¹¹ loss per year for 3×, ~10⁻¹⁰ for 4 + 2, ~10⁻¹⁷ for 10 + 4.',
+                'Real losses come from **correlated** failures the model ignores: a bad disk batch, firmware, power, software bugs, people.',
+                'One fragment per failure domain. If one rack holds m fragments, losing that rack spends all your margin at once.',
+              ],
+            },
+            { kind: 'warn', text: 'Durability is not availability, and no parity fragment undoes your own `DELETE`. Versioning, object lock and backups do that.' },
+          ],
+          see: [{ story: 'object-storage-internals', step: 6 }, { story: 'object-storage-internals', step: 10 }],
+          lessons: ['b7-ops-disaster-recovery', 'b7-res-redundancy-failover'],
+        },
+        {
+          title: 'Bytes first, one pointer last',
+          blocks: [
+            {
+              kind: 'steps',
+              items: [
+                'A `PUT` writes every fragment to data nodes. Nothing points at them yet, so nobody can read them.',
+                'One metadata write ("`photos/42.jpg` is version 7, at these chunks") is the **commit point**. A strongly consistent metadata store gives read-after-write for `GET` and `LIST` (Amazon S3 has since December 2020); CDN caches in front can still be stale.',
+                'A crash between the two leaves orphan fragments; a garbage collector deletes unreferenced chunks after a grace period.',
+                'Multipart upload: each part is stored like a small object; *complete* commits a manifest listing the parts. No bytes are copied.',
+                'Lifecycle rules abort incomplete uploads after a few days; their parts still use disk until then.',
+              ],
+            },
+            { kind: 'tip', text: 'Two writers on one key: the last commit wins. For compare-and-swap, use conditional requests such as `If-None-Match: *` or `If-Match` on an ETag where your provider supports them. A multipart ETag is not the MD5 of the file.' },
+          ],
+          see: [{ story: 'object-storage-internals', step: 1 }, { story: 'object-storage-internals', step: 7 }, { story: 'object-storage-internals', step: 8 }],
+          lessons: ['b6-cloud-storage', 'b8-design-file-storage'],
+        },
+        {
+          title: 'Scrubbing and repair keep the nines',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                'A **scrubber** re-reads every fragment against its checksum; a mismatch counts as a lost fragment.',
+                'Repair reads k survivors per stripe and writes the missing fragment elsewhere. Stripes with the least margin go first.',
+                'Cap repair bandwidth so a repair storm does not time out user reads, but lift the cap for stripes at zero margin.',
+                'After a rack goes dark, first ask whether it is back in ten minutes: rebuilding a whole rack that returns wastes days of network.',
+              ],
+            },
+            { kind: 'tip', text: 'Page on "any stripe at m losses", not on single disk deaths. Also track repair backlog and rate, scrub coverage and checksum failures.' },
+          ],
+          see: [{ story: 'object-storage-internals', step: 9 }, { story: 'object-storage-internals', step: 10 }],
+          lessons: ['b7-ops-disaster-recovery', 'b7-obs-alerting'],
+        },
+      ],
+    },
+    {
       title: 'Numbers to remember',
       cards: [
         {
@@ -962,6 +1290,26 @@ return err`,
           see: [{ story: 'replication', step: 3 }, { story: 'consensus-leaders', step: 6 }, { story: 'unique-ids', step: 7 }],
           lessons: ['b4-dist-replication-quorums', 'b4-consensus-raft-log'],
         },
+        {
+          title: 'Analytics, metrics, sketches and blobs',
+          blocks: [
+            {
+              kind: 'numbers',
+              items: [
+                { value: '3 of 40', label: 'Columns a columnar store reads for a 3-column report; a row store reads all 40 (~7% useful bytes)' },
+                { value: '16 → ~1.4 bytes', label: 'One metric sample raw vs Gorilla-style compressed (paper figure; depends on your data)' },
+                { value: '× per label', label: 'Series for one metric = product of every label’s number of values (25 × 6 × 200 = 30,000)' },
+                { value: '2 h', label: 'Prometheus head block cut into an immutable block (default)' },
+                { value: '~9.6 bits', label: 'Per item for a 1% Bloom filter false-positive rate (k ≈ 7)' },
+                { value: '~12 KB, ~0.8%', label: 'HyperLogLog with 16,384 registers, whatever the true count' },
+                { value: '1.5× vs 3×', label: 'Raw disk per stored byte: erasure code 4 + 2 vs three copies' },
+                { value: '11 nines', label: 'Amazon S3’s published durability design target (99.999999999%): a design figure, not a guarantee' },
+              ],
+            },
+          ],
+          see: [{ story: 'analytics-olap', step: 2 }, { story: 'time-series', step: 4 }, { story: 'probabilistic-structures', step: 5 }, { story: 'object-storage-internals', step: 4 }],
+          lessons: ['l7-metrics-types', 'b6-cloud-storage'],
+        },
       ],
     },
     {
@@ -985,10 +1333,17 @@ return err`,
                 { see: 'Errors with SQLSTATE 40001 or deadlock detected', likely: 'Serializable conflict or opposite lock order', act: 'Retry the whole transaction; lock rows in a fixed order' },
                 { see: 'LSM store reads slowing, disk filling', likely: 'Compaction falling behind writes', act: 'Throttle ingest, tune compaction, add capacity' },
                 { see: 'Dropped table also gone from every replica', likely: 'Replicas copy mistakes too', act: 'Restore from point-in-time backup; test restores regularly' },
+                { see: 'Checkout p99 jumps when month-end reports run', likely: 'Analytical scans on the transactional primary', act: 'Move reports to a column store fed by CDC; read-only, time-limited reporting connections meanwhile' },
+                { see: 'Primary disk filling while the CDC consumer is quiet', likely: 'A replication slot is holding WAL', act: 'Alert on slot lag in bytes; fix the consumer or drop the slot' },
+                { see: 'Revenue dashboard drops 40% overnight', likely: 'An upstream rename made the pipeline load nulls', act: 'Quality checks that block the publish; treat source tables as a contract' },
+                { see: 'Metrics store memory explodes, then it restarts', likely: 'An unbounded label (user id, raw path) minted millions of series', act: 'Find the top series by label; drop it at ingest; label by route pattern; per-scrape sample limits' },
+                { see: 'Fleet p99 looks fine while one server burns', likely: 'The dashboard averages per-instance p99s', act: 'Sum histogram buckets, then compute the quantile' },
+                { see: 'Bloom filter stopped saving database lookups', likely: 'It holds far more items than it was sized for', act: 'Rebuild bigger; alert on fill ratio and item count' },
+                { see: 'User reads slow down after a rack outage', likely: 'Uncapped repair traffic competing with users', act: 'Cap repair bandwidth; zero-margin stripes first; check whether the rack is coming back' },
               ],
             },
           ],
-          see: [{ story: 'indexes', step: 8 }, { story: 'replication', step: 4 }, { story: 'transactions-isolation', step: 3 }],
+          see: [{ story: 'indexes', step: 8 }, { story: 'replication', step: 4 }, { story: 'transactions-isolation', step: 3 }, { story: 'time-series', step: 8 }],
           lessons: ['b3-exec-explain', 'b3-scale-read-replicas', 'b3-db-transactions-isolation'],
         },
       ],

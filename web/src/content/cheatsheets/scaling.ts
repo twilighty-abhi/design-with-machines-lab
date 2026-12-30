@@ -1,6 +1,6 @@
 /**
  * Cheatsheet for the Scaling part: scaling up and out, load balancing, stateless services,
- * caching and content delivery. One section per story, then numbers and symptoms.
+ * caching, content delivery and edge compute. One section per story, then numbers and symptoms.
  */
 import type { Cheatsheet } from '../../types/cheatsheet.ts'
 
@@ -163,7 +163,7 @@ func (rr *RoundRobin) Pick() string {
               ],
             },
           ],
-          see: [{ story: 'load-balancing', step: 1 }, { story: 'load-balancing', step: 6 }],
+          see: [{ story: 'load-balancing', step: 1 }, { story: 'load-balancing', step: 8 }],
           lessons: ['b6-traffic-reverse-proxies', 'b5-lb-affinity-global', 'b6-traffic-ingress-gateways'],
         },
         {
@@ -193,7 +193,7 @@ func readyz(w http.ResponseWriter, r *http.Request) {
             },
             { kind: 'warn', text: 'A readiness check that pings every dependency can take the whole fleet out when one shared dependency blips. Check what this instance needs to serve, and keep it cheap.' },
           ],
-          see: [{ story: 'load-balancing', step: 5 }, { story: 'load-balancing', step: 7 }, { story: 'load-balancing', step: 8 }],
+          see: [{ story: 'load-balancing', step: 5 }, { story: 'load-balancing', step: 7 }, { story: 'load-balancing', step: 9 }],
           lessons: ['b6-k8s-config-probes', 'l7-k8s-probes-shutdown', 'b7-res-redundancy-failover'],
         },
       ],
@@ -490,6 +490,92 @@ func orders(w http.ResponseWriter, r *http.Request) {
       ],
     },
     {
+      title: 'Edge Compute',
+      story: 'edge-compute',
+      cards: [
+        {
+          title: 'What belongs at the edge',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Job', 'Where', 'Why'],
+              rows: [
+                ['Old-URL redirects from a table of a few thousand rows', 'Edge', 'Static data shipped with the function; the `301` never crosses the ocean'],
+                ['Check a signed session cookie: signature and expiry', 'Edge', 'Needs only a public key; junk is rejected in the PoP'],
+                ['A/B bucket from a stable visitor id', 'Edge', 'Deterministic hash: same answer in every city, no shared state'],
+                ['Currency, language, country banner', 'Edge', 'Bounded inputs already in the request; a few hundred cache variants'],
+                ['Authorisation, bans, revoked sessions', 'Origin', 'State that lives in the database; the edge cannot know it'],
+                ['Cart, order history, final stock check', 'Origin', 'Per-user and must be exact: one request, next to Postgres'],
+                ['Heavy rendering, image work, ML inference', 'A region', 'Edge CPU, memory and bundle limits are tight'],
+              ],
+            },
+            { kind: 'tip', text: 'Ask: **is this middleware-shaped?** Small, fast, decided from the request plus static or read-mostly data. If it needs the primary database, it is fastest next to the primary database.' },
+          ],
+          see: [{ story: 'edge-compute', step: 1 }, { story: 'edge-compute', step: 3 }, { story: 'edge-compute', step: 5 }],
+          lessons: ['b5-cache-cdn-http', 'b6-cloud-compute', 'b7-sec-sessions-jwt'],
+        },
+        {
+          title: 'Code moves easily; data does not',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Data', 'Lives', 'Freshness'],
+              rows: [
+                ['Facts in the request (country, `Accept-Language`, cookies)', 'In the request itself', 'Always current; IP country is a guess, let a cookie override it'],
+                ['Flags, redirect table, "low stock" hints', 'Edge key-value store, pushed from the origin', 'Eventually consistent: seconds or more to reach every PoP'],
+                ['Cart contents, stock, money', 'Origin database', 'Exact; never read-your-writes from an edge store'],
+              ],
+            },
+            { kind: 'list', items: ['Three sequential queries cost ~3 ms next to the database and ~600 ms from the far side of an ocean.', 'Edge runtimes usually cannot keep a database connection pool, so each request may also pay a fresh TLS handshake.', 'Count **round trips to the data**, not lines of code: one trip beats three, zero beats one.'] },
+          ],
+          see: [{ story: 'edge-compute', step: 6 }, { story: 'edge-compute', step: 7 }],
+          lessons: ['b5-cache-cdn-http', 'b4-dist-cap-consistency'],
+        },
+        {
+          title: 'Same bucket everywhere, headers you can trust',
+          blocks: [
+            {
+              kind: 'code',
+              code: `func bucket(visitor, experiment string) int {
+	h := fnv.New32a()
+	h.Write([]byte(experiment + ":" + visitor))
+	return int(h.Sum32() % 100)
+}
+
+func checkoutPath(r *http.Request) string {
+	c, err := r.Cookie("visitor")
+	if err != nil || bucket(c.Value, "checkout-v2") >= 10 {
+		return "/a/checkout" // control, and the fail-open answer
+	}
+	return "/b/checkout" // 10% of visitors, cached like any page
+}`,
+              caption: 'The logic in Go for clarity; edge runtimes usually run JavaScript or WebAssembly. Same input, same bucket, in every city.',
+            },
+            { kind: 'warn', text: 'A header the edge adds (`X-Edge-User`) is text anyone can send straight to the origin. The edge **strips** incoming copies; the origin accepts it only with proof (an HMAC over value and timestamp, or mutual TLS) and takes traffic only from the CDN.' },
+          ],
+          see: [{ story: 'edge-compute', step: 4 }, { story: 'edge-compute', step: 10 }],
+          lessons: ['b7-sec-tls-mtls', 'l7-security-crypto'],
+        },
+        {
+          title: 'Shipping edge code safely',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                '**Route narrowly.** Attach functions only to the paths that need them: a function on every request is billed on every request, including cache hits that used to be nearly free.',
+                '**Stage the rollout.** Edge deploys reach every PoP in seconds; start with a few percent of traffic or a few PoPs.',
+                '**Watch the edge, not the origin.** Requests that fail in the PoP never reach origin dashboards. Alert on error rate per PoP and per function version; keep one-click rollback.',
+                '**Decide failure per function.** A/B bucketing fails **open** (show the control); an auth check fails **closed**.',
+              ],
+            },
+            { kind: 'tip', text: 'Edge APIs differ between vendors, so this code is a lock-in decision. Keep it thin and keep the real rules at the origin.' },
+          ],
+          see: [{ story: 'edge-compute', step: 8 }, { story: 'edge-compute', step: 9 }],
+          lessons: ['b6-delivery-strategies', 'b7-obs-alerting'],
+        },
+      ],
+    },
+    {
       title: 'Numbers to remember',
       cards: [
         {
@@ -525,10 +611,12 @@ func orders(w http.ResponseWriter, r *http.Request) {
                 { value: 'seconds to minutes', label: 'TTL range for most hot application data' },
                 { value: '~5–30 ms', label: 'round trip to a nearby edge, versus ~100–250 ms across an ocean' },
                 { value: '80–99%', label: 'share of static bytes a well-tuned CDN serves without asking the origin' },
+                { value: '~200 ms', label: 'one origin round trip for a user on the far side of an ocean: the cost of each small decision an edge function could make locally' },
+                { value: 'milliseconds', label: 'start-up of an isolate or WebAssembly edge runtime, versus seconds for a container (order of magnitude)' },
               ],
             },
           ],
-          see: [{ story: 'caching', step: 2 }, { story: 'content-delivery', step: 0 }, { story: 'content-delivery', step: 2 }],
+          see: [{ story: 'caching', step: 2 }, { story: 'content-delivery', step: 0 }, { story: 'content-delivery', step: 2 }, { story: 'edge-compute', step: 1 }],
           lessons: ['b5-scale-caching', 'b1-cs-memory-latency'],
         },
       ],
@@ -555,10 +643,14 @@ func orders(w http.ResponseWriter, r *http.Request) {
                 { see: 'After a release, some users get the new HTML with the old CSS', likely: 'Same asset name cached at edges and browsers', act: 'Fingerprint file names; short TTL on HTML' },
                 { see: 'A user sees another user’s account page', likely: 'A personalised response cached at the CDN', act: 'Purge now; `private, no-store`; never key on URL alone for per-user content' },
                 { see: 'CDN hit ratio is low on static files', likely: 'Query strings, cookies or `Vary: User-Agent` fragment the cache key', act: 'Normalise the key; strip tracking params; narrow `Vary`' },
+                { see: 'A page moved to the edge got slower', likely: 'The code moved but the data did not: sequential queries now cross an ocean', act: 'Send data-heavy work to the origin in one request; push only read-mostly data to an edge store' },
+                { see: 'Edge errors spike while origin dashboards stay green', likely: 'A bad edge function deploy: failing requests never reach the origin', act: 'Roll back the version; alert on edge errors per PoP and version; stage edge rollouts' },
+                { see: 'Requests with a forged `X-Edge-*` header reach the origin', likely: 'The origin is reachable directly and trusts unsigned edge headers', act: 'Strip incoming copies at the edge; sign the header or use mTLS; accept only CDN traffic' },
+                { see: 'CDN bill jumps after adding an edge function', likely: 'The function runs on every request, cache hits included', act: 'Attach it only to the paths that need it' },
               ],
             },
           ],
-          see: [{ story: 'stateless-services', step: 1 }, { story: 'caching', step: 7 }, { story: 'content-delivery', step: 5 }],
+          see: [{ story: 'stateless-services', step: 1 }, { story: 'caching', step: 7 }, { story: 'content-delivery', step: 5 }, { story: 'edge-compute', step: 6 }],
           lessons: ['b5-perf-bottlenecks', 'b5-cache-invalidation-stampede', 'b5-cache-cdn-http'],
         },
       ],
