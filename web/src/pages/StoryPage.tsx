@@ -222,7 +222,7 @@ function StoryView({ story }: { story: Story }) {
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)]">
         {/* scene: first on narrow screens, right column on wide ones, where it sticks below the
             app header and never grows past the window (the picture gives up height first) */}
-        <section ref={sceneCol} aria-label="Scene" className="order-1 flex scroll-mt-20 flex-col gap-2.5 lg:sticky lg:top-20 lg:order-2 lg:max-h-[calc(100dvh-6rem)]">
+        <section ref={sceneCol} aria-label="Scene" className="order-1 flex scroll-mt-2 flex-col gap-2.5 lg:sticky lg:top-20 lg:order-2 lg:max-h-[calc(100dvh-6rem)]">
           <MetricStrip metrics={story.metrics} values={step.metrics} prev={prevStep?.metrics} reduced={reduced} since={prevStep ? index : undefined} />
           <div ref={picture} className="aspect-[4/3] max-h-[70vh] min-h-[260px] w-full overflow-hidden rounded-2xl border border-line shadow-card sm:aspect-[16/10] lg:max-h-none lg:min-h-[17rem]">
             <SceneStage scene={step.scene} paused={paused} speed={speed} label={`Step ${index + 1}: ${step.title}`} className="h-full w-full" />
@@ -231,7 +231,7 @@ function StoryView({ story }: { story: Story }) {
           <PacketLegend legend={story.legend} />
         </section>
 
-        <div ref={textCol} className="order-2 min-w-0 scroll-mt-20 lg:order-1">
+        <div ref={textCol} className="order-2 min-w-0 scroll-mt-2 lg:order-1">
           <div ref={textBox}>
             <article key={index} className="sc-text sc-step-enter" aria-labelledby="step-h">
               <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: ch.color }}>

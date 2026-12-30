@@ -137,7 +137,7 @@ function Overview() {
         {thinkingGroups.map((g, gi) => {
           const items = mentalModels.filter((m) => m.group === g.id)
           return (
-            <section key={g.id} id={g.id} aria-labelledby={`g-${g.id}`} className="scroll-mt-24">
+            <section key={g.id} id={g.id} aria-labelledby={`g-${g.id}`} className="scroll-mt-2">
               <div className="mb-1 flex flex-wrap items-baseline gap-x-3">
                 <span className="font-mono text-xs text-ink-3">{String(gi + 1).padStart(2, '0')}</span>
                 <h2 id={`g-${g.id}`} className="text-lg font-semibold tracking-tight text-ink">{g.title}</h2>

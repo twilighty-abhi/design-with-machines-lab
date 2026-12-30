@@ -41,7 +41,7 @@ export default function Stories() {
           const items = list.filter((e) => e.part === part.id)
           if (!items.length) return null
           return (
-            <section key={part.id} id={part.id} aria-labelledby={`part-${part.id}`} className="scroll-mt-24">
+            <section key={part.id} id={part.id} aria-labelledby={`part-${part.id}`} className="scroll-mt-2">
               <div className="mb-3 flex flex-wrap items-baseline gap-x-3">
                 <span className="font-mono text-xs text-ink-3">{String(pi + 1).padStart(2, '0')}</span>
                 <h2 id={`part-${part.id}`} className="text-lg font-semibold tracking-tight text-ink">{part.title}</h2>
