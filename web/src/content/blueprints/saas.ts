@@ -1,30 +1,33 @@
 import type { Blueprint } from '../../types/blueprint.ts'
 import type { EntityKind, SceneEntity } from '../../types/story.ts'
 
-// Board positions, one per part, so a part keeps its place (and glides) from stage to stage.
-// Requests run from the top-left (users, small y) to the bottom-right (data, large y).
-const P = {
-  users: [0, -12],
-  cdn: [-9, -7],
-  lb: [0, -6],
-  app: [-4, 0],
-  app2: [4, 0],
-  cache: [-11, 1],
-  queue: [10, -1],
-  workers: [15, 3],
-  router: [0, 5],
-  db: [0, 7],
-  standby: [-7, 10],
-  replica: [6, 11],
-  files: [-14, 6],
-  search: [-9, 14],
-  stream: [-1, 15],
-  warehouse: [8, 17],
-  shard2: [2, 10],
-  shard3: [9, 11],
+// Positions, one per part, so a part keeps its place (and glides) from stage to stage. Written in
+// screen space (sx to the right, sy down the screen) and turned into board coordinates below,
+// with sx squeezed a little so the widest stages still fit.
+// Requests run left to right: users, the front door, app servers, routing, then data.
+const S = {
+  users: [-24, 0],
+  cdn: [-12, -16],
+  files: [0, -25],
+  lb: [-12, 1],
+  app: [0, -8],
+  app2: [0, 10],
+  cache: [12, -21],
+  router: [12, 1],
+  queue: [12, 22],
+  workers: [12, 38],
+  db: [24, -8],
+  shard2: [24, 8],
+  shard3: [24, 24],
+  standby: [24, -24],
+  replica: [36, -2],
+  stream: [36, 14],
+  search: [36, 30],
+  warehouse: [48, 14],
 } satisfies Record<string, [number, number]>
+const P = Object.fromEntries(Object.entries(S).map(([k, [sx, sy]]) => [k, [(0.9 * sx - sy) / 2, (0.9 * sx + sy) / 2]])) as Record<keyof typeof S, [number, number]>
 
-const at = (id: keyof typeof P, kind: EntityKind, label: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
+const at = (id: keyof typeof S, kind: EntityKind, label: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind,
   x: P[id][0],
   y: P[id][1],
@@ -201,9 +204,10 @@ export const blueprint: Blueprint = {
       scene: {
         entities: {
           users: at('users', 'users', 'First tenants', { count: 3, sub: '~100 companies' }),
-          box: { kind: 'zone', x: -2, y: 3.5, w: 11, h: 13, label: 'one VM' },
+          box: { kind: 'zone', x: 6.2, y: -2.3, w: 11, h: 12, label: 'one VM' },
           app: at('app', 'server', 'App server', { sub: 'Go: API + pages', go: 'http.Server', load: 0.25 }),
-          db: at('db', 'db', 'Postgres', { sub: 'same machine', load: 0.2 }),
+          // on the same VM for now: it moves to its own place when it becomes a managed database
+          db: { ...at('db', 'db', 'Postgres', { sub: 'same machine', load: 0.2 }), x: 9.4, y: 1.4 },
           files: at('files', 'storage', 'Backup bucket', { sub: 'nightly dump' }),
         },
         links: {
@@ -439,7 +443,7 @@ func (t *TenantLimits) Wrap(next http.Handler) http.Handler {
           lb2: { from: 'lb', to: 'app2' },
           ac: { from: 'app', to: 'cache' },
           ad: { from: 'app', to: 'db' },
-          as: { from: 'app', to: 'search', via: [[-4, 14]], label: 'find' },
+          as: { from: 'app', to: 'search', label: 'find' },
           br: { from: 'app2', to: 'replica' },
           aq: { from: 'app2', to: 'queue' },
           qw: { from: 'queue', to: 'workers' },
@@ -480,7 +484,7 @@ func (t *TenantLimits) Wrap(next http.Handler) http.Handler {
           app2: at('app2', 'server', 'App servers', { go: 'http.Server', load: 0.5 }),
           cache: at('cache', 'cache', 'Cache'),
           router: at('router', 'service', 'Tenant router', { sub: 'tenant → shard', state: 'new', tags: [{ text: 'cached map', icon: 'split', tone: 'violet' }] }),
-          db: { ...at('db', 'shard', 'Shard 1', { sub: 'tenants A…', load: 0.5 }), x: -7, y: 9 },
+          db: at('db', 'shard', 'Shard 1', { sub: 'tenants A…', load: 0.5 }),
           shard2: at('shard2', 'shard', 'Shard 2', { sub: 'tenants B…', load: 0.45, state: 'new' }),
           shard3: at('shard3', 'shard', 'Shard 3', { sub: 'one big tenant', load: 0.6, state: 'new' }),
           queue: at('queue', 'queue', 'Job queue', { count: 3, capacity: 8 }),
@@ -556,19 +560,19 @@ func (s *Shards) For(ctx context.Context, tenant int64) (*sql.DB, error) {
       values: { users: ['10M+', 'none'], peak: ['80k req/s', 'none'], data: ['50 TB', 'none'], servers: ['120 (all cells)', 'none'], bill: ['~$300k', 'warn'] },
       scene: {
         entities: {
-          users: { kind: 'users', x: 0, y: -14, count: 12, label: 'Users', sub: 'worldwide' },
-          edge: { kind: 'gateway', x: 0, y: -8, label: 'Global edge', sub: 'route by tenant', state: 'new' },
-          router: { kind: 'kv', x: -8, y: -9, label: 'Tenant directory', sub: 'tenant → cell', tags: [{ text: 'global', icon: 'globe', tone: 'violet' }] },
-          us: { kind: 'region', x: -8, y: 4, w: 12, h: 14, label: 'US cell' },
-          lb: { kind: 'lb', x: -8, y: -1, label: 'US balancer' },
-          app: { kind: 'server', x: -8, y: 4, label: 'US app servers', go: 'http.Server', load: 0.5 },
-          db: { kind: 'shard', x: -11, y: 9, label: 'US shard 1', load: 0.45 },
-          shard2: { kind: 'shard', x: -5, y: 9, label: 'US shard 2', load: 0.45 },
-          eu: { kind: 'region', x: 8, y: 4, w: 10, h: 14, label: 'EU cell' },
-          eulb: { kind: 'lb', x: 8, y: -1, label: 'EU balancer', state: 'new' },
-          euapp: { kind: 'server', x: 8, y: 4, label: 'EU app servers', go: 'http.Server', load: 0.4, state: 'new' },
-          eudb: { kind: 'shard', x: 8, y: 9, label: 'EU shards', sub: 'data stays in EU', load: 0.4, state: 'new' },
-          ci: { kind: 'ci', x: 0, y: 15, label: 'Deploy pipeline', sub: 'one cell at a time', state: 'new' },
+          users: { kind: 'users', x: 1, y: -19, count: 12, label: 'Users', sub: 'worldwide' },
+          edge: { kind: 'gateway', x: 0, y: -9, label: 'Global edge', sub: 'route by tenant', state: 'new' },
+          router: { kind: 'kv', x: -10, y: -12, label: 'Tenant directory', sub: 'tenant → cell', tags: [{ text: 'global', icon: 'globe', tone: 'violet' }] },
+          us: { kind: 'region', x: -9, y: 6, w: 12, h: 20, label: 'US cell' },
+          lb: { kind: 'lb', x: -9, y: -1, label: 'US balancer' },
+          app: { kind: 'server', x: -9, y: 6, label: 'US app servers', go: 'http.Server', load: 0.5 },
+          db: { kind: 'shard', x: -12, y: 14, label: 'US shard 1', load: 0.45 },
+          shard2: { kind: 'shard', x: -6, y: 14, label: 'US shard 2', load: 0.45 },
+          eu: { kind: 'region', x: 9, y: 6, w: 10, h: 20, label: 'EU cell' },
+          eulb: { kind: 'lb', x: 9, y: -1, label: 'EU balancer', state: 'new' },
+          euapp: { kind: 'server', x: 9, y: 6, label: 'EU app servers', go: 'http.Server', load: 0.4, state: 'new' },
+          eudb: { kind: 'shard', x: 9, y: 14, label: 'EU shards', sub: 'data stays in EU', load: 0.4, state: 'new' },
+          ci: { kind: 'ci', x: -4, y: 22, label: 'Deploy pipeline', sub: 'one cell at a time', state: 'new' },
         },
         links: {
           ue: { from: 'users', to: 'edge' },
@@ -580,8 +584,8 @@ func (s *Shards) For(ctx context.Context, tenant int64) (*sql.DB, error) {
           a2: { from: 'app', to: 'shard2' },
           ea: { from: 'eulb', to: 'euapp' },
           ed: { from: 'euapp', to: 'eudb' },
-          d1: { from: 'ci', to: 'app', style: 'dashed', label: 'wave 2' },
-          d2: { from: 'ci', to: 'euapp', style: 'dashed', label: 'wave 1' },
+          d1: { from: 'ci', to: 'app', style: 'dashed', label: 'wave 2', via: [[-4, 6]] },
+          d2: { from: 'ci', to: 'euapp', style: 'dashed', label: 'wave 1', via: [[-4, 6]] },
         },
         flows: [
           { route: ['ue', ['el', 'ee']], pick: 'weights', weights: [3, 2], rate: 4, back: true },

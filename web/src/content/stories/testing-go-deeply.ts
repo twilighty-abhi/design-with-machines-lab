@@ -3,34 +3,37 @@ import type { Scene, SceneEntity, SceneFlow, SceneLink, SceneTag, Story } from '
 // --- scene helpers (local to this story) -----------------------------------
 // Left to right: a developer pushes, CI fans out to test jobs, every job drives the
 // same Go package. Jobs sit in one column at x = 0 so new ones fade in below the last.
-const dev = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'user', x: -14, y: 0, label: 'Developer', sub: 'git push', ...extra })
+const dev = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'user', x: -18, y: 0, label: 'Developer', sub: 'git push', ...extra })
 const ci = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'ci', x: -7, y: 0, label: 'CI pipeline', sub: 'on every push', tags, ...extra,
+  kind: 'ci', x: -11, y: 0, label: 'CI pipeline', sub: 'on every push', tags, ...extra,
 })
 const pkg = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: 9, y: 0, label: 'payments-api', sub: 'money · notify · retry', go: 'money.Parse', tags, ...extra,
+  kind: 'service', x: 13, y: -4, label: 'payments-api', sub: 'money · notify · retry', go: 'money.Parse', tags, ...extra,
 })
+// jobs step down a slanted column (1.5 units right per 6 down) so each one's tags and label clear its neighbours
 const job = (y: number, label: string, sub: string, tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'worker', x: 0, y, label, sub, tags, ...extra,
+  kind: 'worker', x: y / 4, y, label, sub, tags, ...extra,
 })
-const unit = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}) => job(-8, 'example tests', '40 table cases', tags, extra)
-const prop = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}) => job(-4, 'property tests', '10,000 generated', tags, extra)
+const unit = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}) => job(-12, 'example tests', '40 table cases', tags, extra)
+const prop = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}) => job(-6, 'property tests', '10,000 generated', tags, extra)
 const fuzz = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}) => job(0, 'fuzz target', 'FuzzParse', tags, { kind: 'job', ...extra })
-const race = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}) => job(4, 'race + leak check', 'go test -race', tags, extra)
-const mut = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}) => job(8, 'mutation run', 'nightly', tags, { kind: 'job', ...extra })
+const race = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}) => job(6, 'race + leak check', 'go test -race', tags, extra)
+const mut = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}) => job(12, 'mutation run', 'nightly', tags, { kind: 'job', ...extra })
 const corpus = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'storage', x: 9, y: -8, label: 'testdata/fuzz', sub: 'saved failing inputs', ...extra,
+  kind: 'storage', x: 7, y: -13, label: 'testdata/fuzz', sub: 'saved failing inputs', ...extra,
 })
 
 type JobId = 'unit' | 'prop' | 'fuzz' | 'race' | 'mut'
+const JOB_Y: Record<JobId, number> = { unit: -12, prop: -6, fuzz: 0, race: 6, mut: 12 }
 const short: Record<JobId, string> = { unit: 'u', prop: 'p', fuzz: 'f', race: 'r', mut: 'm' }
 
 /** dev → ci, ci → each job, each job → package. */
 const linksFor = (jobs: JobId[], extra: Record<string, SceneLink> = {}): Record<string, SceneLink> => {
   const out: Record<string, SceneLink> = { dc: { from: 'dev', to: 'ci' } }
+  // combs: CI's wires run along x = −11 and turn into each job; results gather on x = 7 into the package
   for (const j of jobs) {
-    out[`c${short[j]}`] = { from: 'ci', to: j }
-    out[`${short[j]}p`] = { from: j, to: 'pkg' }
+    out[`c${short[j]}`] = { from: 'ci', to: j, via: JOB_Y[j] ? [[-11, JOB_Y[j]]] : undefined }
+    out[`${short[j]}p`] = { from: j, to: 'pkg', via: [[7, JOB_Y[j]], [7, -4]] }
   }
   return { ...out, ...extra }
 }
@@ -53,7 +56,7 @@ const finalScene = (): Scene => ({
     corpus: corpus(),
     pkg: pkg([{ text: 'invariants hold', tone: 'green', icon: 'check' }]),
   },
-  links: linksFor(allJobs, { fc: { from: 'fuzz', to: 'corpus', style: 'dashed' } }),
+  links: linksFor(allJobs, { fc: { from: 'fuzz', to: 'corpus', via: [[3, 0], [3, -13]], style: 'dashed' } }),
   flows: [push(), drive('unit', 1.2), drive('prop', 1.6, { kind: 'heavy' }), drive('fuzz', 1.6, { kind: 'heavy' }), drive('race', 1), drive('mut', 0.8)],
 })
 
@@ -232,7 +235,7 @@ func TestFormatParseRoundTrip(t *testing.T) {
           corpus: corpus({ state: 'new', tags: [{ text: '+1 crasher', tone: 'amber', icon: 'file' }] }),
           pkg: pkg([{ text: 'index out of range', tone: 'red', icon: 'alert' }], { state: 'hot' }),
         },
-        links: linksFor(['unit', 'prop', 'fuzz'], { fc: { from: 'fuzz', to: 'corpus', style: 'dashed', label: 'minimised' } }),
+        links: linksFor(['unit', 'prop', 'fuzz'], { fc: { from: 'fuzz', to: 'corpus', via: [[3, 0], [3, -13]], style: 'dashed', label: 'minimised' } }),
         flows: [
           push(), drive('unit', 0.8), drive('prop', 1.2, { kind: 'heavy' }),
           drive('fuzz', 3.6, { pattern: ['heavy', 'heavy', 'heavy', 'heavy', 'heavy', 'heavy', 'mine'], speed: 1.6 }),
@@ -280,7 +283,7 @@ func TestFormatParseRoundTrip(t *testing.T) {
           corpus: corpus({ tags: [{ text: 'committed with fix', tone: 'green', icon: 'check' }] }),
           pkg: pkg([{ text: 'fixed: "5." rejected', tone: 'green', icon: 'check' }]),
         },
-        links: linksFor(['unit', 'prop', 'fuzz'], { fc: { from: 'fuzz', to: 'corpus', style: 'dashed' }, cc: { from: 'corpus', to: 'unit', style: 'dashed', label: 'regression cases' } }),
+        links: linksFor(['unit', 'prop', 'fuzz'], { fc: { from: 'fuzz', to: 'corpus', via: [[3, 0], [3, -13]], style: 'dashed' }, cc: { from: 'corpus', to: 'unit', style: 'dashed', label: 'regression cases' } }),
         flows: [
           push(), drive('unit', 1), drive('prop', 1.4, { kind: 'heavy' }), drive('fuzz', 2.4, { kind: 'heavy' }),
           { route: ['cc'], rate: 0.5 },
@@ -311,7 +314,7 @@ func TestFormatParseRoundTrip(t *testing.T) {
           fuzz: fuzz(),
           race: race([{ text: 'goleak.VerifyTestMain', icon: 'search' }, { text: '1 goroutine left', tone: 'red', icon: 'bug' }], { state: 'new', label: 'leak check', sub: 'after every test' }),
           pkg: pkg([{ text: 'goroutines 4,800 ↑', tone: 'red', icon: 'trend' }], { state: 'slow' }),
-          leaked: { kind: 'goroutine', x: 15, y: -6, label: 'webhook sender', sub: 'blocked on send', go: 'ch <- res', state: 'hot', tags: [{ text: '+1 per timeout', tone: 'red' }] },
+          leaked: { kind: 'goroutine', x: 17, y: 0, label: 'webhook sender', sub: 'blocked on send', go: 'ch <- res', state: 'hot', tags: [{ text: '+1 per timeout', tone: 'red' }] },
         },
         links: linksFor(['unit', 'prop', 'fuzz', 'race'], { lk: { from: 'pkg', to: 'leaked', style: 'cut' } }),
         flows: [push(), drive('unit', 0.8), drive('prop', 1, { kind: 'heavy' }), drive('fuzz', 1, { kind: 'heavy' }), drive('race', 1.2, { pattern: ['req', 'req', 'mine'] })],
@@ -335,10 +338,10 @@ func TestFormatParseRoundTrip(t *testing.T) {
           unit: unit(),
           prop: prop(),
           fuzz: fuzz(),
-          race: race([{ text: '2–20× slower', tone: 'amber', icon: 'hourglass' }, { text: 'race on map', tone: 'red', icon: 'bug' }]),
+          race: race([{ text: '2–20× slower', tone: 'amber' }, { text: 'map race', tone: 'red', icon: 'bug' }]),
           pkg: pkg([{ text: 'failures map', tone: 'amber', icon: 'hash' }]),
-          g1: { kind: 'goroutine', x: 15, y: -6, label: 'sender A', go: 'counts[url]++', state: 'new' },
-          g2: { kind: 'goroutine', x: 16, y: 5, label: 'sender B', go: 'counts[url]++', state: 'new' },
+          g1: { kind: 'goroutine', x: 9, y: -10, label: 'sender A', go: 'counts[url]++', state: 'new' },
+          g2: { kind: 'goroutine', x: 15, y: 3, label: 'sender B', go: 'counts[url]++', state: 'new' },
         },
         links: linksFor(['unit', 'prop', 'fuzz', 'race'], { a: { from: 'g1', to: 'pkg', label: 'write' }, b: { from: 'g2', to: 'pkg', label: 'write' } }),
         flows: [
@@ -454,7 +457,7 @@ func TestFormatParseRoundTrip(t *testing.T) {
           race: race(),
           pkg: pkg([{ text: 'global defaultLimiter', tone: 'amber', icon: 'alert' }]),
         },
-        links: linksFor(['unit', 'prop', 'fuzz', 'race'], { cu: { from: 'ci', to: 'unit' }, up: { from: 'unit', to: 'pkg', fail: 0.15 } }),
+        links: linksFor(['unit', 'prop', 'fuzz', 'race'], { cu: { from: 'ci', to: 'unit', via: [[-11, -12]] }, up: { from: 'unit', to: 'pkg', via: [[7, -12], [7, -4]], fail: 0.15 } }),
         flows: [push(), drive('unit', 3, { pattern: ['retry', 'retry', 'retry', 'retry', 'retry', 'retry', 'fail'] }), drive('prop', 0.6, { kind: 'heavy' }), drive('fuzz', 0.6, { kind: 'heavy' }), drive('race', 0.5)],
       },
     },

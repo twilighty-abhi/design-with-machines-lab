@@ -5,9 +5,9 @@ import type { Scene, SceneEntity, SceneFlow, SceneLink } from '../../types/story
 // The mobile app retries failed orders; checkout retries failed reservations. Both retry at once.
 type E = Partial<SceneEntity>
 
-const shoppers = (x: E = {}): SceneEntity => ({ kind: 'users', x: 0, y: -12, count: 8, label: 'Shoppers', sub: 'app retries 3× on 5xx', ...x })
+const shoppers = (x: E = {}): SceneEntity => ({ kind: 'users', x: -1, y: -14, count: 8, label: 'Shoppers', sub: 'app retries 3× on 5xx', ...x })
 const checkout = (load: number, x: E = {}): SceneEntity => ({ kind: 'service', x: 0, y: -5, label: 'checkout', sub: 'Go, http.Client', go: 'http.Client', load, ...x })
-const inventory = (load: number, x: E = {}): SceneEntity => ({ kind: 'service', x: 0, y: 3, label: 'inventory', sub: '6 replicas', load, ...x })
+const inventory = (load: number, x: E = {}): SceneEntity => ({ kind: 'service', x: 0, y: 4.5, label: 'inventory', sub: '6 replicas', load, ...x })
 const invdb = (load: number, x: E = {}): SceneEntity => ({ kind: 'db', x: 8, y: 9, label: 'inventory db', sub: 'stock counts', load, ...x })
 
 interface Opts {

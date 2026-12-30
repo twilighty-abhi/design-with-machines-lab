@@ -9,19 +9,19 @@ const api = (load = 0.35, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'server', x: 0, y: -4, label: 'Fitness API', sub: 'Go service', go: 'http.Server', load, ...extra,
 })
 const sql = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: -8, y: 2, label: 'Postgres', sub: 'accounts · payments', go: 'database/sql', load, ...extra,
+  kind: 'db', x: -10, y: 4, label: 'Postgres', sub: 'accounts · payments', go: 'database/sql', load, ...extra,
 })
 const docs = (load = 0.35, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'db', x: 0, y: 4, label: 'Document store', sub: 'workout logs', load, ...extra,
 })
 const kv = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'kv', x: 8, y: 2, label: 'Key-value store', sub: 'sessions · streaks', load: 0.25, ...extra,
+  kind: 'kv', x: 10.5, y: 0.5, label: 'Key-value store', sub: 'sessions · streaks', load: 0.25, ...extra,
 })
 const stream = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'stream', x: -11, y: 8, label: 'Change stream', sub: 'row changes', ...extra,
+  kind: 'stream', x: -17, y: 5, label: 'Change stream', sub: 'row changes', ...extra,
 })
 const search = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'search', x: -4, y: 10, label: 'Search engine', sub: 'trainers · classes', load: 0.3, ...extra,
+  kind: 'search', x: -6, y: 12, label: 'Search engine', sub: 'trainers · classes', load: 0.3, ...extra,
 })
 
 const L: Record<string, SceneLink> = {
@@ -32,7 +32,7 @@ const L: Record<string, SceneLink> = {
   ss: { from: 'sql', to: 'stream', style: 'dashed' },
   sx: { from: 'stream', to: 'search', style: 'dashed' },
   ax: { from: 'api', to: 'search', via: [[-4, -1]] },
-  sd: { from: 'stream', to: 'docs', style: 'dashed' },
+  sd: { from: 'stream', to: 'docs', style: 'dashed', via: [[-17, 8], [0, 8]] },
 }
 const pick = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, L[id]]))
 

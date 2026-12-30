@@ -10,31 +10,31 @@ const ent = (kind: EntityKind, sx: number, sy: number, label: string, sub?: stri
 })
 
 // --- the parts, in the places they keep across stages -------------------------------
-const phones = (x: Extra = {}) => ent('phone', -24, -2, 'The app', 'iOS + Android', x)
-const web = (x: Extra = {}) => ent('browser', -24, 10, 'Web app', 'same account', x)
-const cdn = (x: Extra = {}) => ent('cdn', -12, -12, 'CDN', 'media + avatars', x)
-const media = (x: Extra = {}) => ent('storage', 8, -16, 'Media bucket', 'photos + video', x)
-const lb = (x: Extra = {}) => ent('lb', -12, 0, 'Load balancer', 'one address', x)
-const gw = (x: Extra = {}) => ent('gateway', -12, 0, 'API gateway', 'sign-in, limits', x)
-const bffm = (x: Extra = {}) => ent('service', -3, -5, 'Mobile BFF', 'shapes for phones', { go: 'mobilebff', ...x })
-const bffw = (x: Extra = {}) => ent('service', -3, 6, 'Web BFF', 'shapes for the web', { go: 'webbff', ...x })
+const phones = (x: Extra = {}) => ent('phone', -26, 5, 'The app', 'iOS + Android', x)
+const web = (x: Extra = {}) => ent('browser', -26, -10, 'Web app', 'same account', x)
+const cdn = (x: Extra = {}) => ent('cdn', -14, -16, 'CDN', 'media + avatars', x)
+const media = (x: Extra = {}) => ent('storage', -2, -23, 'Media bucket', 'photos + video', x)
+const lb = (x: Extra = {}) => ent('lb', -14, 0, 'Load balancer', 'one address', x)
+const gw = (x: Extra = {}) => ent('gateway', -14, 0, 'API gateway', 'sign-in, limits', x)
+const bffm = (x: Extra = {}) => ent('service', -2, -8, 'Mobile BFF', 'shapes for phones', { go: 'mobilebff', ...x })
+const bffw = (x: Extra = {}) => ent('service', -2, 9, 'Web BFF', 'shapes for the web', { go: 'webbff', ...x })
 const api = (sx: number, sy: number, x: Extra = {}) => ent('server', sx, sy, 'API', 'Go, stateless', { go: 'http.Server', ...x })
-const api2 = (x: Extra = {}) => ent('server', 0, 5, 'API (copy)', 'Go, stateless', { go: 'http.Server', ...x })
-const feed = (x: Extra = {}) => ent('service', 7, 5, 'Feed service', 'own team, own deploys', { go: 'feed.Service', ...x })
-const cache = (x: Extra = {}) => ent('cache', 15, -7, 'Cache', 'profiles, feeds', x)
-const db = (x: Extra = {}) => ent('db', 17, 2, 'Postgres', 'accounts + content', x)
-const rep = (x: Extra = {}) => ent('replica', 17, 10, 'Follower', 'standby', x)
-const flags = (x: Extra = {}) => ent('kv', 0, -13, 'Remote config', 'flags, min version', x)
-const events = (x: Extra = {}) => ent('stream', 26, -4, 'Event stream', 'taps, views, timings', x)
-const wh = (x: Extra = {}) => ent('storage', 32, 4, 'Warehouse', 'analytics', x)
-const pq = (x: Extra = {}) => ent('queue', 8, 15, 'Push queue', 'batches to send', { capacity: 8, ...x })
-const senders = (x: Extra = {}) => ent('worker', -3, 17, 'Push senders', 'paced', { go: 'sender.Run', ...x })
-const apns = (x: Extra = {}) => ent('service', -15, 13, 'APNs / FCM', "Apple's + Google's", x)
-const dir = (x: Extra = {}) => ent('kv', 30, -14, 'Global directory', 'user → home region', x)
-const eu = (x: Extra = {}) => ent('region', 12, 32, 'Second region', undefined, { w: 16, h: 16, ...x })
-const eugw = (x: Extra = {}) => ent('gateway', 2, 32, 'Gateway', 'region 2', x)
-const euapi = (x: Extra = {}) => ent('server', 12, 32, 'Services', 'region 2', x)
-const eudb = (x: Extra = {}) => ent('shard', 22, 32, 'User shards', 'region 2 users', x)
+const api2 = (x: Extra = {}) => ent('server', -2, 9, 'API (copy)', 'Go, stateless', { go: 'http.Server', ...x })
+const feed = (x: Extra = {}) => ent('service', 10, 12, 'Feed service', 'own team, own deploys', { go: 'feed.Service', ...x })
+const cache = (x: Extra = {}) => ent('cache', 22, -10, 'Cache', 'profiles, feeds', x)
+const db = (x: Extra = {}) => ent('db', 22, 4, 'Postgres', 'accounts + content', x)
+const rep = (x: Extra = {}) => ent('replica', 22, 22, 'Follower', 'standby', x)
+const flags = (x: Extra = {}) => ent('kv', 10, -20, 'Remote config', 'flags, min version', x)
+const events = (x: Extra = {}) => ent('stream', 34, -6, 'Event stream', 'taps, views, timings', x)
+const wh = (x: Extra = {}) => ent('storage', 34, 8, 'Warehouse', 'analytics', x)
+const pq = (x: Extra = {}) => ent('queue', -2, 26, 'Push queue', 'batches to send', { capacity: 8, ...x })
+const senders = (x: Extra = {}) => ent('worker', -14, 19, 'Push senders', 'paced', { go: 'sender.Run', ...x })
+const apns = (x: Extra = {}) => ent('service', -26, 21, 'APNs / FCM', "Apple's + Google's", x)
+const dir = (x: Extra = {}) => ent('kv', -26, 40, 'Global directory', 'user → home region', x)
+const eu = (x: Extra = {}) => ent('region', 11, 40, 'Second region', undefined, { w: 18, h: 16, ...x })
+const eugw = (x: Extra = {}) => ent('gateway', 2, 40, 'Gateway', 'region 2', x)
+const euapi = (x: Extra = {}) => ent('server', 12, 40, 'Services', 'region 2', x)
+const eudb = (x: Extra = {}) => ent('shard', 22, 40, 'User shards', 'region 2 users', x)
 
 // --- every wire used in any stage --------------------------------------------------
 const L: Record<string, SceneLink> = {
@@ -42,7 +42,7 @@ const L: Record<string, SceneLink> = {
   ad: { from: 'api', to: 'db' },
   an: { from: 'api', to: 'apns' },
   np: { from: 'apns', to: 'phones', style: 'dashed', label: 'push' },
-  pm: { from: 'phones', to: 'media', label: 'upload in parts' },
+  pm: { from: 'phones', to: 'media', label: 'upload in parts', via: [[-15.5, -17]] },
   pc: { from: 'phones', to: 'cdn' },
   cm: { from: 'cdn', to: 'media' },
   pl: { from: 'phones', to: 'lb' },
@@ -70,7 +70,7 @@ const L: Record<string, SceneLink> = {
   fc: { from: 'feed', to: 'cache' },
   fr: { from: 'feed', to: 'rep' },
   fe: { from: 'feed', to: 'events', style: 'dashed' },
-  cg: { from: 'cdn', to: 'gw', label: 'TLS ends near you' },
+  cg: { from: 'cdn', to: 'gw' },
   gd: { from: 'gw', to: 'dir' },
   ce: { from: 'cdn', to: 'eugw' },
   ee: { from: 'eugw', to: 'euapi' },
@@ -78,12 +78,15 @@ const L: Record<string, SceneLink> = {
   eg: { from: 'eugw', to: 'dir' },
 }
 const links = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, L[id]]))
+/** Same wires with stage-specific waypoints (board coords) where the default route would cross a part. */
+const routed = (ls: Record<string, SceneLink>, via: Record<string, [number, number][]>) =>
+  Object.fromEntries(Object.entries(ls).map(([id, l]) => [id, via[id] ? { ...l, via: via[id] } : l]))
 
 // --- stage scenes --------------------------------------------------------------------
 const s0: Scene = {
   entities: {
     phones: phones({ tags: [{ text: 'v1.0 only', tone: 'gray', icon: 'flag' }] }),
-    api: api(0, 0, { load: 0.2, tags: [{ text: 'photos on its disk', tone: 'amber', icon: 'alert' }] }),
+    api: api(-2, 0, { load: 0.2, tags: [{ text: 'photos on its disk', tone: 'amber', icon: 'alert' }] }),
     db: db({ label: 'Postgres', sub: 'managed, daily backup', load: 0.1 }),
     apns: apns(),
   },
@@ -100,7 +103,7 @@ const s1: Scene = {
     phones: phones({ tags: [{ text: 'v1.0 – v1.6', tone: 'gray', icon: 'flag' }] }),
     cdn: cdn({ state: 'new', load: 0.3 }),
     media: media({ state: 'new' }),
-    api: api(0, 0, { load: 0.25, tags: [{ text: 'signs upload links', tone: 'green', icon: 'key' }] }),
+    api: api(-2, 0, { load: 0.25, tags: [{ text: 'signs upload links', tone: 'green', icon: 'key' }] }),
     db: db({ sub: 'point-in-time backups', load: 0.15 }),
     apns: apns(),
   },
@@ -120,7 +123,7 @@ const s2: Scene = {
     cdn: cdn({ load: 0.35 }),
     media: media(),
     lb: lb({ state: 'new' }),
-    api: api(0, -5, { load: 0.55 }),
+    api: api(-2, -8, { load: 0.55 }),
     api2: api2({ state: 'new', load: 0.55 }),
     db: db({ load: 0.35 }),
     rep: rep({ state: 'new' }),
@@ -128,7 +131,7 @@ const s2: Scene = {
     senders: senders({ state: 'new', load: 0.5, tags: [{ text: '500 / s, steady', tone: 'blue', icon: 'timer' }] }),
     apns: apns(),
   },
-  links: links('pl', 'la', 'la2', 'ad', 'a2d', 'dr', 'aq', 'qs', 'sn', 'np', 'pm', 'pc', 'cm'),
+  links: routed(links('pl', 'la', 'la2', 'ad', 'a2d', 'dr', 'aq', 'qs', 'sn', 'np', 'pm', 'pc', 'cm'), { aq: [[3, 12]] }),
   flows: [
     { route: ['pl', ['la', 'la2']], pick: 'rr', rate: 3, back: true },
     { route: ['ad'], rate: 0.8, kind: 'write' },
@@ -146,7 +149,7 @@ const s3: Scene = {
     media: media(),
     lb: lb({ tags: [{ text: 'limit per device', tone: 'blue', icon: 'gauge' }] }),
     flags: flags({ state: 'new' }),
-    api: api(0, -5, { load: 0.5 }),
+    api: api(-2, -8, { load: 0.5 }),
     api2: api2({ load: 0.5 }),
     cache: cache({ state: 'new', load: 0.4, tags: [{ text: '95% hits', tone: 'green', icon: 'check' }] }),
     db: db({ load: 0.3 }),
@@ -156,7 +159,7 @@ const s3: Scene = {
     senders: senders({ load: 0.5 }),
     apns: apns(),
   },
-  links: links('pl', 'la', 'la2', 'ac', 'a2c', 'ad', 'a2r', 'dr', 'af', 'ae', 'aq', 'qs', 'sn', 'np', 'pm', 'pc', 'cm'),
+  links: routed(links('pl', 'la', 'la2', 'ac', 'a2c', 'ad', 'a2r', 'dr', 'af', 'ae', 'aq', 'qs', 'sn', 'np', 'pm', 'pc', 'cm'), { aq: [[3, 12]], ae: [[8, -5]] }),
   flows: [
     { route: ['pl', 'la', 'ac'], rate: 2.2, back: true },
     { route: ['pl', 'la2', 'a2r'], rate: 0.8, back: true },
@@ -178,7 +181,7 @@ const s4: Scene = {
     bffm: bffm({ state: 'new', load: 0.45 }),
     bffw: bffw({ state: 'new', load: 0.3 }),
     flags: flags(),
-    api: api(8, -5, { label: 'Core API', sub: 'accounts, posts', load: 0.45 }),
+    api: api(10, -4, { label: 'Core API', sub: 'accounts, posts', load: 0.45 }),
     feed: feed({ state: 'new', load: 0.5 }),
     cache: cache({ load: 0.5 }),
     db: db({ load: 0.35 }),
@@ -189,7 +192,7 @@ const s4: Scene = {
     senders: senders({ load: 0.5, tags: [{ text: 'by time zone', tone: 'blue', icon: 'clock' }] }),
     apns: apns(),
   },
-  links: links('pg', 'wg', 'gm', 'gw2', 'ma', 'mf', 'wf', 'ac', 'ad', 'fc', 'fr', 'dr', 'af', 'fe', 'ew', 'aq', 'qs', 'sn', 'np', 'pc', 'wc', 'cm'),
+  links: routed(links('pg', 'wg', 'gm', 'gw2', 'ma', 'mf', 'wf', 'ac', 'ad', 'fc', 'fr', 'dr', 'af', 'fe', 'ew', 'aq', 'qs', 'sn', 'np', 'pc', 'wc', 'cm'), { aq: [[-14, 5.5]], fe: [[8, 11]] }),
   flows: [
     { route: ['pg', 'gm', 'mf', 'fc'], rate: 2.2, back: true },
     { route: ['pg', 'gm', 'ma', 'ad'], rate: 0.8, back: true },
@@ -211,7 +214,7 @@ const s5: Scene = {
     bffm: bffm({ load: 0.45 }),
     bffw: bffw({ load: 0.3 }),
     flags: flags(),
-    api: api(8, -5, { label: 'Core API', sub: 'region 1', load: 0.45 }),
+    api: api(10, -4, { label: 'Core API', sub: 'region 1', load: 0.45 }),
     feed: feed({ load: 0.5 }),
     cache: cache({ load: 0.5 }),
     db: db({ kind: 'shard', label: 'User shards', sub: 'hash(user id)', load: 0.4 }),
@@ -226,7 +229,7 @@ const s5: Scene = {
     senders: senders({ load: 0.5 }),
     apns: apns(),
   },
-  links: links('pc', 'wc', 'cg', 'cm', 'gm', 'gw2', 'ma', 'mf', 'wf', 'ac', 'ad', 'fc', 'fr', 'dr', 'af', 'fe', 'ew', 'gd', 'ce', 'ee', 'ed', 'eg', 'aq', 'qs', 'sn', 'np'),
+  links: routed(links('pc', 'wc', 'cg', 'cm', 'gm', 'gw2', 'ma', 'mf', 'wf', 'ac', 'ad', 'fc', 'fr', 'dr', 'af', 'fe', 'ew', 'gd', 'ce', 'ee', 'ed', 'eg', 'aq', 'qs', 'sn', 'np'), { aq: [[-14, 5.5]], fe: [[20, 11]], ce: [[-10, -13.5]] }),
   flows: [
     { route: ['pc', 'cg', 'gm', 'mf', 'fc'], rate: 2, back: true },
     { route: ['pc', 'cg', 'gm', 'ma', 'ad'], rate: 0.6, back: true },

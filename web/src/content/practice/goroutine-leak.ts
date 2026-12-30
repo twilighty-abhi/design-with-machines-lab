@@ -5,11 +5,11 @@ import type { Scene, SceneEntity } from '../../types/story.ts'
 // waits up to 300 ms, and shows results without prices if pricing is late.
 type E = Partial<SceneEntity>
 
-const travellers = (x: E = {}): SceneEntity => ({ kind: 'users', x: 0, y: -12, count: 8, label: 'Travellers', sub: 'searching hotels', ...x })
-const api = (load: number, x: E = {}): SceneEntity => ({ kind: 'server', x: 0, y: -5, label: 'search API', sub: 'Go, 4 GB limit', go: 'http.Server', load, ...x })
-const pricing = (x: E = {}): SceneEntity => ({ kind: 'service', x: 9, y: 3, label: 'pricing', sub: '400 ms+ at peak', state: 'slow', load: 0.6, ...x })
-const senders = (x: E = {}): SceneEntity => ({ kind: 'goroutine', x: -7, y: 4, label: 'pricing goroutines', go: 'ch <- res', ...x })
-const metrics = (x: E = {}): SceneEntity => ({ kind: 'monitor', x: -10, y: -6, label: 'metrics', sub: 'runtime.NumGoroutine', ...x })
+const travellers = (x: E = {}): SceneEntity => ({ kind: 'users', x: -7, y: -11, count: 8, label: 'Travellers', sub: 'searching hotels', ...x })
+const api = (load: number, x: E = {}): SceneEntity => ({ kind: 'server', x: -1.5, y: -5.5, label: 'search API', sub: 'Go, 4 GB limit', go: 'http.Server', load, ...x })
+const pricing = (x: E = {}): SceneEntity => ({ kind: 'service', x: 4.5, y: 8.5, label: 'pricing', sub: '400 ms+ at peak', state: 'slow', load: 0.6, ...x })
+const senders = (x: E = {}): SceneEntity => ({ kind: 'goroutine', x: -8.5, y: 8.5, label: 'pricing goroutines', go: 'ch <- res', ...x })
+const metrics = (x: E = {}): SceneEntity => ({ kind: 'monitor', x: -15.5, y: -1.5, label: 'metrics', sub: 'runtime.NumGoroutine', ...x })
 
 interface Opts { api?: E; apiLoad?: number; senders?: E; metrics?: E; pricing?: E; late?: number }
 
@@ -24,7 +24,7 @@ const scene = (o: Opts): Scene => ({
   links: {
     ua: { from: 'travellers', to: 'api' },
     as: { from: 'api', to: 'senders', style: 'dashed', label: 'go quote()' },
-    sp: { from: 'senders', to: 'pricing', via: [[-7, 9], [9, 9]], fail: o.late ?? 0 },
+    sp: { from: 'senders', to: 'pricing', fail: o.late ?? 0 },
     ma: { from: 'metrics', to: 'api', style: 'beat' },
   },
   flows: [

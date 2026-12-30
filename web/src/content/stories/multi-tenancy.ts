@@ -4,28 +4,28 @@ import type { SceneEntity, SceneFlow, SceneLink, Story } from '../../types/story
 // `api` and `db` start as the one shared pool and later become cell 2, so they stay put
 // while cells 1 and 3 appear beside them.
 const E: Record<string, SceneEntity> = {
-  small: { kind: 'users', x: -6, y: -11, count: 7, label: 'Small tenants', sub: '1,999 of them' },
-  big: { kind: 'users', x: 4, y: -12, count: 10, label: 'MegaRetail', sub: 'largest tenant' },
-  gw: { kind: 'gateway', x: 0, y: -5, label: 'API gateway', sub: 'auth → tenant id' },
+  small: { kind: 'users', x: -6.5, y: -12.5, count: 7, label: 'Small tenants', sub: '1,999 of them' },
+  big: { kind: 'users', x: 10, y: -17, count: 10, label: 'MegaRetail', sub: 'largest tenant' },
+  gw: { kind: 'gateway', x: 1, y: -8, label: 'API gateway', sub: 'auth → tenant id' },
   api: { kind: 'server', x: 0, y: 0, label: 'api', sub: 'Go, shared', go: 'http.Server', load: 0.4 },
-  db: { kind: 'db', x: 0, y: 6, label: 'shared Postgres', sub: 'tenant_id on every row', load: 0.4 },
+  db: { kind: 'db', x: 0, y: 11, label: 'shared Postgres', sub: 'tenant_id on every row', load: 0.4 },
   cache: { kind: 'cache', x: 6, y: 3, label: 'cache', sub: 'shared' },
-  jobs: { kind: 'queue', x: -7, y: 3, label: 'export jobs', sub: 'fair share per tenant', count: 3, capacity: 8 },
-  reg: { kind: 'registry', x: -8, y: -5, label: 'tenant → cell map' },
+  jobs: { kind: 'queue', x: -10, y: 4, label: 'export jobs', sub: 'fair share per tenant', count: 3, capacity: 8 },
+  reg: { kind: 'registry', x: -15, y: -2.5, label: 'tenant → cell map' },
   api1: { kind: 'server', x: -7, y: 0, label: 'api', sub: 'cell 1', go: 'http.Server', load: 0.4 },
-  db1: { kind: 'db', x: -7, y: 6, label: 'Postgres', sub: 'cell 1', load: 0.4 },
+  db1: { kind: 'db', x: -7, y: 11, label: 'Postgres', sub: 'cell 1', load: 0.4 },
   api3: { kind: 'server', x: 7, y: 0, label: 'api', sub: 'cell 3', go: 'http.Server', load: 0.4 },
-  db3: { kind: 'db', x: 7, y: 6, label: 'Postgres', sub: 'cell 3', load: 0.4 },
+  db3: { kind: 'db', x: 7, y: 11, label: 'Postgres', sub: 'cell 3', load: 0.4 },
   api4: { kind: 'server', x: 14, y: 0, label: 'api', sub: 'cell 4: MegaRetail', go: 'http.Server', load: 0.5 },
-  db4: { kind: 'db', x: 14, y: 6, label: 'Postgres', sub: 'cell 4: MegaRetail', load: 0.5 },
-  z1: { kind: 'zone', x: -7, y: 3, w: 5, h: 10, label: 'cell 1' },
-  z2: { kind: 'zone', x: 0, y: 3, w: 5, h: 10, label: 'cell 2' },
-  z3: { kind: 'zone', x: 7, y: 3, w: 5, h: 10, label: 'cell 3' },
-  z4: { kind: 'zone', x: 14, y: 3, w: 5, h: 10, label: 'cell 4 (dedicated)' },
-  us: { kind: 'region', x: 3.5, y: 3, w: 27, h: 12, label: 'US region' },
-  eu: { kind: 'region', x: 7, y: 16, w: 6, h: 8, label: 'EU region' },
-  kms: { kind: 'vault', x: 13, y: -6, label: 'KMS', sub: 'one key per tenant' },
-  mon: { kind: 'monitor', x: -13, y: 2, label: 'Observability', sub: 'tenant-tagged' },
+  db4: { kind: 'db', x: 14, y: 11, label: 'Postgres', sub: 'cell 4: MegaRetail', load: 0.5 },
+  z1: { kind: 'zone', x: -7, y: 5, w: 5, h: 16, label: 'cell 1' },
+  z2: { kind: 'zone', x: 0, y: 5, w: 5, h: 16, label: 'cell 2' },
+  z3: { kind: 'zone', x: 7, y: 5, w: 5, h: 16, label: 'cell 3' },
+  z4: { kind: 'zone', x: 13.5, y: 5, w: 6, h: 16, label: 'cell 4', sub: 'dedicated' },
+  us: { kind: 'region', x: 3.5, y: 3.5, w: 27, h: 19, label: 'US region' },
+  eu: { kind: 'region', x: 1.5, y: 19, w: 12, h: 8, label: 'EU region' },
+  kms: { kind: 'vault', x: 22, y: 1, label: 'KMS', sub: 'one key per tenant' },
+  mon: { kind: 'monitor', x: -18.5, y: 12, label: 'Observability', sub: 'tenant-tagged' },
 }
 const ents = (ids: string[], over: Record<string, Partial<SceneEntity>> = {}) =>
   Object.fromEntries(ids.map((id) => [id, { ...E[id], ...over[id] }]))
@@ -37,16 +37,16 @@ const L: Record<string, SceneLink> = {
   ad: { from: 'api', to: 'db' },
   ac: { from: 'api', to: 'cache' },
   aj: { from: 'api', to: 'jobs', style: 'dashed' },
-  g4: { from: 'gw', to: 'api4', style: 'off' },
+  g4: { from: 'gw', to: 'api4', style: 'off', via: [[14, -8]] },
   a4: { from: 'api4', to: 'db4' },
   gr: { from: 'gw', to: 'reg', style: 'dashed', label: 'lookup' },
   g1: { from: 'gw', to: 'api1' },
-  g3: { from: 'gw', to: 'api3' },
+  g3: { from: 'gw', to: 'api3', via: [[7, -8]] },
   a1: { from: 'api1', to: 'db1' },
   a3: { from: 'api3', to: 'db3' },
-  move: { from: 'db1', to: 'db4', style: 'dashed', label: 'copy + catch up' },
-  k3: { from: 'kms', to: 'db3', style: 'dashed' },
-  k4: { from: 'kms', to: 'db4', style: 'dashed', label: 'wrap data keys' },
+  move: { from: 'db1', to: 'db4', style: 'dashed', label: 'copy + catch up', via: [[-7, 15.5], [14, 15.5]] },
+  k3: { from: 'kms', to: 'db3', style: 'dashed', via: [[5, 4]] },
+  k4: { from: 'kms', to: 'db4', style: 'dashed', label: 'wrap data keys', via: [[22, 11]] },
   m1: { from: 'api1', to: 'mon', style: 'dashed' },
 }
 const links = (ids: string[], over: Record<string, Partial<SceneLink>> = {}) =>
@@ -62,7 +62,8 @@ const pooled = (smallRate = 2.2, bigRate = 1): SceneFlow[] => [
 // Cells: three shared cells behind the gateway; MegaRetail later gets cell 4.
 const cells = ['small', 'big', 'gw', 'reg', 'api1', 'db1', 'api', 'db', 'api3', 'db3', 'z1', 'z2', 'z3']
 const cellLinks = ['sg', 'bg', 'gr', 'g1', 'ga', 'g3', 'a1', 'ad', 'a3']
-const cellNames = { api: { sub: 'cell 2' }, db: { label: 'Postgres', sub: 'cell 2' } }
+// in the busy cell steps the servers drop their Go chip so labels have room
+const cellNames = { api: { sub: 'cell 2', go: undefined }, db: { label: 'Postgres', sub: 'cell 2' }, api1: { go: undefined }, api3: { go: undefined }, api4: { go: undefined } }
 const cellFlows = (bigVia: 'g1' | 'g4' = 'g1'): SceneFlow[] => [
   { route: ['sg', ['g1', 'ga', 'g3']], pick: 'rr', rate: 2.4, back: true },
   { route: ['bg', bigVia], kind: 'heavy', rate: 0.8 },
@@ -327,8 +328,8 @@ func (t *TenantLimiter) Wrap(next http.Handler) http.Handler {
           reg: { state: 'new' },
           db: { label: 'Postgres', sub: 'cell 2', state: 'down', tags: [{ text: 'bad migration', tone: 'red', icon: 'alert' }] },
           db1: { load: 0.85, tags: [{ text: 'MegaRetail: 58%', tone: 'amber', icon: 'gauge' }] },
-          api1: { state: 'new' },
-          api3: { state: 'new' },
+          api1: { state: 'new', go: undefined },
+          api3: { state: 'new', go: undefined },
         }),
         links: links(cellLinks, { ga: { fail: 0.6 }, ad: { fail: 1 } }),
         flows: [
@@ -354,7 +355,7 @@ func (t *TenantLimiter) Wrap(next http.Handler) http.Handler {
       scene: {
         entities: ents([...withCell4, 'z1', 'z2', 'z3', 'z4'], {
           ...cellNames,
-          api4: { state: 'new' },
+          api4: { state: 'new', go: undefined },
           db4: { state: 'new', tags: [{ text: 'caught up', tone: 'green', icon: 'check' }] },
           db1: { load: 0.4, tags: [{ text: 'old rows: read-only', tone: 'gray', icon: 'lock' }] },
           reg: { tags: [{ text: 'MegaRetail → cell 4', tone: 'blue', icon: 'split' }] },
@@ -377,13 +378,13 @@ func (t *TenantLimiter) Wrap(next http.Handler) http.Handler {
       scene: {
         entities: ents(['small', 'big', 'gw', 'reg', 'api1', 'db1', 'api', 'db', 'api4', 'db4', 'api3', 'db3', 'us', 'eu', 'kms'], {
           ...cellNames,
-          api3: { y: 13, sub: 'cell 3 (EU)' },
-          db3: { y: 19, sub: 'cell 3 (EU)', tags: [{ text: 'EU tenants only', tone: 'blue', icon: 'globe' }] },
+          api3: { x: -2, y: 20, sub: 'cell 3 (EU)', go: undefined },
+          db3: { x: 5, y: 20, sub: 'cell 3 (EU)', tags: [{ text: 'EU tenants only', tone: 'blue', icon: 'globe' }] },
           db4: { tags: [{ text: 'own key', tone: 'violet', icon: 'key' }] },
           kms: { state: 'new' },
           reg: { tags: [{ text: 'tenant → cell, region', tone: 'blue', icon: 'globe' }] },
         }),
-        links: links([...cell4Links, 'k3', 'k4'], { g4: { style: 'solid' } }),
+        links: links([...cell4Links, 'k3', 'k4'], { g4: { style: 'solid' }, g3: { via: [[-2, -8]] } }),
         flows: [...cellFlows('g4'), { route: ['a4'], kind: 'heavy', rate: 0.8 }, { route: ['k4'], kind: 'ping', bounce: true, rate: 0.4 }, { route: ['k3'], kind: 'ping', bounce: true, rate: 0.4 }],
       },
     },

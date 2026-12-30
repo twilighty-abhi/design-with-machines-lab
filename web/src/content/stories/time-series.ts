@@ -4,14 +4,16 @@ import type { SceneEntity, SceneFlow, SceneLink, Story } from '../../types/story
 // A fleet of Go services exposes /metrics; a scraper pulls them every 15 s into a time-series
 // database (TSDB) that dashboards and alert rules query.
 type Svc = 'a' | 'b' | 'c'
+// Positions are in screen units (sx right, sy down); `at` turns them into board x/y.
+const at = (sx: number, sy: number) => ({ x: (sx - sy) / 2, y: (sx + sy) / 2 })
 
-const svc = (label: string, y: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: -10, y, label, sub: 'Go · /metrics', go: 'http.Server', load: 0.4, ...extra,
+const svc = (label: string, sy: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
+  kind: 'service', ...at(-16, sy), label, sub: 'Go · /metrics', go: 'http.Server', load: 0.4, ...extra,
 })
 const services = (extra: Partial<Record<Svc, Partial<SceneEntity>>> = {}) => ({
-  a: svc('checkout', -6, extra.a),
-  b: svc('search', 0, extra.b),
-  c: svc('payments', 6, extra.c),
+  a: svc('checkout', -18, extra.a),
+  b: svc('search', 2, extra.b),
+  c: svc('payments', 22, extra.c),
 })
 const scraper = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'worker', x: -2, y: 0, label: 'Scraper', sub: 'pulls every 15 s', go: 'time.Ticker', load: 0.3, ...extra,
@@ -397,7 +399,7 @@ func (r *Rollup) Merge(o Rollup) {
           scraper: scraper({ tags: [{ text: 'sample limit', icon: 'shield' }] }),
           tsdb: tsdb(0.35, { tags: [{ text: 'series alert', icon: 'activity' }] }),
           dash: dash(),
-          traces: { kind: 'search', x: -3, y: -8, label: 'Traces & logs', sub: 'per-request detail', state: 'new' },
+          traces: { kind: 'search', ...at(-4, -22), label: 'Traces & logs', sub: 'per-request detail', state: 'new' },
         },
         links: { ...pullLinks(), tr: { from: 'a', to: 'traces', style: 'dashed', label: 'trace IDs' } },
         flows: [...pullFlows(), { route: ['tr'], rate: 0.8, kind: 'write' }],
@@ -459,7 +461,7 @@ func instrument(mux *http.ServeMux) http.Handler {
           dash: dash(),
           rollup: rollup(),
           cold: cold(),
-          traces: { kind: 'search', x: -3, y: -8, label: 'Traces & logs', sub: 'per-request detail' },
+          traces: { kind: 'search', ...at(-4, -22), label: 'Traces & logs', sub: 'per-request detail' },
         },
         links: {
           ...pullLinks(),

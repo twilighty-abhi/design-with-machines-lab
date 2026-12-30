@@ -2,13 +2,15 @@ import type { Scene, SceneEntity, SceneLink, SceneFlow, Story } from '../../type
 
 // --- scene helpers (local to this story) -----------------------------------
 type E = Partial<SceneEntity>
-const users = (x: E = {}): SceneEntity => ({ kind: 'users', x: -11, y: 0, count: 6, label: 'photo uploads', sub: '8 per second', ...x })
-const server = (x: E = {}): SceneEntity => ({ kind: 'server', x: -6, y: 0, label: 'photos API', sub: 'POST /photos', go: 'http.Server', load: 0.2, ...x })
+const users = (x: E = {}): SceneEntity => ({ kind: 'users', x: -12, y: 0, count: 6, label: 'photo uploads', sub: '8 per second', ...x })
+const server = (x: E = {}): SceneEntity => ({ kind: 'server', x: -5, y: -1, label: 'photos API', sub: 'POST /photos', go: 'http.Server', load: 0.2, ...x })
 const jobs = (count: number, x: E = {}): SceneEntity => ({ kind: 'channel', x: -1, y: 0, label: 'jobs', go: 'chan Job', count, capacity: 16, ...x })
+const WX = [6, 9, 6, 6]
+const WY = [-9, -3, 4, 9]
 const worker = (i: number, x: E = {}): SceneEntity => ({
-  kind: 'goroutine', x: 5, y: -6 + i * 4, label: `worker ${i + 1}`, go: 'for job := range jobs', load: 0.6, ...x,
+  kind: 'goroutine', x: WX[i], y: WY[i], label: `worker ${i + 1}`, go: 'for job := range jobs', load: 0.6, ...x,
 })
-const store = (x: E = {}): SceneEntity => ({ kind: 'storage', x: 11, y: 0, label: 'thumbnails', sub: 'object storage', ...x })
+const store = (x: E = {}): SceneEntity => ({ kind: 'storage', x: 13, y: 0, label: 'thumbnails', sub: 'object storage', ...x })
 const workers = (x: E = {}) => ({ w0: worker(0, x), w1: worker(1, x), w2: worker(2, x), w3: worker(3, x) })
 
 const poolLinks = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
@@ -380,7 +382,7 @@ wg.Wait()`,
           jobs: jobs(0, { state: 'ghost', sub: '16 jobs lost' }),
           ...workers({ state: 'down', load: 0 }),
           store: store(),
-          durable: { kind: 'queue', x: -6, y: 6, label: 'jobs table', sub: 'survives restarts', count: 16, state: 'new', tags: [{ text: 'durable', tone: 'green', icon: 'database' }] },
+          durable: { kind: 'queue', x: -6, y: 9, label: 'jobs table', sub: 'survives restarts', count: 16, state: 'new', tags: [{ text: 'durable', tone: 'green', icon: 'database' }] },
         },
         links: { ...poolLinks({ sc: { style: 'cut' } }), sd: { from: 'server', to: 'durable', style: 'dashed' } },
         flows: [{ route: ['us'], rate: 1.5, kind: 'fail' }, { route: ['sc'], rate: 1, kind: 'fail' }],

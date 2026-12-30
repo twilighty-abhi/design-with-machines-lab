@@ -5,11 +5,11 @@ import type { Scene, SceneEntity, SceneFlow, SceneLink } from '../../types/story
 // One upload has a broken tag header; the parser panics on it and takes the whole worker down.
 type E = Partial<SceneEntity>
 
-const api = (x: E = {}): SceneEntity => ({ kind: 'service', x: -12, y: 0, label: 'Upload API', sub: 'Go, net/http', ...x })
-const queue = (count: number, x: E = {}): SceneEntity => ({ kind: 'queue', x: -5, y: 0, label: 'transcode jobs', sub: 'visibility timeout 60 s', count, capacity: 10, ...x })
-const WY = [-6, -2, 2, 6]
-const worker = (n: number, x: E = {}): SceneEntity => ({ kind: 'worker', x: 3, y: WY[n - 1], label: `Worker ${n}`, sub: 'prefetch 10 jobs', load: 0.6, ...x })
-const store = (x: E = {}): SceneEntity => ({ kind: 'storage', x: 11, y: 0, label: 'episode audio', sub: 'transcoded files', ...x })
+const api = (x: E = {}): SceneEntity => ({ kind: 'service', x: -16, y: 0, label: 'Upload API', sub: 'Go, net/http', ...x })
+const queue = (count: number, x: E = {}): SceneEntity => ({ kind: 'queue', x: -6, y: 0, label: 'transcode jobs', sub: 'visibility timeout 60 s', count, capacity: 10, ...x })
+const WY = [-14, -5, 4, 13]
+const worker = (n: number, x: E = {}): SceneEntity => ({ kind: 'worker', x: 8, y: WY[n - 1], label: `Worker ${n}`, sub: 'prefetch 10 jobs', load: 0.6, ...x })
+const store = (x: E = {}): SceneEntity => ({ kind: 'storage', x: 16, y: 0, label: 'episode audio', sub: 'transcoded files', ...x })
 
 const down = (text: string): E => ({ state: 'down', load: 0, tags: [{ text, tone: 'red', icon: 'alert' }] })
 const booting: E = { state: 'slow', load: 0.2, tags: [{ text: 'booting · 40 s', tone: 'amber', icon: 'hourglass' }] }
@@ -32,7 +32,7 @@ const scene = (o: Opts): Scene => {
   const links: Record<string, SceneLink> = { aq: { from: 'api', to: 'queue', label: 'new uploads' } }
   for (let n = 1; n <= 4; n++) {
     links[`q${n}`] = { from: 'queue', to: `w${n}`, fail: o.poisoned.includes(n) ? 0.6 : 0 }
-    links[`s${n}`] = { from: `w${n}`, to: 'store' }
+    links[`s${n}`] = { from: `w${n}`, to: 'store', via: n === 1 ? [[16, WY[0]]] : n === 4 ? [[16, WY[3]]] : undefined }
   }
   const flows: SceneFlow[] = [{ route: ['aq'], rate: 2, kind: 'msg' }]
   if (o.healthy.length) {
@@ -130,7 +130,7 @@ export const item: Incident = {
         poisoned: [],
         rate: 0.6,
         extra: {
-          entities: { api: api({ tags: [{ text: '18k episodes "processing"', tone: 'red', icon: 'alert' }] }) },
+          entities: { api: api({ tags: [{ text: '18k "processing"', tone: 'red', icon: 'alert' }] }) },
         },
       }),
       values: { backlog: ['0 (deleted)', 'warn'], up: ['4 of 4', 'good'], oldest: ['none', 'none'], lost: ['18,214 uploads', 'bad'] },
@@ -172,8 +172,8 @@ export const item: Incident = {
         rate: 2.6,
         extra: {
           entities: {
-            dlq: { kind: 'queue', x: -5, y: 8, label: 'dead letters', sub: 'ep-55120 + its error', count: 1, capacity: 10, state: 'new', tags: [{ text: 'parked after 3 tries', tone: 'amber', icon: 'flag' }] },
-            alert: { kind: 'monitor', x: -13, y: 8, label: 'on-call alert', sub: 'dead letters > 0', state: 'new', tags: [{ text: 'paged once', tone: 'blue', icon: 'alert' }] },
+            dlq: { kind: 'queue', x: -6, y: 12, label: 'dead letters', sub: 'ep-55120 + its error', count: 1, capacity: 10, state: 'new', tags: [{ text: 'parked after 3 tries', tone: 'amber', icon: 'flag' }] },
+            alert: { kind: 'monitor', x: -14, y: 12, label: 'on-call alert', sub: 'dead letters > 0', state: 'new', tags: [{ text: 'paged once', tone: 'blue', icon: 'alert' }] },
           },
           links: {
             qd: { from: 'queue', to: 'dlq', label: 'after 3 failures', style: 'dashed' },

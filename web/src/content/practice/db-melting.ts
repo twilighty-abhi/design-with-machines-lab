@@ -5,12 +5,12 @@ import type { Scene, SceneEntity, SceneLink } from '../../types/story.ts'
 // Show pages are read all day; hosts edit show details a few times a week.
 type E = Partial<SceneEntity>
 
-const listeners = (x: E = {}): SceneEntity => ({ kind: 'users', x: 0, y: -12, count: 9, label: 'Listeners', sub: 'opening show pages', ...x })
-const lb = (x: E = {}): SceneEntity => ({ kind: 'lb', x: 0, y: -6, label: 'Load balancer', ...x })
+const listeners = (x: E = {}): SceneEntity => ({ kind: 'users', x: 0, y: -14, count: 9, label: 'Listeners', sub: 'opening show pages', ...x })
+const lb = (x: E = {}): SceneEntity => ({ kind: 'lb', x: 0, y: -8, label: 'Load balancer', ...x })
 const api = (name: string, ax: number, load: number, x: E = {}): SceneEntity => ({
   kind: 'server', x: ax, y: -1, label: name, sub: 'Go API', go: 'http.Server', load, ...x,
 })
-const pg = (load: number, x: E = {}): SceneEntity => ({ kind: 'db', x: 0, y: 7, label: 'Postgres', sub: 'one primary', load, ...x })
+const pg = (load: number, x: E = {}): SceneEntity => ({ kind: 'db', x: 2, y: 11, label: 'Postgres', sub: 'one primary', load, ...x })
 
 const base = (apiLoad: number, dbLoad: number, db: E = {}, dbFail = 0): Scene => ({
   entities: {
@@ -35,14 +35,14 @@ const base = (apiLoad: number, dbLoad: number, db: E = {}, dbFail = 0): Scene =>
 })
 
 const sixServers = (): Scene => {
-  const xs = [-10, -6, -2, 2, 6, 10]
+  const xs = [-12, -7, -2, 3, 8, 13]
   const entities: Record<string, SceneEntity> = { listeners: listeners(), lb: lb() }
   const links: Record<string, SceneLink> = { ul: { from: 'listeners', to: 'lb' } }
   xs.forEach((x, i) => {
     const id = `s${i}`
     entities[id] = api(`API ${i + 1}`, x, 0.12, i >= 2 ? { state: 'new' } : {})
-    links[`l${i}`] = { from: 'lb', to: id }
-    links[`d${i}`] = { from: id, to: 'db', fail: 0.2 }
+    links[`l${i}`] = { from: 'lb', to: id, via: [[x, -8]] }
+    links[`d${i}`] = { from: id, to: 'db', fail: 0.2, via: [[x, 11]] }
   })
   entities.db = pg(0.99, {
     state: 'hot',
@@ -142,7 +142,7 @@ export const item: Incident = {
           lb: lb(),
           a: api('API 1', -4, 0.28),
           b: api('API 2', 4, 0.28),
-          cache: { kind: 'cache', x: -9, y: 6, label: 'Redis', sub: 'show pages, 60 s TTL', load: 0.35, state: 'new', tags: [{ text: 'hit rate 92%', tone: 'green', icon: 'check' }] },
+          cache: { kind: 'cache', x: -11, y: 8, label: 'Redis', sub: 'show pages, 60 s TTL', load: 0.35, state: 'new', tags: [{ text: 'hit rate 92%', tone: 'green', icon: 'check' }] },
           db: pg(0.18, { tags: [{ text: 'CPU 18%', tone: 'green', icon: 'check' }] }),
         },
         links: {
@@ -150,7 +150,7 @@ export const item: Incident = {
           la: { from: 'lb', to: 'a' },
           lbb: { from: 'lb', to: 'b' },
           ac: { from: 'a', to: 'cache' },
-          bc: { from: 'b', to: 'cache', via: [[4, 3], [-9, 3]] },
+          bc: { from: 'b', to: 'cache', via: [[4, 3], [-11, 3]] },
           ad: { from: 'a', to: 'db' },
           bd: { from: 'b', to: 'db' },
         },

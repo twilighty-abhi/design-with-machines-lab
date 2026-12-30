@@ -20,7 +20,7 @@ const fleet = (load: number, a: Partial<SceneEntity> = {}, b: Partial<SceneEntit
   c: server(13, 'API 3', load, c),
 })
 const db = (load: number, tags?: SceneTag[], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', ...at(0, 16), label: 'Postgres primary', sub: 'products', load, tags, ...extra,
+  kind: 'db', ...at(0, 21), label: 'Postgres primary', sub: 'products', load, tags, ...extra,
 })
 // The requirement card: the yardstick every option is held against.
 const spec = (verdict?: SceneTag): SceneEntity => ({
@@ -410,10 +410,10 @@ func (c *TTLCache) Set(id int64, p Product) {
       metrics: { p99: 40, dbCpu: 15, stale: '30 s', cost: 0 },
       scene: decided({
         adr: {
-          kind: 'note', ...at(28, 12), label: 'ADR-0012: cache pages', sub: 'revisit: hit rate < 80%',
+          kind: 'note', ...at(24, 16), label: 'ADR-0012: cache pages', sub: 'revisit: hit rate < 80%',
           tags: [{ text: 'or > 20 instances', icon: 'flag' }, { text: 'two-way door', tone: 'green', icon: 'undo' }],
         },
-        mon: { kind: 'monitor', ...at(-30, 14), label: 'Dashboard', sub: 'revisit triggers', tags: [{ text: 'hit rate 91%', tone: 'green', icon: 'gauge' }, { text: '3 instances', icon: 'server' }] },
+        mon: { kind: 'monitor', ...at(-26, 18), label: 'Dashboard', sub: 'revisit triggers', tags: [{ text: 'hit rate 91%', tone: 'green', icon: 'gauge' }, { text: '3 instances', icon: 'server' }] },
       }),
     },
     {

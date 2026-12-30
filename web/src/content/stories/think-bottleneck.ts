@@ -2,23 +2,23 @@ import type { Scene, SceneEntity, SceneFlow, SceneLink, SceneTag, Story } from '
 
 // --- scene helpers (local to this story) -----------------------------------
 // One Go checkout API, its database/sql pool and the orders database, plus a dashboard.
-const shoppers = (count = 10, label = 'sale shoppers'): SceneEntity => ({ kind: 'users', x: 0, y: -9, count, label })
+const shoppers = (count = 10, label = 'sale shoppers'): SceneEntity => ({ kind: 'users', x: -2, y: -13, count, label })
 const api = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: 0, y: -3, label: 'checkout API', sub: 'Go · 4 vCPU', go: 'http.Server', load: 0.31, ...extra,
+  kind: 'server', x: 0, y: -5, label: 'checkout API', sub: 'Go · 4 vCPU', go: 'http.Server', load: 0.31, ...extra,
 })
 const pool = (inUse: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'channel', x: 0, y: 2, label: 'conn pool', sub: 'MaxOpenConns 10', go: 'sql.DB', count: inUse, capacity: 10, ...extra,
+  kind: 'channel', x: 0, y: 3, label: 'conn pool', sub: 'MaxOpenConns 10', go: 'sql.DB', count: inUse, capacity: 10, ...extra,
 })
 const ordersDb = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: 0, y: 7, label: 'orders db', sub: 'PostgreSQL', load, ...extra,
+  kind: 'db', x: 1, y: 12, label: 'orders db', sub: 'PostgreSQL', load, ...extra,
 })
-const dash = (tags?: SceneTag[]): SceneEntity => ({ kind: 'monitor', x: 8, y: -3, label: 'dashboards', sub: 'metrics + profiles', tags })
+const dash = (tags?: SceneTag[]): SceneEntity => ({ kind: 'monitor', x: 10, y: -4, label: 'dashboards', sub: 'metrics + profiles', tags })
 const line = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'queue', x: -9, y: 1, label: 'waiting for a conn', sub: 'parked goroutines', count: 12,
+  kind: 'queue', x: -11, y: 1, label: 'waiting for a conn', sub: 'parked goroutines', count: 12,
   tags: [{ text: '~160 waiting', tone: 'red', icon: 'hourglass' }], ...extra,
 })
 const inventory = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: 7, y: 7, label: 'inventory svc', sub: 'shares orders db', ...extra,
+  kind: 'service', x: 13, y: 3, label: 'inventory svc', sub: 'shares orders db', ...extra,
 })
 
 const baseLinks = (extra: Record<string, SceneLink> = {}): Record<string, SceneLink> => ({
@@ -135,13 +135,13 @@ export const story: Story = {
       predict: { question: 'Will a second API server bring the p99 back down?', hint: 'Ask what both servers share.' },
       scene: {
         entities: {
-          users: { ...shoppers(), x: 3, y: -13 },
-          api: api({ x: -4, load: 0.16, tags: [{ text: 'CPU 16%', tone: 'green' }] }),
-          api2: { kind: 'server', x: 4, y: -3, label: 'checkout API 2', sub: 'Go · 4 vCPU', go: 'http.Server', load: 0.16, state: 'new', tags: [{ text: 'CPU 16%', tone: 'green' }] },
-          pool: pool(10, { x: -4, tags: [{ text: '10 / 10', tone: 'red' }] }),
-          pool2: pool(10, { x: 4, tags: [{ text: '10 / 10', tone: 'red' }] }),
-          db: ordersDb(0.95, { x: -2, y: 11, state: 'hot', tags: [{ text: '20 queries at once', tone: 'red', icon: 'alert' }] }),
-          mon: { ...dash([{ text: 'p99 1.6 s', tone: 'red', icon: 'alert' }]), x: 11, y: -4 },
+          users: { ...shoppers(), x: 3, y: -15 },
+          api: api({ x: -4, y: -5, load: 0.16, tags: [{ text: 'CPU 16%', tone: 'green' }] }),
+          api2: { kind: 'server', x: 4, y: -6, label: 'checkout API 2', sub: 'Go · 4 vCPU', go: 'http.Server', load: 0.16, state: 'new', tags: [{ text: 'CPU 16%', tone: 'green' }] },
+          pool: pool(10, { x: -4, y: 3, tags: [{ text: '10 / 10', tone: 'red' }] }),
+          pool2: pool(10, { x: 4, y: 3, tags: [{ text: '10 / 10', tone: 'red' }] }),
+          db: ordersDb(0.95, { x: -4, y: 15, state: 'hot', tags: [{ text: '20 queries at once', tone: 'red', icon: 'alert' }] }),
+          mon: { ...dash([{ text: 'p99 1.6 s', tone: 'red', icon: 'alert' }]), x: 12, y: -5 },
         },
         links: {
           ua: { from: 'users', to: 'api' },
@@ -150,7 +150,7 @@ export const story: Story = {
           ap2: { from: 'api2', to: 'pool2' },
           pd: { from: 'pool', to: 'db' },
           p2d: { from: 'pool2', to: 'db' },
-          am: { from: 'api', to: 'mon', style: 'dashed' },
+          am: { from: 'api', to: 'mon', style: 'dashed', via: [[-4, -1.5], [12, -1.5]] },
         },
         flows: [
           { route: ['ua', 'ap', 'pd'], rate: 1.3, back: true, pattern: ['slow', 'slow', 'req'] },
@@ -422,13 +422,13 @@ defer rows.Close()`,
       metrics: { rps: 2700, p99: 110, errors: 0, suspect: 'none at 2,700/s' },
       scene: {
         entities: {
-          users: { ...shoppers(12, 'load test'), x: 3, y: -13 },
-          api: api({ x: -4, load: 0.47, tags: [{ text: 'CPU 47%', tone: 'green' }] }),
-          api2: { kind: 'server', x: 4, y: -3, label: 'checkout API 2', sub: 'Go · 4 vCPU', go: 'http.Server', load: 0.47, tags: [{ text: 'CPU 47%', tone: 'green' }] },
-          pool: pool(3, { x: -4 }),
-          pool2: pool(3, { x: 4 }),
-          db: ordersDb(0.3, { x: -2, y: 11, tags: [{ text: 'CPU 30%', tone: 'green' }] }),
-          mon: { ...dash([{ text: 'p99 110 ms', tone: 'green', icon: 'check' }]), x: 11, y: -4 },
+          users: { ...shoppers(12, 'load test'), x: 3, y: -15 },
+          api: api({ x: -4, y: -5, load: 0.47, tags: [{ text: 'CPU 47%', tone: 'green' }] }),
+          api2: { kind: 'server', x: 4, y: -6, label: 'checkout API 2', sub: 'Go · 4 vCPU', go: 'http.Server', load: 0.47, tags: [{ text: 'CPU 47%', tone: 'green' }] },
+          pool: pool(3, { x: -4, y: 3 }),
+          pool2: pool(3, { x: 4, y: 3 }),
+          db: ordersDb(0.3, { x: -4, y: 15, tags: [{ text: 'CPU 30%', tone: 'green' }] }),
+          mon: { ...dash([{ text: 'p99 110 ms', tone: 'green', icon: 'check' }]), x: 12, y: -5 },
         },
         links: {
           ua: { from: 'users', to: 'api' },
@@ -437,7 +437,7 @@ defer rows.Close()`,
           ap2: { from: 'api2', to: 'pool2' },
           pd: { from: 'pool', to: 'db' },
           p2d: { from: 'pool2', to: 'db' },
-          am: { from: 'api', to: 'mon', style: 'dashed' },
+          am: { from: 'api', to: 'mon', style: 'dashed', via: [[-4, -1.5], [12, -1.5]] },
         },
         flows: [
           { route: ['ua', 'ap', 'pd'], rate: 2.5, back: true },

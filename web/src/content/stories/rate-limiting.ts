@@ -6,7 +6,7 @@ const users = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'users', x: -6, y: -11, count: 8, label: 'App users', sub: 'many keys, low rate', ...extra,
 })
 const partner = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'job', x: 6, y: -11, label: 'Partner batch job', sub: 'one API key', ...extra,
+  kind: 'job', x: 6, y: -14, label: 'Partner batch job', sub: 'one API key', ...extra,
 })
 const gw = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'gateway', x: 0, y: -4, label: 'API gateway', sub: 'Go reverse proxy', ...extra,
@@ -46,12 +46,12 @@ const twoGw = (o: { gw?: Partial<SceneEntity>; gw2?: Partial<SceneEntity>; redis
   const e: Scene['entities'] = {
     users: users(),
     partner: partner({ tags: [{ text: o.partnerTag ?? '3,000 req/s', tone: o.partnerTone ?? 'red', icon: 'zap' }] }),
-    lb: { kind: 'lb', x: 0, y: -7, label: 'Load balancer' },
+    lb: { kind: 'lb', x: 2, y: -9, label: 'Load balancer' },
     gw: gw({ x: -6, y: -2, label: 'Gateway 1', tags: [limiterTag], ...o.gw }),
     gw2: gw({ x: 6, y: -2, label: 'Gateway 2', tags: [limiterTag], ...o.gw2 }),
     api: api(o.api ?? 0.42, { y: 5 }),
   }
-  if (o.redis !== null) e.redis = { kind: 'kv', x: 0, y: -2, label: 'Redis', sub: 'shared counters', ...o.redis }
+  if (o.redis !== null) e.redis = { kind: 'kv', x: 0, y: -1, label: 'Redis', sub: 'shared counters', ...o.redis }
   return e
 }
 const twoGwLinks = (withRedis: boolean): Record<string, SceneLink> => ({
@@ -144,7 +144,7 @@ export const story: Story = {
         ...limited({}, 3),
         entities: {
           ...limited().entities,
-          bu: bucket(-8, 'bucket: app key', 7),
+          bu: bucket(-10, 'bucket: app key', 7),
           bp: bucket(8, 'bucket: partner', 0, { state: 'hot', tags: [{ text: 'empty', tone: 'red' }] }),
         },
       },
@@ -313,7 +313,7 @@ func (l *limiters) wrap(next http.Handler) http.Handler {
       scene: {
         entities: {
           ...twoGw({ api: 0.58, gw: { tags: [{ text: 'per user', icon: 'user' }, { text: 'per tenant', icon: 'users' }] }, gw2: { tags: [{ text: 'per user', icon: 'user' }, { text: 'per tenant', icon: 'users' }] } }),
-          partner: { kind: 'users', x: 6, y: -11, count: 12, label: 'Tenant: Inkwell', sub: '5,000 employees', tags: [{ text: 'plan: 1,200/s', tone: 'amber', icon: 'gauge' }] },
+          partner: { kind: 'users', x: 7, y: -16, count: 12, label: 'Tenant: Inkwell', sub: '5,000 employees', tags: [{ text: 'plan: 1,200/s', tone: 'amber', icon: 'gauge' }] },
         },
         links: twoGwLinks(true),
         flows: [

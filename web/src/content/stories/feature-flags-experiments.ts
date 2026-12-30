@@ -6,22 +6,22 @@ const users = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
 })
 const lb = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'lb', x: -7, y: 0, label: 'Load balancer', ...extra })
 const api = (n: 1 | 2, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: 0, y: n === 1 ? -4 : 4, label: `checkout-api ${n}`, sub: 'Go service', go: 'http.Server', load: 0.4, ...extra,
+  kind: 'server', x: n === 1 ? -2 : 0, y: n === 1 ? -7 : 5, label: `checkout-api ${n}`, sub: 'Go service', go: 'http.Server', load: 0.4, ...extra,
 })
 const db = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: 8, y: 0, label: 'orders db', sub: 'PostgreSQL', load: 0.35, ...extra,
+  kind: 'db', x: 12, y: 1, label: 'orders db', sub: 'PostgreSQL', load: 0.35, ...extra,
 })
 const flagsvc = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: 6, y: -10, label: 'flag service', sub: 'rules · audit log', ...extra,
+  kind: 'service', x: 9, y: -8, label: 'flag service', sub: 'rules · audit log', ...extra,
 })
 const topic = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'topic', x: 8, y: 8, label: 'exposure events', sub: 'flag · variant · user', ...extra,
+  kind: 'topic', x: 7, y: 8, label: 'exposure events', sub: 'flag · variant · user', ...extra,
 })
 const analysis = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'job', x: 14, y: 8, label: 'experiment analysis', sub: 'joins exposures + orders', ...extra,
+  kind: 'job', x: 15, y: 6, label: 'experiment analysis', sub: 'joins exposures + orders', ...extra,
 })
 const mon = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'monitor', x: -9, y: -6, label: 'Dashboards', sub: 'split by variant', ...extra,
+  kind: 'monitor', x: -9, y: -7, label: 'Dashboards', sub: 'split by variant', ...extra,
 })
 
 const baseLinks = (): Record<string, SceneLink> => ({
@@ -292,7 +292,7 @@ func variant(expKey, userID string, treatmentPct int) string {
           db: db(),
           flags: flagsvc({ tags: [{ text: 'audit: on-call, 19:42', icon: 'file' }] }),
           fraud: { kind: 'service', x: 13, y: -4, label: 'fraud-check v2', sub: 'new path only', state: 'slow', tags: [{ text: 'p99 2.1 s', tone: 'amber', icon: 'hourglass' }] },
-          oncall: { kind: 'user', x: -4, y: -12, label: 'on-call engineer', sub: 'flag console', tags: [{ text: 'flip: off', tone: 'red', icon: 'ban' }] },
+          oncall: { kind: 'user', x: -2, y: -16, label: 'on-call engineer', sub: 'flag console', tags: [{ text: 'flip: off', tone: 'red', icon: 'ban' }] },
         },
         links: {
           ...baseLinks(), ...streamLinks(),

@@ -5,13 +5,19 @@ import type { Scene, SceneEntity, SceneLink } from '../../types/story.ts'
 // A celebrity premiere puts most of the traffic on one video, so on one shard.
 type E = Partial<SceneEntity>
 
-const viewers = (x: E = {}): SceneEntity => ({ kind: 'users', x: 0, y: -12, count: 10, label: 'Viewers', sub: 'one premiere, 1.8M live', ...x })
+const viewers = (x: E = {}): SceneEntity => ({ kind: 'users', x: -2, y: -13, count: 10, label: 'Viewers', sub: 'one premiere, 1.8M live', ...x })
 const api = (x: E = {}): SceneEntity => ({ kind: 'server', x: 0, y: -6, label: 'comments API', sub: 'Go service', go: 'http.Server', load: 0.4, ...x })
 const shard = (n: number, sx: number, sy: number, load: number, x: E = {}): SceneEntity => ({
   kind: 'shard', x: sx, y: sy, label: `shard ${n}`, sub: 'hash(video_id)', load, ...x,
 })
 
-const POS: [number, number][] = [[-9, 3], [-3, 3], [3, 3], [9, 3], [-9, 9], [-3, 9], [3, 9], [9, 9]]
+// Shards sit in screen rows (y − x constant), 8 units apart, so a hot shard's tags clear its neighbour.
+// The second row (8-shard option) is offset half a step so its wires pass between the first row's shards.
+const POS: [number, number][] = [
+  [-10, -2], [-6, 2], [-2, 6], [2, 10],
+  [-14, 6], [-10, 10], [-6, 14], [-2, 18],
+]
+const VIA: ([number, number][] | undefined)[] = [undefined, undefined, undefined, undefined, undefined, [[-8, -6], [-8, 10]], undefined, [[-4, -6], [-4, 18]]]
 
 /** n shards; shard 3 (index 2) gets `hotShare` of the traffic, the rest share what is left. */
 const sharded = (n: number, loads: number[], hotShare: number, opts: { s3?: E; fail?: number; others?: E; extra?: Record<string, SceneEntity>; extraLinks?: Record<string, SceneLink> } = {}): Scene => {
@@ -23,7 +29,7 @@ const sharded = (n: number, loads: number[], hotShare: number, opts: { s3?: E; f
     const id = `s${i + 1}`
     const [x, y] = POS[i]
     entities[id] = shard(i + 1, x, y, loads[i], i === 2 ? opts.s3 : opts.others)
-    links[`a${i + 1}`] = { from: 'api', to: id, fail: i === 2 ? opts.fail ?? 0 : 0 }
+    links[`a${i + 1}`] = { from: 'api', to: id, via: VIA[i], fail: i === 2 ? opts.fail ?? 0 : 0 }
     fork.push(`a${i + 1}`)
     weights.push(i === 2 ? hotShare : (1 - hotShare) / (n - 1))
   }
@@ -132,7 +138,7 @@ export const item: Incident = {
         others: { tags: [{ text: '7731#… buckets', tone: 'violet', icon: 'split' }] },
         extra: {
           api: api({ tags: [{ text: 'likes summed, 1 s', tone: 'green', icon: 'timer' }] }),
-          cache: { kind: 'cache', x: -8, y: -5, label: 'Redis', sub: 'hot video comments', state: 'new', load: 0.4, tags: [{ text: 'rebuilt every 1 s', tone: 'green', icon: 'refresh' }] },
+          cache: { kind: 'cache', x: 6, y: -6, label: 'Redis', sub: 'hot video comments', state: 'new', load: 0.4, tags: [{ text: 'rebuilt every 1 s', tone: 'green', icon: 'refresh' }] },
         },
         extraLinks: { ac: { from: 'api', to: 'cache' } },
       }),

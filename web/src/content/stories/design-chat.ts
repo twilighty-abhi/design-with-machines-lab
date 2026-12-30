@@ -2,39 +2,39 @@ import type { SceneEntity, SceneFlow, SceneLink, Story } from '../../types/story
 
 // --- scene helpers (local to this story) -----------------------------------
 const base: Record<string, SceneEntity> = {
-  alice: { kind: 'phone', x: -11, y: -3, label: 'Alice' },
-  bob: { kind: 'phone', x: 11, y: -3, label: 'Bob' },
-  carol: { kind: 'phone', x: 11, y: 4, label: 'Carol' },
-  gw1: { kind: 'server', x: -6, y: -3, label: 'gateway 1', sub: 'holds WebSockets', go: 'http.Server', load: 0.5 },
-  gw2: { kind: 'server', x: 6, y: -3, label: 'gateway 2', sub: 'holds WebSockets', go: 'http.Server', load: 0.5 },
-  gw3: { kind: 'server', x: 6, y: 4, label: 'gateway 3', sub: 'holds WebSockets', go: 'http.Server', load: 0.5 },
-  registry: { kind: 'kv', x: 0, y: -9, label: 'connections', sub: 'user → gateway' },
-  bus: { kind: 'topic', x: 0, y: -4, label: 'gateway topics', sub: 'one per gateway' },
-  chatsvc: { kind: 'service', x: 0, y: 1, label: 'chat-svc', sub: 'Go, stateless', go: 'ChatService', load: 0.4 },
-  store: { kind: 'db', x: 0, y: 7, label: 'message store', sub: 'by chat, then seq', load: 0.4 },
-  push: { kind: 'worker', x: 6, y: 10, label: 'push-svc', sub: 'APNs / FCM' },
+  alice: { kind: 'phone', x: -9, y: -9, label: 'Alice' },
+  bob: { kind: 'phone', x: 10, y: 10, label: 'Bob' },
+  carol: { kind: 'phone', x: 1, y: 17, label: 'Carol' },
+  gw1: { kind: 'server', x: -5, y: -5, label: 'gateway 1', sub: 'holds WebSockets', go: 'http.Server', load: 0.5 },
+  gw2: { kind: 'server', x: 6, y: 6, label: 'gateway 2', sub: 'holds WebSockets', go: 'http.Server', load: 0.5 },
+  gw3: { kind: 'server', x: -4, y: 15, label: 'gateway 3', sub: 'holds WebSockets', go: 'http.Server', load: 0.5 },
+  registry: { kind: 'kv', x: 6, y: -8, label: 'connections', sub: 'user → gateway' },
+  bus: { kind: 'topic', x: 5, y: -1, label: 'gateway topics', sub: 'one per gateway' },
+  chatsvc: { kind: 'service', x: -3, y: 0, label: 'chat-svc', sub: 'Go, stateless', go: 'ChatService', load: 0.4 },
+  store: { kind: 'db', x: -12, y: 10, label: 'message store', sub: 'by chat, then seq', load: 0.4 },
+  push: { kind: 'worker', x: -8, y: 14, label: 'push-svc', sub: 'APNs / FCM' },
 }
 
 const allLinks: Record<string, SceneLink> = {
   a1: { from: 'alice', to: 'gw1', label: 'WebSocket' },
   b1: { from: 'bob', to: 'gw1', label: 'WebSocket' },
   b2: { from: 'bob', to: 'gw2', label: 'WebSocket' },
-  b3: { from: 'bob', to: 'gw3', via: [[9, -3], [9, 1]] },
+  b3: { from: 'bob', to: 'gw3' },
   c3: { from: 'carol', to: 'gw3' },
-  g12: { from: 'gw1', to: 'gw2', via: [[-6, -6], [6, -6]] },
+  g12: { from: 'gw1', to: 'gw2' },
   r1: { from: 'gw1', to: 'registry', style: 'beat' },
-  r2: { from: 'gw2', to: 'registry', style: 'beat' },
-  r3: { from: 'gw3', to: 'registry', style: 'beat', via: [[8, 4], [8, -9]] },
+  r2: { from: 'gw2', to: 'registry', via: [[10, 6], [10, -8]], style: 'beat' },
+  r3: { from: 'gw3', to: 'registry', via: [[1, 15], [1, -8]], style: 'beat' },
   g1c: { from: 'gw1', to: 'chatsvc' },
   g2c: { from: 'gw2', to: 'chatsvc' },
   cb: { from: 'chatsvc', to: 'bus' },
-  bg1: { from: 'bus', to: 'gw1' },
+  bg1: { from: 'bus', to: 'gw1', via: [[5, -5]] },
   bg2: { from: 'bus', to: 'gw2' },
-  bg3: { from: 'bus', to: 'gw3', via: [[3, -4], [3, 4]] },
-  cr: { from: 'chatsvc', to: 'registry', via: [[-3, 1], [-3, -9]] },
+  bg3: { from: 'bus', to: 'gw3', via: [[3, 0], [3, 15]] },
+  cr: { from: 'chatsvc', to: 'registry' },
   cs: { from: 'chatsvc', to: 'store' },
-  cp: { from: 'chatsvc', to: 'push', via: [[4, 1], [4, 10]], style: 'dashed' },
-  pb: { from: 'push', to: 'bob', via: [[12, 10], [12, -3]], style: 'dashed' },
+  cp: { from: 'chatsvc', to: 'push', style: 'dashed' },
+  pb: { from: 'push', to: 'bob', style: 'dashed' },
 }
 
 type Over = Partial<Record<string, Partial<SceneEntity>>>
@@ -134,7 +134,7 @@ export const story: Story = {
       changes: ['+ One chat server', '+ A WebSocket per phone', '~ The server holds connection state'],
       metrics: { conns: 50000, msgs: 400, p99: 30, lost: 0 },
       scene: {
-        entities: ents(['alice', 'bob', 'gw1'], { gw1: { x: 0, label: 'chat server', state: 'new', tags: [{ text: 'sockets: alice, bob', icon: 'network' }] } }),
+        entities: ents(['alice', 'bob', 'gw1'], { gw1: { x: 0, y: 0, label: 'chat server', state: 'new', tags: [{ text: 'sockets: alice, bob', icon: 'network' }] } }),
         links: links(['a1', 'b1']),
         flows: [{ route: ['a1', 'b1'], kind: 'msg', rate: 1.2 }],
       },
@@ -290,7 +290,7 @@ func (c *Client) writeLoop(ctx context.Context, ws Conn) {
       metrics: { conns: 15000000, msgs: 70000, p99: 90, lost: 0 },
       scene: {
         entities: ents([...core, 'push'], {
-          bob: { state: 'off', sub: 'offline, has up to #118', tags: [{ text: '8 new messages', icon: 'mail' }] },
+          bob: { state: 'off', sub: 'offline, up to #118', tags: [{ text: '8 new messages', icon: 'mail' }] },
           registry: { tags: [{ text: 'bob: no entry', tone: 'gray', icon: 'ban' }] },
           store: { tags: [{ text: 'chat 7: #119–#126 waiting', icon: 'hourglass' }] },
           push: { state: 'new' },

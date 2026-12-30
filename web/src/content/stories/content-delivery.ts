@@ -3,19 +3,19 @@ import type { SceneEntity, SceneFlow, SceneLink, Story } from '../../types/story
 // --- scene helpers (local to this story) -----------------------------------
 // A recipe site with one origin in Frankfurt and readers on other continents.
 const usp = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'users', x: -9, y: -7, count: 6, label: 'São Paulo readers', ...extra,
+  kind: 'users', x: -1.5, y: -15.5, count: 6, label: 'São Paulo readers', ...extra,
 })
 const usg = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'users', x: 9, y: -7, count: 6, label: 'Singapore readers', ...extra,
+  kind: 'users', x: 15.5, y: 1.5, count: 6, label: 'Singapore readers', ...extra,
 })
 const origin = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: 0, y: 7, label: 'Origin', sub: 'Frankfurt · Go API', go: 'http.Server', load, ...extra,
+  kind: 'server', x: -5.5, y: 13.5, label: 'Origin', sub: 'Frankfurt · Go API', go: 'http.Server', load, ...extra,
 })
 const edge = (x: number, label: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'cdn', x, y: -1, label, sub: 'CDN edge', load: 0.3, ...extra,
+  kind: 'cdn', x: x * 0.65, y: x * 0.65, label, sub: 'CDN edge', load: 0.3, ...extra,
 })
 const shield = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'cdn', x: 0, y: 2.5, label: 'Origin shield', sub: 'mid-tier cache', load: 0.25, ...extra,
+  kind: 'cdn', x: -4, y: 4, label: 'Origin shield', sub: 'mid-tier cache', load: 0.25, ...extra,
 })
 
 const edgeLinks = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
@@ -110,7 +110,7 @@ export const story: Story = {
           usp: usp(),
           usg: usg(),
           origin: origin(0.9, { state: 'hot' }),
-          bytes: { kind: 'note', x: 0, y: -5, label: 'HTML 20 KB · per user', sub: 'static 2.1 MB · shared' },
+          bytes: { kind: 'note', x: 6, y: -6, label: 'HTML 20 KB · per user', sub: 'static 2.1 MB · shared' },
         },
         links: { d1: { from: 'usp', to: 'origin' }, d2: { from: 'usg', to: 'origin' } },
         flows: [
@@ -245,7 +245,7 @@ func assets() http.Handler {
         entities: {
           usp: usp({ count: 12 }),
           usg: usg({ count: 12 }),
-          bots: { kind: 'users', x: 0, y: -8, count: 5, label: 'Botnet', tags: [{ text: 'junk requests', tone: 'red', icon: 'bug' }] },
+          bots: { kind: 'users', x: 7, y: -7, count: 5, label: 'Botnet', tags: [{ text: 'junk requests', tone: 'red', icon: 'bug' }] },
           esp: edge(-7, 'Edge São Paulo', { load: 0.8, tags: [{ text: 'absorbing', icon: 'shield' }] }),
           esg: edge(7, 'Edge Singapore', { load: 0.8, tags: [{ text: 'absorbing', icon: 'shield' }] }),
           origin: origin(0.45),

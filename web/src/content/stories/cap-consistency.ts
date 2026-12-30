@@ -4,11 +4,11 @@ import type { Scene, SceneEntity, SceneLink, SceneTag, Story } from '../../types
 // Two regions of a Go game backend. Mumbai holds the primary copy of every player's gem
 // balance; Frankfurt holds a second copy. Entity ids stay the same in every step.
 const regions = (): Record<string, SceneEntity> => ({
-  rM: { kind: 'region', x: -7, y: 0, w: 10, h: 17, label: 'Mumbai', sub: 'ap-south' },
-  rF: { kind: 'region', x: 7, y: 0, w: 10, h: 17, label: 'Frankfurt', sub: 'eu-central' },
+  rM: { kind: 'region', x: -7, y: -1, w: 10, h: 21, label: 'Mumbai', sub: 'ap-south' },
+  rF: { kind: 'region', x: 7, y: -1, w: 10, h: 21, label: 'Frankfurt', sub: 'eu-central' },
 })
 const players = (side: 'M' | 'F', extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'users', x: side === 'M' ? -7 : 7, y: -6, count: 6,
+  kind: 'users', x: side === 'M' ? -7 : 7, y: -9, count: 6,
   label: side === 'M' ? 'Players in Asia' : 'Players in Europe', ...extra,
 })
 const api = (side: 'M' | 'F', extra: Partial<SceneEntity> = {}): SceneEntity => ({
@@ -16,7 +16,7 @@ const api = (side: 'M' | 'F', extra: Partial<SceneEntity> = {}): SceneEntity => 
   sub: 'Go game API', go: 'http.Server', load: 0.4, ...extra,
 })
 const copy = (side: 'M' | 'F', tags?: SceneTag[], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: side === 'M' ? -7 : 7, y: 5, label: side === 'M' ? 'gems (Mumbai)' : 'gems (Frankfurt)',
+  kind: 'db', x: side === 'M' ? -7 : 7, y: 7, label: side === 'M' ? 'gems (Mumbai)' : 'gems (Frankfurt)',
   sub: side === 'M' ? 'primary copy' : 'second copy', tags, ...extra,
 })
 const base = (
@@ -236,7 +236,7 @@ export const story: Story = {
       scene: {
         entities: {
           ...base({ db: [{ text: 'v42 ✓', tone: 'green', icon: 'check' }] }, { db: [{ text: 'v41', tone: 'gray' }] }),
-          dbS: { kind: 'db', x: 0, y: 11, label: 'gems (Singapore)', sub: 'third copy', state: 'new', tags: [{ text: 'v42 ✓', tone: 'green', icon: 'check' }] },
+          dbS: { kind: 'db', x: 0, y: 15, label: 'gems (Singapore)', sub: 'third copy', state: 'new', tags: [{ text: 'v42 ✓', tone: 'green', icon: 'check' }] },
         },
         links: {
           ...links({ style: 'dashed', label: 'catching up' }),
@@ -290,7 +290,7 @@ export const story: Story = {
             { api: { tags: [{ text: 'buy: quorum', tone: 'violet', icon: 'lock' }] } },
             { api: { tags: [{ text: 'presence: local', tone: 'green', icon: 'zap' }] } },
           ),
-          dbS: { kind: 'db', x: 0, y: 11, label: 'gems (Singapore)', sub: 'third copy' },
+          dbS: { kind: 'db', x: 0, y: 15, label: 'gems (Singapore)', sub: 'third copy' },
         },
         links: { ...links(), mS: { from: 'dbM', to: 'dbS' }, fS: { from: 'dbF', to: 'dbS' } },
         flows: [
@@ -315,7 +315,7 @@ export const story: Story = {
           { db: [{ text: 'guild: "Night Owls"', tone: 'green', icon: 'check' }] },
           { db: [{ text: 'lag 2 s', tone: 'amber', icon: 'clock' }, { text: 'old name', tone: 'amber' }], dbx: { state: 'slow' }, api: { tags: [{ text: 'read-your-writes', tone: 'violet', icon: 'user' }] } },
         ),
-        links: { ...links({ style: 'dashed', label: 'async' }), fM: { from: 'apiF', to: 'dbM', via: [[0, -1], [0, 5]] } },
+        links: { ...links({ style: 'dashed', label: 'async' }), fM: { from: 'apiF', to: 'dbM', via: [[0, -1], [0, 7]] } },
         flows: [
           { route: ['uFa', 'fM'], kind: 'write', rate: 0.6, back: true },
           { route: ['uFa', 'fM'], rate: 0.8, back: true },
@@ -341,12 +341,12 @@ export const story: Story = {
             { db: [{ text: 'lag 0 s', tone: 'green', icon: 'activity' }] },
             { api: { tags: [{ text: 'spends refused', tone: 'amber', icon: 'ban' }] }, db: [{ text: 'lag 41 s', tone: 'red', icon: 'clock' }] },
           ),
-          mon: { kind: 'monitor', x: 0, y: -13, label: 'Dashboards', sub: 'lag · conflicts · 503s', state: 'new', tags: [{ text: 'drill running', tone: 'violet', icon: 'flag' }] },
+          mon: { kind: 'monitor', x: 0, y: -16, label: 'Dashboards', sub: 'lag · conflicts · 503s', state: 'new', tags: [{ text: 'drill running', tone: 'violet', icon: 'flag' }] },
         },
         links: {
           ...links({ style: 'cut', label: 'drill: blocked' }),
-          mM: { from: 'mon', to: 'apiM', via: [[-3, -13], [-3, -1]] },
-          mF: { from: 'mon', to: 'apiF', via: [[3, -13], [3, -1]] },
+          mM: { from: 'mon', to: 'apiM', via: [[-3, -16], [-3, -1]] },
+          mF: { from: 'mon', to: 'apiF', via: [[3, -16], [3, -1]] },
         },
         flows: [
           { route: ['uMa', 'aM'], kind: 'write', rate: 0.8, back: true },

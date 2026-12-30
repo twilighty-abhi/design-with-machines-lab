@@ -61,6 +61,11 @@ jobs:
       - name: Stories are valid
         working-directory: web
         run: node scripts/check-stories.ts
+      - name: Scene layouts do not collide
+        # Projects every scene (stories, practice, blueprints) with the engine's own geometry and
+        # fails on overlapping drawings, labels, tags and wires through boxes; warnings are listed.
+        working-directory: web
+        run: node scripts/check-scene-layout.ts --strict --top=15
       - name: Lab engine tests
         run: for t in web/src/labs/*/*.test.ts web/src/viz/c/sim.test.ts web/src/viz/sd/models.test.ts; do echo "==> $t"; node "$t"; done
 

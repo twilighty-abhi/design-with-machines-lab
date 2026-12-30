@@ -7,7 +7,7 @@ type E = Partial<SceneEntity>
 
 const author = (x: E = {}): SceneEntity => ({ kind: 'user', x: 0, y: -11, label: 'Freelancer', sub: 'edits their profile', ...x })
 const api = (x: E = {}): SceneEntity => ({ kind: 'server', x: 0, y: -4, label: 'profiles API', sub: 'Go service', go: 'http.Server', load: 0.35, ...x })
-const primary = (load: number, x: E = {}): SceneEntity => ({ kind: 'db', x: -7, y: 4, label: 'primary', sub: 'all writes', load, ...x })
+const primary = (load: number, x: E = {}): SceneEntity => ({ kind: 'db', x: -9, y: 6, label: 'primary', sub: 'all writes', load, ...x })
 const replica = (n: number, rx: number, ry: number, load: number, x: E = {}): SceneEntity => ({
   kind: 'replica', x: rx, y: ry, label: `replica ${n}`, sub: 'async', load, ...x,
 })
@@ -41,9 +41,9 @@ const scene = (o: Opts): Scene => ({
     ua: { from: 'author', to: 'api' },
     ap: { from: 'api', to: 'primary' },
     ar1: { from: 'api', to: 'r1', fail: o.stale ?? 0, style: o.readsToPrimary ? 'off' : 'solid' },
-    ar2: { from: 'api', to: 'r2', fail: o.stale ?? 0, style: o.readsToPrimary ? 'off' : 'solid' },
+    ar2: { from: 'api', to: 'r2', via: [[9, -4]], fail: o.stale ?? 0, style: o.readsToPrimary ? 'off' : 'solid' },
     rep1: { from: 'primary', to: 'r1', style: o.repStyle ?? 'dashed', label: o.repLabel ?? 'async' },
-    rep2: { from: 'primary', to: 'r2', style: o.repStyle ?? 'dashed', via: [[-7, 12], [9, 12]] },
+    rep2: { from: 'primary', to: 'r2', style: o.repStyle ?? 'dashed', via: [[-9, 12], [9, 12]] },
     ...o.extra?.links,
   },
   flows: [
@@ -162,16 +162,16 @@ export const item: Incident = {
           primary: primary(0.48),
           r1: replica(1, 4, 3, 0.5, { tags: [{ text: 'lag 3 s', tone: 'amber', icon: 'clock' }] }),
           r2: replica(2, 9, 8, 0.5, { tags: [{ text: 'lag 4 s', tone: 'amber', icon: 'clock' }] }),
-          visitors: { kind: 'users', x: 10, y: -8, count: 6, label: 'Visitors', sub: 'browsing profiles' },
+          visitors: { kind: 'users', x: 12, y: -10, count: 6, label: 'Visitors', sub: 'browsing profiles' },
         },
         links: {
           ua: { from: 'author', to: 'api' },
           va: { from: 'visitors', to: 'api' },
           ap: { from: 'api', to: 'primary' },
           ar1: { from: 'api', to: 'r1' },
-          ar2: { from: 'api', to: 'r2' },
+          ar2: { from: 'api', to: 'r2', via: [[9, -4]] },
           rep1: { from: 'primary', to: 'r1', style: 'dashed', label: 'async' },
-          rep2: { from: 'primary', to: 'r2', style: 'dashed', via: [[-7, 12], [9, 12]] },
+          rep2: { from: 'primary', to: 'r2', style: 'dashed', via: [[-9, 12], [9, 12]] },
         },
         flows: [
           { route: ['ua', 'ap'], rate: 0.6, kind: 'write' },

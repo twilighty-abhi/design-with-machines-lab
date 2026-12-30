@@ -41,13 +41,13 @@ const reducer = (y: number, n: number, sub: string, load = 0.5, tags: SceneTag[]
 })
 const mrLinks = (): Record<string, SceneLink> => ({
   f1: { from: 'files', to: 'm1' }, f2: { from: 'files', to: 'm2' }, f3: { from: 'files', to: 'm3' },
-  m1a: { from: 'm1', to: 'r1' }, m1b: { from: 'm1', to: 'r2' },
+  m1a: { from: 'm1', to: 'r1' }, m1b: { from: 'm1', to: 'r2', via: [[1, -6]] },
   m2a: { from: 'm2', to: 'r1' }, m2b: { from: 'm2', to: 'r2' },
-  m3a: { from: 'm3', to: 'r1' }, m3b: { from: 'm3', to: 'r2' },
+  m3a: { from: 'm3', to: 'r1', via: [[0, 6]] }, m3b: { from: 'm3', to: 'r2' },
   r1w: { from: 'r1', to: 'wh' }, r2w: { from: 'r2', to: 'wh' },
 })
 const files = (x = -10, y = 0): SceneEntity => ({ kind: 'storage', x, y, label: 'Event files', sub: 'one folder per day' })
-const wh = (x = 11, y = 0): SceneEntity => ({ kind: 'db', x, y, label: 'Warehouse', sub: 'reports, SQL' })
+const wh = (x = 12, y = 1): SceneEntity => ({ kind: 'db', x, y, label: 'Warehouse', sub: 'reports, SQL' })
 
 export const story: Story = {
   id: 'batch-stream',
@@ -392,8 +392,8 @@ return commitOffset(ctx, w.LastOffset) // progress only after the write`,
           riders: riders(),
           trips: trips({ load: 0.75 }),
           events: events([{ text: '4 partitions', tone: 'blue', icon: 'split' }]),
-          proc: proc([{ text: 'partitions 0–1', tone: 'blue' }], { y: -3, load: 0.6 }),
-          proc2: proc([{ text: 'partitions 2–3', tone: 'blue' }], { y: 5, label: 'Stream processor 2', state: 'new', load: 0.6 }),
+          proc: proc([{ text: 'partitions 0–1', tone: 'blue' }], { x: 3, y: -5, load: 0.6 }),
+          proc2: proc([{ text: 'partitions 2–3', tone: 'blue' }], { y: 7, label: 'Stream processor 2', state: 'new', load: 0.6 }),
           live: live([{ text: 'lag 3 s (was 4 min)', tone: 'green', icon: 'gauge' }]),
         },
         links: {

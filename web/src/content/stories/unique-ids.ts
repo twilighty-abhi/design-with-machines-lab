@@ -2,7 +2,7 @@ import type { Scene, SceneEntity, SceneLink, Story } from '../../types/story.ts'
 
 // --- scene helpers (local to this story) -----------------------------------
 const api = (n: 1 | 2, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: n === 1 ? -6 : 6, y: -6, label: `orders-api ${n}`, sub: 'Go service', go: 'http.Server', load: 0.4, ...extra,
+  kind: 'server', x: n === 1 ? -6 : 7, y: n === 1 ? -4 : -6, label: `orders-api ${n}`, sub: 'Go service', go: 'http.Server', load: 0.4, ...extra,
 })
 const shard = (n: 1 | 2, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'shard', x: n === 1 ? -6 : 6, y: 3, label: `orders shard ${n}`, sub: 'PostgreSQL', load: 0.4, ...extra,
@@ -111,12 +111,12 @@ export const story: Story = {
         entities: {
           ...apis(),
           ...shards(),
-          ids: { kind: 'service', x: 0, y: -12, label: 'ID service', sub: 'next: 9002', go: 'NextID()', load: 0.75 },
+          ids: { kind: 'service', x: 0, y: -15, label: 'ID service', sub: 'next: 9002', go: 'NextID()', load: 0.75 },
         },
         links: {
           ...shardLinks,
-          i1: { from: 'api1', to: 'ids', via: [[-6, -12]] },
-          i2: { from: 'api2', to: 'ids', via: [[6, -12]] },
+          i1: { from: 'api1', to: 'ids', via: [[-6, -15]] },
+          i2: { from: 'api2', to: 'ids', via: [[7, -15]] },
         },
         flows: [
           { route: [['i1', 'i2']], pick: 'rr', kind: 'req', rate: 2.4, back: true },
@@ -139,12 +139,12 @@ export const story: Story = {
         entities: {
           ...apis({ tags: [{ text: 'block 10001–20000', icon: 'layers' }] }, { tags: [{ text: 'block 20001–30000', icon: 'layers' }] }),
           ...shards(),
-          ids: { kind: 'service', x: 0, y: -12, label: 'ID service', sub: 'next block: 30001', go: 'NextBlock()', load: 0.08 },
+          ids: { kind: 'service', x: 0, y: -15, label: 'ID service', sub: 'next block: 30001', go: 'NextBlock()', load: 0.08 },
         },
         links: {
           ...shardLinks,
-          i1: { from: 'api1', to: 'ids', via: [[-6, -12]], style: 'dashed' },
-          i2: { from: 'api2', to: 'ids', via: [[6, -12]], style: 'dashed' },
+          i1: { from: 'api1', to: 'ids', via: [[-6, -15]], style: 'dashed' },
+          i2: { from: 'api2', to: 'ids', via: [[7, -15]], style: 'dashed' },
         },
         flows: [
           { route: [['i1', 'i2']], pick: 'rr', kind: 'req', rate: 0.4, back: true },

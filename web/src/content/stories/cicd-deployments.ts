@@ -2,37 +2,39 @@ import type { SceneEntity, SceneLink, SceneTag, Story } from '../../types/story.
 
 // --- scene helpers (local to this story) -----------------------------------
 const dev = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'user', x: -11, y: 0, label: 'Developer', sub: 'small commits', ...extra,
+  kind: 'user', x: -1.5, y: -15.5, label: 'Developer', sub: 'small commits', ...extra,
 })
 const ci = (tags?: SceneTag[], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'ci', x: -6, y: 0, label: 'CI pipeline', sub: 'clean runner', tags, ...extra,
+  kind: 'ci', x: 2.5, y: -11.5, label: 'CI pipeline', sub: 'clean runner', tags, ...extra,
 })
 const registry = (sub = 'catalog:3f9c2a1', extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'storage', x: -6, y: -7, label: 'Image registry', sub, tags: [{ text: 'immutable', icon: 'box' }], ...extra,
+  kind: 'storage', x: 6.5, y: -7.5, label: 'Image registry', sub, tags: [{ text: 'immutable', icon: 'box' }], ...extra,
 })
 const staging = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: 2, y: -7, label: 'Staging', sub: 'catalog:3f9c2a1', go: 'http.Server', ...extra,
+  kind: 'server', x: 11, y: -3, label: 'Staging', sub: 'catalog:3f9c2a1', go: 'http.Server', ...extra,
 })
 const users = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'users', x: -4, y: 8, count: 8, label: 'Shoppers', ...extra,
+  kind: 'users', x: -8, y: -7, count: 8, label: 'Shoppers', ...extra,
 })
 const lb = (tags?: SceneTag[], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'lb', x: 2, y: 2, label: 'Load balancer', tags, ...extra,
+  kind: 'lb', x: -2.5, y: -2.5, label: 'Load balancer', tags, ...extra,
 })
-const prod = (y: number, name: string, version: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: 9, y, label: name, sub: `Catalog API ${version}`, go: 'http.Server', load: 0.4, ...extra,
+// prod slots: one row along the bottom of the screen
+const slot: Record<number, [number, number]> = { 1: [-9, 9], 2: [-5, 13], 3: [-1, 17] }
+const prod = (n: number, name: string, version: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
+  kind: 'server', x: slot[n][0], y: slot[n][1], label: name, sub: `Catalog API ${version}`, go: 'http.Server', load: 0.4, ...extra,
 })
 const fleet = (a: Partial<SceneEntity> = {}, b: Partial<SceneEntity> = {}, c: Partial<SceneEntity> = {}, v = ['v41', 'v41', 'v41']) => ({
-  p1: prod(-3, 'Prod 1', v[0], a),
+  p1: prod(1, 'Prod 1', v[0], a),
   p2: prod(2, 'Prod 2', v[1], b),
-  p3: prod(7, 'Prod 3', v[2], c),
+  p3: prod(3, 'Prod 3', v[2], c),
 })
 const monitor = (tags?: SceneTag[]): SceneEntity => ({
-  kind: 'monitor', x: 15, y: 2, label: 'Metrics', sub: 'errors, p99 by version', tags,
+  kind: 'monitor', x: 9.5, y: 9.5, label: 'Metrics', sub: 'errors, p99 by version', tags,
 })
 const link = (from: string, to: string, extra: Partial<SceneLink> = {}): SceneLink => ({ from, to, ...extra })
 const prodLinks = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
-  ul: link('users', 'lb', { via: [[2, 8]] }),
+  ul: link('users', 'lb'),
   l1: link('lb', 'p1', extra.l1),
   l2: link('lb', 'p2', extra.l2),
   l3: link('lb', 'p3', extra.l3),
@@ -93,8 +95,8 @@ export const story: Story = {
           p2: prod(2, 'Prod server', 'v?', { state: 'down', load: 0, tags: [{ text: 'won\'t start', tone: 'red', icon: 'alert' }] }),
         },
         links: {
-          dp: link('dev', 'p2', { via: [[-11, -3], [9, -3]], style: 'dashed', label: 'copy + restart' }),
-          ul: link('users', 'lb', { via: [[2, 8]] }),
+          dp: link('dev', 'p2', { via: [[3, -15.5]], style: 'dashed', label: 'copy + restart' }),
+          ul: link('users', 'lb'),
           l2: link('lb', 'p2'),
         },
         flows: [{ route: ['dp'], kind: 'msg', rate: 0.4 }, { route: ['ul', 'l2'], kind: 'fail', rate: 2 }],
@@ -246,7 +248,7 @@ func envOr(key, def string) string {
             { load: 0.6 },
           ),
         },
-        links: { ...prodLinks({ l2: { style: 'dashed' } }), r1: link('registry', 'p1', { via: [[-6, -3]], style: 'dashed', label: 'pull v42' }) },
+        links: { ...prodLinks({ l2: { style: 'dashed' } }), r1: link('registry', 'p1', { style: 'dashed', label: 'pull v42' }) },
         flows: [
           { route: ['ul', ['l1', 'l3']], pick: 'rr', rate: 3, back: true },
           { route: ['l1'], kind: 'ping', rate: 0.5, bounce: true },
@@ -293,10 +295,10 @@ func envOr(key, def string) string {
         entities: {
           users: users(),
           lb: lb([{ text: 'all → green', icon: 'split' }]),
-          blue: { kind: 'server', x: 9, y: -2, label: 'Blue', sub: 'Catalog API v41', go: 'http.Server', load: 0.05, state: 'off', tags: [{ text: 'standby', tone: 'gray', icon: 'undo' }] },
-          green: { kind: 'server', x: 9, y: 5, label: 'Green', sub: 'Catalog API v42', go: 'http.Server', load: 0.45, state: 'new', tags: [{ text: 'live', tone: 'green', icon: 'check' }] },
+          blue: { kind: 'server', x: -7.5, y: 9.5, label: 'Blue', sub: 'Catalog API v41', go: 'http.Server', load: 0.05, state: 'off', tags: [{ text: 'standby', tone: 'gray', icon: 'undo' }] },
+          green: { kind: 'server', x: -2, y: 15, label: 'Green', sub: 'Catalog API v42', go: 'http.Server', load: 0.45, state: 'new', tags: [{ text: 'live', tone: 'green', icon: 'check' }] },
         },
-        links: { ul: link('users', 'lb', { via: [[2, 8]] }), lbl: link('lb', 'blue', { style: 'off' }), lg: link('lb', 'green') },
+        links: { ul: link('users', 'lb'), lbl: link('lb', 'blue', { style: 'off' }), lg: link('lb', 'green') },
         flows: [{ route: ['ul', 'lg'], kind: 'mine', rate: 3, back: true }],
       },
     },
@@ -328,7 +330,7 @@ func envOr(key, def string) string {
           ),
           monitor: monitor([{ text: 'v42 worse: roll back', tone: 'red', icon: 'undo' }]),
         },
-        links: { ...prodLinks({ l3: { fail: 0.3 } }), m3: link('p3', 'monitor', { via: [[15, 7]], style: 'dashed' }), m2: link('p2', 'monitor', { style: 'dashed' }) },
+        links: { ...prodLinks({ l3: { fail: 0.3 } }), m3: link('p3', 'monitor', { style: 'dashed' }), m2: link('p2', 'monitor', { style: 'dashed' }) },
         flows: [
           { route: ['ul', ['l1', 'l2', 'l3']], pick: 'weights', weights: [0.475, 0.475, 0.05], rate: 4, back: true },
           { route: ['l3'], kind: 'mine', rate: 0.5, back: true },
@@ -362,13 +364,13 @@ func envOr(key, def string) string {
             { sub: 'Catalog API v42', tags: [{ text: 'ok', tone: 'green', icon: 'check' }] },
             ['v41', 'v41', 'v42'],
           ),
-          db: { kind: 'db', x: 15, y: 2, label: 'products table', sub: 'price → price_cents', tags: [{ text: 'renamed', tone: 'amber', icon: 'database' }] },
+          db: { kind: 'db', x: 9.5, y: 9.5, label: 'products table', sub: 'price → price_cents', tags: [{ text: 'renamed', tone: 'amber', icon: 'database' }] },
         },
         links: {
           ...prodLinks({ l1: { fail: 0.6 }, l2: { fail: 0.6 } }),
-          d1: link('p1', 'db', { via: [[15, -3]], fail: 0.9 }),
+          d1: link('p1', 'db', { fail: 0.9 }),
           d2: link('p2', 'db', { fail: 0.9 }),
-          d3: link('p3', 'db', { via: [[15, 7]] }),
+          d3: link('p3', 'db'),
         },
         flows: [
           { route: ['ul', ['l1', 'l2', 'l3']], pick: 'rr', rate: 3, back: true },
@@ -395,13 +397,13 @@ func envOr(key, def string) string {
           users: users(),
           lb: lb(),
           ...fleet({ tags: [{ text: 'flag: 1%', icon: 'flag' }] }, { tags: [{ text: 'flag: 1%', icon: 'flag' }] }, { tags: [{ text: 'flag: 1%', icon: 'flag' }] }, ['v42', 'v42', 'v42']),
-          flags: { kind: 'kv', x: 15, y: 2, label: 'Flag config', sub: 'new-ranking = 1%', state: 'new', tags: [{ text: 'kill switch', icon: 'ban' }] },
+          flags: { kind: 'kv', x: 9.5, y: 9.5, label: 'Flag config', sub: 'new-ranking = 1%', state: 'new', tags: [{ text: 'kill switch', icon: 'ban' }] },
         },
         links: {
           ...prodLinks(),
-          f1: link('flags', 'p1', { via: [[15, -3]], style: 'dashed' }),
+          f1: link('flags', 'p1', { style: 'dashed' }),
           f2: link('flags', 'p2', { style: 'dashed' }),
-          f3: link('flags', 'p3', { via: [[15, 7]], style: 'dashed' }),
+          f3: link('flags', 'p3', { style: 'dashed' }),
         },
         flows: [
           { route: ['ul', ['l1', 'l2', 'l3']], pick: 'rr', rate: 3, pattern: ['req', 'req', 'req', 'req', 'mine'], back: true },
@@ -474,7 +476,7 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
           ...fleet({}, {}, { sub: 'Catalog API v44', tags: [{ text: 'canary', icon: 'flag' }] }, ['v43', 'v43', 'v44']),
           monitor: monitor([{ text: 'v44 healthy', tone: 'green', icon: 'check' }]),
         },
-        links: { ...pipeLinks(), ...prodLinks(), m3: link('p3', 'monitor', { via: [[15, 7]], style: 'dashed' }) },
+        links: { ...pipeLinks(), ...prodLinks(), m3: link('p3', 'monitor', { style: 'dashed' }) },
         flows: [
           pipeline(1),
           { route: ['ul', ['l1', 'l2', 'l3']], pick: 'weights', weights: [0.475, 0.475, 0.05], rate: 3.5, back: true },

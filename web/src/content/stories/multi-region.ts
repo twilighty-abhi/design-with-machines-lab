@@ -4,28 +4,32 @@ import type { SceneEntity, SceneLink, SceneTag, Story } from '../../types/story.
 // A Go invoicing SaaS for small businesses. Tenants are firms in Asia and in Europe.
 // It starts in one region (Mumbai) and grows a second (Frankfurt). Entity ids stay stable.
 type Side = 'A' | 'E'
-const CX: Record<Side, number> = { A: -8, E: 8 }
+// Positions are in screen units around each region's centre: `pos` turns them into board x/y,
+// so the two regions sit side by side and nothing inside one runs into the other.
+const CX: Record<Side, number> = { A: -16, E: 16 }
+const at = (sx: number, sy: number) => ({ x: (sx - sy) / 2, y: (sx + sy) / 2 })
+const pos = (s: Side, dsx: number, dsy: number) => at(CX[s] + dsx, dsy)
 const region = (s: Side, tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'region', x: CX[s], y: 1, w: 12, h: 16,
+  kind: 'region', ...pos(s, 0, 0), w: 16, h: 16,
   label: s === 'A' ? 'Mumbai' : 'Frankfurt', sub: s === 'A' ? 'ap-south' : 'eu-central', tags, ...extra,
 })
 const tenants = (s: Side, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'users', x: CX[s], y: -11, count: 6, label: s === 'A' ? 'Asia tenants' : 'EU tenants', ...extra,
+  kind: 'users', ...pos(s, 0, -27), count: 6, label: s === 'A' ? 'Asia tenants' : 'EU tenants', ...extra,
 })
 const api = (s: Side, tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: CX[s], y: -3, label: s === 'A' ? 'API Mumbai' : 'API Frankfurt',
+  kind: 'server', ...pos(s, 0, -8), label: s === 'A' ? 'API Mumbai' : 'API Frankfurt',
   sub: 'Go invoicing API', go: 'http.Server', load: 0.4, tags, ...extra,
 })
 const db = (s: Side, tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: CX[s], y: 5, label: s === 'A' ? 'Postgres Mumbai' : 'Postgres Frankfurt',
+  kind: 'db', ...pos(s, 4, 11), label: s === 'A' ? 'Postgres Mumbai' : 'Postgres Frankfurt',
   sub: s === 'A' ? 'Asia tenants (home)' : 'EU tenants (home)', tags, ...extra,
 })
 const dir = (s: Side, tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'kv', x: s === 'A' ? -12 : 12, y: 1, label: 'Tenant directory', sub: 'tenant → home region', tags, ...extra,
+  kind: 'kv', ...pos(s, -8, 10), label: 'Tenant directory', sub: 'tenant → home region', tags, ...extra,
 })
 const eu2 = (): Record<string, SceneEntity> => ({
-  rE2: { kind: 'region', x: 8, y: 15, w: 12, h: 5, label: 'EU region 2', sub: 'standby only' },
-  dbE2: { kind: 'replica', x: 8, y: 15, label: 'EU standby copy', sub: 'async replica', tags: [{ text: 'stays in EU', tone: 'blue', icon: 'lock' }] },
+  rE2: { kind: 'region', ...at(26, 30), w: 12, h: 5, label: 'EU region 2', sub: 'standby only' },
+  dbE2: { kind: 'replica', ...at(26, 30), label: 'EU standby copy', sub: 'async replica', tags: [{ text: 'stays in EU', tone: 'blue', icon: 'lock' }] },
 })
 
 type SideOpts = { region?: SceneTag[]; api?: SceneTag[]; apiX?: Partial<SceneEntity>; db?: SceneTag[]; dbX?: Partial<SceneEntity>; dir?: SceneTag[] }
@@ -35,8 +39,8 @@ const world = (a: SideOpts = {}, e: SideOpts = {}): Record<string, SceneEntity> 
   rE: region('E', e.region),
   uA: tenants('A'),
   uE: tenants('E'),
-  apiA: api('A', a.api, a.apiX),
-  apiE: api('E', e.api, e.apiX),
+  apiA: api('A', a.api, { go: undefined, ...a.apiX }),
+  apiE: api('E', e.api, { go: undefined, ...e.apiX }),
   dbA: db('A', a.db, a.dbX),
   dbE: db('E', e.db, e.dbX),
   dirA: dir('A', a.dir),
@@ -49,7 +53,7 @@ const wires = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, S
   aE: { from: 'apiE', to: 'dbE', ...extra.aE },
   dA: { from: 'apiA', to: 'dirA', ...extra.dA },
   dE: { from: 'apiE', to: 'dirE', ...extra.dE },
-  repl: { from: 'dbA', to: 'dbE', style: 'dashed', label: 'async replication', ...extra.repl },
+  repl: { from: 'dbA', to: 'dbE', style: 'dashed', label: 'async replication', via: [[-11.5, 15.5]], ...extra.repl },
 })
 const homeFlows = (rate = 2) => [
   { route: ['uAa', 'aA'], rate, back: true },
@@ -157,11 +161,11 @@ export const story: Story = {
       scene: {
         entities: {
           rA: region('A'),
-          rE: region('E', [{ text: 'passive', tone: 'gray' }]),
+          rE: region('E'),
           uA: tenants('A'),
           uE: tenants('E'),
-          apiA: api('A', [], { load: 0.55 }),
-          apiE: api('E', [{ text: 'standby', tone: 'gray' }], { state: 'off', load: 0.05 }),
+          apiA: api('A', [], { load: 0.55, go: undefined }),
+          apiE: api('E', [{ text: 'passive standby', tone: 'gray' }], { state: 'off', load: 0.05, go: undefined }),
           dbA: db('A', [], { sub: 'all tenants' }),
           dbE: db('E', [{ text: 'lag 2 s', tone: 'amber', icon: 'clock' }], { kind: 'replica', label: 'Frankfurt replica', sub: 'read-only copy', state: 'new' }),
         },
@@ -170,7 +174,7 @@ export const story: Story = {
           uEa: { from: 'uE', to: 'apiA', label: '~120 ms RTT' },
           aA: { from: 'apiA', to: 'dbA' },
           aE: { from: 'apiE', to: 'dbE', style: 'off' },
-          repl: { from: 'dbA', to: 'dbE', style: 'dashed', label: 'async replication' },
+          repl: { from: 'dbA', to: 'dbE', style: 'dashed', label: 'async replication', via: [[-11.5, 15.5]] },
         },
         flows: [
           { route: ['uAa', 'aA'], rate: 2, back: true },
@@ -405,7 +409,7 @@ func (c *RegionClient) base(ctx context.Context, method string) string {
             { region: [{ text: 'drill: unreachable', tone: 'amber', icon: 'flag' }], apiX: { state: 'off', load: 0 } },
             { api: [{ text: 'serves on its own', tone: 'green', icon: 'shield' }], apiX: { load: 0.8 }, dir: [{ text: 'last good copy', tone: 'green', icon: 'check' }] },
           ),
-          ctl: { kind: 'ci', x: -8, y: -16, label: 'Deploy + config', sub: 'old: Mumbai only', state: 'down' },
+          ctl: { kind: 'ci', ...at(0, -24), label: 'Deploy + config', sub: 'old: Mumbai only', state: 'down' },
         },
         links: {
           ...wires({ uAa: { style: 'off' }, aA: { style: 'off' }, dA: { style: 'off' }, repl: { style: 'cut' } }),

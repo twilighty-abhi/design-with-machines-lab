@@ -3,16 +3,16 @@ import type { SceneEntity, SceneLink, Story } from '../../types/story.ts'
 // --- scene helpers (local to this story) -----------------------------------
 // Every entity the design ever uses, at a fixed place, so ids animate between steps.
 const base: Record<string, SceneEntity> = {
-  fans: { kind: 'users', x: -14, y: 0, count: 10, label: 'fans', sub: 'want 2–6 seats each' },
-  bot: { kind: 'user', x: -14, y: 6, label: 'scalper bots', sub: 'scripted buyers' },
-  edge: { kind: 'gateway', x: -9, y: 0, label: 'edge', sub: 'TLS, limits, checks' },
-  room: { kind: 'queue', x: -4, y: 0, label: 'waiting room', sub: 'admits at a set rate', count: 8, capacity: 10 },
-  api: { kind: 'server', x: 1, y: 0, label: 'booking-svc', sub: 'Go, stateless', go: 'http.Server', load: 0.4 },
-  db: { kind: 'db', x: 7, y: 0, label: 'seats + orders', sub: 'Postgres primary', load: 0.4 },
-  seatmap: { kind: 'cache', x: 2, y: -7, label: 'seat map cache', sub: 'snapshot every 2 s' },
+  fans: { kind: 'users', x: -14, y: 1, count: 10, label: 'fans', sub: 'want 2–6 seats each' },
+  bot: { kind: 'user', x: -11, y: 7, label: 'scalper bots', sub: 'scripted buyers' },
+  edge: { kind: 'gateway', x: -9, y: -4, label: 'edge', sub: 'TLS, limits, checks' },
+  room: { kind: 'queue', x: -5, y: -1, label: 'waiting room', sub: 'admits at a set rate', count: 8, capacity: 10 },
+  api: { kind: 'server', x: 1, y: -1, label: 'booking-svc', sub: 'Go, stateless', go: 'http.Server', load: 0.4 },
+  db: { kind: 'db', x: 8, y: 0, label: 'seats + orders', sub: 'Postgres primary', load: 0.4 },
+  seatmap: { kind: 'cache', x: 2, y: -8, label: 'seat map cache', sub: 'snapshot every 2 s' },
   pay: { kind: 'service', x: 2, y: 7, label: 'payment provider', sub: 'external API' },
-  sweeper: { kind: 'worker', x: 11, y: 6, label: 'hold sweeper', sub: 'frees expired holds' },
-  monitor: { kind: 'monitor', x: -6, y: 8, label: 'on-sale dashboard', sub: 'invariants + funnel' },
+  sweeper: { kind: 'worker', x: 8, y: 6, label: 'hold sweeper', sub: 'frees expired holds' },
+  monitor: { kind: 'monitor', x: -7, y: 9, label: 'on-sale dashboard', sub: 'invariants + funnel' },
 }
 
 const allLinks: Record<string, SceneLink> = {
@@ -22,8 +22,8 @@ const allLinks: Record<string, SceneLink> = {
   er: { from: 'edge', to: 'room' },
   ra: { from: 'room', to: 'api', label: 'admission token' },
   ad: { from: 'api', to: 'db' },
-  es: { from: 'edge', to: 'seatmap', via: [[-9, -7]] },
-  sm: { from: 'seatmap', to: 'db', style: 'dashed', via: [[7, -7]] },
+  es: { from: 'edge', to: 'seatmap', via: [[-9, -8]] },
+  sm: { from: 'seatmap', to: 'db', style: 'dashed', via: [[8, -8]] },
   ap: { from: 'api', to: 'pay' },
   sd: { from: 'sweeper', to: 'db' },
   ma: { from: 'monitor', to: 'api', style: 'dashed' },

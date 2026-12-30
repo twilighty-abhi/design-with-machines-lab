@@ -4,15 +4,15 @@ import type { SceneEntity, SceneLink, SceneTag, Story } from '../../types/story.
 // A Go wallet API. Two handler goroutines (g1, g2) hit the same PostgreSQL wallets table at
 // the same moment. Ids stay stable so locks, waits and tags animate between steps.
 const api = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: 0, y: -11, label: 'Wallet API', sub: 'Go · database/sql', go: 'http.Server', load: 0.4, ...extra,
+  kind: 'server', x: 4, y: -9, label: 'Wallet API', sub: 'Go · database/sql', go: 'http.Server', load: 0.4, ...extra,
 })
 const handler = (side: 1 | 2, sub: string, tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'goroutine', x: side === 1 ? -6 : 6, y: -5, label: `Request ${side}`, sub, go: 'goroutine', tags, ...extra,
+  kind: 'goroutine', x: side === 1 ? -6 : 1, y: side === 1 ? -5 : 1, label: `Request ${side}`, sub, go: 'goroutine', tags, ...extra,
 })
 const wallets = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: 0, y: 3, label: 'wallets', sub: 'PostgreSQL', tags, ...extra,
+  kind: 'db', x: -10, y: 5, label: 'wallets', sub: 'PostgreSQL', tags, ...extra,
 })
-const wal = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'log', x: 8, y: 7, label: 'WAL', sub: 'write-ahead log', ...extra })
+const wal = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'log', x: -3, y: 9, label: 'WAL', sub: 'write-ahead log', ...extra })
 const links = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
   a1: { from: 'api', to: 'g1' },
   a2: { from: 'api', to: 'g2' },
@@ -383,8 +383,8 @@ return tx.Commit()`,
         entities: {
           api: api(),
           g1: handler(1, 'top up ₹1,000', [{ text: 'hold → call → confirm', tone: 'green', icon: 'check' }]),
-          sweep: { kind: 'goroutine', x: 6, y: -5, label: 'Hold sweeper', sub: 'every minute', go: 'time.Ticker', state: 'new', tags: [{ text: 'expired → release', tone: 'gray', icon: 'timer' }] },
-          psp: { kind: 'service', x: -12, y: 3, label: 'Card network', sub: 'external · 1–3 s', state: 'slow' },
+          sweep: { kind: 'goroutine', x: 1, y: 1, label: 'Hold sweeper', sub: 'every minute', go: 'time.Ticker', state: 'new', tags: [{ text: 'expired → release', tone: 'gray', icon: 'timer' }] },
+          psp: { kind: 'service', x: -14, y: 0, label: 'Card network', sub: 'external · 1–3 s', state: 'slow' },
           db: wallets([{ text: 'hold · expires 10 min', tone: 'amber', icon: 'clock' }]),
           wal: wal(),
         },

@@ -2,16 +2,16 @@ import type { Scene, SceneEntity, SceneFlow, SceneLink, SceneTag, Story } from '
 
 // --- scene helpers (local to this story) -----------------------------------
 const gen = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'job', x: -11, y: 0, label: 'Load generator', sub: 'Go, open loop', go: 'time.Until', ...extra,
+  kind: 'job', x: -13, y: 0, label: 'Load generator', sub: 'Go, open loop', go: 'time.Until', ...extra,
 })
-const lb = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'lb', x: -5, y: 0, label: 'Load balancer', ...extra })
+const lb = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'lb', x: -6, y: 0, label: 'Load balancer', ...extra })
 const api = (x: number, y: number, n: number, load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'server', x, y, label: `orders-api ${n}`, sub: 'Go service', go: 'http.Server', load, ...extra,
 })
 const db = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: 10, y: 0, label: 'orders db', sub: 'PostgreSQL', load, ...extra,
+  kind: 'db', x: 12, y: 0, label: 'orders db', sub: 'PostgreSQL', load, ...extra,
 })
-const mon = (tags: SceneTag[]): SceneEntity => ({ kind: 'monitor', x: -5, y: -8, label: 'Dashboards', sub: 'p99 · CPU · pool', tags })
+const mon = (tags: SceneTag[]): SceneEntity => ({ kind: 'monitor', x: -10, y: -10, label: 'Dashboards', sub: 'p99 · CPU · pool', tags })
 
 /** Three servers in one column. */
 const three = (la = 0.3, lb2 = 0.3, lc = 0.3, ex: Partial<Record<'a' | 'b' | 'c', Partial<SceneEntity>>> = {}) => ({
@@ -21,17 +21,18 @@ const three = (la = 0.3, lb2 = 0.3, lc = 0.3, ex: Partial<Record<'a' | 'b' | 'c'
 })
 /** Six servers, two per availability zone. */
 const six = (load = 0.45, ex: Partial<Record<'a' | 'b' | 'c' | 'd' | 'e' | 'f', Partial<SceneEntity>>> = {}) => ({
-  za: { kind: 'zone', x: 3, y: -7, w: 12, h: 5, label: 'zone A' } as SceneEntity,
+  za: { kind: 'zone', x: 3, y: -8, w: 12, h: 5, label: 'zone A' } as SceneEntity,
   zb: { kind: 'zone', x: 3, y: 0, w: 12, h: 5, label: 'zone B' } as SceneEntity,
-  zc: { kind: 'zone', x: 3, y: 7, w: 12, h: 5, label: 'zone C' } as SceneEntity,
-  a: api(0, -7, 1, load, ex.a),
-  d: api(6, -7, 4, load, ex.d),
-  b: api(0, 0, 2, load, ex.b),
-  e: api(6, 0, 5, load, ex.e),
-  c: api(0, 7, 3, load, ex.c),
-  f: api(6, 7, 6, load, ex.f),
+  zc: { kind: 'zone', x: 3, y: 8, w: 12, h: 5, label: 'zone C' } as SceneEntity,
+  // six servers: no Go chip, so the rows stay readable
+  a: api(0, -8, 1, load, { go: undefined, ...ex.a }),
+  d: api(6, -8, 4, load, { go: undefined, ...ex.d }),
+  b: api(0, 0, 2, load, { go: undefined, ...ex.b }),
+  e: api(6, 0, 5, load, { go: undefined, ...ex.e }),
+  c: api(0, 8, 3, load, { go: undefined, ...ex.c }),
+  f: api(6, 8, 6, load, { go: undefined, ...ex.f }),
 })
-const sixDb = (load: number, extra: Partial<SceneEntity> = {}) => db(load, { x: 13, ...extra })
+const sixDb = (load: number, extra: Partial<SceneEntity> = {}) => db(load, { x: 14, ...extra })
 
 const links3 = (src = 'gen', extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
   gl: { from: src, to: 'lb' },
@@ -42,15 +43,16 @@ const links3 = (src = 'gen', extra: Record<string, Partial<SceneLink>> = {}): Re
   bd: { from: 'b', to: 'db', ...extra.bd },
   cd: { from: 'c', to: 'db', ...extra.cd },
 })
+// the far column is reached along the lanes between the zones, never through a server
 const links6 = (src = 'gen'): Record<string, SceneLink> => ({
   gl: { from: src, to: 'lb' },
   la: { from: 'lb', to: 'a' },
-  ld: { from: 'lb', to: 'd' },
+  ld: { from: 'lb', to: 'd', via: [[6, -4]] },
   lb2: { from: 'lb', to: 'b' },
-  le: { from: 'lb', to: 'e' },
+  le: { from: 'lb', to: 'e', via: [[6, -4]] },
   lc: { from: 'lb', to: 'c' },
-  lf: { from: 'lb', to: 'f' },
-  ad: { from: 'a', to: 'db' },
+  lf: { from: 'lb', to: 'f', via: [[6, 4]] },
+  ad: { from: 'a', to: 'db', via: [[10, -5]] },
   ed: { from: 'e', to: 'db' },
   fd: { from: 'f', to: 'db' },
 })
@@ -183,7 +185,7 @@ export const story: Story = {
       scene: {
         entities: {
           gen: gen({ tags: [{ text: '3,000/s on schedule', tone: 'green', icon: 'timer' }] }),
-          vus: { kind: 'users', x: -11, y: -8, count: 5, label: 'closed loop', sub: '200 virtual users', state: 'ghost', tags: [{ text: 'backs off when slow', tone: 'amber' }] },
+          vus: { kind: 'users', x: -11, y: -10, count: 5, label: 'closed loop', sub: '200 virtual users', state: 'ghost', tags: [{ text: 'backs off when slow', tone: 'amber' }] },
           lb: lb(),
           ...three(0.6, 0.62, 0.61),
           db: db(0.5),
@@ -366,11 +368,11 @@ go func() {
       scene: {
         entities: {
           users: { kind: 'users', x: -12, y: -4, count: 6, label: 'real users', sub: '~1,200 req/s' },
-          gen: gen({ y: 5, label: 'Synthetic load', sub: 'test accounts', tags: [{ text: 'X-Load-Test: 1', icon: 'flag' }] }),
-          lb: lb({ tags: [{ text: 'abort on SLO burn', tone: 'amber', icon: 'ban' }] }),
+          gen: gen({ y: 6, label: 'Synthetic load', sub: 'test accounts', tags: [{ text: 'X-Load-Test: 1', icon: 'flag' }] }),
+          lb: lb({ x: -7, tags: [{ text: 'abort on SLO burn', tone: 'amber', icon: 'ban' }] }),
           ...six(0.2),
           db: sixDb(0.2),
-          shadow: { kind: 'server', x: -5, y: -9, label: 'orders-api v2', sub: 'shadow, reads only', state: 'new', tags: [{ text: 'responses dropped', tone: 'gray' }] },
+          shadow: { kind: 'server', x: -6, y: -12, label: 'orders-api v2', sub: 'shadow, reads only', state: 'new', tags: [{ text: 'responses dropped', tone: 'gray' }] },
         },
         links: { ...links6('gen'), ul: { from: 'users', to: 'lb' }, ls: { from: 'lb', to: 'shadow', style: 'dashed', label: 'mirror' } },
         flows: [

@@ -2,11 +2,11 @@ import type { Scene, SceneEntity, SceneLink, SceneFlow, Story } from '../../type
 
 // --- scene helpers (local to this story) -----------------------------------
 type E = Partial<SceneEntity>
-const users = (x: E = {}): SceneEntity => ({ kind: 'users', x: -11, y: 0, count: 8, label: 'shoppers', sub: '500 req/s', ...x })
-const api = (x: E = {}): SceneEntity => ({ kind: 'server', x: -6, y: 0, label: 'checkout API', go: 'http.Server', load: 0.3, ...x })
-const handler = (x: E = {}): SceneEntity => ({ kind: 'goroutine', x: -1, y: 0, label: 'quote handler', sub: 'GET /quote', go: 'ctx', ...x })
+const users = (x: E = {}): SceneEntity => ({ kind: 'users', x: -12, y: 0, count: 8, label: 'shoppers', sub: '500 req/s', ...x })
+const api = (x: E = {}): SceneEntity => ({ kind: 'server', x: -9, y: 3, label: 'checkout API', go: 'http.Server', load: 0.3, ...x })
+const handler = (x: E = {}): SceneEntity => ({ kind: 'goroutine', x: -3, y: 2, label: 'quote handler', sub: 'GET /quote', go: 'ctx', ...x })
 const pricing = (x: E = {}): SceneEntity => ({ kind: 'service', x: 5, y: -4, label: 'pricing service', sub: 'over HTTP', go: 'http.Client', load: 0.3, ...x })
-const db = (x: E = {}): SceneEntity => ({ kind: 'db', x: 5, y: 4, label: 'inventory db', go: '*sql.DB', load: 0.3, ...x })
+const db = (x: E = {}): SceneEntity => ({ kind: 'db', x: 7, y: 4, label: 'inventory db', go: '*sql.DB', load: 0.3, ...x })
 
 type Parts = { u?: E; a?: E; h?: E; p?: E; d?: E }
 const base = (o: Parts = {}) => ({ users: users(o.u), api: api(o.a), handler: handler(o.h), pricing: pricing(o.p), db: db(o.d) })
@@ -239,7 +239,7 @@ func (s *Stock) Count(ctx context.Context, sku string) (n int, err error) {
           ...base({ h: budget('40 ms left → skip recs') }),
           recs: { kind: 'service', x: 5, y: -10, label: 'recommendations', sub: 'optional', state: 'ghost' },
         },
-        links: { ...baseLinks(), hr: { from: 'handler', to: 'recs', via: [[-1, -10]], style: 'off' } },
+        links: { ...baseLinks(), hr: { from: 'handler', to: 'recs', via: [[-3, -10]], style: 'off' } },
         flows: [
           { route: ['ua', 'ah'], rate: 2, back: true },
           { route: ['hp'], rate: 2, back: true, speed: 1.4 },
@@ -389,7 +389,7 @@ func attempt(ctx context.Context, call func(context.Context) error) error {
       scene: {
         entities: {
           ...base({ h: budget() }),
-          mon: { kind: 'monitor', x: -6, y: 6, label: 'metrics', sub: 'canceled vs deadline', state: 'new', tags: [{ text: 'pricing p99 70 ms', icon: 'activity' }] },
+          mon: { kind: 'monitor', x: -4, y: 8, label: 'metrics', sub: 'canceled vs deadline', state: 'new', tags: [{ text: 'pricing p99 70 ms', icon: 'activity' }] },
         },
         links: { ...baseLinks(), am: { from: 'api', to: 'mon', style: 'dashed' } },
         flows: [...normalFlows(), { route: ['am'], rate: 0.6 }],

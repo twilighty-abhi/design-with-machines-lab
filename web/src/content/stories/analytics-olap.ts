@@ -6,13 +6,13 @@ const shoppers = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'users', x: -10, y: -5, count: 6, label: 'Shoppers', ...extra,
 })
 const api = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: -5, y: -1, label: 'Orders API', sub: 'Go · net/http', go: 'http.Server', load, ...extra,
+  kind: 'server', x: -7, y: -1, label: 'Orders API', sub: 'Go · net/http', go: 'http.Server', load, ...extra,
 })
 const primary = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: 0, y: 3, label: 'orders (Postgres)', sub: 'primary · row store', load, ...extra,
+  kind: 'db', x: -1, y: 6, label: 'orders (Postgres)', sub: 'primary · row store', load, ...extra,
 })
 const analysts = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'users', x: 6, y: -7, count: 3, label: 'Analysts', ...extra,
+  kind: 'users', x: 6, y: -8, count: 3, label: 'Analysts', ...extra,
 })
 const replica = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'replica', x: 6, y: 7, label: 'Read replica', sub: 'row store', load, ...extra,
@@ -21,16 +21,16 @@ const wh = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'db', x: 12, y: -2, label: 'Warehouse', sub: 'columnar', load, ...extra,
 })
 const loader = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'job', x: 6, y: 0, label: 'Nightly copy', sub: 'full export', ...extra,
+  kind: 'job', x: 6, y: 4, label: 'Nightly copy', sub: 'full export', ...extra,
 })
 const cdc = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'stream', x: 6, y: 0, label: 'Change stream', sub: 'from the WAL', ...extra,
+  kind: 'stream', x: 6, y: -2, label: 'Change stream', sub: 'from the WAL', ...extra,
 })
 const lake = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'storage', x: 13, y: 4, label: 'Data lake', sub: 'Parquet · object store', ...extra,
 })
 const monitor = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'monitor', x: 1, y: -6, label: 'Pipeline checks', sub: 'lag · counts · nulls', ...extra,
+  kind: 'monitor', x: 1, y: -9, label: 'Pipeline checks', sub: 'lag · counts · nulls', ...extra,
 })
 
 const shopLinks: Record<string, SceneLink> = {
@@ -346,7 +346,7 @@ func paidRevenue(c *OrderColumns) int64 {
         links: {
           ...shopLinks,
           aw: { from: 'analysts', to: 'wh' },
-          xw: { from: 'api', to: 'wh', style: 'cut', label: 'single-row update', via: [[-5, -9], [12, -9]] },
+          xw: { from: 'api', to: 'wh', style: 'cut', label: 'single-row update', via: [[-7, -11], [12, -11]] },
         },
         flows: [
           checkout(),

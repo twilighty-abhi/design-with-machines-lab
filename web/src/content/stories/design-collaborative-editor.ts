@@ -3,15 +3,15 @@ import type { SceneEntity, SceneLink, Story } from '../../types/story.ts'
 // --- scene helpers (local to this story) -----------------------------------
 // Editors on the left, a gateway, one session owner per document, then durable storage.
 const base: Record<string, SceneEntity> = {
-  alice: { kind: 'browser', x: -14, y: -6, label: 'Alice', sub: 'typing' },
-  bob: { kind: 'browser', x: -14, y: 1, label: 'Bob', sub: 'typing' },
-  carol: { kind: 'phone', x: -14, y: 8, label: 'Carol', sub: 'on a train' },
-  gw: { kind: 'gateway', x: -8, y: -1, label: 'WebSocket gateway', sub: 'holds connections', go: 'http.Server', load: 0.4 },
+  alice: { kind: 'browser', x: -17, y: -6, label: 'Alice', sub: 'typing' },
+  bob: { kind: 'browser', x: -18.5, y: 0.5, label: 'Bob', sub: 'typing' },
+  carol: { kind: 'phone', x: -17, y: 8, label: 'Carol', sub: 'on a train' },
+  gw: { kind: 'gateway', x: -6, y: -1, label: 'WebSocket gateway', sub: 'holds connections', go: 'http.Server', load: 0.4 },
   router: { kind: 'registry', x: -8, y: -8, label: 'doc → owner', sub: 'leases per document' },
-  presence: { kind: 'kv', x: -1, y: -8, label: 'presence', sub: 'cursors, TTL 30 s' },
-  docsvc: { kind: 'service', x: -1, y: -1, label: 'doc session', sub: 'one owner per doc', go: 'goroutine per doc', load: 0.4 },
-  oplog: { kind: 'log', x: 6, y: -4, label: 'op log', sub: 'append-only, per doc' },
-  snap: { kind: 'storage', x: 12, y: -1, label: 'snapshots', sub: 'doc at revision N' },
+  presence: { kind: 'kv', x: 0, y: -9, label: 'presence', sub: 'cursors, TTL 30 s' },
+  docsvc: { kind: 'service', x: 1.5, y: -1.5, label: 'doc session', sub: 'one owner per doc', go: 'goroutine per doc', load: 0.4 },
+  oplog: { kind: 'log', x: 10.5, y: -8.5, label: 'op log', sub: 'append-only, per doc' },
+  snap: { kind: 'storage', x: 13.5, y: -2.5, label: 'snapshots', sub: 'doc at revision N' },
   auth: { kind: 'auth', x: 6, y: 5, label: 'permissions', sub: 'owner, editor, viewer' },
 }
 
@@ -20,7 +20,7 @@ const allLinks: Record<string, SceneLink> = {
   bg: { from: 'bob', to: 'gw', label: 'WebSocket' },
   cg: { from: 'carol', to: 'gw' },
   gr: { from: 'gw', to: 'router' },
-  gp: { from: 'gw', to: 'presence', via: [[-5, -1], [-5, -8]] },
+  gp: { from: 'gw', to: 'presence', via: [[-5, -1], [-5, -9]] },
   gd: { from: 'gw', to: 'docsvc' },
   dl: { from: 'docsvc', to: 'oplog' },
   dsn: { from: 'docsvc', to: 'snap', label: 'save whole doc' },

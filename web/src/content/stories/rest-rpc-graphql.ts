@@ -1,17 +1,19 @@
 import type { Scene, SceneEntity, SceneLink, Story } from '../../types/story.ts'
 
 // --- scene helpers (local to this story) -----------------------------------
+// Laid out in screen space: sx grows to the right of the screen, sy grows down it.
+const at = (sx: number, sy: number) => ({ x: (sx - sy) / 2, y: (sx + sy) / 2 })
 const phone = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'phone', x: -9, y: 0, label: 'Podcast app', sub: '4G · 300 ms round trip', ...extra,
+  kind: 'phone', ...at(-17, 0), label: 'Podcast app', sub: '4G · 300 ms round trip', ...extra,
 })
 const api = (sub: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: -2, y: 0, label: 'Go API', sub, go: 'http.Server', load: 0.3, ...extra,
+  kind: 'server', ...at(0, 0), label: 'Go API', sub, go: 'http.Server', load: 0.3, ...extra,
 })
 const db = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: 5, y: 3, label: 'catalog db', sub: 'shows, episodes, hosts', load: 0.25, ...extra,
+  kind: 'db', ...at(15, 9), label: 'catalog db', sub: 'shows, episodes, hosts', load: 0.25, ...extra,
 })
 const recs = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: 5, y: -4, label: 'recommendations', sub: 'Go · gRPC server', go: 'grpc.Server', load: 0.3, ...extra,
+  kind: 'service', ...at(15, -12), label: 'recommendations', sub: 'Go · gRPC server', go: 'grpc.Server', load: 0.3, ...extra,
 })
 const baseLinks = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
   pa: { from: 'phone', to: 'api', label: 'HTTPS + JSON', ...extra.pa },
@@ -33,9 +35,9 @@ const simple = (apiSub: string, apiTag?: string): Scene => ({
 // The "which style where" picture, reused by the last two steps.
 const landscape = (): Scene => ({
   entities: {
-    web: { kind: 'browser', x: -9, y: -5, label: 'Web app', tags: [{ text: 'GraphQL', tone: 'violet' }] },
+    web: { kind: 'browser', ...at(-17, -17), label: 'Web app', tags: [{ text: 'GraphQL', tone: 'violet' }] },
     phone: phone({ sub: 'iOS + Android', tags: [{ text: 'GraphQL', tone: 'violet' }] }),
-    partner: { kind: 'server', x: -9, y: 5, label: 'Partner system', sub: 'another company', tags: [{ text: 'REST', tone: 'blue' }] },
+    partner: { kind: 'server', ...at(-17, 17), label: 'Partner system', sub: 'another company', tags: [{ text: 'REST', tone: 'blue' }] },
     api: api('GraphQL + public REST', { load: 0.4 }),
     recs: recs(),
     db: db(),
@@ -307,7 +309,7 @@ defer rows.Close()`,
       metrics: { trips: 1, bytes: 7000, load: 420, lookups: 3 },
       scene: {
         entities: {
-          old: { kind: 'phone', x: -9, y: -5, label: 'App v2.1', sub: 'reads "title"', state: 'down', tags: [{ text: 'crashed', tone: 'red', icon: 'alert' }] },
+          old: { kind: 'phone', ...at(-17, -17), label: 'App v2.1', sub: 'reads "title"', state: 'down', tags: [{ text: 'crashed', tone: 'red', icon: 'alert' }] },
           phone: phone({ label: 'App v3.0', sub: 'reads "name"' }),
           api: api('GraphQL', { tags: [{ text: 'title → name', tone: 'amber', icon: 'refresh' }] }),
           db: db(),
@@ -341,7 +343,7 @@ defer rows.Close()`,
           phone: phone({ label: 'App v3.0', tags: [{ text: 'key 7c1e…', icon: 'key' }] }),
           api: api('REST + JSON', { tags: [{ text: 'seen 7c1e: replay', tone: 'green', icon: 'replay' }] }),
           db: db({ sub: 'subscriptions + keys' }),
-          pay: { kind: 'service', x: 5, y: -4, label: 'payments', sub: 'card provider', tags: [{ text: 'charged once', tone: 'green', icon: 'check' }] },
+          pay: { kind: 'service', ...at(15, -12), label: 'payments', sub: 'card provider', tags: [{ text: 'charged once', tone: 'green', icon: 'check' }] },
         },
         links: { ...baseLinks({ pa: { label: 'POST + Idempotency-Key', fail: 0.3 } }), ap: { from: 'api', to: 'pay' } },
         flows: [

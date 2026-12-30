@@ -2,17 +2,19 @@ import type { PacketKind, SceneEntity, SceneFlow, SceneLink, Story } from '../..
 
 // --- scene helpers (local to this story) -----------------------------------
 // A photo app: three Go API servers, a stats aggregator and a dashboard.
+// Positions are in screen units (sx right, sy down); `at` turns them into board x/y.
+const at = (sx: number, sy: number) => ({ x: (sx - sy) / 2, y: (sx + sy) / 2 })
 const users = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'users', x: -10, y: 0, count: 6, label: 'App users', ...extra,
+  kind: 'users', ...at(-24, 0), count: 6, label: 'App users', ...extra,
 })
-const api = (n: number, y: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: -3, y, label: `api-${n}`, sub: 'Go · net/http', go: 'http.Server', load: 0.4, ...extra,
+const api = (n: number, sy: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
+  kind: 'server', ...at(-8, sy), label: `api-${n}`, sub: 'Go · net/http', load: 0.4, ...extra,
 })
 const agg = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: 5, y: 0, label: 'Stats aggregator', sub: 'Go service', load: 0.3, ...extra,
+  kind: 'service', ...at(10, 0), label: 'Stats aggregator', sub: 'Go service', load: 0.3, ...extra,
 })
 const dash = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'monitor', x: 11, y: -5, label: 'Dashboard', ...extra,
+  kind: 'monitor', ...at(26, -12), label: 'Dashboard', ...extra,
 })
 
 const fleetLinks = (): Record<string, SceneLink> => ({
@@ -38,7 +40,7 @@ const fleet = (
   dashX: Partial<SceneEntity> = {},
   flows: SceneFlow[] = fleetFlows('msg'),
 ) => ({
-  entities: { users: users(), api1: api(1, -5, a[0]), api2: api(2, 0, a[1]), api3: api(3, 5, a[2]), agg: agg(aggX), dash: dash(dashX) },
+  entities: { users: users(), api1: api(1, -20, a[0]), api2: api(2, 0, a[1]), api3: api(3, 20, a[2]), agg: agg(aggX), dash: dash(dashX) },
   links: fleetLinks(),
   flows,
 })
@@ -47,9 +49,9 @@ const fleet = (
 const signup = (bloomX: Partial<SceneEntity>, dbX: Partial<SceneEntity>, dbRate: number) => ({
   entities: {
     users: users({ label: 'People signing up' }),
-    svc: { kind: 'server', x: -3, y: 0, label: 'signup service', sub: 'Go · net/http', go: 'http.Server', load: 0.35 } as SceneEntity,
-    bloom: { kind: 'index', x: 3, y: -5, label: 'Bloom filter', sub: 'bits in memory', ...bloomX } as SceneEntity,
-    db: { kind: 'db', x: 6, y: 4, label: 'users db', sub: 'Postgres', load: 0.3, ...dbX } as SceneEntity,
+    svc: { kind: 'server', ...at(-8, 0), label: 'signup service', sub: 'Go · net/http', go: 'http.Server', load: 0.35 } as SceneEntity,
+    bloom: { kind: 'index', ...at(10, -12), label: 'Bloom filter', sub: 'bits in memory', ...bloomX } as SceneEntity,
+    db: { kind: 'db', ...at(12, 12), label: 'users db', sub: 'Postgres', load: 0.3, ...dbX } as SceneEntity,
   },
   links: {
     u: { from: 'users', to: 'svc' },
@@ -209,11 +211,11 @@ func (b *Bloom) MayContain(key string) bool {
       scene: {
         entities: {
           users: users({ label: 'Readers', count: 5 }),
-          kv: { kind: 'server', x: -3, y: 0, label: 'KV service', sub: 'Go · LSM engine', go: 'http.Server', load: 0.35 },
-          filt: { kind: 'cache', x: 3, y: -5, label: 'Bloom filters', sub: 'one per SSTable', tags: [{ text: 'in RAM', icon: 'zap' }] },
-          s1: { kind: 'log', x: 5, y: 1, label: 'SSTable 1', tags: [{ text: 'no', tone: 'green', icon: 'check' }] },
-          s2: { kind: 'log', x: 8, y: 6, label: 'SSTable 2', tags: [{ text: 'maybe', tone: 'amber', icon: 'search' }] },
-          s3: { kind: 'log', x: 11, y: 11, label: 'SSTable 3', tags: [{ text: 'no', tone: 'green', icon: 'check' }] },
+          kv: { kind: 'server', ...at(-8, 0), label: 'KV service', sub: 'Go · LSM engine', go: 'http.Server', load: 0.35 },
+          filt: { kind: 'cache', ...at(10, -14), label: 'Bloom filters', sub: 'one per SSTable', tags: [{ text: 'in RAM', icon: 'zap' }] },
+          s1: { kind: 'log', ...at(8, 4), label: 'SSTable 1', tags: [{ text: 'no', tone: 'green', icon: 'check' }] },
+          s2: { kind: 'log', ...at(16, 16), label: 'SSTable 2', tags: [{ text: 'maybe', tone: 'amber', icon: 'search' }] },
+          s3: { kind: 'log', ...at(24, 28), label: 'SSTable 3', tags: [{ text: 'no', tone: 'green', icon: 'check' }] },
         },
         links: {
           u: { from: 'users', to: 'kv' },
@@ -265,7 +267,7 @@ func (b *Bloom) MayContain(key string) bool {
           ...fleet().entities,
           agg: agg({ tags: [{ text: 'max per register', icon: 'merge' }] }),
           dash: dash({ tags: [{ text: 'week ≈ 96M uniques', icon: 'users' }] }),
-          store: { kind: 'kv', x: 11, y: 5, label: 'Sketch store', sub: 'one HLL per day', state: 'new', tags: [{ text: 'Mon', icon: 'list' }, { text: 'Tue', icon: 'list' }] },
+          store: { kind: 'kv', ...at(26, 10), label: 'Sketch store', sub: 'one HLL per day', state: 'new', tags: [{ text: 'Mon', icon: 'list' }, { text: 'Tue', icon: 'list' }] },
         },
         links: { ...fleetLinks(), as: { from: 'agg', to: 'store' } },
         flows: [...fleetFlows('msg'), { route: ['as'], rate: 0.5, kind: 'write' }],
@@ -285,8 +287,8 @@ func (b *Bloom) MayContain(key string) bool {
       scene: {
         entities: {
           ...fleet().entities,
-          bots: { kind: 'users', x: -10, y: -8, count: 3, label: 'Scraper', tags: [{ text: 'one IP', tone: 'red', icon: 'bot' }] },
-          api1: api(1, -5, { state: 'hot', load: 0.9 }),
+          bots: { kind: 'users', ...at(-24, -24), count: 3, label: 'Scraper', tags: [{ text: 'one IP', tone: 'red', icon: 'bot' }] },
+          api1: api(1, -20, { state: 'hot', load: 0.9 }),
           agg: agg({ tags: [{ text: 'count-min 4×2048', icon: 'hash' }, { text: 'top-10 heap', icon: 'list' }] }),
           dash: dash({ tags: [{ text: 'top IP: 31% of calls', tone: 'red', icon: 'alert' }] }),
         },
@@ -427,7 +429,7 @@ func Quantile(counts []uint64, q float64) float64 {
         entities: {
           ...fleet().entities,
           agg: agg({ tags: [{ text: 'dashboards only', icon: 'eye' }] }),
-          ledger: { kind: 'db', x: 5, y: 8, label: 'Billing ledger', sub: 'exact · every event', state: 'new', tags: [{ text: 'exact', tone: 'green', icon: 'check' }] },
+          ledger: { kind: 'db', ...at(12, 22), label: 'Billing ledger', sub: 'exact · every event', state: 'new', tags: [{ text: 'exact', tone: 'green', icon: 'check' }] },
         },
         links: {
           ...fleetLinks(),
@@ -451,7 +453,7 @@ func Quantile(counts []uint64, q float64) float64 {
         entities: {
           ...fleet().entities,
           agg: agg({ tags: [{ text: 'HLL · CMS · histograms', icon: 'layers' }] }),
-          store: { kind: 'kv', x: 11, y: 5, label: 'Sketch store', sub: 'mergeable summaries' },
+          store: { kind: 'kv', ...at(26, 10), label: 'Sketch store', sub: 'mergeable summaries' },
         },
         links: { ...fleetLinks(), as: { from: 'agg', to: 'store' } },
         flows: [...fleetFlows('msg'), { route: ['as'], rate: 0.4, kind: 'write' }],

@@ -12,10 +12,10 @@ const table = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => (
   kind: 'db', x: 7, y: 3, label: 'shipments', sub: '80 M rows · heap', load, ...extra,
 })
 const idxCode = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'index', x: -7, y: -1, label: 'idx tracking_code', sub: 'B-tree', ...extra,
+  kind: 'index', x: -8, y: -4, label: 'idx tracking_code', sub: 'B-tree', ...extra,
 })
 const idxCarrier = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'index', x: -7, y: 6, label: 'idx carrier, status', sub: '+ created_at', ...extra,
+  kind: 'index', x: -8, y: 6, label: 'idx carrier, status', sub: '+ created_at', ...extra,
 })
 const support = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'user', x: -9, y: -10, label: 'Support team', sub: 'ad-hoc queries', ...extra,
@@ -104,7 +104,7 @@ export const story: Story = {
           users: users(),
           api: api(0.5),
           table: table(0.95, { state: 'hot' }),
-          math: { kind: 'note', x: -7, y: -1, label: 'log₂ 80 M ≈ 27 steps', sub: 'not 80 M rows' },
+          math: { kind: 'note', x: -8, y: -4, label: 'log₂ 80 M ≈ 27 steps', sub: 'not 80 M rows' },
         },
         links: pick('ua', 'at'),
         flows: [scan(1.5)],

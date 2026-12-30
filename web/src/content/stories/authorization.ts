@@ -2,10 +2,10 @@ import type { SceneEntity, SceneLink, SceneTag, Story } from '../../types/story.
 
 // --- scene helpers (local to this story) -----------------------------------
 const blue = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'browser', x: -9, y: -4, label: 'Member, team Blue', sub: 'workspace 7', ...extra,
+  kind: 'browser', x: -10, y: -5, label: 'Member, team Blue', sub: 'workspace 7', ...extra,
 })
 const red = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'browser', x: -9, y: 4, label: 'Member, team Red', sub: 'workspace 9', ...extra,
+  kind: 'browser', x: -12, y: 4, label: 'Member, team Red', sub: 'workspace 9', ...extra,
 })
 const api = (tags?: SceneTag[], extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'server', x: -1, y: 0, label: 'Files API', sub: 'Go service', go: 'http.Server', tags, ...extra,
@@ -20,7 +20,7 @@ const worker = (tags?: SceneTag[], extra: Partial<SceneEntity> = {}): SceneEntit
   kind: 'worker', x: -1, y: 7, label: 'Export worker', sub: 'builds zip exports', go: 'goroutine', tags, ...extra,
 })
 const audit = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'log', x: 7, y: -7, label: 'Audit log', sub: 'append-only', ...extra,
+  kind: 'log', x: 8, y: -8, label: 'Audit log', sub: 'append-only', ...extra,
 })
 const link = (from: string, to: string, extra: Partial<SceneLink> = {}): SceneLink => ({ from, to, ...extra })
 const base = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
@@ -293,7 +293,7 @@ func (s *Server) patchMe(w http.ResponseWriter, r *http.Request) {
           api: api([{ text: 'cached decisions', icon: 'clock' }]),
           db: db('files, folders, shares'),
           policy: policy([{ text: 'cache 30 s', icon: 'timer' }, { text: 'down → deny', icon: 'ban', tone: 'amber' }], { label: 'Policy engine' }),
-          tests: { kind: 'ci', x: 7, y: -7, label: 'Authz test matrix', sub: 'runs on every PR', state: 'new', tags: [{ text: '3 roles × 6 actions', icon: 'list', tone: 'green' }] },
+          tests: { kind: 'ci', x: 9, y: -7, label: 'Authz test matrix', sub: 'runs on every PR', state: 'new', tags: [{ text: '3 roles × 6 actions', icon: 'list', tone: 'green' }] },
         },
         links: { ...base({ ra: { fail: 0.4 } }), ap: link('api', 'policy'), tp: link('tests', 'policy', { style: 'dashed', label: 'tests' }) },
         flows: [
@@ -455,7 +455,7 @@ func (s *Server) patchMe(w http.ResponseWriter, r *http.Request) {
           ...base(),
           ap: link('api', 'policy'),
           aw: link('api', 'worker', { style: 'dashed' }),
-          aa: link('api', 'audit', { via: [[3, -4], [7, -4]] }),
+          aa: link('api', 'audit', { via: [[3, -4], [8, -4]] }),
         },
         flows: [...normal(1.2), { route: ['ap'], kind: 'msg', rate: 0.8, bounce: true }, { route: ['aa'], kind: 'write', rate: 0.8 }],
       },

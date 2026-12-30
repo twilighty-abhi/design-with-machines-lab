@@ -3,20 +3,21 @@ import type { Scene, SceneEntity, SceneFlow, SceneLink, Story } from '../../type
 // --- scene helpers (local to this story) -----------------------------------
 // An online learning platform: courses, enrolments, billing and video.
 type Tags = SceneEntity['tags']
-const learners = (): SceneEntity => ({ kind: 'users', x: 0, y: -12, count: 8, label: 'Learners' })
-const lb = (): SceneEntity => ({ kind: 'lb', x: 0, y: -7, label: 'Load balancer' })
-const gw = (tags?: Tags): SceneEntity => ({ kind: 'gateway', x: 0, y: -7, label: 'API gateway', sub: 'routes by path', tags })
+const learners = (): SceneEntity => ({ kind: 'users', x: 0.5, y: -12.5, count: 8, label: 'Learners' })
+const lb = (): SceneEntity => ({ kind: 'lb', x: 6, y: -6, label: 'Load balancer' })
+const gw = (tags?: Tags): SceneEntity => ({ kind: 'gateway', x: 6, y: -6, label: 'API gateway', sub: 'routes by path', tags })
 const mono = (x: number, load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x, y: 0, label: 'Monolith', sub: 'one Go binary, 4 copies', go: 'package main', load, ...extra,
+  kind: 'server', x: x * 0.75 - 3, y: x * 0.75 + 3, label: 'Monolith', sub: 'one Go binary, 4 copies', go: 'package main', load, ...extra,
 })
 const sharedDb = (x: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x, y: 7, label: 'Postgres', sub: 'one shared schema', load: 0.5, ...extra,
+  kind: 'db', x: x * 0.75 - 12, y: x * 0.75 + 12, label: 'Postgres', sub: 'one shared schema', load: 0.5, ...extra,
 })
 
 // The four services and their stores.
-const X = { courses: -9, enrol: -3, billing: 3, video: 9 }
+// service slots along one screen row (u = x + y), databases one row below
+const X = { courses: -6.75, enrol: -2.25, billing: 2.25, video: 6.75 }
 const service = (id: keyof typeof X, label: string, sub: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: X[id], y: 0, label, sub, go: 'http.Server', load: 0.4, ...extra,
+  kind: 'service', x: X[id] - 2, y: X[id] + 2, label, sub, go: 'http.Server', load: 0.4, ...extra,
 })
 type SvcOpts = Partial<Record<'courses' | 'enrol' | 'billing' | 'video' | 'cdb' | 'edb' | 'bdb' | 'vstore', Partial<SceneEntity>>>
 const services = (o: SvcOpts = {}, only: (keyof typeof X)[] = ['courses', 'enrol', 'billing', 'video']): Scene['entities'] => {
@@ -25,10 +26,10 @@ const services = (o: SvcOpts = {}, only: (keyof typeof X)[] = ['courses', 'enrol
     enrol: service('enrol', 'enrolment', 'who takes what', o.enrol),
     billing: service('billing', 'billing', 'invoices, refunds', o.billing),
     video: service('video', 'video', 'upload, transcode', o.video),
-    cdb: { kind: 'db', x: X.courses, y: 7, label: 'courses db', ...o.cdb },
-    edb: { kind: 'db', x: X.enrol, y: 7, label: 'enrolment db', ...o.edb },
-    bdb: { kind: 'db', x: X.billing, y: 7, label: 'billing db', ...o.bdb },
-    vstore: { kind: 'storage', x: X.video, y: 7, label: 'video store', sub: 'object storage', ...o.vstore },
+    cdb: { kind: 'db', x: X.courses - 10.5, y: X.courses + 10.5, label: 'courses db', ...o.cdb },
+    edb: { kind: 'db', x: X.enrol - 10.5, y: X.enrol + 10.5, label: 'enrolment db', ...o.edb },
+    bdb: { kind: 'db', x: X.billing - 10.5, y: X.billing + 10.5, label: 'billing db', ...o.bdb },
+    vstore: { kind: 'storage', x: X.video - 10.5, y: X.video + 10.5, label: 'video store', sub: 'object storage', ...o.vstore },
   }
   const pairs: Record<string, string> = { courses: 'cdb', enrol: 'edb', billing: 'bdb', video: 'vstore' }
   const keep = new Set(only.flatMap((s) => [s, pairs[s]]))
@@ -187,8 +188,8 @@ type Service interface {
           gw: gw([{ text: '/videos/ → video', icon: 'split' }]),
           mono: mono(-6, 0.45, { tags: [{ text: 'courses · enrolment', icon: 'box' }, { text: 'billing', icon: 'box' }] }),
           db: sharedDb(-6),
-          video: { kind: 'service', x: 6, y: 0, label: 'video', sub: 'upload, transcode', go: 'http.Server', load: 0.7, state: 'new' },
-          vstore: { kind: 'storage', x: 6, y: 7, label: 'video store', sub: 'object storage' },
+          video: { kind: 'service', x: 4.75, y: 8.75, label: 'video', sub: 'upload, transcode', go: 'http.Server', load: 0.7, state: 'new' },
+          vstore: { kind: 'storage', x: -3.75, y: 17.25, label: 'video store', sub: 'object storage' },
         },
         links: {
           ug: { from: 'users', to: 'gw' },
@@ -232,10 +233,10 @@ log.Fatal(http.ListenAndServe(":8080", mux))`,
           gw: gw([{ text: '/billing/ → billing', icon: 'split' }]),
           mono: mono(-6, 0.45, { tags: [{ text: 'courses · enrolment', icon: 'box' }] }),
           db: sharedDb(-6, { tags: [{ text: 'old billing tables', tone: 'amber', icon: 'database' }] }),
-          billing: { kind: 'service', x: 0, y: 2, label: 'billing', sub: 'invoices, refunds', go: 'http.Server', load: 0.4, state: 'new' },
-          bdb: { kind: 'db', x: 0, y: 9, label: 'billing db', state: 'new', tags: [{ text: 'shadow reads match', tone: 'green', icon: 'check' }] },
-          video: { kind: 'service', x: 6, y: 0, label: 'video', sub: 'upload, transcode', go: 'http.Server', load: 0.5 },
-          vstore: { kind: 'storage', x: 6, y: 7, label: 'video store', sub: 'object storage' },
+          billing: { kind: 'service', x: 0.25, y: 4.25, label: 'billing', sub: 'invoices, refunds', go: 'http.Server', load: 0.4, state: 'new' },
+          bdb: { kind: 'db', x: -8.75, y: 13.25, label: 'billing db', state: 'new', tags: [{ text: 'shadow reads match', tone: 'green', icon: 'check' }] },
+          video: { kind: 'service', x: 4.75, y: 8.75, label: 'video', sub: 'upload, transcode', go: 'http.Server', load: 0.5 },
+          vstore: { kind: 'storage', x: -3.75, y: 17.25, label: 'video store', sub: 'object storage' },
         },
         links: {
           ug: { from: 'users', to: 'gw' },
@@ -322,7 +323,7 @@ log.Fatal(http.ListenAndServe(":8080", mux))`,
           users: learners(),
           gw: gw(),
           ...services({ edb: { tags: [{ text: 'course_cards copy', icon: 'layers' }] } }, ['courses', 'enrol', 'billing']),
-          events: { kind: 'topic', x: -6, y: 3.5, label: 'course events', state: 'new' },
+          events: { kind: 'topic', x: -5, y: -13, label: 'course events', state: 'new' },
         },
         links: {
           ...svcLinks(['courses', 'enrol', 'billing']),
@@ -369,7 +370,7 @@ func (p *Projector) Handle(ctx context.Context, body []byte) error {
           users: learners(),
           gw: gw([{ text: 'release train', tone: 'amber', icon: 'clock' }]),
           ...services({}, ['courses', 'enrol', 'billing']),
-          ci: { kind: 'ci', x: 9, y: 0, label: 'billing CI', sub: 'runs consumer contracts', tags: [{ text: 'contract broken', tone: 'red', icon: 'ban' }] },
+          ci: { kind: 'ci', x: 4.75, y: 8.75, label: 'billing CI', sub: 'runs consumer contracts', tags: [{ text: 'contract broken', tone: 'red', icon: 'ban' }] },
         },
         links: {
           ...svcLinks(['courses', 'enrol', 'billing']),

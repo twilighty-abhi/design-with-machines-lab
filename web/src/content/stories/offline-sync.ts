@@ -9,16 +9,16 @@ const local = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'kv', x: -10, y: 4, label: 'On-device DB', sub: 'SQLite', ...extra,
 })
 const outbox = (count: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'queue', x: -4, y: 6, label: 'Outbox', sub: 'pending edits', count, capacity: 12, ...extra,
+  kind: 'queue', x: -5, y: 9, label: 'Outbox', sub: 'pending edits', count, capacity: 12, ...extra,
 })
 const sync = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'service', x: 2, y: -1, label: 'Sync API', sub: 'Go service', go: 'http.Server', load: 0.35, ...extra,
 })
 const db = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: 9, y: -3, label: 'Work orders', sub: 'Postgres', ...extra,
+  kind: 'db', x: 12, y: -3, label: 'Work orders', sub: 'Postgres', ...extra,
 })
 const clog = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'log', x: 8, y: 4, label: 'Change log', sub: 'seq per tenant', ...extra,
+  kind: 'log', x: 8, y: 7, label: 'Change log', sub: 'seq per tenant', ...extra,
 })
 const office = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'browser', x: 2, y: -8, label: 'Dispatcher', sub: 'office web app', ...extra,
@@ -30,7 +30,7 @@ const oldPhone = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
 const links = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
   pl: { from: 'phone', to: 'local', ...extra.pl },
   lo: { from: 'local', to: 'outbox', ...extra.lo },
-  os: { from: 'outbox', to: 'sync', label: 'push', ...extra.os },
+  os: { from: 'outbox', to: 'sync', label: 'push', via: [[2, 9]], ...extra.os },
   ps: { from: 'phone', to: 'sync', style: 'dashed', label: 'pull', ...extra.ps },
   sd: { from: 'sync', to: 'db', ...extra.sd },
   // clog → sync so change flows (['sc', 'ps']) start at the log and travel to the phone.
@@ -425,7 +425,7 @@ export const story: Story = {
           sync: sync({ tags: [{ text: 'tenant check', icon: 'shield' }] }),
           db: db(),
           clog: clog(),
-          mon: { kind: 'monitor', x: 2, y: 9, label: 'Sync dashboards', sub: 'lag, conflicts, versions', state: 'new' },
+          mon: { kind: 'monitor', x: 2, y: 14, label: 'Sync dashboards', sub: 'lag, conflicts, versions', state: 'new' },
         },
         links: { ...links(), sm: { from: 'sync', to: 'mon', style: 'dashed' } },
         flows: [pushFlow(0.8), pullFlow(0.8), { route: ['sm'], kind: 'msg', rate: 0.6 }],

@@ -2,10 +2,13 @@ import type { EntityState, Scene, SceneEntity, SceneFlow, SceneLink, SceneTag, S
 
 // --- scene helpers (local to this story) -----------------------------------
 // Three availability zones, one node each, drawn as dashed floor areas. Pods sit in slots.
+// Rows are 11 apart and columns 8 apart so labels and tags never run into the next pod.
+// Zone B is the back row: a zone's tags float above the row behind it, and zone A's tags then
+// land on B's third slot, which is empty whenever zone A carries a tag.
 const SLOT = {
-  a1: [-3, -7], a2: [3, -7], a3: [9, -7],
-  b1: [-3, 0], b2: [3, 0], b3: [9, 0],
-  c1: [-3, 7], c2: [3, 7], c3: [9, 7],
+  a1: [-3, 0], a2: [5.5, 0], a3: [14, 0],
+  b1: [-3, -11], b2: [5.5, -11], b3: [14, -11],
+  c1: [-3, 11], c2: [5.5, 11], c3: [14, 11],
 } as const
 type Slot = keyof typeof SLOT
 type ZoneId = 'za' | 'zb' | 'zc'
@@ -18,14 +21,14 @@ const pod = (n: number, p: Pod): SceneEntity => ({
   y: SLOT[p.at][1],
   label: `orders-api-${n}`,
   sub: p.sub ?? 'Go pod',
-  go: 'http.Server',
   load: p.load ?? 0.4,
   ...(p.state ? { state: p.state } : {}),
   ...(p.tags ? { tags: p.tags } : {}),
 })
 
 const zone = (name: string, n: number, y: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'zone', x: 3, y, w: 17, h: 5, label: `zone ${name} · node ${n}`, ...extra,
+  // the name is painted along the zone's left end: keep it short and leave room before the first pod
+  kind: 'zone', x: 5, y, w: 27, h: 11, label: `zone ${name}`, sub: `node ${n}`, ...extra,
 })
 
 interface Opts {
@@ -39,16 +42,20 @@ interface Opts {
   lb?: Partial<SceneEntity>
 }
 
+const DB_X = 21
+const DB_Y = 3
+/** Side panel spot (upgrade script, autoscalers, operator): left of zone A, clear of the wires. */
+const SIDE = { x: -12, y: -12 }
 const NOT_SERVING = new Set<EntityState>(['down', 'ghost', 'off'])
 
 /** The cluster: shoppers → Service → pods in three zones → database. */
 const cluster = (pods: Record<string, Pod>, o: Opts = {}): Scene => {
   const entities: Record<string, SceneEntity> = {
-    users: { kind: 'users', x: -16, y: 0, count: 6, label: 'shoppers' },
-    lb: { kind: 'lb', x: -10, y: 0, label: 'orders Service', sub: 'ready endpoints only', ...o.lb },
-    za: zone('A', 1, -7, o.zones?.za),
-    zb: zone('B', 2, 0, o.zones?.zb),
-    zc: zone('C', 3, 7, o.zones?.zc),
+    users: { kind: 'users', x: -17, y: -2, count: 6, label: 'shoppers' },
+    lb: { kind: 'lb', x: -11, y: 0, label: 'orders Service', sub: 'ready endpoints only', ...o.lb },
+    za: zone('A', 1, 0, o.zones?.za),
+    zb: zone('B', 2, -11, o.zones?.zb),
+    zc: zone('C', 3, 11, o.zones?.zc),
   }
   const links: Record<string, SceneLink> = { ul: { from: 'users', to: 'lb' } }
   const fast: string[] = []
@@ -57,17 +64,20 @@ const cluster = (pods: Record<string, Pod>, o: Opts = {}): Scene => {
   for (const [id, p] of Object.entries(pods)) {
     entities[id] = pod(Number(id.slice(1)), p)
     const up = !(p.state && NOT_SERVING.has(p.state))
-    links[`l${id}`] = up ? { from: 'lb', to: id } : { from: 'lb', to: id, style: 'off' }
+    const [px, py] = SLOT[p.at]
+    // wires run in lanes between the rows: in from the balancer below a row, out to the db above it
+    const inLane: [number, number][] = [[px, py + 4]]
+    links[`l${id}`] = up ? { from: 'lb', to: id, via: inLane } : { from: 'lb', to: id, style: 'off', via: inLane }
     if (!up) continue
     if (p.state === 'slow') slow.push(`l${id}`)
     else fast.push(`l${id}`)
     if (o.db !== false) {
-      links[`d${id}`] = { from: id, to: 'db' }
+      links[`d${id}`] = { from: id, to: 'db', via: [[DB_X, py - 4]] }
       toDb.push(`d${id}`)
     }
   }
   if (o.db !== false) {
-    entities.db = { kind: 'db', x: 17, y: 0, label: 'orders db', sub: 'managed, multi-AZ', load: 0.35, ...(o.db ?? {}) }
+    entities.db = { kind: 'db', x: DB_X, y: DB_Y, label: 'orders db', sub: 'managed, multi-AZ', load: 0.35, ...(o.db ?? {}) }
   }
   const flows: SceneFlow[] = []
   if (fast.length) flows.push({ route: ['ul', fast], pick: 'rr', rate: o.rate ?? 3, back: true })
@@ -113,7 +123,7 @@ const eight = (load: number, ex: Partial<Record<string, Partial<Pod>>> = {}): Re
 })
 
 const batch = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'job', x: 9, y: 0, label: 'report-builder', sub: 'nightly batch', ...extra,
+  kind: 'job', x: 15, y: -11, label: 'report-builder', sub: 'nightly batch', ...extra,
 })
 
 export const story: Story = {
@@ -274,8 +284,8 @@ func tuneForContainer() {
             za: { tags: [{ text: 'cordoned · draining', tone: 'amber', icon: 'ban' }] },
             zb: { tags: [{ text: 'cordoned · draining', tone: 'amber', icon: 'ban' }] },
           },
-          extra: { ctl: { kind: 'ci', x: -10, y: -10, label: 'node upgrade', sub: 'drain 1 and 2 together', state: 'hot' } },
-          links: { cp1: { from: 'ctl', to: 'p1', style: 'dashed', label: 'evict' }, cp4: { from: 'ctl', to: 'p4', style: 'dashed', label: 'evict' } },
+          extra: { ctl: { kind: 'ci', ...SIDE, label: 'node upgrade', sub: 'drain 1 and 2 together', state: 'hot' } },
+          links: { cp1: { from: 'ctl', to: 'p1', style: 'dashed', label: 'evict', via: [[-3, -5.5]] }, cp4: { from: 'ctl', to: 'p4', style: 'dashed', label: 'evict' } },
           flows: [{ route: ['ul', ['lp1', 'lp4']], pick: 'rr', rate: 1.2, kind: 'fail' }, { route: [['cp1', 'cp4']], pick: 'rr', rate: 0.6, kind: 'msg' }],
           rate: 1.5,
         },
@@ -300,8 +310,8 @@ func tuneForContainer() {
         }),
         {
           zones: { za: { tags: [{ text: 'cordoned · draining', tone: 'amber', icon: 'ban' }] } },
-          extra: { ctl: { kind: 'ci', x: -10, y: -10, label: 'node upgrade', sub: 'one node at a time', tags: [{ text: '429: retry later', tone: 'amber', icon: 'shield' }] } },
-          links: { cp2: { from: 'ctl', to: 'p2', style: 'dashed', label: 'evict?' } },
+          extra: { ctl: { kind: 'ci', ...SIDE, label: 'node upgrade', sub: 'one node at a time', tags: [{ text: '429: retry later', tone: 'amber', icon: 'shield' }] } },
+          links: { cp2: { from: 'ctl', to: 'p2', style: 'dashed', label: 'evict?', via: [[5.5, -5.5]] } },
           flows: [{ route: ['cp2'], rate: 0.6, kind: 'fail' }],
         },
       ),
@@ -397,9 +407,9 @@ func tuneForContainer() {
       metrics: { ready: '8/8', p99: 85, errors: 0.1, nodes: 4 },
       scene: cluster(eight(0.55, { p7: { state: 'new' }, p8: { state: 'new' } }), {
         extra: {
-          auto: { kind: 'monitor', x: -10, y: -10, label: 'autoscalers', sub: 'metrics → decisions', tags: [{ text: 'HPA: CPU 70%', icon: 'trend' }, { text: 'nodes: +1', icon: 'server' }, { text: 'KEDA: queue depth', icon: 'list' }] },
-          q: { kind: 'queue', x: 17, y: -10, label: 'email jobs', count: 6, capacity: 8 },
-          wk: { kind: 'worker', x: 23, y: -10, label: 'email worker', sub: 'goroutines', state: 'new', tags: [{ text: '0 → 3 replicas', tone: 'blue' }] },
+          auto: { kind: 'monitor', x: -12, y: -17, label: 'autoscalers', sub: 'metrics → decisions', tags: [{ text: 'HPA: CPU 70%', icon: 'trend' }, { text: 'nodes: +1', icon: 'server' }, { text: 'KEDA: queue depth', icon: 'list' }] },
+          q: { kind: 'queue', x: 2, y: -22, label: 'email jobs', count: 6, capacity: 8 },
+          wk: { kind: 'worker', x: 10, y: -22, label: 'email worker', sub: 'goroutines', state: 'new', tags: [{ text: '0 → 3 replicas', tone: 'blue' }] },
         },
         links: { qw: { from: 'q', to: 'wk' } },
         flows: [{ route: ['qw'], rate: 1.2, kind: 'msg' }],
@@ -423,8 +433,8 @@ func tuneForContainer() {
       },
       scene: cluster(eight(0.92, { p1: { state: 'hot' }, p3: { state: 'hot' }, p5: { state: 'hot' } }), {
         extra: {
-          auto: { kind: 'monitor', x: -10, y: -10, label: 'autoscalers', sub: 'metrics → decisions', tags: [{ text: 'HPA: want 12', tone: 'amber', icon: 'trend' }, { text: 'node: ~3 min', tone: 'amber', icon: 'clock' }] },
-          pending: { kind: 'server', x: -10, y: 10, label: '4 pods Pending', sub: 'no node has room', state: 'ghost', tags: [{ text: 'unschedulable', tone: 'amber', icon: 'hourglass' }] },
+          auto: { kind: 'monitor', x: -12, y: -17, label: 'autoscalers', sub: 'metrics → decisions', tags: [{ text: 'HPA: want 12', tone: 'amber', icon: 'trend' }, { text: 'node: ~3 min', tone: 'amber', icon: 'clock' }] },
+          pending: { kind: 'server', x: -15, y: 14, label: '4 pods Pending', sub: 'no node has room', state: 'ghost', tags: [{ text: 'unschedulable', tone: 'amber', icon: 'hourglass' }] },
         },
         rate: 5.5,
         dbRate: 2,
@@ -443,8 +453,8 @@ func tuneForContainer() {
       metrics: { ready: '6/6', p99: 80, errors: 0.1, nodes: 3 },
       scene: cluster(spread(), {
         db: { tags: [{ text: 'allow: orders-api', tone: 'green', icon: 'shield' }] },
-        extra: { batch: batch({ x: 9, y: 7, state: 'hot', sub: 'compromised', tags: [{ text: 'default deny', tone: 'red', icon: 'ban' }] }) },
-        links: { bx: { from: 'batch', to: 'db', style: 'cut', label: 'denied', fail: 1 } },
+        extra: { batch: batch({ x: 14, y: 11, state: 'hot', sub: 'compromised', tags: [{ text: 'default deny', tone: 'red', icon: 'ban' }] }) },
+        links: { bx: { from: 'batch', to: 'db', style: 'cut', label: 'denied', fail: 1, via: [[21, 11]] } },
         flows: [{ route: ['bx'], rate: 0.8, kind: 'fail' }],
       }),
     },
@@ -462,15 +472,15 @@ func tuneForContainer() {
       scene: cluster(spread(), {
         db: { state: 'ghost', label: 'managed db', sub: 'the option we keep', tags: [{ text: 'multi-AZ failover', tone: 'green', icon: 'check' }] },
         extra: {
-          pg0: { kind: 'db', x: 9, y: -7, label: 'pg-0', sub: 'primary · PVC zone A', state: 'new' },
-          pg1: { kind: 'replica', x: 9, y: 0, label: 'pg-1', sub: 'replica · PVC zone B', state: 'new' },
-          pg2: { kind: 'replica', x: 9, y: 7, label: 'pg-2', sub: 'replica · PVC zone C', state: 'new' },
-          op: { kind: 'service', x: -10, y: -10, label: 'postgres operator', sub: 'watches a CRD', go: 'Reconcile' },
+          pg0: { kind: 'db', x: 14, y: 0, label: 'pg-0', sub: 'primary · PVC zone A', state: 'new' },
+          pg1: { kind: 'replica', x: 14, y: -11, label: 'pg-1', sub: 'replica · PVC zone B', state: 'new' },
+          pg2: { kind: 'replica', x: 14, y: 11, label: 'pg-2', sub: 'replica · PVC zone C', state: 'new' },
+          op: { kind: 'service', ...SIDE, label: 'postgres operator', sub: 'watches a CRD', go: 'Reconcile' },
         },
         links: {
           r1: { from: 'pg0', to: 'pg1', style: 'dashed' },
-          r2: { from: 'pg0', to: 'pg2', style: 'dashed', via: [[13, -7], [13, 7]] },
-          opp: { from: 'op', to: 'pg0', style: 'dashed', label: 'reconcile' },
+          r2: { from: 'pg0', to: 'pg2', style: 'dashed' },
+          opp: { from: 'op', to: 'pg0', style: 'dashed', label: 'reconcile', via: [[14, -5.5]] },
         },
         flows: [
           { route: ['r1'], rate: 0.8, kind: 'write' },

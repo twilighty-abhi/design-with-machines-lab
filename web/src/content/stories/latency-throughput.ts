@@ -137,7 +137,7 @@ export const story: Story = {
       metrics: { rps: 650, util: 81, p50: 18, p99: 50 },
       scene: {
         entities: {
-          lg: { kind: 'job', x: -11, y: 0, label: 'Load generator', sub: 'open loop · step ramp', tags: [{ text: '+200 req/s per step', tone: 'blue', icon: 'trend' }] },
+          lg: { kind: 'job', x: -12, y: -1, label: 'Load generator', sub: 'open loop · step ramp', tags: [{ text: '+200 req/s per step', tone: 'blue', icon: 'trend' }] },
           q: runq(4),
           api: api(0.81, { sub: 'prod-sized copy', tags: [{ text: 'knee ≈ 650 req/s', tone: 'amber', icon: 'gauge' }] }),
           mon: { kind: 'monitor', x: 3, y: 8, label: 'Latency histogram', sub: 'p50 · p99 per step', tags: [{ text: 'p99 target 50 ms', tone: 'green', icon: 'activity' }] },

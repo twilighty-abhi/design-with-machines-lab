@@ -4,16 +4,16 @@ import type { SceneEntity, SceneLink, SceneTag, Story } from '../../types/story.
 // A grocery delivery app. Placing an order touches three Go services, each with its own
 // database: Inventory (reserve stock), Payments (charge the card), Delivery (book a rider).
 type Svc = 'inv' | 'pay' | 'dlv'
-const X: Record<Svc, number> = { inv: -8, pay: 0, dlv: 8 }
+const X: Record<Svc, number> = { inv: -10, pay: 0, dlv: 10 }
 const NAME: Record<Svc, string> = { inv: 'Inventory', pay: 'Payments', dlv: 'Delivery' }
 const DB: Record<Svc, string> = { inv: 'stock db', pay: 'payments db', dlv: 'riders db' }
 const svc = (s: Svc, tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'service', x: X[s], y: 0, label: NAME[s], sub: 'Go service', go: 'http.Server', load: 0.35, tags, ...extra,
 })
-const db = (s: Svc, extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'db', x: X[s], y: 6, label: DB[s], ...extra })
-const customer = (): SceneEntity => ({ kind: 'phone', x: 0, y: -14, label: 'Customer', sub: 'order #81' })
+const db = (s: Svc, extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'db', x: X[s], y: 8, label: DB[s], ...extra })
+const customer = (): SceneEntity => ({ kind: 'phone', x: 0, y: -23, label: 'Customer', sub: 'order #81' })
 const order = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: 0, y: -9, label: 'Order service', sub: 'Go service', go: 'http.Server', load: 0.4, tags, ...extra,
+  kind: 'service', x: 0, y: -15, label: 'Order service', sub: 'Go service', go: 'http.Server', load: 0.4, tags, ...extra,
 })
 type SvcOpts = { tags?: SceneTag[]; extra?: Partial<SceneEntity>; db?: Partial<SceneEntity> }
 const world = (o: { order?: SceneTag[]; orderX?: Partial<SceneEntity> } = {}, inv: SvcOpts = {}, pay: SvcOpts = {}, dlv: SvcOpts = {}): Record<string, SceneEntity> => ({
@@ -35,18 +35,18 @@ const calls = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, S
   pp: { from: 'pay', to: 'payDb' },
   dd: { from: 'dlv', to: 'dlvDb' },
 })
-const bus = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'topic', x: 0, y: -4.5, label: 'Event bus', sub: 'order events', ...extra })
+const bus = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'topic', x: 0, y: -9, label: 'Event bus', sub: 'order events', ...extra })
 const busLinks = (): Record<string, SceneLink> => ({
   ob: { from: 'order', to: 'bus' },
-  bi: { from: 'bus', to: 'inv', via: [[-8, -4.5]] },
+  bi: { from: 'bus', to: 'inv', via: [[-10, -9]] },
   bp: { from: 'bus', to: 'pay' },
-  bd: { from: 'bus', to: 'dlv', via: [[8, -4.5]] },
+  bd: { from: 'bus', to: 'dlv', via: [[10, -9]] },
   ii: { from: 'inv', to: 'invDb' },
   pp: { from: 'pay', to: 'payDb' },
   dd: { from: 'dlv', to: 'dlvDb' },
   uo: { from: 'user', to: 'order' },
 })
-const orderDb = (tags: SceneTag[] = []): SceneEntity => ({ kind: 'db', x: -8, y: -9, label: 'orders db', sub: 'orders + outbox', tags })
+const orderDb = (tags: SceneTag[] = []): SceneEntity => ({ kind: 'db', x: -8, y: -15, label: 'orders db', sub: 'orders + outbox', tags })
 
 export const story: Story = {
   id: 'sagas',
@@ -296,7 +296,7 @@ func RunSaga(ctx context.Context, o *Order, steps []Step) error {
           user: customer(),
           order: order([{ text: 'one transaction', tone: 'green', icon: 'check' }]),
           odb: orderDb([{ text: 'outbox: 3 unsent', tone: 'blue', icon: 'list' }]),
-          relay: { kind: 'goroutine', x: 8, y: -9, label: 'Outbox relay', sub: 'polls every 200 ms', go: 'time.Ticker', state: 'new' },
+          relay: { kind: 'goroutine', x: 8, y: -15, label: 'Outbox relay', sub: 'polls every 200 ms', go: 'time.Ticker', state: 'new' },
           bus: bus(),
           inv: svc('inv'),
           pay: svc('pay'),
@@ -305,11 +305,11 @@ func RunSaga(ctx context.Context, o *Order, steps []Step) error {
         links: {
           uo: { from: 'user', to: 'order' },
           oo: { from: 'order', to: 'odb' },
-          rr: { from: 'odb', to: 'relay', via: [[-8, -12], [8, -12]] },
-          rb: { from: 'relay', to: 'bus', via: [[8, -4.5]] },
-          bi: { from: 'bus', to: 'inv', via: [[-8, -4.5]] },
+          rr: { from: 'odb', to: 'relay', via: [[-8, -18.5], [8, -18.5]] },
+          rb: { from: 'relay', to: 'bus', via: [[8, -9]] },
+          bi: { from: 'bus', to: 'inv', via: [[-10, -9]] },
           bp: { from: 'bus', to: 'pay' },
-          bd: { from: 'bus', to: 'dlv', via: [[8, -2]] },
+          bd: { from: 'bus', to: 'dlv', via: [[10, -9]] },
         },
         flows: [
           { route: ['uo', 'oo'], kind: 'write', rate: 0.8 },

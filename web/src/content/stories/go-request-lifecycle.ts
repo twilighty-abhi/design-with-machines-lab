@@ -2,13 +2,13 @@ import type { Scene, SceneEntity, SceneLink, Story } from '../../types/story.ts'
 
 // --- scene helpers (local to this story) -----------------------------------
 type E = Partial<SceneEntity>
-const browser = (x: E = {}): SceneEntity => ({ kind: 'browser', x: -10, y: 0, label: 'Browser', sub: 'GET /orders/42', ...x })
-const listener = (x: E = {}): SceneEntity => ({ kind: 'server', x: -5, y: -5, label: 'Listener', sub: 'accept loop', go: 'srv.Serve(ln)', ...x })
-const conn = (x: E = {}): SceneEntity => ({ kind: 'goroutine', x: -5, y: 2, label: 'conn goroutine', sub: 'one per connection', go: 'go c.serve(ctx)', ...x })
-const mw = (x: E = {}): SceneEntity => ({ kind: 'service', x: 0, y: 2, label: 'Middleware', sub: 'log · recover', go: 'logRequests(mux)', ...x })
-const mux = (x: E = {}): SceneEntity => ({ kind: 'service', x: 5, y: 2, label: 'ServeMux', sub: 'GET /orders/{id}', go: 'http.ServeMux', ...x })
-const handler = (x: E = {}): SceneEntity => ({ kind: 'function', x: 10, y: 2, label: 'getOrder', sub: 'your handler', go: 'http.HandlerFunc', ...x })
-const db = (x: E = {}): SceneEntity => ({ kind: 'db', x: 10, y: -5, label: 'orders db', go: '*sql.DB', ...x })
+const browser = (x: E = {}): SceneEntity => ({ kind: 'browser', x: -15, y: 1, label: 'Browser', sub: 'GET /orders/42', ...x })
+const listener = (x: E = {}): SceneEntity => ({ kind: 'server', x: -4, y: -12, label: 'Listener', sub: 'accept loop', go: 'srv.Serve(ln)', ...x })
+const conn = (x: E = {}): SceneEntity => ({ kind: 'goroutine', x: -8, y: 1, label: 'conn goroutine', sub: 'one per connection', go: 'go c.serve(ctx)', ...x })
+const mw = (x: E = {}): SceneEntity => ({ kind: 'service', x: 0, y: 1, label: 'Middleware', sub: 'log · recover', go: 'logRequests(mux)', ...x })
+const mux = (x: E = {}): SceneEntity => ({ kind: 'service', x: 7, y: 1, label: 'ServeMux', sub: 'GET /orders/{id}', go: 'http.ServeMux', ...x })
+const handler = (x: E = {}): SceneEntity => ({ kind: 'function', x: 14, y: 1, label: 'getOrder', sub: 'your handler', go: 'http.HandlerFunc', ...x })
+const db = (x: E = {}): SceneEntity => ({ kind: 'db', x: 14, y: -8, label: 'orders db', go: '*sql.DB', ...x })
 
 const service = (o: { b?: E; l?: E; c?: E; m?: E; x?: E; h?: E; d?: E } = {}) => ({
   browser: browser(o.b),
@@ -20,7 +20,7 @@ const service = (o: { b?: E; l?: E; c?: E; m?: E; x?: E; h?: E; d?: E } = {}) =>
   db: db(o.d),
 })
 const links = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
-  accept: { from: 'browser', to: 'listener', label: 'TCP', ...extra.accept },
+  accept: { from: 'browser', to: 'listener', via: [[-15, -12]], label: 'TCP', ...extra.accept },
   spawn: { from: 'listener', to: 'conn', style: 'dashed', label: 'go', ...extra.spawn },
   wire: { from: 'browser', to: 'conn', ...extra.wire },
   cm: { from: 'conn', to: 'mw', ...extra.cm },
@@ -176,7 +176,7 @@ for {
       scene: {
         entities: {
           ...service({ c: { state: 'slow', tags: [{ text: 'parked', tone: 'amber', icon: 'hourglass' }] } }),
-          poll: { kind: 'scheduler', x: 3, y: -5, label: 'netpoller', sub: 'epoll / kqueue', state: 'new' },
+          poll: { kind: 'scheduler', x: 6, y: 9, label: 'netpoller', sub: 'epoll / kqueue', state: 'new' },
         },
         links: { ...links(), park: { from: 'handler', to: 'poll', style: 'dashed', label: 'wake me' } },
         flows: [
@@ -269,13 +269,13 @@ for {
       scene: {
         entities: {
           ...service(),
-          b2: { kind: 'browser', x: -10, y: 5, label: 'Browser 2' },
-          g2: { kind: 'goroutine', x: -5, y: 7, label: 'conn goroutine 2', go: 'go c.serve(ctx)' },
+          b2: { kind: 'browser', x: -15, y: 9, label: 'Browser 2' },
+          g2: { kind: 'goroutine', x: -8, y: 9, label: 'conn goroutine 2', go: 'go c.serve(ctx)' },
         },
         links: {
           ...links({ accept: { style: 'off' }, spawn: { style: 'off' } }),
           w2: { from: 'b2', to: 'g2' },
-          g2m: { from: 'g2', to: 'mw', via: [[0, 7]] },
+          g2m: { from: 'g2', to: 'mw', via: [[0, 9]] },
         },
         flows: [
           fullPath(0.8),
@@ -298,8 +298,8 @@ for {
       scene: {
         entities: {
           ...service({ c: { tags: [{ text: 'still serving', tone: 'green', icon: 'check' }] }, l: { tags: [{ text: 'timeouts on', tone: 'green', icon: 'timer' }] } }),
-          slow: { kind: 'users', x: -10, y: 7, count: 6, label: 'slow clients', tags: [{ text: '1 byte / 10 s', tone: 'amber', icon: 'clock' }] },
-          g2: { kind: 'goroutine', x: -5, y: 7, label: 'stuck goroutines', sub: '×4,000', state: 'hot', tags: [{ text: 'cut at 5 s', tone: 'red', icon: 'timer' }] },
+          slow: { kind: 'users', x: 0, y: 12, count: 6, label: 'slow clients', tags: [{ text: '1 byte / 10 s', tone: 'amber', icon: 'clock' }] },
+          g2: { kind: 'goroutine', x: -8, y: 9, label: 'stuck goroutines', sub: '×4,000', state: 'hot', tags: [{ text: 'cut at 5 s', tone: 'red', icon: 'timer' }] },
         },
         links: {
           ...links({ spawn: { style: 'off' } }),
@@ -340,13 +340,13 @@ log.Fatal(srv.ListenAndServe())`,
       scene: {
         entities: {
           ...service({ h: { state: 'hot', tags: [{ text: 'panic', tone: 'red', icon: 'bug' }] }, m: { tags: [{ text: 'recovered', tone: 'green', icon: 'shield' }] } }),
-          b2: { kind: 'browser', x: -10, y: 5, label: 'Browser 2' },
-          g2: { kind: 'goroutine', x: -5, y: 7, label: 'conn goroutine 2', go: 'go c.serve(ctx)' },
+          b2: { kind: 'browser', x: -15, y: 9, label: 'Browser 2' },
+          g2: { kind: 'goroutine', x: -8, y: 9, label: 'conn goroutine 2', go: 'go c.serve(ctx)' },
         },
         links: {
           ...links({ accept: { style: 'off' }, spawn: { style: 'off' } }),
           w2: { from: 'b2', to: 'g2' },
-          g2m: { from: 'g2', to: 'mw', via: [[0, 7]] },
+          g2m: { from: 'g2', to: 'mw', via: [[0, 9]] },
         },
         flows: [
           { route: ['wire', 'cm', 'mm', 'mh'], rate: 0.6, kind: 'fail' },

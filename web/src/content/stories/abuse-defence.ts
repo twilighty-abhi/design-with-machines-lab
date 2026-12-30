@@ -3,12 +3,12 @@ import type { SceneEntity, SceneFlow, SceneLink, SceneTag, Story } from '../../t
 // --- scene helpers (local to this story) -----------------------------------
 type E = Partial<SceneEntity>
 const t = (text: string, tone?: SceneTag['tone'], icon?: SceneTag['icon']): SceneTag => ({ text, tone, icon })
-const shoppers = (x: E = {}): SceneEntity => ({ kind: 'users', x: -13, y: -4, count: 7, label: 'shoppers', sub: 'phones and browsers', ...x })
-const bots = (x: E = {}): SceneEntity => ({ kind: 'users', x: -13, y: 5, count: 10, label: 'botnet', sub: '50k hijacked devices', tags: [t('attacker', 'red', 'bot')], ...x })
+const shoppers = (x: E = {}): SceneEntity => ({ kind: 'users', x: -15, y: -2, count: 7, label: 'shoppers', sub: 'phones and browsers', ...x })
+const bots = (x: E = {}): SceneEntity => ({ kind: 'users', x: -15, y: 7, count: 10, label: 'botnet', sub: '50k hijacked devices', tags: [t('attacker', 'red', 'bot')], ...x })
 const edge = (y: number, name: string, x: E = {}): SceneEntity => ({ kind: 'cdn', x: -6, y, label: `edge PoP ${name}`, sub: 'same anycast IP', ...x })
 const lb = (x: E = {}): SceneEntity => ({ kind: 'lb', x: 0, y: 0, label: 'origin LB', sub: '10 Gbps uplink', ...x })
-const api = (x: E = {}): SceneEntity => ({ kind: 'server', x: 6, y: 0, label: 'Grocery API', sub: 'Go service, 12 pods', go: 'http.Server', ...x })
-const db = (x: E = {}): SceneEntity => ({ kind: 'db', x: 12, y: 0, label: 'catalog + orders db', ...x })
+const api = (x: E = {}): SceneEntity => ({ kind: 'server', x: 7, y: 0, label: 'Grocery API', sub: 'Go service, 12 pods', go: 'http.Server', ...x })
+const db = (x: E = {}): SceneEntity => ({ kind: 'db', x: 13, y: 0, label: 'catalog + orders db', ...x })
 const auth = (x: E = {}): SceneEntity => ({ kind: 'auth', x: 6, y: -7, label: 'login service', sub: 'POST /login', ...x })
 
 const link = (from: string, to: string, extra: Partial<SceneLink> = {}): SceneLink => ({ from, to, ...extra })
@@ -18,12 +18,13 @@ const origin = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, 
 })
 // With the edge in front: every client reaches the nearest PoP, PoPs forward to the origin.
 const edged = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
-  sA: link('shoppers', 'eA'), sB: link('shoppers', 'eB'), sC: link('shoppers', 'eC'),
-  bA: link('bots', 'eA', extra.bA), bB: link('bots', 'eB', extra.bB), bC: link('bots', 'eC', extra.bC),
+  // each client turns at its own column (shoppers x = -11, bots x = -9) so the six wires never share a stretch
+  sA: link('shoppers', 'eA', { via: [[-11, -2], [-11, -8]] }), sB: link('shoppers', 'eB', { via: [[-11, -2], [-11, 0]] }), sC: link('shoppers', 'eC', { via: [[-11, -2], [-11, 8]] }),
+  bA: link('bots', 'eA', { via: [[-9, 7], [-9, -8]], ...extra.bA }), bB: link('bots', 'eB', { via: [[-9, 7], [-9, 0]], ...extra.bB }), bC: link('bots', 'eC', { via: [[-9, 7], [-9, 8]], ...extra.bC }),
   Al: link('eA', 'lb'), Bl: link('eB', 'lb'), Cl: link('eC', 'lb'),
   ...origin(extra),
 })
-const pops = (a: E = {}, b: E = {}, c: E = {}) => ({ eA: edge(-6, 'A', a), eB: edge(0, 'B', b), eC: edge(6, 'C', c) })
+const pops = (a: E = {}, b: E = {}, c: E = {}) => ({ eA: edge(-8, 'A', a), eB: edge(0, 'B', b), eC: edge(8, 'C', c) })
 // Clean shopper traffic: one flow per PoP so each packet follows a connected path.
 const clean = (rate = 0.6, to: string[] = ['la', 'ad']): SceneFlow[] => [
   { route: ['sA', 'Al', ...to], rate, back: true },
@@ -149,7 +150,7 @@ export const story: Story = {
           api: api({ load: 0.4, tags: [t('checks edge secret', 'green', 'key')] }),
           db: db({ load: 0.3 }),
         },
-        links: { ...edged(), bd: link('bots', 'lb', { via: [[-13, 9], [0, 9]], style: 'cut', fail: 1, label: 'direct' }) },
+        links: { ...edged(), bd: link('bots', 'lb', { via: [[-15, 11], [0, 11]], style: 'cut', fail: 1, label: 'direct' }) },
         flows: [{ route: ['bd'], kind: 'fail', rate: 2 }, ...clean()],
       },
       go: {

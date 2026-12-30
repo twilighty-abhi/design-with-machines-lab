@@ -1,14 +1,18 @@
 import type { Scene, SceneEntity, SceneLink, Story } from '../../types/story.ts'
 
 // --- scene helpers (local to this story) -----------------------------------
+// Laid out in screen space: sx grows to the right of the screen, sy grows down it.
+const at = (sx: number, sy: number) => ({ x: (sx - sy) / 2, y: (sx + sy) / 2 })
+/** Where each server stands: one column, far enough apart that tags clear the label above. */
+const SERVER_AT = { s1: at(2, -21), s2: at(2, 0), s3: at(2, 21) } as const
 const watchers = (count = 6, label = '1,000 watching', extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'users', x: -11, y: 2, count, label, sub: 'auction #7 page', ...extra,
+  kind: 'users', ...at(-23, 9), count, label, sub: 'auction #7 page', ...extra,
 })
-const ana = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'user', x: -11, y: -5, label: 'Ana', sub: 'places a bid', ...extra })
-const server = (y: number, label: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: 0, y, label, sub: 'Go', go: 'http.Server', load: 0.3, ...extra,
+const ana = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'user', ...at(-22, -8), label: 'Ana', sub: 'places a bid', ...extra })
+const server = (id: keyof typeof SERVER_AT, label: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
+  kind: 'server', ...SERVER_AT[id], label, sub: 'Go', go: 'http.Server', load: 0.3, ...extra,
 })
-const db = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'db', x: 6, y: 3, label: 'auctions db', sub: 'bids, in order', ...extra })
+const db = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'db', ...at(14, -19), label: 'auctions db', sub: 'bids, in order', ...extra })
 
 /** One server: Ana bids, watchers connect over `wl`. */
 const single = (opts: {
@@ -18,7 +22,7 @@ const single = (opts: {
   wlFrom?: 's2' | 'watchers'
   flows?: Scene['flows']
 }): Scene => ({
-  entities: { ana: ana(), watchers: opts.watchers ?? watchers(), s2: server(0, 'auction server', opts.s2), db: db() },
+  entities: { ana: ana(), watchers: opts.watchers ?? watchers(), s2: server('s2', 'auction server', opts.s2), db: db() },
   links: {
     as: { from: 'ana', to: 's2' },
     sd: { from: 's2', to: 'db' },
@@ -36,25 +40,25 @@ const cluster = (extra: Partial<Record<string, Partial<SceneEntity>>> = {}, with
   entities: {
     ana: ana(),
     watchers: watchers(12, '300k watching'),
-    lb: { kind: 'lb', x: -6, y: 0, label: 'Load balancer', sub: 'long-lived connections', ...extra.lb },
-    s1: server(-5, 'server 1', { tags: [{ text: '100k sockets', icon: 'network' }], ...extra.s1 }),
-    s2: server(0, 'server 2', { tags: [{ text: '100k sockets', icon: 'network' }], ...extra.s2 }),
-    s3: server(5, 'server 3', { tags: [{ text: '100k sockets', icon: 'network' }], ...extra.s3 }),
+    lb: { kind: 'lb', ...at(-9, 0), label: 'Load balancer', sub: 'long-lived connections', ...extra.lb },
+    s1: server('s1', 'server 1', { tags: [{ text: '100k sockets', icon: 'network' }], ...extra.s1 }),
+    s2: server('s2', 'server 2', { tags: [{ text: '100k sockets', icon: 'network' }], ...extra.s2 }),
+    s3: server('s3', 'server 3', { tags: [{ text: '100k sockets', icon: 'network' }], ...extra.s3 }),
     db: db(),
-    ...(withBus ? { bus: { kind: 'topic' as const, x: 6, y: -4, label: 'pub/sub', sub: 'channel auction:7', ...extra.bus } } : {}),
+    ...(withBus ? { bus: { kind: 'topic' as const, ...at(14, 0), label: 'pub/sub', sub: 'channel auction:7', ...extra.bus } } : {}),
   },
   links: {
     al: { from: 'ana', to: 'lb' },
-    wl: { from: 'watchers', to: 'lb', label: 'WebSocket' },
+    wl: { from: 'watchers', to: 'lb', label: 'WebSocket', via: [[-16, -3]] },
     l1: { from: 's1', to: 'lb' },
     l2: { from: 's2', to: 'lb' },
     l3: { from: 's3', to: 'lb' },
-    sd: { from: 's1', to: 'db', via: [[3, -5], [3, 3]] },
+    sd: { from: 's1', to: 'db' },
     ...(withBus
       ? {
           b1: { from: 's1', to: 'bus', style: 'dashed' as const },
           b2: { from: 's2', to: 'bus', style: 'dashed' as const },
-          b3: { from: 's3', to: 'bus', style: 'dashed' as const, via: [[10, 5], [10, -4]] as [number, number][] },
+          b3: { from: 's3', to: 'bus', style: 'dashed' as const },
         }
       : {}),
   },
@@ -324,12 +328,12 @@ func (h *Hub) Broadcast(msg []byte) {
         ...cluster(),
         entities: {
           ...cluster().entities,
-          ben: { kind: 'phone', x: -11, y: 8, label: 'Ben', sub: 'last seen seq 1041', state: 'off', tags: [{ text: 'offline · tunnel', tone: 'gray', icon: 'ban' }] },
+          ben: { kind: 'phone', ...at(-22, 25), label: 'Ben', sub: 'last seen seq 1041', state: 'off', tags: [{ text: 'offline · tunnel', tone: 'gray', icon: 'ban' }] },
           db: db({ tags: [{ text: 'saved: 1042–1044', tone: 'green', icon: 'database' }] }),
         },
         links: {
           ...cluster().links,
-          bl: { from: 'ben', to: 'lb', style: 'cut' },
+          bl: { from: 'ben', to: 'lb', style: 'cut', via: [[-4.5, 2]] },
         },
         flows: [
           ...(cluster().flows ?? []),
@@ -353,7 +357,7 @@ func (h *Hub) Broadcast(msg []byte) {
         ...cluster(),
         entities: {
           ...cluster().entities,
-          presence: { kind: 'kv', x: 6, y: 9, label: 'presence', sub: 'keys expire after 60 s', state: 'new', tags: [{ text: '312 watching', icon: 'users' }, { text: 'heartbeat 30 s', icon: 'heart' }] },
+          presence: { kind: 'kv', ...at(14, 22), label: 'presence', sub: 'keys expire after 60 s', state: 'new', tags: [{ text: '312 watching', icon: 'users' }, { text: 'heartbeat 30 s', icon: 'heart' }] },
         },
         links: {
           ...cluster().links,
@@ -385,7 +389,7 @@ func (h *Hub) Broadcast(msg []byte) {
             lb: { tags: [{ text: 'token on upgrade', icon: 'key' }, { text: 'Origin check', icon: 'shield' }] },
             s3: { state: 'slow', load: 0.15, tags: [{ text: 'draining for deploy', tone: 'amber', icon: 'hourglass' }] },
           }).entities,
-          mon: { kind: 'monitor', x: 6, y: 9, label: 'metrics', sub: 'per server', state: 'new', tags: [{ text: 'p99 lag 60 ms', icon: 'gauge' }, { text: 'reconnects 40/s', icon: 'refresh' }] },
+          mon: { kind: 'monitor', ...at(14, 22), label: 'metrics', sub: 'per server', state: 'new', tags: [{ text: 'p99 lag 60 ms', icon: 'gauge' }, { text: 'reconnects 40/s', icon: 'refresh' }] },
         },
         links: {
           ...cluster().links,

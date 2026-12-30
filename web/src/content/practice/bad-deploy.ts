@@ -7,9 +7,9 @@ type E = Partial<SceneEntity>
 
 const shoppers = (x: E = {}): SceneEntity => ({ kind: 'users', x: -14, y: 0, count: 8, label: 'Shoppers', sub: 'checking out', ...x })
 const lb = (x: E = {}): SceneEntity => ({ kind: 'lb', x: -7, y: 0, label: 'load balancer', ...x })
-const SY = [-5, 0, 5]
+const SY = [-7, 0, 7]
 const server = (n: number, version: string, x: E = {}): SceneEntity => ({ kind: 'server', x: 1, y: SY[n - 1], label: `pricing ${n}`, sub: version, go: 'http.Server', load: 0.5, ...x })
-const ci = (x: E = {}): SceneEntity => ({ kind: 'ci', x: -7, y: 9, label: 'pipeline', sub: 'v5.4 image built', ...x })
+const ci = (x: E = {}): SceneEntity => ({ kind: 'ci', x: -8, y: 10, label: 'pipeline', sub: 'v5.4 image built', ...x })
 
 const old = (n: number, x: E = {}) => server(n, 'v5.3', x)
 const bad = (n: number, x: E = {}) => server(n, 'v5.4', { tags: [{ text: '500 on old promo codes', tone: 'red', icon: 'bug' }], ...x })
@@ -141,7 +141,7 @@ export const item: Incident = {
         weights: [0.475, 0.475, 0.05],
         c: { sub: 'canary at 5%', tags: [{ text: 'rollback in 40 s', tone: 'blue', icon: 'undo' }] },
         extra: {
-          entities: { watch: { kind: 'monitor', x: 9, y: 0, label: 'canary judge', sub: 'v5.4 vs v5.3 errors, p99', state: 'new' } },
+          entities: { watch: { kind: 'monitor', x: 10, y: 0, label: 'canary judge', sub: 'v5.4 vs v5.3 errors, p99', state: 'new' } },
           links: { w3: { from: 's3', to: 'watch', style: 'beat' }, w2: { from: 's2', to: 'watch', style: 'beat' } },
           flows: [{ route: ['w3'], rate: 0.8, kind: 'ping', bounce: true }, { route: ['w2'], rate: 0.5, kind: 'ping', bounce: true }],
         },
@@ -187,9 +187,9 @@ func judge(canary, base Window) Decision {
         c: { sub: 'switched: green is live' },
         extra: {
           entities: {
-            b1: old(1, { x: 9, label: 'blue 1', sub: 'v5.3 · idle', state: 'off', load: 0 }),
-            b2: old(2, { x: 9, label: 'blue 2', sub: 'v5.3 · idle', state: 'off', load: 0, tags: [{ text: 'flip back in 10 s', tone: 'blue', icon: 'undo' }] }),
-            b3: old(3, { x: 9, label: 'blue 3', sub: 'v5.3 · idle', state: 'off', load: 0 }),
+            b1: old(1, { x: 13, label: 'blue 1', sub: 'v5.3 · idle', state: 'off', load: 0 }),
+            b2: old(2, { x: 13, label: 'blue 2', sub: 'v5.3 · idle', state: 'off', load: 0, tags: [{ text: 'flip back in 10 s', tone: 'blue', icon: 'undo' }] }),
+            b3: old(3, { x: 13, label: 'blue 3', sub: 'v5.3 · idle', state: 'off', load: 0 }),
           },
         },
       }),

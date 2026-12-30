@@ -2,16 +2,16 @@ import type { Scene, SceneEntity, SceneLink, Story } from '../../types/story.ts'
 
 // --- scene helpers (local to this story) -----------------------------------
 const app = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: -8, y: -5, label: 'trackd', sub: 'Go parcel tracker', go: 'http.Server', load: 0.4, ...extra,
+  kind: 'server', x: -10, y: -5, label: 'trackd', sub: 'Go parcel tracker', go: 'http.Server', load: 0.4, ...extra,
 })
 const pool = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'cache', x: 0, y: -5, label: 'Buffer pool', sub: '8 KB pages in RAM', load: 0.5, ...extra,
 })
 const data = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: 0, y: 3, label: 'Data file', sub: 'pages on disk', ...extra,
+  kind: 'db', x: 0, y: 5, label: 'Data file', sub: 'pages on disk', ...extra,
 })
 const wal = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'log', x: -8, y: 3, label: 'Write-ahead log', sub: 'append-only file', ...extra,
+  kind: 'log', x: -10, y: 5, label: 'Write-ahead log', sub: 'append-only file', ...extra,
 })
 const btree = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'index', x: 8, y: -1, label: 'B-tree', sub: 'root → leaf: 3 hops', ...extra,

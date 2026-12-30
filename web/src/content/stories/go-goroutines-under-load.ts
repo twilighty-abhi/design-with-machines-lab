@@ -5,9 +5,9 @@ type E = Partial<SceneEntity>
 
 // The scheduler view: four Ps fed from run queues.
 const P = (i: number, x: E = {}): SceneEntity => ({
-  kind: 'scheduler', x: -7.5 + i * 5, y: 1, label: `P${i}`, sub: `M${i} · OS thread`, load: 0.6, ...x,
+  kind: 'scheduler', x: -9.5 + i * 5, y: -5.5 + i * 5, label: `P${i}`, sub: `M${i} · OS thread`, load: 0.6, ...x,
 })
-const runq = (x: E = {}): SceneEntity => ({ kind: 'queue', x: 0, y: -5, label: 'runnable goroutines', sub: 'run queues', count: 6, capacity: 12, ...x })
+const runq = (x: E = {}): SceneEntity => ({ kind: 'queue', x: 3.5, y: -8.5, label: 'runnable goroutines', sub: 'run queues', count: 6, capacity: 12, ...x })
 const schedLinks = (): Record<string, SceneLink> => ({
   q0: { from: 'runq', to: 'p0' },
   q1: { from: 'runq', to: 'p1' },
@@ -16,13 +16,13 @@ const schedLinks = (): Record<string, SceneLink> => ({
 })
 
 // The service view: users → server → handler goroutines → sql.DB pool → database.
-const users = (x: E = {}): SceneEntity => ({ kind: 'users', x: -12, y: 0, count: 8, label: 'clients', sub: '2,000 req/s', ...x })
-const server = (x: E = {}): SceneEntity => ({ kind: 'server', x: -7, y: 0, label: 'orders API', sub: 'GOMAXPROCS=4', go: 'http.Server', load: 0.3, ...x })
-const busy = (x: E = {}): SceneEntity => ({ kind: 'goroutine', x: 3, y: -4, label: 'handler goroutines', sub: 'running or parked', go: 'getOrder', ...x })
-const waiting = (x: E = {}): SceneEntity => ({ kind: 'goroutine', x: 3, y: 4, label: 'waiting for a conn', go: 'db.conn()', ...x })
-const pool = (x: E = {}): SceneEntity => ({ kind: 'queue', x: 8, y: 0, label: 'conn pool', sub: 'MaxOpenConns 20', go: '*sql.DB', count: 3, capacity: 20, ...x })
-const db = (x: E = {}): SceneEntity => ({ kind: 'db', x: 13, y: 0, label: 'postgres', sub: 'query 5 ms', load: 0.2, ...x })
-const sem = (x: E = {}): SceneEntity => ({ kind: 'channel', x: -2, y: 0, label: 'in-flight limit', go: 'chan struct{}', count: 40, capacity: 40, ...x })
+const users = (x: E = {}): SceneEntity => ({ kind: 'users', x: -7, y: -11, count: 8, label: 'clients', sub: '2,000 req/s', ...x })
+const server = (x: E = {}): SceneEntity => ({ kind: 'server', x: -5, y: -5, label: 'orders API', sub: 'GOMAXPROCS=4', go: 'http.Server', load: 0.3, ...x })
+const busy = (x: E = {}): SceneEntity => ({ kind: 'goroutine', x: 8.5, y: -3.5, label: 'handler goroutines', sub: 'running or parked', go: 'getOrder', ...x })
+const waiting = (x: E = {}): SceneEntity => ({ kind: 'goroutine', x: -5, y: 9, label: 'waiting for a conn', go: 'db.conn()', ...x })
+const pool = (x: E = {}): SceneEntity => ({ kind: 'queue', x: 6, y: 7, label: 'conn pool', sub: 'MaxOpenConns 20', go: '*sql.DB', count: 3, capacity: 20, ...x })
+const db = (x: E = {}): SceneEntity => ({ kind: 'db', x: 11, y: 10, label: 'postgres', sub: 'query 5 ms', load: 0.2, ...x })
+const sem = (x: E = {}): SceneEntity => ({ kind: 'channel', x: -3.5, y: 1.5, label: 'in-flight limit', go: 'chan struct{}', count: 40, capacity: 40, ...x })
 
 const svcLinks = (extra: Record<string, Partial<SceneLink>> = {}, viaSem = false): Record<string, SceneLink> => ({
   us: { from: 'users', to: 'server', ...extra.us },
@@ -148,12 +148,12 @@ wg.Wait()`,
         entities: {
           runq: runq(),
           p0: P(0), p1: P(1, { tags: [{ text: 'parks G', icon: 'hourglass' }] }), p2: P(2), p3: P(3),
-          poll: { kind: 'scheduler', x: 0, y: 7, label: 'netpoller', sub: '200 parked Gs', state: 'new' },
+          poll: { kind: 'scheduler', x: 11, y: 0, label: 'netpoller', sub: '200 parked Gs', state: 'new' },
         },
         links: {
           ...schedLinks(),
           park: { from: 'p1', to: 'poll', style: 'dashed', label: 'park' },
-          wake: { from: 'poll', to: 'runq', via: [[10, 7], [10, -5]], style: 'dashed', label: 'ready' },
+          wake: { from: 'poll', to: 'runq', style: 'dashed', label: 'ready' },
         },
         flows: [
           { route: [['q0', 'q1', 'q2', 'q3']], pick: 'rr', rate: 2.4 },
@@ -240,7 +240,7 @@ wg.Wait()`,
           waiting: waiting({ state: 'hot', sub: '×48,000', tags: [{ text: 'same stack', tone: 'red', icon: 'search' }] }),
           pool: pool({ count: 20, state: 'hot', tags: [{ text: '20 / 20', tone: 'red' }] }),
           db: db({ state: 'slow', sub: 'query 50 ms', load: 0.9 }),
-          prof: { kind: 'monitor', x: -7, y: 6, label: 'pprof', sub: 'localhost:6060', state: 'new', tags: [{ text: 'goroutine profile', icon: 'eye' }] },
+          prof: { kind: 'monitor', x: -17, y: -2, label: 'pprof', sub: 'localhost:6060', state: 'new', tags: [{ text: 'goroutine profile', icon: 'eye' }] },
         },
         links: { ...svcLinks(), sp: { from: 'server', to: 'prof', style: 'dashed' } },
         flows: [
@@ -358,8 +358,8 @@ func main() {
           sem: sem({ count: 12 }),
           busy: busy({ state: 'slow', tags: [{ text: 'queued on lock', tone: 'amber', icon: 'lock' }] }),
           waiting: waiting({ state: 'ghost', sub: 'none' }),
-          lock: { kind: 'mutex', x: 8, y: -8, label: 'cache lock', go: 'sync.Mutex', state: 'hot', tags: [{ text: '1 holder', icon: 'lock' }] },
-          cache: { kind: 'cache', x: 13, y: -8, label: 'order cache', go: 'map[string]Order' },
+          lock: { kind: 'mutex', x: 14.5, y: -1.5, label: 'cache lock', go: 'sync.Mutex', state: 'hot', tags: [{ text: '1 holder', icon: 'lock' }] },
+          cache: { kind: 'cache', x: 17, y: 3, label: 'order cache', go: 'map[string]Order' },
           pool: pool(),
           db: db(),
         },
@@ -397,8 +397,8 @@ func main() {
           sem: sem({ count: 14 }),
           busy: busy({ tags: [{ text: 'returns at 300 ms', icon: 'timer' }] }),
           waiting: waiting({ state: 'ghost', sub: 'none' }),
-          leak: { kind: 'goroutine', x: 8, y: -8, label: 'leaked helpers', sub: 'blocked on send', go: 'ch <- p', state: 'hot', tags: [{ text: 'never ends', tone: 'red', icon: 'ban' }] },
-          pricing: { kind: 'service', x: 13, y: -8, label: 'pricing svc', sub: 'slow today', state: 'slow' },
+          leak: { kind: 'goroutine', x: 14.5, y: -1.5, label: 'leaked helpers', sub: 'blocked on send', go: 'ch <- p', state: 'hot', tags: [{ text: 'never ends', tone: 'red', icon: 'ban' }] },
+          pricing: { kind: 'service', x: 17, y: 3, label: 'pricing svc', sub: 'slow today', state: 'slow' },
           pool: pool(),
           db: db(),
         },

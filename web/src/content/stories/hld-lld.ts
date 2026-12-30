@@ -8,12 +8,12 @@ const without = (e: Record<string, SceneEntity>, ...ids: string[]): Record<strin
   Object.fromEntries(Object.entries(e).filter(([id]) => !ids.includes(id)))
 
 const hldEntities = (o: Over = {}): Record<string, SceneEntity> => ({
-  users: { kind: 'users', x: -11, y: 0, count: 6, label: '60k employees', ...o.users },
+  users: { kind: 'users', x: -12, y: 0, count: 6, label: '60k employees', ...o.users },
   gw: { kind: 'gateway', x: -6, y: 0, label: 'API gateway', sub: 'TLS, login check', ...o.gw },
   sso: { kind: 'auth', x: -6, y: -5, label: 'Company SSO', ...o.sso },
-  api: { kind: 'service', x: 0, y: 0, label: 'booking-svc', sub: 'Go, 3 replicas', go: 'http.Server', load: 0.3, ...o.api },
+  api: { kind: 'service', x: -1, y: -1, label: 'booking-svc', sub: 'Go, 3 replicas', go: 'http.Server', load: 0.3, ...o.api },
   db: { kind: 'db', x: 6, y: 0, label: 'Postgres', sub: 'desks, bookings', load: 0.25, ...o.db },
-  queue: { kind: 'queue', x: 0, y: 5, label: 'booking events', count: 2, ...o.queue },
+  queue: { kind: 'queue', x: 0, y: 6, label: 'booking events', count: 2, ...o.queue },
   worker: { kind: 'worker', x: 6, y: 5, label: 'notifier', sub: 'email + calendar', load: 0.2, ...o.worker },
   mail: { kind: 'service', x: 11, y: 5, label: 'Mail provider', sub: 'third party', ...o.mail },
 })
@@ -45,7 +45,7 @@ const lldEntities = (o: Over = {}): Record<string, SceneEntity> => ({
   req: { kind: 'browser', x: -11, y: 0, label: 'POST /bookings', ...o.req },
   handler: { kind: 'server', x: -5, y: 0, label: 'Handler', sub: 'decode, validate, reply', go: '*Handler', ...o.handler },
   booker: { kind: 'service', x: 1, y: 0, label: 'Booker', sub: 'the booking rules', go: 'Booker', ...o.booker },
-  store: { kind: 'db', x: 7, y: -4, label: 'Store', sub: 'interface', go: 'Store', ...o.store },
+  store: { kind: 'db', x: 7, y: -6, label: 'Store', sub: 'interface', go: 'Store', ...o.store },
   notifier: { kind: 'queue', x: 7, y: 4, label: 'Notifier', sub: 'interface', go: 'Notifier', count: 1, ...o.notifier },
   pg: { kind: 'db', x: 12, y: -4, label: 'Postgres', sub: 'the real one', state: 'ghost', ...o.pg },
 })
@@ -118,8 +118,8 @@ export const story: Story = {
       callout: { kind: 'tip', text: 'Write the non-functional needs down. They choose the design far more often than the features do.' },
       scene: {
         entities: {
-          users: { kind: 'users', x: -8, y: 0, count: 6, label: '60k employees' },
-          api: { kind: 'service', x: 0, y: 0, label: 'desk booking', sub: 'not designed yet', state: 'ghost' },
+          users: { kind: 'users', x: -9, y: 0, count: 6, label: '60k employees' },
+          api: { kind: 'service', x: -1, y: -1, label: 'desk booking', sub: 'not designed yet', state: 'ghost' },
           db: { kind: 'db', x: 6, y: 0, label: 'data?', state: 'ghost' },
         },
         links: { ua: { from: 'users', to: 'api', style: 'dashed' }, ad: { from: 'api', to: 'db', style: 'dashed' } },
@@ -139,8 +139,8 @@ export const story: Story = {
       metrics: { writes: 60, reads: 1200 },
       scene: {
         entities: {
-          users: { kind: 'users', x: -8, y: 0, count: 6, label: '60k employees', tags: [{ text: '60 bookings/s', icon: 'trend' }, { text: '1.2k reads/s', icon: 'eye' }] },
-          api: { kind: 'service', x: 0, y: 0, label: 'desk booking', sub: 'not designed yet', state: 'ghost' },
+          users: { kind: 'users', x: -9, y: 0, count: 6, label: '60k employees', tags: [{ text: '60 bookings/s', icon: 'trend' }, { text: '1.2k reads/s', icon: 'eye' }] },
+          api: { kind: 'service', x: -1, y: -1, label: 'desk booking', sub: 'not designed yet', state: 'ghost' },
           db: { kind: 'db', x: 6, y: 0, label: 'data?', state: 'ghost', tags: [{ text: 'a few GB/yr', icon: 'database' }] },
         },
         links: { ua: { from: 'users', to: 'api', style: 'dashed' }, ad: { from: 'api', to: 'db', style: 'dashed' } },

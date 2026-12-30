@@ -3,22 +3,22 @@ import type { SceneEntity, SceneLink, SceneTag, Story } from '../../types/story.
 // --- scene helpers (local to this story) -----------------------------------
 type E = Partial<SceneEntity>
 const t = (text: string, tone?: SceneTag['tone'], icon?: SceneTag['icon']): SceneTag => ({ text, tone, icon })
-const mira = (x: E = {}): SceneEntity => ({ kind: 'phone', x: -11, y: 0, label: 'Mira', sub: 'meal-plan app user', ...x })
-const api = (x: E = {}): SceneEntity => ({ kind: 'server', x: -5, y: 0, label: 'Meal-plan API', sub: 'Go service', go: 'http.Server', ...x })
+const mira = (x: E = {}): SceneEntity => ({ kind: 'phone', x: -14, y: 0, label: 'Mira', sub: 'meal-plan app user', ...x })
+const api = (x: E = {}): SceneEntity => ({ kind: 'server', x: -5, y: -1, label: 'Meal-plan API', sub: 'Go service', ...x })
 const db = (x: E = {}): SceneEntity => ({ kind: 'db', x: 1, y: 0, label: 'users db', sub: 'primary', ...x })
-const replica = (x: E = {}): SceneEntity => ({ kind: 'replica', x: 7, y: 0, label: 'read replica', sub: 'follows primary', ...x })
-const cache = (x: E = {}): SceneEntity => ({ kind: 'cache', x: -5, y: -6, label: 'profile cache', sub: 'TTL 24 h', ...x })
-const search = (x: E = {}): SceneEntity => ({ kind: 'search', x: 1, y: -6, label: 'search index', sub: 'fed by CDC', ...x })
-const backup = (x: E = {}): SceneEntity => ({ kind: 'storage', x: 7, y: -6, label: 'nightly backups', sub: 'kept 35 days', ...x })
-const logs = (x: E = {}): SceneEntity => ({ kind: 'monitor', x: -11, y: 6, label: 'app logs', sub: 'kept 90 days', ...x })
-const eraser = (x: E = {}): SceneEntity => ({ kind: 'job', x: -5, y: 6, label: 'erasure service', sub: 'one workflow per request', go: 'Eraser', ...x })
-const topic = (x: E = {}): SceneEntity => ({ kind: 'topic', x: 1, y: 6, label: 'user-events topic', sub: 'retention 30 days', ...x })
-const warehouse = (x: E = {}): SceneEntity => ({ kind: 'storage', x: 7, y: 6, label: 'analytics warehouse', sub: 'raw event copies', ...x })
-const keys = (x: E = {}): SceneEntity => ({ kind: 'vault', x: -11, y: -6, label: 'per-user keys', sub: 'one data key each', ...x })
-const ledger = (x: E = {}): SceneEntity => ({ kind: 'kv', x: 13, y: 0, label: 'deletion ledger', sub: 'user ids only', ...x })
-const vendor = (x: E = {}): SceneEntity => ({ kind: 'service', x: 13, y: 6, label: 'email vendor', sub: 'newsletter list', ...x })
-const sweep = (x: E = {}): SceneEntity => ({ kind: 'monitor', x: 13, y: -6, label: 'erasure sweep', sub: 'canary user, daily', ...x })
-const billing = (x: E = {}): SceneEntity => ({ kind: 'db', x: 7, y: -12, label: 'invoices', sub: 'kept as tax law needs', ...x })
+const replica = (x: E = {}): SceneEntity => ({ kind: 'replica', x: 9.5, y: 0, label: 'read replica', sub: 'follows primary', ...x })
+const cache = (x: E = {}): SceneEntity => ({ kind: 'cache', x: -6, y: -7, label: 'profile cache', sub: 'TTL 24 h', ...x })
+const search = (x: E = {}): SceneEntity => ({ kind: 'search', x: 2, y: -14, label: 'search index', sub: 'fed by CDC', ...x })
+const backup = (x: E = {}): SceneEntity => ({ kind: 'storage', x: 10, y: -9, label: 'nightly backups', sub: 'kept 35 days', ...x })
+const logs = (x: E = {}): SceneEntity => ({ kind: 'monitor', x: -15, y: 6, label: 'app logs', sub: 'kept 90 days', ...x })
+const eraser = (x: E = {}): SceneEntity => ({ kind: 'job', x: -5, y: 7, label: 'erasure service', sub: 'one workflow per request', ...x })
+const topic = (x: E = {}): SceneEntity => ({ kind: 'topic', x: 1, y: 7, label: 'user-events topic', sub: 'retention 30 days', ...x })
+const warehouse = (x: E = {}): SceneEntity => ({ kind: 'storage', x: 12, y: 7, label: 'analytics warehouse', sub: 'raw event copies', ...x })
+const keys = (x: E = {}): SceneEntity => ({ kind: 'vault', x: -13, y: -7, label: 'per-user keys', sub: 'one data key each', ...x })
+const ledger = (x: E = {}): SceneEntity => ({ kind: 'kv', x: 15.5, y: 0, label: 'deletion ledger', sub: 'user ids only', ...x })
+const vendor = (x: E = {}): SceneEntity => ({ kind: 'service', x: 17, y: 7, label: 'email vendor', sub: 'newsletter list', ...x })
+const sweep = (x: E = {}): SceneEntity => ({ kind: 'monitor', x: 15.5, y: -7, label: 'erasure sweep', sub: 'canary user, daily', ...x })
+const billing = (x: E = {}): SceneEntity => ({ kind: 'db', x: 8.5, y: -14.5, label: 'invoices', sub: 'kept as tax law needs', ...x })
 
 const link = (from: string, to: string, extra: Partial<SceneLink> = {}): SceneLink => ({ from, to, ...extra })
 const base = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
@@ -28,7 +28,7 @@ const base = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, Sc
   ac: link('api', 'cache', extra.ac),
   ds: link('db', 'search', extra.ds),
   bk: link('db', 'backup', extra.bk),
-  al: link('api', 'logs', { via: [[-5, 3], [-11, 3]], ...extra.al }),
+  al: link('api', 'logs', { via: [[-5, 3.5], [-15, 3.5]], ...extra.al }),
   at: link('api', 'topic', extra.at),
   tw: link('topic', 'warehouse', extra.tw),
 })
@@ -220,16 +220,16 @@ func (u User) LogValue() slog.Value {
           backup: backup({ tags: [t('cannot edit', 'amber', 'lock')] }),
           logs: logs({ sub: 'kept 14 days', tags: [t('no personal data', 'green', 'check')] }),
           eraser: eraser({ state: 'new', tags: [t('5 of 7 stores done', 'amber', 'list')] }),
-          topic: topic({ tags: [t('user.erased', 'blue', 'mail')] }),
+          topic: topic({ x: 3, tags: [t('user.erased', 'blue', 'mail')] }),
           warehouse: warehouse({ tags: [t('rows deleted', 'green', 'check')] }),
         },
         links: {
           ...base(),
           ue: link('api', 'eraser'),
           et: link('eraser', 'topic'),
-          ed: link('eraser', 'db', { via: [[-2, 6], [-2, 2], [1, 2]] }),
-          tc: link('topic', 'cache', { via: [[-2, 8], [-8, 8], [-8, -6]] }),
-          ts: link('topic', 'search', { via: [[4, 6], [4, -6]] }),
+          ed: link('eraser', 'db', { via: [[-2.5, 7], [-2.5, 2.5], [1, 2.5]] }),
+          tc: link('topic', 'cache', { via: [[-2.5, 9.5], [-9.5, 9.5], [-9.5, -7]] }),
+          ts: link('topic', 'search', { via: [[5, 7], [5, -14]] }),
         },
         flows: [
           { route: ['ue', 'et'], kind: 'msg', rate: 0.6 },
@@ -286,7 +286,7 @@ func runErasure(ctx context.Context, req Request, stores []Eraser, p *Progress) 
           warehouse: warehouse({ sub: 'aggregates only' }),
           logs: logs({ sub: 'kept 14 days' }),
         },
-        links: { ad: link('api', 'db'), ue: link('api', 'eraser'), et: link('eraser', 'topic'), at: link('api', 'topic'), tw: link('topic', 'warehouse'), al: link('api', 'logs', { via: [[-5, 3], [-11, 3]] }) },
+        links: { ad: link('api', 'db'), ue: link('api', 'eraser'), et: link('eraser', 'topic'), at: link('api', 'topic'), tw: link('topic', 'warehouse'), al: link('api', 'logs', { via: [[-6, 3.5], [-15, 3.5]] }) },
         flows: [{ route: ['ue', 'et'], kind: 'write', rate: 0.7 }, { route: ['at', 'tw'], kind: 'msg', rate: 0.9 }],
       },
     },
@@ -319,8 +319,8 @@ func runErasure(ctx context.Context, req Request, stores []Eraser, p *Progress) 
           ad: link('api', 'db', { style: 'off' }),
           dr: link('db', 'replica', { style: 'off' }),
           bk: link('backup', 'db'),
-          ld: link('ledger', 'db', { via: [[13, 3], [1, 3]] }),
-          el: link('eraser', 'ledger', { via: [[-5, 9], [13, 9]] }),
+          ld: link('ledger', 'db', { via: [[15.5, 3.5], [1, 3.5]] }),
+          el: link('eraser', 'ledger', { via: [[-5, 11], [15.5, 11]] }),
         },
         flows: [{ route: ['bk'], kind: 'heavy', rate: 0.8 }, { route: ['ld'], kind: 'write', rate: 0.8 }, { route: ['el'], kind: 'write', rate: 0.3 }],
       },
@@ -354,8 +354,8 @@ func runErasure(ctx context.Context, req Request, stores []Eraser, p *Progress) 
         },
         links: {
           ...base(),
-          ak: link('api', 'keys', { via: [[-8, -3], [-11, -3]] }),
-          ek: link('eraser', 'keys', { via: [[-8, 6], [-8, -6]] }),
+          ak: link('api', 'keys', { via: [[-9.5, -3.5], [-13, -3.5]] }),
+          ek: link('eraser', 'keys', { via: [[-9.5, 7], [-9.5, -7]] }),
         },
         flows: [
           { route: ['ua', 'ad'], rate: 1, back: true },
@@ -383,7 +383,7 @@ func runErasure(ctx context.Context, req Request, stores []Eraser, p *Progress) 
           eraser: eraser(),
           topic: topic({ sub: 'retention 7 days' }),
           warehouse: warehouse({ sub: 'pseudonymous ids', tags: [t('id → HMAC', 'green', 'hash'), t('still personal data', 'amber', 'alert')] }),
-          keys: keys({ label: 'pipeline HMAC key', sub: 'rotated quarterly', x: 13, y: 6 }),
+          keys: keys({ label: 'pipeline HMAC key', sub: 'rotated quarterly', x: 20, y: 8 }),
         },
         links: { ad: link('api', 'db'), at: link('api', 'topic'), tw: link('topic', 'warehouse'), kw: link('keys', 'warehouse') },
         flows: [{ route: ['ad'], rate: 1, back: true }, { route: ['at', 'tw'], kind: 'msg', rate: 1.2 }, { route: ['kw'], kind: 'msg', rate: 0.3 }],
@@ -434,13 +434,13 @@ func pseudonym(key []byte, userID string) string {
           ad: link('api', 'db'),
           ds: link('db', 'search'),
           ac: link('api', 'cache'),
-          al: link('api', 'logs', { via: [[-5, 3], [-11, 3]] }),
+          al: link('api', 'logs', { via: [[-5, 3.5], [-15, 3.5]] }),
           at: link('api', 'topic'),
           tw: link('topic', 'warehouse'),
-          tv: link('topic', 'vendor', { via: [[1, 9], [13, 9]] }),
-          ss: link('sweep', 'search', { via: [[13, -9], [1, -9]] }),
-          sw: link('sweep', 'warehouse', { via: [[10, -6], [10, 6]] }),
-          sv: link('sweep', 'vendor', { via: [[16, -6], [16, 6]] }),
+          tv: link('topic', 'vendor', { via: [[1, 11], [17, 11]] }),
+          ss: link('sweep', 'search', { via: [[15.5, -16], [2, -16]] }),
+          sw: link('sweep', 'warehouse', { via: [[12, -7], [12, 7]] }),
+          sv: link('sweep', 'vendor', { via: [[19, -7], [19, 7]] }),
         },
         flows: [
           { route: ['ua', 'ad'], rate: 0.8, back: true },
@@ -473,7 +473,7 @@ func pseudonym(key []byte, userID string) string {
           eraser: eraser({ tags: [t('skips held records', 'amber', 'flag')] }),
           billing: billing({ tags: [t('name + amounts only', 'amber', 'file'), t('delete after term', 'gray', 'timer')] }),
         },
-        links: { ua: link('mira', 'api'), ad: link('api', 'db'), ds: link('db', 'search'), bk: link('db', 'backup'), ue: link('api', 'eraser'), ed: link('eraser', 'db', { via: [[-2, 6], [-2, 2], [1, 2]] }) },
+        links: { ua: link('mira', 'api'), ad: link('api', 'db'), ds: link('db', 'search'), bk: link('db', 'backup'), ue: link('api', 'eraser'), ed: link('eraser', 'db', { via: [[-2.5, 7], [-2.5, 2.5], [1, 2.5]] }) },
         flows: [{ route: ['ue', 'ed'], kind: 'write', rate: 0.6 }, { route: ['ds'], kind: 'write', rate: 0.4 }],
       },
     },
@@ -506,8 +506,8 @@ func pseudonym(key []byte, userID string) string {
           ...base(),
           ue: link('api', 'eraser'),
           et: link('eraser', 'topic'),
-          ak: link('api', 'keys', { via: [[-8, -3], [-11, -3]] }),
-          ld: link('ledger', 'db', { via: [[13, 3], [1, 3]] }),
+          ak: link('api', 'keys', { via: [[-9.5, -3.5], [-13, -3.5]] }),
+          ld: link('ledger', 'db', { via: [[15.5, 3.5], [1, 3.5]] }),
         },
         flows: [{ route: ['ua', 'ad'], rate: 1, back: true }, { route: ['ue', 'et', 'tw'], kind: 'write', rate: 0.5 }, { route: ['ak'], kind: 'msg', rate: 0.4, bounce: true }],
       },

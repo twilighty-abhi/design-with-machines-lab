@@ -2,18 +2,20 @@ import type { Scene, SceneEntity, SceneLink, Story } from '../../types/story.ts'
 
 // --- scene helpers (local to this story) -----------------------------------
 type Over = Record<string, Partial<SceneEntity>>
+// Laid out in screen space: sx grows to the right of the screen, sy grows down it.
+const at = (sx: number, sy: number) => ({ x: (sx - sy) / 2, y: (sx + sy) / 2 })
 
 const base: Record<string, SceneEntity> = {
-  zoneA: { kind: 'zone', x: 0, y: -4, w: 6, h: 5, label: 'Zone A' },
-  zoneB: { kind: 'zone', x: 0, y: 4, w: 6, h: 5, label: 'Zone B' },
-  users: { kind: 'users', x: -12, y: 0, count: 8, label: 'Shoppers' },
-  lb: { kind: 'lb', x: -6, y: 0, label: 'Load balancer' },
-  a: { kind: 'server', x: 0, y: -4, label: 'checkout A', sub: 'Go service', go: 'http.Server', load: 0.4 },
-  b: { kind: 'server', x: 0, y: 4, label: 'checkout B', sub: 'Go service', go: 'http.Server', load: 0.4 },
-  pay: { kind: 'service', x: 8, y: 0, label: 'payments', sub: 'another team', load: 0.35 },
-  mon: { kind: 'monitor', x: -6, y: -8, label: 'SLO dashboard', sub: 'checkout success, p99' },
-  ctl: { kind: 'job', x: -6, y: 8, label: 'Chaos controller', sub: 'flags, time box, abort' },
-  runbook: { kind: 'note', x: -12, y: 8, label: 'Runbooks', sub: 'updated after each run' },
+  zoneA: { kind: 'zone', ...at(0, -11), w: 6, h: 5, label: 'Zone A' },
+  zoneB: { kind: 'zone', ...at(0, 13), w: 6, h: 5, label: 'Zone B' },
+  users: { kind: 'users', ...at(-24, -8), count: 8, label: 'Shoppers' },
+  lb: { kind: 'lb', ...at(-12, 2), label: 'Load balancer' },
+  a: { kind: 'server', ...at(0, -11), label: 'checkout A', sub: 'Go service', go: 'http.Server', load: 0.4 },
+  b: { kind: 'server', ...at(0, 13), label: 'checkout B', sub: 'Go service', go: 'http.Server', load: 0.4 },
+  pay: { kind: 'service', ...at(13, 2), label: 'payments', sub: 'another team', load: 0.35 },
+  mon: { kind: 'monitor', ...at(-25, 10), label: 'SLO dashboard', sub: 'checkout success, p99' },
+  ctl: { kind: 'job', ...at(-25, 27), label: 'Chaos controller', sub: 'flags, time box, abort' },
+  runbook: { kind: 'note', ...at(-11, 28), label: 'Runbooks', sub: 'updated after each run' },
 }
 
 const allLinks: Record<string, SceneLink> = {
@@ -23,7 +25,7 @@ const allLinks: Record<string, SceneLink> = {
   ap: { from: 'a', to: 'pay' },
   bp: { from: 'b', to: 'pay' },
   ml: { from: 'mon', to: 'lb', style: 'beat' },
-  cp: { from: 'ctl', to: 'pay', style: 'dashed' },
+  cp: { from: 'ctl', to: 'pay', style: 'dashed', via: [[5.5, 2]] },
   cb: { from: 'ctl', to: 'b', style: 'dashed' },
   cm: { from: 'ctl', to: 'mon', style: 'dashed' },
 }

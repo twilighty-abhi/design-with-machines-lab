@@ -6,12 +6,14 @@ const t = (text: string, tone?: SceneTag['tone'], icon?: SceneTag['icon']): Scen
 const emp = (x: E = {}): SceneEntity => ({ kind: 'browser', x: -12, y: 0, label: 'Kestrel employee', sub: '4,000 seats', ...x })
 const app = (x: E = {}): SceneEntity => ({ kind: 'server', x: -5, y: 0, label: 'Tasks app', sub: 'our Go SaaS', go: 'http.Server', ...x })
 const db = (x: E = {}): SceneEntity => ({ kind: 'db', x: 2, y: 0, label: 'tenants & users db', ...x })
-const sessions = (x: E = {}): SceneEntity => ({ kind: 'kv', x: 2, y: 6, label: 'session store', sub: 'revocable sessions', ...x })
-const idp = (x: E = {}): SceneEntity => ({ kind: 'auth', x: -5, y: -7, label: 'Kestrel IdP', sub: 'company directory', ...x })
-const scim = (x: E = {}): SceneEntity => ({ kind: 'service', x: 2, y: -7, label: 'SCIM endpoint', sub: '/scim/v2/Users', ...x })
+const sessions = (x: E = {}): SceneEntity => ({ kind: 'kv', x: 4, y: 7, label: 'session store', sub: 'revocable sessions', ...x })
+const idp = (x: E = {}): SceneEntity => ({ kind: 'auth', x: -4, y: -8, label: 'Kestrel IdP', sub: 'company directory', ...x })
+const scim = (x: E = {}): SceneEntity => ({ kind: 'service', x: 6, y: -9, label: 'SCIM endpoint', sub: '/scim/v2/Users', ...x })
 const leaver = (x: E = {}): SceneEntity => ({ kind: 'user', x: -12, y: -7, label: 'Dev, left in March', sub: 'disabled in the IdP', ...x })
-const integ = (x: E = {}): SceneEntity => ({ kind: 'worker', x: -12, y: 7, label: 'payroll sync', sub: 'Kestrel\'s nightly job', ...x })
-const audit = (x: E = {}): SceneEntity => ({ kind: 'monitor', x: 9, y: -7, label: 'audit log', sub: 'who, what, when', ...x })
+// leaver / passkey user → app: down its own column so it never shares the employee → IdP wire
+const sideRoute: [number, number][] = [[-8.5, -7], [-8.5, 0]]
+const integ = (x: E = {}): SceneEntity => ({ kind: 'worker', x: -14, y: 10.5, label: 'payroll sync', sub: 'Kestrel\'s nightly job', ...x })
+const audit = (x: E = {}): SceneEntity => ({ kind: 'monitor', x: 11, y: -7, label: 'audit log', sub: 'who, what, when', ...x })
 
 const link = (from: string, to: string, extra: Partial<SceneLink> = {}): SceneLink => ({ from, to, ...extra })
 const core = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
@@ -82,7 +84,7 @@ export const story: Story = {
           idp: idp({ state: 'off', tags: [t('not connected', 'gray', 'ban')] }),
           leaver: leaver({ state: 'hot', tags: [t('still signs in', 'red', 'unlock')] }),
         },
-        links: { ...core(), la: link('leaver', 'app') },
+        links: { ...core(), la: link('leaver', 'app', { via: sideRoute }) },
         flows: [{ route: ['ea', 'ad'], rate: 1.2, back: true }, { route: ['la', 'ad'], rate: 0.6, back: true }],
       },
     },
@@ -200,7 +202,7 @@ func verifyLogin(ctx context.Context, p *oidc.Provider, c Connection, raw, nonce
           idp: idp({ tags: [t('Dev disabled', 'gray', 'ban')] }),
           leaver: leaver({ state: 'hot', tags: [t('old session works', 'red', 'unlock'), t('API token works', 'red', 'key')] }),
         },
-        links: { ...sso(), li: link('leaver', 'idp', { fail: 1 }), la: link('leaver', 'app') },
+        links: { ...sso(), li: link('leaver', 'idp', { fail: 1 }), la: link('leaver', 'app', { via: sideRoute }) },
         flows: [{ route: ['ea', 'ad'], rate: 1, back: true }, { route: ['li'], kind: 'fail', rate: 0.6 }, { route: ['la', 'ad'], rate: 0.8, back: true }],
       },
     },
@@ -229,7 +231,7 @@ func verifyLogin(ctx context.Context, p *oidc.Provider, c Connection, raw, nonce
           ...sso(),
           is: link('idp', 'scim', { label: 'PATCH active=false' }),
           sd: link('scim', 'db'),
-          la: link('leaver', 'app', { fail: 1 }),
+          la: link('leaver', 'app', { fail: 1, via: sideRoute }),
         },
         flows: [{ route: ['ea', 'ad'], rate: 1, back: true }, { route: ['is', 'sd'], kind: 'write', rate: 0.8 }, { route: ['la'], kind: 'fail', rate: 0.5 }],
       },
@@ -279,7 +281,7 @@ func (s *Service) deactivate(ctx context.Context, tenantID, userID string) error
           idp: idp(),
           scim: scim(),
         },
-        links: { ...sso(), pa: link('passkey', 'app'), is: link('idp', 'scim'), sd: link('scim', 'db') },
+        links: { ...sso(), pa: link('passkey', 'app', { via: sideRoute }), is: link('idp', 'scim'), sd: link('scim', 'db') },
         flows: [{ route: ['ea', 'ad'], rate: 1, back: true }, { route: ['pa'], kind: 'ping', rate: 0.7, bounce: true }, { route: ['ei'], kind: 'mine', rate: 0.5, bounce: true }],
       },
     },
@@ -407,7 +409,7 @@ func keyHash(presented string) [32]byte {
           is: link('idp', 'scim', { label: 'PATCH active=false' }),
           sd: link('scim', 'db'),
           sa: link('scim', 'audit'),
-          la: link('leaver', 'app', { fail: 1 }),
+          la: link('leaver', 'app', { fail: 1, via: sideRoute }),
           ia: link('integ', 'app'),
         },
         flows: [
@@ -440,7 +442,7 @@ func keyHash(presented string) [32]byte {
           scim: scim(),
           audit: audit(),
         },
-        links: { ...sso(), pa: link('passkey', 'app'), is: link('idp', 'scim'), sd: link('scim', 'db'), sa: link('scim', 'audit'), ia: link('integ', 'app') },
+        links: { ...sso(), pa: link('passkey', 'app', { via: sideRoute }), is: link('idp', 'scim'), sd: link('scim', 'db'), sa: link('scim', 'audit'), ia: link('integ', 'app') },
         flows: [...ssoFlows(0.5), { route: ['is', 'sd'], kind: 'write', rate: 0.4 }, { route: ['ia', 'ad'], kind: 'msg', rate: 0.6, back: true }, { route: ['pa'], kind: 'ping', rate: 0.4, bounce: true }],
       },
     },

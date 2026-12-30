@@ -4,16 +4,16 @@ import type { SceneEntity, SceneFlow, SceneLink, Story } from '../../types/story
 // Left of the scene is paper and process (author, doc, reviewers, ADRs, pull requests);
 // right of it is production (the API, the outbox, delivery workers, customer endpoints).
 const E: Record<string, SceneEntity> = {
-  author: { kind: 'user', x: -10, y: -10, label: 'Author', sub: 'backend engineer' },
-  doc: { kind: 'note', x: -7, y: -6, label: 'Design doc', sub: 'Webhooks v1' },
-  reviewers: { kind: 'users', x: -1, y: -8, count: 3, label: 'Reviewers' },
-  adr: { kind: 'log', x: -8, y: -1, label: 'ADR log', sub: 'docs/adr/' },
-  prs: { kind: 'queue', x: -2, y: -1, label: 'Open pull requests', count: 1, capacity: 8 },
-  ci: { kind: 'ci', x: 2, y: 2, label: 'CI pipeline', sub: 'vet · test · race' },
-  api: { kind: 'server', x: 6, y: 5, label: 'orders API', sub: 'Go', go: 'http.Server', load: 0.4 },
-  outbox: { kind: 'db', x: 5, y: 11, label: 'outbox table', sub: 'same tx as the order' },
-  worker: { kind: 'worker', x: 11, y: 10, label: 'delivery workers', go: 'Sender' },
-  cust: { kind: 'users', x: 13, y: 14, count: 5, label: 'Customer endpoints' },
+  author: { kind: 'user', x: -14, y: -6, label: 'Author', sub: 'backend engineer' },
+  doc: { kind: 'note', x: -9, y: -6, label: 'Design doc', sub: 'Webhooks v1' },
+  reviewers: { kind: 'users', x: 1, y: -16, count: 3, label: 'Reviewers' },
+  adr: { kind: 'log', x: -8, y: 3, label: 'ADR log', sub: 'docs/adr/' },
+  prs: { kind: 'queue', x: -3, y: -2, label: 'Open pull requests', count: 1, capacity: 8 },
+  ci: { kind: 'ci', x: 3, y: 0, label: 'CI pipeline', sub: 'vet · test · race' },
+  api: { kind: 'server', x: 7, y: 4, label: 'orders API', sub: 'Go', go: 'http.Server', load: 0.4 },
+  outbox: { kind: 'db', x: 4, y: 12, label: 'outbox table', sub: 'same tx as the order' },
+  worker: { kind: 'worker', x: 19, y: 5, label: 'delivery workers', go: 'Sender' },
+  cust: { kind: 'users', x: 12, y: 14, count: 5, label: 'Customer endpoints' },
   monitor: { kind: 'monitor', x: 12, y: 4, label: 'Dashboards', sub: 'delivery success, lag' },
 }
 const ents = (ids: string[], over: Record<string, Partial<SceneEntity>> = {}) =>
