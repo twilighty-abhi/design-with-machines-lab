@@ -12,6 +12,7 @@ import { Icon } from '../components/icons.tsx'
 import { storyEntries, storyParts } from '../content/stories/catalog.ts'
 import { availableStories } from '../content/stories/load.ts'
 import { StoryThumb } from '../viz/scene/Thumb.tsx'
+import { Mascot } from '../components/brand/Mascot.tsx'
 
 /** The first objectives of a lesson. They live in the lesson body, so this loads that lesson's chunk (the one the learner opens next). */
 function LessonObjectives({ id }: { id: string }) {
@@ -166,7 +167,9 @@ export default function Dashboard() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="flex items-end gap-4">
+          <Mascot pose="hello" size={88} className="-mb-1 hidden shrink-0 sm:block" />
+          <div>
           <Eyebrow>{isNew ? 'Welcome' : 'Your learning'}</Eyebrow>
           <h1 className="text-3xl font-semibold tracking-tight text-ink">{isNew ? 'Learn Go and system design by seeing them run.' : 'Pick up where you left off.'}</h1>
           <p className="mt-1 max-w-2xl text-ink-2">
@@ -174,6 +177,7 @@ export default function Dashboard() {
               ? 'Two tracks — Go engineering and system design — joined by production projects. Go examples run on the real toolchain; simulations are always labeled as simulations.'
               : `${comp.done} of ${comp.ready} written lessons complete across both tracks.`}
           </p>
+          </div>
         </div>
         <div className="text-right">
           <p className="text-xs text-ink-3">Rank {rank.level}</p>

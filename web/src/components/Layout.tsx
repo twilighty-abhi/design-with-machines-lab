@@ -8,6 +8,7 @@ import { INSTALL_URL, STATIC_SITE } from '../lib/site.ts'
 import { Icon, type IconName } from './icons.tsx'
 import { Kbd, ProgressBar } from './ui.tsx'
 import { TEXT_SIZES, usePrefs } from './prefs.ts'
+import { Logo } from './brand/Logo.tsx'
 
 /** Navigation grouped by what the learner wants to do, not by feature name. */
 const NAV: { group: string; items: { to: string; label: string; icon: IconName; end?: boolean; keys?: string }[] }[] = [
@@ -57,7 +58,7 @@ function useThemeEffect() {
   useEffect(() => { document.documentElement.classList.toggle('reduce-motion', reduce) }, [reduce])
 }
 
-const kindLabel: Record<Hit['kind'], string> = { challenge: 'Challenge', lab: 'Lab', lesson: 'Lesson', planned: 'Planned', module: 'Module', level: 'Level', project: 'Project', glossary: 'Term', reference: 'Reference', exercise: 'Exercise', story: 'Story' }
+const kindLabel: Record<Hit['kind'], string> = { challenge: 'Challenge', lab: 'Lab', lesson: 'Lesson', planned: 'Planned', module: 'Module', level: 'Level', project: 'Project', glossary: 'Term', reference: 'Reference', exercise: 'Exercise', story: 'Story', practice: 'Practice', blueprint: 'Blueprint', cheatsheet: 'Cheatsheet' }
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [q, setQ] = useState('')
@@ -297,9 +298,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-2 px-3 sm:px-4">
           <button type="button" className={iconBtn + ' lg:hidden'} aria-label="Open menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Icon name="menu" size={20} /></button>
           <Link to="/" aria-label="Design with Machines Lab: home" className="flex items-center gap-2 font-semibold tracking-tight text-ink lg:w-[13.5rem]">
-            <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[0.6rem] bg-accent font-mono text-[0.6875rem] font-bold tracking-tighter text-on-accent">DwM</span>
+            <Logo size={32} wordmarkClassName="hidden text-sm md:inline" />
             <span aria-hidden className="hidden sm:inline md:hidden">DwM Lab</span>
-            <span className="hidden whitespace-nowrap text-sm md:inline">Design with Machines Lab</span>
           </Link>
           <button type="button" onClick={() => setPalette(true)} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-left text-sm text-ink-3 shadow-card hover:border-ink-3/40 sm:max-w-md" aria-label="Search (Ctrl+K)">
             <Icon name="search" size={16} /><span className="truncate">Search lessons, terms, syntax…</span>
