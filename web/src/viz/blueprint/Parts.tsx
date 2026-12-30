@@ -21,11 +21,14 @@ const kindWord: Partial<Record<EntityKind, string>> = {
 
 export interface PartItem { id: string; part: BlueprintPart; kind: EntityKind; isNew: boolean }
 
+const chip = 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.8125rem] transition-colors'
+const newBadge = 'rounded bg-ok/15 px-1 text-[0.625rem] font-bold uppercase tracking-wide text-ok'
+
 export function PartsList({ items, selected, onPick }: { items: PartItem[]; selected: string | null; onPick: (id: string) => void }) {
   if (!items.length) return null
   return (
     <div>
-      <h3 id="bp-parts" className="text-xs font-semibold uppercase tracking-[0.07em] text-ink-3">Parts in this stage <span className="font-normal normal-case tracking-normal">· click one here or in the picture</span></h3>
+      <h2 id="bp-parts" className="text-xs font-semibold uppercase tracking-[0.07em] text-ink-3">Parts in this stage <span className="font-normal normal-case tracking-normal">· click one to see what it does, or click it in the picture</span></h2>
       <ul aria-labelledby="bp-parts" className="mt-1.5 flex flex-wrap gap-1.5">
         {items.map((it) => {
           const on = it.id === selected
@@ -36,12 +39,12 @@ export function PartsList({ items, selected, onPick }: { items: PartItem[]; sele
                 aria-pressed={on}
                 onClick={() => onPick(it.id)}
                 className={cx(
-                  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.8125rem] transition-colors',
+                  chip,
                   on ? 'border-accent bg-accent-soft font-semibold text-accent-ink' : 'border-line bg-surface text-ink-2 hover:border-ink-3/50 hover:text-ink',
                 )}
               >
                 {it.part.name}
-                {it.isNew && <span className="rounded bg-ok/15 px-1 text-[0.625rem] font-bold uppercase tracking-wide text-ok">new</span>}
+                {it.isNew && <span className={newBadge}>new</span>}
               </button>
             </li>
           )

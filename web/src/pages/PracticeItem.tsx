@@ -61,8 +61,8 @@ function ItemView({ item }: { item: PracticeItem }) {
       </header>
       {item.kind === 'incident' && <IncidentView item={item} reduced={reduced} />}
       {item.kind === 'spot' && <SpotView item={item} reduced={reduced} />}
-      {item.kind === 'drill' && <DrillView item={item} />}
-      {item.kind === 'quiz' && <QuizView item={item} />}
+      {item.kind === 'drill' && <DrillView item={item} reduced={reduced} />}
+      {item.kind === 'quiz' && <QuizView item={item} reduced={reduced} />}
     </div>
   )
 }

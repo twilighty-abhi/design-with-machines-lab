@@ -25,8 +25,10 @@ export function SpotView({ item, reduced }: { item: Spot; reduced: boolean }) {
   const stageRef = useRef<HTMLDivElement>(null)
 
   const found = picked.filter((k) => item.targets[k].right).length
-  const misses = picked.filter((k) => !item.targets[k].right).length
   const done = found >= total
+  // the score is fixed when the last right part is found; parts clicked after that are exploring
+  const lastRight = picked.reduce((at, k, i) => (item.targets[k].right ? i : at), -1)
+  const scoredMisses = done ? picked.slice(0, lastRight + 1).filter((k) => !item.targets[k].right).length : picked.filter((k) => !item.targets[k].right).length
 
   const pick = (id: string) => {
     if (!item.targets[id]) return
@@ -47,6 +49,7 @@ export function SpotView({ item, reduced }: { item: Spot; reduced: boolean }) {
   const scene = out ? out.scene : item.start.scene
   const values = out ? out.values : item.start.values
   const hits = ids.filter((k) => scene.entities[k])
+  const reserve = useMemo(() => [item.start.values, ...Object.values(item.targets).map((t) => t.values)], [item])
   const marks = useMemo(() => {
     const m: Record<string, EntityMark> = {}
     for (const k of picked) m[k] = item.targets[k].right ? 'right' : 'wrong'
@@ -59,6 +62,7 @@ export function SpotView({ item, reduced }: { item: Spot; reduced: boolean }) {
       item={item}
       gauges={item.gauges}
       values={values}
+      reserve={reserve}
       scene={scene}
       reduced={reduced}
       label={out ? `After clicking ${out.name}` : 'The system'}
@@ -77,7 +81,7 @@ export function SpotView({ item, reduced }: { item: Spot; reduced: boolean }) {
       overlay={
         <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/90 px-2.5 py-1 text-xs font-medium text-ink-2 shadow-card backdrop-blur">
           <Icon name="target" size={13} className="text-accent-ink" />
-          <span><span className="tabular-nums">{found}</span> of <span className="tabular-nums">{total}</span> found{misses ? ` · ${misses} miss${misses === 1 ? '' : 'es'}` : ''}</span>
+          <span><span className="tabular-nums">{found}</span> of <span className="tabular-nums">{total}</span> found{scoredMisses ? ` · ${scoredMisses} miss${scoredMisses === 1 ? '' : 'es'}` : ''}</span>
         </span>
       }
     >
@@ -96,7 +100,7 @@ export function SpotView({ item, reduced }: { item: Spot; reduced: boolean }) {
           <span className="flex gap-1" aria-hidden>
             {Array.from({ length: total }, (_, i) => <span key={i} className={cx('h-2 w-5 rounded-full', i < found ? 'bg-ok' : 'bg-surface-2 ring-1 ring-line')} />)}
           </span>
-          {misses > 0 && <span className="text-ink-3">{misses} miss{misses === 1 ? '' : 'es'}</span>}
+          {scoredMisses > 0 && <span className="text-ink-3">{scoredMisses} miss{scoredMisses === 1 ? '' : 'es'}</span>}
         </div>
 
         <ul aria-label="Parts you can pick" className="mt-3 grid gap-1.5 sm:grid-cols-2">
@@ -132,7 +136,7 @@ export function SpotView({ item, reduced }: { item: Spot; reduced: boolean }) {
         </ul>
         {ids.length <= 9 && <p className="mt-2 hidden text-xs text-ink-3 sm:block">Keys: <Kbd>1</Kbd>–<Kbd>{ids.length}</Kbd> pick from the list</p>}
 
-        <div ref={outcomeRef} id="pr-outcome" className="scroll-mt-24">
+        <div ref={outcomeRef} id="pr-outcome" className="scroll-mt-4">
           {out && (
             <div key={shown} className={cx('pr-enter mt-5 rounded-xl border p-4', out.right ? 'border-ok/45 bg-ok/5' : 'border-err/45 bg-err/5')} role="status">
               <p className={cx('flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.06em]', out.right ? 'text-ok' : 'text-err')}>
@@ -155,7 +159,7 @@ export function SpotView({ item, reduced }: { item: Spot; reduced: boolean }) {
         )}
 
         {done && (
-          <Callout tone="key" title={misses ? `All ${total} found · ${misses} miss${misses === 1 ? '' : 'es'}` : `All ${total} found, no misses`} className="pr-enter mt-5 text-[0.95rem] leading-relaxed">
+          <Callout tone="key" title={scoredMisses ? `All ${total} found · ${scoredMisses} miss${scoredMisses === 1 ? '' : 'es'}` : `All ${total} found, no misses`} className="pr-enter mt-5 text-[0.95rem] leading-relaxed">
             <Markdown text={item.takeaway} className="text-[0.9375rem] leading-relaxed" />
           </Callout>
         )}

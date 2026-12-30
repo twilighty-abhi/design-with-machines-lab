@@ -5,6 +5,7 @@ import { blueprintIds, loadBlueprintEntries, type BlueprintEntry } from '../cont
 import { Empty, PageHeader, Pill } from '../components/ui.tsx'
 import { Icon } from '../components/icons.tsx'
 import { BlueprintThumb } from '../viz/blueprint/Thumb.tsx'
+import { shortScale } from '../viz/blueprint/ScaleTrack.tsx'
 import '../viz/scene/scene.css'
 
 export default function Blueprints() {
@@ -61,7 +62,7 @@ function BlueprintCard({ b }: { b: BlueprintEntry }) {
               <span key={i} className={'rounded-full ' + (i === b.stages.length - 1 ? 'bg-accent' : 'bg-ink-3/50')} style={{ width: 5 + i, height: 5 + i }} />
             ))}
           </span>
-          <span className="min-w-0 truncate">{b.stages.length} stages · {first?.scale} → {last?.scale}</span>
+          <span className="min-w-0 truncate" title={`${first?.scale} → ${last?.scale}`}>{b.stages.length} stages · {first ? shortScale(first.scale) : ''} → {last ? shortScale(last.scale) : ''}</span>
         </div>
       </div>
     </Link>

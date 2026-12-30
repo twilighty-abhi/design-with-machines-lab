@@ -2,7 +2,7 @@
  * One cheatsheet: a dense, printable page for one part of the course. Sections (one per story)
  * hold cards laid out in columns; a sticky table of contents tracks where you are.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { Cheatsheet } from '../types/cheatsheet.ts'
 import { cheatsheetParts, loadCheatsheet, sectionSlug } from '../content/cheatsheets/load.ts'
@@ -44,15 +44,24 @@ function SheetView({ sheet }: { sheet: Cheatsheet }) {
   useEffect(() => {
     const els = sections.map((s) => document.getElementById(s.slug)).filter((e): e is HTMLElement => !!e)
     if (!els.length) return
-    const io = new IntersectionObserver(() => {
-      // the last section whose top has passed the upper third of the screen
+    // The current section is the last one whose top has passed the upper third of the screen; at
+    // the very bottom of the page it is the last section, even if that one is too short to reach
+    // the line. Worked out on scroll (once per frame), so a jump straight to any section is right.
+    let raf = 0
+    const update = () => {
+      raf = 0
       const line = window.innerHeight * 0.3
       let cur = els[0].id
       for (const el of els) if (el.getBoundingClientRect().top <= line) cur = el.id
+      const d = document.documentElement
+      if (window.scrollY > 0 && window.innerHeight + window.scrollY >= d.scrollHeight - 2) cur = els[els.length - 1].id
       setActive(cur)
-    }, { rootMargin: '0px 0px -60% 0px', threshold: [0, 1] })
-    els.forEach((e) => io.observe(e))
-    return () => io.disconnect()
+    }
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update) }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll) }
     // sections are derived from the sheet, which never changes for this view
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sheet])
@@ -105,7 +114,7 @@ function SheetView({ sheet }: { sheet: Cheatsheet }) {
           {sections.map((s, i) => {
             const story = s.story ? storyEntries.find((e) => e.id === s.story) : undefined
             return (
-              <section key={s.slug} id={s.slug} aria-labelledby={`h-${s.slug}`} className="cs-section scroll-mt-24">
+              <section key={s.slug} id={s.slug} aria-labelledby={`h-${s.slug}`} className="cs-section scroll-mt-1">
                 <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="font-mono text-xs text-ink-3">{String(i + 1).padStart(2, '0')}</span>
                   <h2 id={`h-${s.slug}`} className="text-lg font-semibold tracking-tight text-ink">{s.title}</h2>
@@ -117,9 +126,15 @@ function SheetView({ sheet }: { sheet: Cheatsheet }) {
                 </div>
                 {/* wide cards (big tables) first at full width, then the rest flowing in columns */}
                 {s.cards.some(isWide) && <div className="cs-wides">{s.cards.filter(isWide).map((c, j) => <CheatCardView key={j} card={c} />)}</div>}
-                <div className="cs-cols">
-                  {s.cards.filter((c) => !isWide(c)).map((c, j) => <CheatCardView key={j} card={c} />)}
-                </div>
+                {/* as many columns as there are cards (up to 3), so one or two cards never leave an empty band beside them */}
+                {s.cards.some((c) => !isWide(c)) && (() => {
+                  const rest = s.cards.filter((c) => !isWide(c))
+                  return (
+                    <div className={cx('cs-cols', rest.length === 1 && 'cs-solo')} style={{ '--cs-n': Math.min(3, rest.length) } as CSSProperties}>
+                      {rest.map((c, j) => <CheatCardView key={j} card={c} />)}
+                    </div>
+                  )
+                })()}
               </section>
             )
           })}
