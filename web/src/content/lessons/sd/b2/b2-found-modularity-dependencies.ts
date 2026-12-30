@@ -633,4 +633,31 @@ func TestDomainDoesNotDependOnAdapter(t *testing.T) {
     { title: 'DIP in the Wild (martinfowler.com)', url: 'https://martinfowler.com/articles/dipInTheWild.html', kind: 'blog' },
     { title: 'Dependency inversion principle (Wikipedia)', url: 'https://en.wikipedia.org/wiki/Dependency_inversion_principle', kind: 'tutorial' },
   ],
+	thinking: {
+		model: 'A good module is a secret keeper: it is defined by the design decision it hides (which database, which file format, which vendor), so changing that decision changes only that module. Dependencies should point toward things that change rarely, and the interface between them belongs to whoever uses it.',
+		questions: [
+			'What design decision does this module hide, in one sentence?',
+			'If that decision changed, would only this module change?',
+			'Which way do source dependencies point, and do they point toward the more stable code?',
+			'Who owns this interface: the consumer that needs it or the provider that implements it?',
+			'Is there a cycle, or a dependency hidden in a package-level variable?',
+		],
+		approach: [
+			'List the decisions likely to change and give each its own module that hides it.',
+			'Draw the import graph; make sure business policy does not import infrastructure details.',
+			'Where policy must call a detail, let the policy package declare a small interface and have the detail implement it.',
+			'Break cycles by moving the shared concept to the package that owns it or by inverting a dependency, not with a catch-all types package.',
+			'Add a test or linter rule that fails if the domain imports an adapter.',
+		],
+		rulesOfThumb: [
+			'Split modules by what they hide, not by processing step (parse, validate, save).',
+			'An interface with one implementation, declared next to that implementation, is usually indirection without benefit.',
+			'Go forbids import cycles between packages, which forces you to decide direction early; treat the error as design feedback.',
+			'Pass dependencies explicitly (constructor arguments), not through package-level variables.',
+		],
+		misconceptions: [
+			{ myth: 'Code that calls another package must import it.', reality: 'With dependency inversion, the caller declares an interface and the callee implements it; the call goes one way while the import goes the other.' },
+		],
+		models: ['small-interfaces', 'boundaries-and-contracts', 'data-outlives-code'],
+	},
 }

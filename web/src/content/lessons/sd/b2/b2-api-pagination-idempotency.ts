@@ -734,4 +734,31 @@ func TestExactlyOneProceeds(t *testing.T) {
     { title: 'We need tool support for keyset pagination (Use The Index, Luke)', url: 'https://use-the-index-luke.com/no-offset', kind: 'blog' },
     { title: 'PostgreSQL: LIMIT and OFFSET', url: 'https://www.postgresql.org/docs/current/queries-limit.html', kind: 'official' },
   ],
+	thinking: {
+		model: 'Two promises that look simple break the same way, because other requests happen in between. "Page 3" means nothing when rows are inserted while you read, so remember *where you stopped* (a cursor), not *how many you skipped* (an offset). "Send it again" is safe only if the server remembers the first attempt by its key.',
+		questions: [
+			'If a row is inserted or deleted while a client pages, will it see duplicates or miss rows?',
+			'Is the sort key unique, or does it need a tie-breaker such as the id?',
+			'If the same idempotency key arrives twice at the same moment, does exactly one request do the work?',
+			'What happens when a retry reuses a key with a different request body?',
+			'Can a client handle every error the same way, by reading one structured field?',
+		],
+		approach: [
+			'Paginate by seeking past the last row\'s sort key plus a unique tie-breaker, backed by a matching index.',
+			'Encode the position as an opaque cursor so you can change it later without breaking clients.',
+			'For idempotency, claim the key atomically (insert with a unique constraint), store a fingerprint of the request, and replay the stored response on repeats.',
+			'Return 409 while the first attempt is still running and 422 when the body differs from the original.',
+			'Expire keys after a window clients can rely on, and return every error as problem details with a stable `type`.',
+		],
+		rulesOfThumb: [
+			'Keyset pagination is fast at any depth because it seeks with an index; offset pagination reads and throws away every skipped row.',
+			'Check-then-insert for an idempotency key is a race; let a unique constraint decide who wins.',
+			'Store the response, not just "seen"; a retry should get the same answer the first call got.',
+			'Clients switch on the problem `type`, never on the human-readable message.',
+		],
+		misconceptions: [
+			{ myth: 'Idempotency keys are only needed when clients misbehave.', reality: 'Any timeout leaves a well-behaved client unsure whether the request succeeded; retrying is the correct behaviour, so the server must make it safe.' },
+		],
+		models: ['assume-it-happens-twice', 'run-it-in-your-head', 'invariants-first'],
+	},
 }

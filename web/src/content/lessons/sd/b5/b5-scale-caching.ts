@@ -629,4 +629,31 @@ func TestEvictionOrderOverManyKeys(t *testing.T) {
     { title: 'System Design Primer: Cache', url: 'https://github.com/donnemartin/system-design-primer#cache', kind: 'repo' },
     { title: 'container/list', url: 'https://pkg.go.dev/container/list', kind: 'package' },
   ],
+	thinking: {
+		model: 'A cache is a bet that a small set of things will be asked for again soon, paid for with a copy that can be wrong. Every caching decision answers two questions: how often will this copy be used, and how wrong is it allowed to be, for how long?',
+		questions: [
+			'How skewed is access: will a small, hot set of keys absorb most reads?',
+			'How stale may this data be: seconds, minutes, or never?',
+			'On a write, how does the cached copy get removed or updated, and what if that step fails?',
+			'What happens to the database when the cache is empty: after a flush, a deploy, or a popular key expiring?',
+			'How much memory does the working set need for a good hit rate?',
+		],
+		approach: [
+			'Measure the read pattern and the cost of a miss before adding a cache.',
+			'Choose a pattern: cache-aside by default, write-through when reads must be fresh, write-behind only if losing writes is acceptable.',
+			'On writes, update the database and then delete the key, rather than writing the new value into the cache.',
+			'Bound staleness with TTLs plus jitter, coalesce concurrent misses for the same key, and plan for a cold start.',
+			'Monitor hit rate, eviction rate and backend load, and alert when the hit rate drops.',
+		],
+		rulesOfThumb: [
+			'Database load scales with the miss rate: going from 99 to 98 percent hits doubles the load behind the cache.',
+			'Delete on write, do not set; deleting avoids racing writers leaving an old value in the cache.',
+			'Every key gets a TTL, even with explicit invalidation, as a safety net.',
+			'Do not cache data whose correctness matters more than its speed (balances, permissions) without a clear invalidation story.',
+		],
+		misconceptions: [
+			{ myth: 'A cache makes the system more reliable.', reality: 'It often hides capacity problems: if the cache goes away, the backend may face many times its normal load and fall over.' },
+		],
+		models: ['read-write-ratio', 'where-is-the-state', 'what-if-it-fails'],
+	},
 }

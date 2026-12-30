@@ -704,4 +704,31 @@ true`,
     { title: 'Go 1.25 release notes: container-aware GOMAXPROCS', url: 'https://go.dev/doc/go1.25#container-aware-gomaxprocs', kind: 'official' },
     { title: 'A Guide to the Go Garbage Collector: memory limit', url: 'https://go.dev/doc/gc-guide#Memory_limit', kind: 'official' },
   ],
+	thinking: {
+		model: 'A container is not a small virtual machine; it is an ordinary process on a shared kernel wearing blinkers (namespaces) and a leash (cgroups). Most container surprises come from the process not knowing about its blinkers and leash: the signals it receives, the CPU and memory it may really use, the files it can see.',
+		questions: [
+			'Which process is PID 1, and does it receive SIGTERM directly or through a shell that swallows it?',
+			'What CPU and memory limits apply, and does the Go runtime know about them (GOMAXPROCS, GOMEMLIMIT)?',
+			'What does the image contain beyond the binary, and what does that add to size and attack surface?',
+			'Which Dockerfile step invalidates the build cache on every commit?',
+			'Does the process run as root, and does it need to write anywhere?',
+		],
+		approach: [
+			'Build in stages: download modules first, then copy source and build a static binary (`CGO_ENABLED=0`).',
+			'Copy only the binary (and CA certificates if needed) into a minimal base such as distroless/static, run as non-root.',
+			'Use exec-form `ENTRYPOINT` so the Go process is PID 1 and receives signals.',
+			'Handle SIGTERM with `signal.NotifyContext` and `http.Server.Shutdown`, finishing within the platform grace period.',
+			'Set `GOMEMLIMIT` a little below the memory limit, and verify behaviour under the real limits, not on a laptop.',
+		],
+		rulesOfThumb: [
+			'Order Dockerfile steps from least to most frequently changing; `go.mod` and `go.sum` before the source tree.',
+			'A Go service image can usually be the binary plus a few megabytes; anything bigger deserves a reason.',
+			'Containers share the host kernel; for untrusted code you need stronger isolation (VMs, gVisor-style sandboxes).',
+			'Default to containers on a managed platform; choose VMs for kernel control or strong isolation, serverless for spiky, short work.',
+		],
+		misconceptions: [
+			{ myth: 'A container is a lightweight VM with its own kernel.', reality: 'It is a host process with restricted views and limits; a kernel bug or a privileged container can affect the whole host.' },
+		],
+		models: ['one-owner-per-resource', 'blast-radius', 'what-if-it-fails'],
+	},
 }

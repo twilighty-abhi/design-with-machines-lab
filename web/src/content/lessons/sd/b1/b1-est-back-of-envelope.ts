@@ -471,4 +471,31 @@ func TestServersNeeded(t *testing.T) {
 		{ title: 'Latency numbers every programmer should know (gist)', url: 'https://gist.github.com/jboner/2841832', kind: 'repo' },
 		{ title: 'roadmap.sh: System Design', url: 'https://roadmap.sh/system-design', kind: 'tutorial' },
 	],
+	thinking: {
+		model: 'An estimate is a chain of multiplications from a few stated guesses (users, actions, size, time, copies). Its value is not the final number but seeing which guess dominates and which order of magnitude you are in: 10 servers or 1,000, gigabytes or petabytes.',
+		questions: [
+			'What are the inputs, written down: users, actions per user, bytes per action, retention, peak factor?',
+			'Which single assumption, if it doubled, would change the design?',
+			'Am I sizing for the peak or for the daily average?',
+			'Bits or bytes, decimal or binary units?',
+			'Did I include replication, indexes, headroom and redundancy, not only raw data?',
+		],
+		approach: [
+			'State each assumption with a round number and a one-line reason.',
+			'Convert to per-second rates (a day is about 10⁵ seconds) and multiply by a peak factor.',
+			'Compute storage, bandwidth and compute separately, each with its overheads (replicas, indexes, utilisation target).',
+			'Round to one significant figure and name the order of magnitude.',
+			'Find the dominant term and say what design choice it forces; revisit the estimate with real measurements once the system runs.',
+		],
+		rulesOfThumb: [
+			'1 million per day is about 12 per second; multiply by 2 to 10 for the peak depending on how bursty the traffic is.',
+			'Network links are quoted in bits per second, storage in bytes; divide by 8.',
+			'If two estimates differ by less than a factor of two, the design is the same; argue about the factors of 10.',
+			'Plan servers for peak load at a target utilisation, plus at least one spare (N+1) so a failure does not overload the rest.',
+		],
+		misconceptions: [
+			{ myth: 'An estimate is useless unless it is accurate.', reality: 'Its job is to rule designs in or out. Being within a factor of a few is enough to know whether one database will do or you need sharding.' },
+		],
+		models: ['estimate-first', 'first-principles-physics', 'read-write-ratio'],
+	},
 }

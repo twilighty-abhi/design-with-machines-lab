@@ -622,4 +622,31 @@ func TestPickForRead(t *testing.T) {
     { title: 'PostgreSQL: pg_stat_replication', url: 'https://www.postgresql.org/docs/current/monitoring-stats.html#MONITORING-PG-STAT-REPLICATION-VIEW', kind: 'official' },
     { title: 'System Design Primer: Database (replication, federation, sharding)', url: 'https://github.com/donnemartin/system-design-primer#database', kind: 'repo' },
   ],
+	thinking: {
+		model: 'Replication makes photocopies of the whole book so more people can read at once; sharding tears the book into chapters so no one shelf must hold it all. Copies scale reads and survive failures but every copy lags; splitting scales writes but turns any question spanning chapters into a hard one.',
+		questions: [
+			'What is the actual limit: read load, write load, storage size, or availability?',
+			'After a user writes, where do their next reads go, and could they miss their own write?',
+			'How much replica lag is acceptable, and what alerts when it is exceeded?',
+			'If the primary dies, who decides failover, how is the old primary fenced, and how many acknowledged commits might be lost?',
+			'Which key do almost all queries include, and does it spread load evenly with no hot spots?',
+		],
+		approach: [
+			'Identify the scaling limit with metrics before choosing; most systems need read replicas long before sharding.',
+			'For replicas, choose sync or async per durability need, route read-your-writes traffic to the primary, and monitor lag.',
+			'For sharding, pick the shard key from the dominant access pattern, then list the queries that would cross shards.',
+			'Choose a placement scheme that makes adding capacity cheap (many logical shards or consistent hashing), not `hash % N`.',
+			'Rehearse failover and resharding before you need them.',
+		],
+		rulesOfThumb: [
+			'Exhaust vertical scaling, indexes, caching and read replicas before sharding; sharding is hard to undo.',
+			'Asynchronous replication means a failover can lose the last few acknowledged writes; say so in the design.',
+			'A good shard key appears in nearly every query and has many evenly used values; tenant or user id often fits.',
+			'Start with many more logical shards than machines, so growth moves whole shards instead of rehashing keys.',
+		],
+		misconceptions: [
+			{ myth: 'Adding replicas lets the database take more writes.', reality: 'Every replica applies every write; replicas add read capacity and availability, not write capacity.' },
+		],
+		models: ['read-write-ratio', 'what-if-it-fails', 'data-outlives-code'],
+	},
 }

@@ -521,4 +521,31 @@ func TestCache(t *testing.T) {
 		{ title: 'MDN: DNS', url: 'https://developer.mozilla.org/en-US/docs/Glossary/DNS', kind: 'official' },
 		{ title: 'net package: Name Resolution', url: 'https://pkg.go.dev/net', kind: 'package' },
 	],
+	thinking: {
+		model: 'DNS is a giant, delegated, cached phone book where every answer comes with a "good until" stamp (the TTL). Anyone who copied the answer keeps using it until the stamp expires, so a DNS change is never instant: it spreads at the speed of the longest TTL that anyone cached.',
+		questions: [
+			'What is the TTL on this record right now, and how long ago could someone have cached it?',
+			'Which caches sit between my code and the authoritative server (app, OS, recursive resolver, connection pool)?',
+			'Do long-lived connections ignore DNS entirely once established?',
+			'What happens to my service if DNS is slow or unreachable?',
+			'Is DNS being asked to do load balancing or failover it cannot do well?',
+		],
+		approach: [
+			'Trace the lookup chain: application cache, OS resolver, recursive resolver, then root, TLD and authoritative servers.',
+			'For any planned change, lower the TTL at least one old-TTL period ahead, make the change, then raise it again.',
+			'Keep the old target working until the old TTL plus connection lifetimes have passed.',
+			'Check pooled clients: set a maximum connection lifetime so they eventually re-resolve.',
+			'Verify with `dig` against several resolvers, not only your own machine.',
+		],
+		rulesOfThumb: [
+			'Plan migrations in TTL units: the old answer can live for at least one full TTL after you change it.',
+			'Do not cache DNS answers forever in the application; respect the TTL or let the OS resolver do it.',
+			'DNS round-robin spreads load roughly but cannot see health; put a real load balancer behind the name for failover.',
+			'Negative answers (NXDOMAIN) are cached too, so creating a record right after someone looked it up can still take time to show.',
+		],
+		misconceptions: [
+			{ myth: 'DNS changes "propagate" across the internet and take 24 to 48 hours.', reality: 'Nothing is pushed. Each cache refetches when its copy expires, so the delay is set by the TTLs you chose earlier.' },
+		],
+		models: ['where-is-the-state', 'what-if-it-fails', 'follow-one-request'],
+	},
 }

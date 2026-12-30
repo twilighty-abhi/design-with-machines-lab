@@ -617,4 +617,31 @@ func TestAdvanceCommit(t *testing.T) {
     { title: 'Patterns of Distributed Systems: Lease', url: 'https://martinfowler.com/articles/patterns-of-distributed-systems/lease.html', kind: 'blog' },
     { title: 'Kleppmann: How to do distributed locking', url: 'https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html', kind: 'blog' },
   ],
+	thinking: {
+		model: 'Consensus is a group vote where any two majorities must share a member, so two conflicting decisions can never both win. When the group cannot form a majority it stops rather than risk a split. The terms (Raft) and fencing tokens are how the group and the outside world tell a current leader from a stale one.',
+		questions: [
+			'Do I need agreement on a single fact (who is leader, who holds the lock, what is next in the log), or would a simpler mechanism do?',
+			'How many members, and how many can fail before the cluster stops accepting writes?',
+			'What happens if the old leader is paused, wakes up and still believes it leads?',
+			'Does the protected resource check a fencing token, or does it trust whoever calls?',
+			'Can I use etcd, Consul or ZooKeeper instead of building this?',
+		],
+		approach: [
+			'State exactly what must be agreed and what goes wrong if two nodes disagree.',
+			'Use an existing consensus system for elections, locks and configuration; size it at 3 or 5 members.',
+			'Treat leadership as a lease that can be lost at any moment; recheck before acting.',
+			'Pass a monotonically increasing fencing token with every write and have storage reject older tokens.',
+			'Test with process pauses and partitions, since clocks and timeouts are where the bugs hide.',
+		],
+		rulesOfThumb: [
+			'Use an odd number of members: 4 tolerates no more failures than 3, and needs one more node to agree.',
+			'3 members survive 1 failure, 5 survive 2; more members make writes slower, not safer in practice.',
+			'A lease tells you that you were leader when you last checked, not that you still are.',
+			'Building your own consensus protocol is almost never the right call; using one correctly is hard enough.',
+		],
+		misconceptions: [
+			{ myth: 'A distributed lock guarantees only one holder acts at a time.', reality: 'A holder can pause (GC, swap, network) past its lease while another takes over; only a fencing token checked by the resource makes this safe.' },
+		],
+		models: ['coordination-is-expensive', 'clocks-lie', 'invariants-first'],
+	},
 }

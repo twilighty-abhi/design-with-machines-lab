@@ -448,4 +448,31 @@ func TestBudget(t *testing.T) {
 		{ title: 'MDN: Latency', url: 'https://developer.mozilla.org/en-US/docs/Glossary/Latency', kind: 'official' },
 		{ title: 'System Design Primer', url: 'https://github.com/donnemartin/system-design-primer', kind: 'repo' },
 	],
+	thinking: {
+		model: 'Picture latency as distance: if an L1 read is a step across the room, main memory is a walk down the street, an SSD read is a day-long trip, and a cross-ocean round trip is years. Design is mostly about not making long trips you do not need, and not making them one after another.',
+		questions: [
+			'Which operations on this path leave the CPU: memory, disk, network within the datacenter, or across regions?',
+			'How many of those trips happen one after another rather than at the same time?',
+			'Which single term is largest, by an order of magnitude?',
+			'Is the data reused soon (temporal locality) or laid out together (spatial locality), so a cache can help?',
+			'What is the latency budget for the whole request, and how much of it does each step use?',
+		],
+		approach: [
+			'List the operations a request performs, in order, and tag each with its order of magnitude (ns, µs, ms, 100 ms).',
+			'Add up the sequential ones; independent ones that run in parallel count once, at their slowest.',
+			'Circle the biggest term and ask how to remove it: move closer, cache, batch, or run concurrently.',
+			'Only then look at smaller terms such as CPU work and allocation.',
+			'Check the estimate against a trace of the real request.',
+		],
+		rulesOfThumb: [
+			'Remember ratios, not exact numbers: memory is about 100 times slower than L1, a datacenter round trip about 1,000 times slower than memory.',
+			'A loop that makes a network call per item is the first thing to look for in a slow endpoint.',
+			'Optimising CPU code rarely helps a request that spends its time waiting on the network; it does help batch and compute-heavy jobs.',
+			'Geography sets a floor no code can beat: light in fibre needs tens of milliseconds to cross a continent.',
+		],
+		misconceptions: [
+			{ myth: 'Faster code means a faster endpoint.', reality: 'For most web requests the time is in round trips and waiting; a 2x faster function inside a 50 ms request often saves well under 1 ms.' },
+		],
+		models: ['first-principles-physics', 'find-the-bottleneck', 'estimate-first'],
+	},
 }

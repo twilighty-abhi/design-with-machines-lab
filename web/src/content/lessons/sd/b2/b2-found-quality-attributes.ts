@@ -517,4 +517,31 @@ func TestAvailability(t *testing.T) {
     { title: 'Embracing Risk (Google SRE book)', url: 'https://sre.google/sre-book/embracing-risk/', kind: 'book' },
     { title: 'Architecture Tradeoff Analysis Method collection (SEI)', url: 'https://www.sei.cmu.edu/library/architecture-tradeoff-analysis-method-collection/', kind: 'official' },
   ],
+	thinking: {
+		model: 'Requirements say what a system does; quality attributes say how well, and they pull against each other like the corners of a tablecloth: tighten one (latency, security, availability) and another (cost, simplicity, modifiability) loosens. Architecture is choosing which corners to pull, and writing each one as a number you can test.',
+		questions: [
+			'Which two or three qualities matter most to this business, ranked?',
+			'Can each be stated as a scenario with a number: under this load, this event, the system responds within that measure?',
+			'Which decisions here would be expensive to change later?',
+			'For availability: which components are in series, which are redundant, and are their failures really independent?',
+			'Which quality are we improving that nobody has asked for?',
+		],
+		approach: [
+			'Collect the qualities stakeholders care about and force a ranking.',
+			'Rewrite each as a testable scenario: stimulus, environment, response, response measure.',
+			'For each candidate design, estimate how it scores on the top qualities, including cost.',
+			'Pick the design that wins on the ranked priorities, and record what it gives up.',
+			'Turn the scenarios into checks: load tests, chaos drills, SLOs, cost reports.',
+		],
+		rulesOfThumb: [
+			'Components in series multiply availability down: three 99.9 percent services in a chain give about 99.7 percent.',
+			'Redundancy multiplies up only if failures are independent; two replicas in one rack or one region share fate.',
+			'"Fast", "scalable" and "secure" are not requirements until they have numbers and conditions.',
+			'Spend effort where the business ranks it highest; a perfect score on an unranked quality is waste.',
+		],
+		misconceptions: [
+			{ myth: 'There is a best architecture, and good engineers know it.', reality: 'The best design depends on which qualities the business weights; change the weights and a different design wins.' },
+		],
+		models: ['name-the-tradeoff', 'reversible-decisions', 'tails-not-averages'],
+	},
 }

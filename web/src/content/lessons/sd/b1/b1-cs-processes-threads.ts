@@ -427,4 +427,32 @@ func TestParallelSum(t *testing.T) {
 		{ title: 'sched(7) — Linux scheduling overview', url: 'https://man7.org/linux/man-pages/man7/sched.7.html', kind: 'official' },
 		{ title: 'roadmap.sh: System Design', url: 'https://roadmap.sh/system-design', kind: 'tutorial' },
 	],
+	thinking: {
+		model: 'A process is a walled house the OS protects; threads are people inside it sharing every room; goroutines are tasks on a to-do list that a few of those people work through. Pick the wall (process) when you need isolation, and the to-do list (goroutines) when you need many things in flight cheaply.',
+		questions: [
+			'Is the work CPU-bound or waiting on I/O? That decides whether more concurrency helps at all.',
+			'What state is shared, and what protects it from concurrent writes?',
+			'How many CPU cores can this process actually use (cgroup limit, GOMAXPROCS), not how many the host has?',
+			'If one unit of work crashes or corrupts memory, what else goes down with it?',
+			'Where are threads being blocked in the kernel (syscalls, cgo) instead of parked by the Go scheduler?',
+		],
+		approach: [
+			'Classify the workload: CPU-bound work scales up to the number of usable cores; I/O-bound work scales with how much can wait at once.',
+			'Pick the isolation boundary: separate processes or containers when failures or trust must not cross, goroutines inside one process otherwise.',
+			'Identify shared mutable state and choose its guard (mutex, channel owner, or no sharing).',
+			'Check the numbers: usable cores, goroutines in flight, and any downstream limit (database connections) that caps real parallelism.',
+			'Measure with the scheduler trace or CPU profile before tuning GOMAXPROCS or pool sizes.',
+		],
+		rulesOfThumb: [
+			'For CPU-bound work, more goroutines than usable cores adds switching cost, not speed.',
+			'For I/O-bound work in Go, one goroutine per request is fine; the real limit is usually a downstream pool, so bound that instead.',
+			'Context switches are microseconds; they matter only when there are very many per request.',
+			'Leave GOMAXPROCS alone unless a measurement says otherwise; recent Go already follows the container CPU limit.',
+		],
+		misconceptions: [
+			{ myth: 'Goroutines are isolated like processes, so one cannot break another.', reality: 'Goroutines share one address space. A data race corrupts shared memory and an unrecovered panic in any goroutine kills the whole process.' },
+			{ myth: 'A goroutine blocked on a network read holds an OS thread.', reality: 'The runtime parks it and uses the netpoller; the thread moves on to other goroutines. Blocking syscalls and cgo calls are the cases that do hold a thread.' },
+		],
+		models: ['where-is-the-state', 'find-the-bottleneck', 'blast-radius'],
+	},
 }

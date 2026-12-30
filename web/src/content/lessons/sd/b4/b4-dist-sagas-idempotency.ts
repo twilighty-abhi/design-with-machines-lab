@@ -856,4 +856,32 @@ func TestConcurrentSameKey(t *testing.T) {
     { title: 'Patterns of Distributed Systems: Two-Phase Commit', url: 'https://martinfowler.com/articles/patterns-of-distributed-systems/two-phase-commit.html', kind: 'blog' },
     { title: 'Patterns of Distributed Systems: Idempotent Receiver', url: 'https://martinfowler.com/articles/patterns-of-distributed-systems/idempotent-receiver.html', kind: 'blog' },
   ],
+	thinking: {
+		model: 'Across services there is no global undo button and no way to know whether a timed-out call happened. So design every step to be safe to repeat (idempotent) and to have a matching "undo" step (compensation), and accept that the overall operation is briefly visible half-done.',
+		questions: [
+			'If this call times out, did it happen? What makes calling it again safe?',
+			'For each step, what is the compensating action, and can it fail too?',
+			'What does a user or another service see while the saga is half-done?',
+			'Am I writing to my database and publishing a message as two separate steps that can diverge?',
+			'Who drives the flow, one orchestrator or services reacting to events, and where can I see its state?',
+		],
+		approach: [
+			'List the steps, the service that owns each, and its compensation; note steps that cannot be undone and put them last.',
+			'Give each request an idempotency key and store results so retries return the first answer instead of repeating the work.',
+			'Use a transactional outbox: write the state change and the outgoing message in one local transaction, then relay.',
+			'Make consumers deduplicate by message id, because delivery is at least once.',
+			'Persist saga state so a crash mid-flow resumes or compensates instead of leaving it stuck, and alert on stuck sagas.',
+		],
+		rulesOfThumb: [
+			'Treat a timeout as "unknown", never as "failed".',
+			'Compensate in reverse order, and only the steps that actually completed.',
+			'Irreversible actions (sending an email, charging a card with no refund path) go as late in the saga as possible.',
+			'"Exactly once" in practice means at-least-once delivery plus idempotent processing.',
+		],
+		misconceptions: [
+			{ myth: 'A message broker can guarantee exactly-once delivery end to end.', reality: 'Retries and redeliveries are unavoidable across a network; only the consumer, by deduplicating, can make the effect happen once.' },
+			{ myth: 'A compensation is a rollback.', reality: 'It is a new forward action (a refund, a cancellation) that others may already have observed the original effect of.' },
+		],
+		models: ['assume-it-happens-twice', 'what-if-it-fails', 'invariants-first'],
+	},
 }

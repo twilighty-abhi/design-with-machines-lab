@@ -700,4 +700,31 @@ func main() {
     { title: 'OpenTelemetry: Sampling', url: 'https://opentelemetry.io/docs/concepts/sampling/', kind: 'official' },
     { title: 'Go: package log/slog', url: 'https://pkg.go.dev/log/slog', kind: 'package' },
   ],
+	thinking: {
+		model: 'Observability is being able to answer a question about production that you did not think of in advance. Metrics tell you that something is wrong, traces tell you where, logs tell you why. An SLO turns "is it good enough?" into a number, and the error budget tells you how much unreliability you can still spend.',
+		questions: [
+			'What does a user experience as "broken" or "slow" here, and which measurement captures exactly that (the SLI)?',
+			'How much failure is acceptable over a month (the SLO), and how fast are we spending the budget right now?',
+			'If this alert fires at 3 a.m., is a user affected, and does the page link to what to do?',
+			'Can I follow one slow request across every service it touched?',
+			'Are metric labels bounded, or could a user id or URL create millions of series?',
+		],
+		approach: [
+			'Define SLIs from the user\'s side (successful requests, latency under a threshold) at the edge closest to users.',
+			'Set an SLO a little below what users need and what the system already achieves, and compute the error budget.',
+			'Alert on burn rate over a long and a short window, so pages mean budget is actually at risk.',
+			'Instrument with histograms for latency, structured `slog` logs with trace ids, and traces propagated by OpenTelemetry.',
+			'Keep cause metrics (CPU, queue depth, pool usage) on dashboards for diagnosis, not as pages.',
+		],
+		rulesOfThumb: [
+			'Page on symptoms users feel; put causes on dashboards.',
+			'Latency goes in histograms; percentiles are computed from merged buckets, never averaged.',
+			'Never put unbounded values (user ids, raw paths, error messages) in metric labels; put them in logs or trace attributes.',
+			'A 100 percent SLO is the wrong target: it forbids change and is never reached anyway.',
+		],
+		misconceptions: [
+			{ myth: 'More dashboards and alerts mean better monitoring.', reality: 'Noisy alerts get ignored; a few burn-rate alerts on user-facing SLOs catch more real incidents with less fatigue.' },
+		],
+		models: ['tails-not-averages', 'measure-before-optimizing', 'follow-one-request'],
+	},
 }

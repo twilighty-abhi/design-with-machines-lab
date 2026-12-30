@@ -706,4 +706,31 @@ func TestPassesKeyAndRequiresIt(t *testing.T) {
     { title: 'RateLimit header fields for HTTP (IETF draft)', url: 'https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/', kind: 'spec', note: 'Internet-Draft, work in progress' },
     { title: 'Timeouts, retries, and backoff with jitter (AWS)', url: 'https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/', kind: 'blog' },
   ],
+	thinking: {
+		model: 'A rate limiter is a bucket of tokens per client that refills at a steady rate: each request spends a token, the bucket size sets how big a burst is allowed, and the refill rate sets the long-run average. The design questions are who gets a bucket, where the bucket lives, and what you tell a client whose bucket is empty.',
+		questions: [
+			'What is being protected: fairness between clients, cost, a fragile backend, or abuse prevention?',
+			'What identifies a client: API key, user, IP, tenant, and can it be spoofed?',
+			'What burst size and sustained rate fit real usage?',
+			'With many replicas, is the limit per replica or global, and how accurate must it be?',
+			'What does a rejected client see, and will its retries make things worse?',
+		],
+		approach: [
+			'Decide the goal and the key, then pick limits from observed traffic, with headroom.',
+			'Use a token bucket (burst plus rate) unless you need a strict per-window count.',
+			'Choose placement: at the gateway for coarse per-client limits, in the service for expensive operations.',
+			'Share state across replicas (for example in Redis) when accuracy matters, or divide the limit by replica count when approximate is fine.',
+			'Return 429 with an accurate `Retry-After`, and make clients back off with jitter.',
+		],
+		rulesOfThumb: [
+			'Refill lazily from elapsed time when a request arrives; no background ticker needed.',
+			'Fixed windows let a client send double the limit across a window boundary; sliding windows or token buckets do not.',
+			'Inject the clock into the limiter so tests are fast and deterministic.',
+			'Rate limits protect against one noisy client; load shedding protects against everyone at once. You usually need both.',
+		],
+		misconceptions: [
+			{ myth: 'A per-instance in-memory limiter enforces the limit for the whole service.', reality: 'Behind a load balancer with N replicas, a client can get up to N times the limit unless state is shared or the limit is divided.' },
+		],
+		models: ['blast-radius', 'think-like-an-attacker', 'where-is-the-state'],
+	},
 }

@@ -625,4 +625,31 @@ func TestSortedByNumber(t *testing.T) {
     { title: 'RFC 9745: The Deprecation HTTP Response Header Field', url: 'https://www.rfc-editor.org/rfc/rfc9745', kind: 'spec' },
     { title: 'RFC 8594: The Sunset HTTP Header Field', url: 'https://www.rfc-editor.org/rfc/rfc8594', kind: 'spec' },
   ],
+	thinking: {
+		model: 'Every published field is a promise to clients you cannot see or update. Evolving an API is like renovating a house while people live in it: you can add rooms freely, but you cannot remove a staircase someone still uses until you have built another, told everyone, and seen that nobody walks on the old one.',
+		questions: [
+			'Could any existing client, written against the old contract, break with this change?',
+			'Do our clients ignore unknown fields, or do they decode strictly?',
+			'How do we know who still uses the old version or field (usage data per version and client)?',
+			'If a breaking change is unavoidable, can we add the new form alongside the old instead of replacing it?',
+			'In protobuf, is this field number or name ever going to be reused?',
+		],
+		approach: [
+			'Classify the change: adding optional fields or endpoints is safe; removing, renaming, retyping or changing meaning is breaking.',
+			'Prefer the additive path: add the new field, keep the old one, and populate both.',
+			'If a new version is truly needed, keep one implementation and translate representations per version at the edge.',
+			'Announce deprecation with docs and `Deprecation` and `Sunset` headers, and track per-version usage.',
+			'Retire only when usage reaches an agreed floor and the sunset date has passed.',
+		],
+		rulesOfThumb: [
+			'Clients should be tolerant readers: ignore fields they do not know.',
+			'Never change what an existing field means, even if the type stays the same; that is the worst breaking change because nothing fails loudly.',
+			'In protobuf, reserve deleted field numbers and names; reusing one silently corrupts old clients.',
+			'A version you cannot measure usage of is a version you can never retire.',
+		],
+		misconceptions: [
+			{ myth: 'Bumping to v2 lets you change anything.', reality: 'v1 clients keep running for months or years; every breaking version is another API you must operate and secure until it is truly retired.' },
+		],
+		models: ['data-outlives-code', 'boundaries-and-contracts', 'reversible-decisions'],
+	},
 }

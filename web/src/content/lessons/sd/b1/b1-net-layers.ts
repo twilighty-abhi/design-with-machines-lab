@@ -422,4 +422,30 @@ func TestNextHop(t *testing.T) {
 		{ title: 'MDN: IP address', url: 'https://developer.mozilla.org/en-US/docs/Glossary/IP_Address', kind: 'official' },
 		{ title: 'MDN: Port', url: 'https://developer.mozilla.org/en-US/docs/Glossary/Port', kind: 'official' },
 	],
+	thinking: {
+		model: 'Sending data is like posting a letter inside envelopes inside envelopes: each layer adds its own envelope with one address on it (next hop, machine, process, meaning) and only the matching layer at the other end opens it. When something breaks, ask which envelope has the wrong address.',
+		questions: [
+			'Which layer is failing: no link, no route to the IP, nothing listening on the port, or the application rejecting the request?',
+			'Which IP and port is the service actually bound to (all interfaces, or loopback only)?',
+			'Is the destination in my subnet, or does traffic go through a gateway, NAT or load balancer that rewrites addresses?',
+			'Does this component make decisions on IPs and ports (L4) or on HTTP content (L7)?',
+			'Could packet size (MTU) be the issue, with small requests working and large ones hanging?',
+		],
+		approach: [
+			'Read the error as a layer signal: "no route to host" points at IP, "connection refused" means nothing listens on that port, a timeout means packets are dropped somewhere.',
+			'Check bottom-up: name resolves, IP reachable, port open, TLS completes, HTTP answers.',
+			'Write down the 5-tuple at each hop and note where NAT or a proxy changes it.',
+			'Decide which layer a component needs to understand to do its job, and pick an L4 or L7 tool to match.',
+		],
+		rulesOfThumb: [
+			'"Connection refused" is fast and means the host is reachable; a hang means something is silently dropping packets.',
+			'A server in a container must listen on `:port` or `0.0.0.0:port`, not `127.0.0.1`, to be reached from outside.',
+			'Build addresses with `net.JoinHostPort`, which handles IPv6 brackets; string concatenation does not.',
+			'Use L4 balancing for raw speed and non-HTTP protocols; use L7 when you need routing on paths, headers or retries.',
+		],
+		misconceptions: [
+			{ myth: 'An IP address identifies a server.', reality: 'Behind NAT, load balancers and shared hosts, one IP can front many machines and one machine can have many IPs; the port and the full 5-tuple decide which socket gets the data.' },
+		],
+		models: ['follow-one-request', 'boundaries-and-contracts', 'change-one-thing'],
+	},
 }

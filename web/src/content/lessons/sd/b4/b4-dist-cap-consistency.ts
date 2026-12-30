@@ -568,4 +568,32 @@ func TestMonotonicViolation(t *testing.T) {
     { title: 'Brewer: CAP Twelve Years Later', url: 'https://www.infoq.com/articles/cap-twelve-years-later-how-the-rules-have-changed/', kind: 'blog' },
     { title: 'System Design Primer: CAP theorem and consistency patterns', url: 'https://github.com/donnemartin/system-design-primer#cap-theorem', kind: 'repo' },
   ],
+	thinking: {
+		model: 'When the network splits, a replica that cannot reach the others has only two choices: answer anyway and risk being wrong, or refuse and be unavailable. CAP is just that fork in the road. The rest of the time the trade is speed versus agreement (PACELC), and you can make it per operation, not per system.',
+		questions: [
+			'For this specific operation, which is worse for the user: a stale or conflicting answer, or an error?',
+			'What does each replica do when it cannot reach the others: refuse, or accept and reconcile later?',
+			'Which guarantee does the user actually need: read-your-writes, monotonic reads, causal order, or full linearizability?',
+			'If two sides accept conflicting writes, how will they merge, and is that merge commutative?',
+			'How much latency are we paying for coordination when there is no partition at all?',
+		],
+		approach: [
+			'List the operations and classify each: must never be wrong (balance, unique username) or can be briefly stale (feeds, counters).',
+			'For the strict ones, use a single leader or consensus and accept errors during partitions.',
+			'For the relaxed ones, accept writes everywhere and design the merge (CRDTs or rules that converge in any order).',
+			'Add cheap session guarantees, such as reading from the primary after your own write, where users would notice.',
+			'Describe the system by what it does during a partition, not by letters.',
+		],
+		rulesOfThumb: [
+			'Partitions are not optional, so "CA" is not a real choice for a distributed system.',
+			'Most products need strong consistency for a few operations and eventual consistency for the rest.',
+			'Never order events from different machines by wall-clock time; use versions, logical clocks or a single sequencer.',
+			'A merge that depends on arrival order will diverge; merges must give the same result in any order.',
+		],
+		misconceptions: [
+			{ myth: 'CAP means you pick two of three properties for the whole system.', reality: 'The choice only arises during a partition, and it can differ per operation. Without a partition you can have both consistency and availability, paying in latency.' },
+			{ myth: 'Eventual consistency means the data might never be right.', reality: 'It guarantees replicas converge once writes stop; the open question is how long it takes and what users see meanwhile.' },
+		],
+		models: ['name-the-tradeoff', 'coordination-is-expensive', 'clocks-lie'],
+	},
 }

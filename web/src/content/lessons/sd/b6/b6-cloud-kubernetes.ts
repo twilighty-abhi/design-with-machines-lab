@@ -765,4 +765,31 @@ readinessProbe:
     { title: 'Kubernetes docs: Service', url: 'https://kubernetes.io/docs/concepts/services-networking/service/', kind: 'official' },
     { title: 'Explore Termination Behavior for Pods And Their Endpoints', url: 'https://kubernetes.io/docs/tutorials/services/pods-and-endpoint-termination-flow/', kind: 'tutorial' },
   ],
+	thinking: {
+		model: 'Kubernetes is a thermostat for your whole fleet: you write down the state you want, and many small control loops keep comparing it with reality and nudging reality toward it. Nothing happens "at once"; every change ripples through loops that each act a little later, which is why termination, rollouts and endpoint updates race each other.',
+		questions: [
+			'What desired state did I declare, and which controller is responsible for making it true?',
+			'Do the Service selector and the pod labels actually match?',
+			'What does each probe really test: is the process alive (liveness), ready for traffic (readiness), still starting (startup)?',
+			'During a rollout or a pod deletion, how long until endpoints stop sending traffic, and does the pod keep serving until then?',
+			'Do we run enough services and teams to justify operating Kubernetes, or would a managed container platform do?',
+		],
+		approach: [
+			'Follow a request: Ingress or Gateway to Service to EndpointSlice to a ready pod, checking each link.',
+			'Make liveness check only the process itself; make readiness reflect whether this pod can serve now; add a startup probe for slow boots.',
+			'On SIGTERM, fail readiness, keep serving briefly while endpoints update, then drain with `Shutdown`, all inside the grace period.',
+			'Set `maxSurge` and `maxUnavailable` for the capacity you need during rollouts, and set resource requests from measurements.',
+			'When something is stuck, read events and conditions (`kubectl describe`) to see which loop is not converging.',
+		],
+		rulesOfThumb: [
+			'Never put a dependency such as the database in a liveness probe; a blip will restart every pod at once.',
+			'The grace period must be longer than your preStop delay plus your longest drain.',
+			'A rollout whose new pods never become ready stops by itself; readiness is your safety net, so make it honest.',
+			'For a handful of services and one team, a managed container service is usually less work than a cluster.',
+		],
+		misconceptions: [
+			{ myth: 'When a pod is deleted, traffic to it stops immediately.', reality: 'Endpoint removal and SIGTERM happen in parallel; load balancers may route to the pod for a few seconds more, so it must keep serving briefly.' },
+		],
+		models: ['follow-one-request', 'what-if-it-fails', 'boundaries-and-contracts'],
+	},
 }

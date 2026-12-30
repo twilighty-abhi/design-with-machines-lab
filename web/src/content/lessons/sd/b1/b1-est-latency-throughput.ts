@@ -566,4 +566,32 @@ func TestLittlesLaw(t *testing.T) {
 		{ title: 'Little\'s law (Wikipedia)', url: 'https://en.wikipedia.org/wiki/Little%27s_law', kind: 'tutorial' },
 		{ title: 'roadmap.sh: System Design', url: 'https://roadmap.sh/system-design', kind: 'tutorial' },
 	],
+	thinking: {
+		model: 'Latency is a crowd, not a number: describe it by how slow the slowest 1 in 100 people are, not by the average. And every system is a queue: as you push utilisation toward 100 percent, the line in front of the server grows without bound even though the server itself is no slower.',
+		questions: [
+			'What do p50, p99 and the max look like, and how many samples are behind each number?',
+			'How busy is the bottleneck resource, and how close to saturation are we running?',
+			'How many requests are in flight on average (Little\'s law: in flight = rate × time)?',
+			'How many backends does one user request fan out to, and which one sets its speed?',
+			'Was this measured with an open-loop load (fixed arrival rate) or a closed loop that slows down when the server does?',
+		],
+		approach: [
+			'Measure the distribution with histograms, and report percentiles over a stated window.',
+			'Apply Little\'s law to check the numbers agree, and to size pools and concurrency limits.',
+			'Find the resource with the highest utilisation and keep it below the knee of the latency curve on user-facing paths.',
+			'For fan-out, compute the chance that at least one backend is slow, and decide whether hedging or fewer calls is the fix.',
+			'Load test open-loop at realistic arrival rates and watch p99, not only throughput.',
+		],
+		rulesOfThumb: [
+			'Never average percentiles from several servers; merge their histograms and compute the percentile again.',
+			'Latency-sensitive services usually run with clear headroom (well below full utilisation); batch systems can run hot.',
+			'At 100-way fan-out, a 1 percent slow rate per backend makes most pages slow.',
+			'If throughput is flat while latency rises, you have hit saturation; adding load only adds queueing.',
+		],
+		misconceptions: [
+			{ myth: 'The average latency tells you what users experience.', reality: 'A few very slow requests barely move the mean but are exactly what users notice, and heavy users hit the tail most often.' },
+			{ myth: 'A load test that reports high throughput proves the system can take that load.', reality: 'A closed-loop tester slows its own sending when the server slows, hiding queueing (coordinated omission). Real users keep arriving.' },
+		],
+		models: ['tails-not-averages', 'everything-is-a-queue', 'find-the-bottleneck'],
+	},
 }

@@ -570,4 +570,31 @@ func TestPutWaitsForRoom(t *testing.T) {
     { title: 'RabbitMQ: Flow control', url: 'https://www.rabbitmq.com/docs/flow-control', kind: 'official' },
     { title: 'System Design Primer: Back pressure', url: 'https://github.com/donnemartin/system-design-primer#back-pressure', kind: 'repo' },
   ],
+	thinking: {
+		model: 'A queue is a waiting room. It smooths bursts, but if people arrive faster than they are served for long, the room overflows no matter how big it is, and the wait grows with its length. Backpressure means telling people at the door to come back later instead of letting the room grow forever.',
+		questions: [
+			'Over a long window, is the arrival rate below the processing rate? If not, no queue size helps.',
+			'How long may an item wait before it is useless, and what does the queue length imply about that wait (Little\'s law)?',
+			'When the queue is full, what happens: the producer blocks, the request is rejected, or old work is dropped?',
+			'Can a message be delivered twice, and is the consumer idempotent?',
+			'Where do messages that always fail end up?',
+		],
+		approach: [
+			'Measure arrival and service rates; add consumers or reduce work if arrivals exceed capacity on average.',
+			'Bound every queue, including buffered channels and goroutine counts.',
+			'Pick the overload policy per workload: block with a deadline for internal producers, reject fast for user requests, drop oldest for live data.',
+			'Make consumers idempotent, cap retries with backoff and send poison messages to a dead-letter queue.',
+			'Alert on queue age (oldest item), not only queue length.',
+		],
+		rulesOfThumb: [
+			'Waiting time is roughly queue length divided by throughput; 10,000 items at 100 per second is a 100-second wait.',
+			'An unbounded queue turns an overload into an out-of-memory crash, later and harder to debug.',
+			'Rejecting early is kinder than accepting work you will finish after the client gave up.',
+			'In Go, `select` with a `default` is a non-blocking submit; `select` with `ctx.Done()` is a bounded wait.',
+		],
+		misconceptions: [
+			{ myth: 'Adding a queue increases capacity.', reality: 'It absorbs bursts and decouples timing; sustained overload just becomes a longer wait and eventually a full queue.' },
+		],
+		models: ['everything-is-a-queue', 'find-the-bottleneck', 'assume-it-happens-twice'],
+	},
 }
