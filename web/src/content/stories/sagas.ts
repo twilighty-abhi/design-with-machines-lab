@@ -68,7 +68,8 @@ export const story: Story = {
     { text: 'Sagas: local steps with compensating actions', step: 3 },
     { text: 'Orchestration versus choreography', step: 5 },
     { text: 'The transactional outbox', step: 7 },
-    { text: 'Idempotency keys, unknown outcomes and failing undos', step: 8 },
+    { text: 'Resuming a saga after a crash', step: 8 },
+    { text: 'Idempotency keys, unknown outcomes and failing undos', step: 9 },
   ],
   steps: [
     {
@@ -126,6 +127,10 @@ export const story: Story = {
         'All three vote yes, and the coordinator crashes before sending the decision. The participants have promised to commit if told to, so they cannot roll back on their own, and they cannot commit either. They wait, **holding their locks**, until the coordinator returns.',
         'Every other order touching those rows queues up behind them. 2PC is a **blocking** protocol: one dead coordinator freezes everyone. Across services and the public internet that is rarely acceptable.',
       ],
+      predict: {
+        question: 'All three participants voted yes, then the coordinator crashed before announcing the decision. What can a participant safely do on its own?',
+        hint: 'It promised to commit if told to. Could the decision have been "commit"? Could it have been "abort"?',
+      },
       callout: { kind: 'warn', text: 'Prepared-but-undecided transactions are called *in doubt*. Operators sometimes have to resolve them by hand.' },
       changes: ['− Coordinator crashed after the votes', '~ Participants wait, holding locks', '~ Other orders queue behind them'],
       metrics: { halfDone: 0, lost: 0, dup: 0, p95: 'blocked' },
@@ -148,6 +153,10 @@ export const story: Story = {
         'A **saga** splits the action into local transactions, each committed straight away in its own service, and gives every step a **compensating action**: reserve stock ↔ release stock, charge card ↔ refund.',
         'When booking a rider fails, the saga runs the compensations for the steps that succeeded, in reverse: refund, then release. No locks are held across services, so nothing blocks.',
       ],
+      predict: {
+        question: 'Stock is reserved and the card is charged, then booking a rider fails. Which actions run next, and in what order?',
+        hint: 'Only steps that succeeded need undoing.',
+      },
       callout: { kind: 'insight', text: 'A saga trades isolation for availability. For a while the system is visibly in between: stock reserved, card charged, rider not yet booked.' },
       changes: ['− Two-phase commit', '+ Each step commits locally', '+ Compensations: refund, release stock'],
       metrics: { halfDone: 0, lost: 0, dup: 0, p95: 450 },
@@ -332,14 +341,50 @@ return tx.Commit() // the order and its event, together or not at all`,
       },
     },
     {
+      short: 'Resume',
+      chapter: 'case',
+      title: 'Case: the orchestrator restarts mid-saga',
+      body: [
+        'The Order service is redeployed while order #81 is halfway: stock reserved, card charged, rider not yet booked. Everything in memory is gone. But the orchestrator writes a **saga log** row after every step ("#81: step 2 done"), so the new process scans for unfinished sagas on start and resumes #81 at step 3.',
+        'There is a gap: it can crash *after* a step succeeded but *before* recording it. On resume it repeats that step, so every step must be idempotent, keyed by saga id plus step. A periodic sweeper also picks up sagas stuck in one state for too long, every step has a deadline, and a dashboard of stuck and compensating sagas tells on-call where to look.',
+      ],
+      callout: { kind: 'insight', text: 'Persist, then proceed. The saga log, not the running process, is the truth about where each saga stands.' },
+      predict: {
+        question: 'The orchestrator charged the card, then crashed before writing "step 2 done". What does it do after restarting, and what could go wrong?',
+        hint: 'Read the saga log the way the new process does.',
+      },
+      changes: ['− Order service restarted mid-saga', '+ Saga log row after every step', '~ Resumes #81 at step 3', '+ Sweeper for stuck sagas'],
+      metrics: { halfDone: 1, lost: 0, dup: 0, p95: 450 },
+      scene: {
+        entities: {
+          ...world(
+            { order: [{ text: 'restarted · resuming', tone: 'amber', icon: 'replay' }], orderX: { state: 'new' } },
+            { tags: [{ text: 'step 1 ✓', tone: 'green', icon: 'check' }] },
+            { tags: [{ text: 'step 2 ✓', tone: 'green', icon: 'check' }] },
+            { tags: [{ text: 'step 3 · resumed', tone: 'amber', icon: 'hourglass' }] },
+          ),
+          odb: orderDb([{ text: 'saga #81: step 2 done', tone: 'blue', icon: 'list' }]),
+        },
+        links: { ...calls(), oo: { from: 'order', to: 'odb', label: 'saga log' } },
+        flows: [
+          { route: ['oo'], kind: 'req', rate: 0.6, back: true },
+          { route: ['od', 'dd'], kind: 'write', rate: 0.6 },
+        ],
+      },
+    },
+    {
       short: 'Retry safely',
       chapter: 'case',
       title: 'Case: a timeout means "unknown"',
       body: [
         'The orchestrator calls the card provider to charge ₹1,240 and gets a timeout. Did the charge happen? It cannot know: the request may have died on the way there, or the reply on the way back. Every remote step has three outcomes: *succeeded*, *failed* and **unknown**.',
-        'So steps must be safe to repeat. The orchestrator sends an **idempotency key** derived from the order and step, such as `order-81-charge`. On retry, the provider sees the key, does not charge again and returns the original result. Sagas are at-least-once by nature; idempotency makes that harmless.',
+        'Refunding blindly could undo a charge that never happened; giving up could leave a real one. First find out: query the provider for the key\'s status, or simply retry. So steps must be safe to repeat. The orchestrator sends an **idempotency key** derived from the order and step, such as `order-81-charge`. On retry, the provider sees the key, does not charge again and returns the original result. Sagas are at-least-once by nature; idempotency makes that harmless.',
       ],
       callout: { kind: 'tip', text: 'Many payment APIs accept an `Idempotency-Key` header. For your own services, store processed keys in the same transaction as the work.' },
+      predict: {
+        question: 'The charge call times out after 5 seconds. Should the orchestrator refund, give up, or do something else?',
+        hint: 'Did the charge happen? Can the orchestrator know yet?',
+      },
       changes: ['~ Charge request timed out', '+ Retry with the same idempotency key', '~ Provider returns the first charge'],
       metrics: { halfDone: 0, lost: 0, dup: 0, p95: 450 },
       scene: {
@@ -378,11 +423,12 @@ defer resp.Body.Close()`,
       chapter: 'tradeoff',
       title: 'No isolation, and undos that fail',
       body: [
-        'Other requests can see a saga half done. Mark the order `PENDING` so the app shows "processing" and other features leave it alone (a *semantic lock*). Where you can, order the steps so the one most likely to fail runs early and the hardest to undo, the charge, runs last.',
-        'A compensation is a new action, not a rollback: a refund is not the same as never charging. And it must eventually succeed. If the refund API is down, keep retrying with backoff, persist that it is pending and alert a human if it stays stuck.',
+        'Other requests can see a saga half done. Mark the order `PENDING` so the app shows "processing" and other features leave it alone (a *semantic lock*). Where you can, order the steps so the one most likely to fail runs early and the hardest to undo, the charge, runs last. Some effects cannot be undone at all, such as a "your order is on its way" text, so they go at the very end.',
+        'Name the **pivot**: the step after which the saga only moves forward (here, once the rider is dispatched). Steps before it must be compensatable; steps after it must be retryable until they succeed. Concurrent sagas can also trip over each other, two orders taking the last bag of rice; guard with conditional updates (`UPDATE … SET qty = qty - 1 WHERE qty > 0`) rather than read-then-write.',
+        'A compensation is a new action, not a rollback: a refund is not the same as never charging. And it must eventually succeed. If the refund API is down, keep retrying with backoff, persist that it is pending, and after a few hours move it to a queue a person works through.',
       ],
       callout: { kind: 'warn', text: 'Never design a compensation that can legitimately fail. "Refund rejected" leaves you with no way back.' },
-      changes: ['+ PENDING status visible to the app', '~ Rider cancels after the charge', '~ Refund retried with backoff'],
+      changes: ['+ PENDING status visible to the app', '+ Pivot: dispatch, then forward only', '~ Rider cancels after the charge', '~ Refund retried with backoff'],
       metrics: { halfDone: 1, lost: 0, dup: 0, p95: 450 },
       scene: {
         entities: world(
@@ -400,7 +446,7 @@ defer resp.Body.Close()`,
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'One database transaction cannot span services. Two-phase commit can, but blocks when the coordinator fails and needs participants that support it. A saga commits step by step and compensates on failure, run by an orchestrator or by choreographed events. The outbox makes "save and publish" atomic, idempotency keys make retries safe, and compensations must be able to succeed eventually.',
+        'One database transaction cannot span services. Two-phase commit can, but blocks when the coordinator fails and needs participants that support it. A saga commits step by step and compensates on failure, run by an orchestrator or by choreographed events. The outbox makes "save and publish" atomic, a saga log lets the orchestrator resume after a crash, idempotency keys make retries safe, a timeout means "unknown", and compensations must be able to succeed eventually.',
         'Sagas lean on events flowing reliably between services. To see how publishers and subscribers stay decoupled, read **Pub/Sub & Events**.',
       ],
       metrics: { halfDone: 0, lost: 0, dup: 0, p95: 410 },
@@ -419,5 +465,33 @@ defer resp.Body.Close()`,
   lessons: ['b4-dist-sagas-idempotency', 'b4-dtx-outbox-cdc', 'l5-outbox', 'b2-api-pagination-idempotency', 'b4-msg-delivery-semantics'],
   goTakeaway:
     'In Go a saga is mostly plain code with discipline: a slice of steps with `Do` and `Compensate` funcs, progress saved to the database after each one, every call carrying a `context.Context` with a deadline, and errors split into "failed" and "unknown". The outbox is one `*sql.Tx` that updates the business row and inserts the event, plus a goroutine with a `time.Ticker` that publishes unsent rows. Idempotency shows up twice: an `Idempotency-Key` header on outgoing calls, and a processed-ids table that consumers check inside the same transaction as their work.',
+  thinking: {
+    model: 'A saga is a state machine written to disk. Each step is a local commit with a planned way back, and at every moment you should be able to point at the saga log and say where each order stands and what happens next, even if every process restarted a second ago.',
+    questions: [
+      'What must be true at the end, and what in-between states may users see?',
+      'For each step: how is it undone, and can the undo itself fail?',
+      'Which step is the pivot, after which we only move forward?',
+      'If the process dies between any two lines, what is left behind and who finishes it?',
+      'Which calls can time out, and how do we learn their real outcome?',
+    ],
+    approach: [
+      'List the steps and pair each with its compensation, or mark it forward-only.',
+      'Order them: likely failures early, irreversible effects last, and find the pivot.',
+      'Choose who drives the flow: an orchestrator for anything past two or three steps, events for short, loosely coupled chains.',
+      'Make every step and compensation idempotent with a key derived from saga id and step.',
+      'Persist state after each step, publish through an outbox, and add deadlines, a sweeper and alerts for stuck sagas.',
+    ],
+    rulesOfThumb: [
+      'Avoid the distributed transaction if you can: put data that must change together in one service and one database.',
+      'Treat a timeout as "unknown": find out or retry with the same key, never compensate blindly.',
+      'Any "save, then send" is a dual write; use an outbox.',
+      'A compensation that can be rejected is a design bug; make undos always eventually possible.',
+    ],
+    misconceptions: [
+      { myth: 'A compensation rolls back as if the step never happened.', reality: 'It is a new forward action, such as a refund, and others may already have seen the original effect.' },
+      { myth: 'Two-phase commit gives atomicity without downsides.', reality: 'It blocks while the coordinator is down, holds locks across services, and needs every participant to support prepare.' },
+    ],
+    models: ['invariants-first', 'what-if-it-fails', 'assume-it-happens-twice'],
+  },
   modelNote: 'A conceptual model: counts and latencies are illustrative, the steps are slowed down to be followed, and real sagas also need timeouts, persistence and monitoring that the scene leaves out.',
 }

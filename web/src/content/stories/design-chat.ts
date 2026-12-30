@@ -128,6 +128,7 @@ export const story: Story = {
       body: [
         'Plain HTTP only answers when asked, and polling every second from 15 million phones would be mostly empty requests. So each phone opens a **WebSocket**: one long-lived connection the server can push down at any time.',
         'With one server it is easy. Alice\'s message arrives on her socket and the server writes it to Bob\'s. But notice the server is now **stateful**: Bob\'s connection lives on this machine and nowhere else.',
+        'Authenticate once, at the upgrade: the phone presents a short-lived token in the handshake, and every frame on that socket belongs to that user. Browsers also need an `Origin` check. Cap frame size and per-socket send rate, because an open socket is an open door.',
       ],
       callout: { kind: 'tip', text: '**Real-time Updates** compares polling, long polling, server-sent events and WebSockets.' },
       changes: ['+ One chat server', '+ A WebSocket per phone', '~ The server holds connection state'],
@@ -169,6 +170,10 @@ func (c *Client) writeLoop(ctx context.Context, ws Conn) {
       short: 'Where is Bob?',
       chapter: 'problem',
       title: '150 gateways: where is Bob?',
+      predict: {
+        question: 'Gateway 1 holds Alice\'s message; Bob\'s socket is on one of 149 other gateways. What would you add so gateway 1 can find the right one without asking them all?',
+        hint: 'Who knows the moment Bob connects, and where could they write that down?',
+      },
       body: [
         'A load balancer spreads 15 million connections over 150 gateways. Alice lands on gateway 1, Bob on gateway 2. Gateway 1 receives Alice\'s message and has no idea where Bob is.',
         'Sending it to all 150 gateways would multiply traffic 150 times. Guessing loses it. We need a way to find the one gateway that holds Bob\'s socket.',
@@ -192,12 +197,13 @@ func (c *Client) writeLoop(ctx context.Context, ws Conn) {
       body: [
         'When Bob connects, gateway 2 writes `bob → gateway 2` into a fast key-value store, with a 60-second expiry that it refreshes on every heartbeat. When Bob disconnects, the entry is deleted; if gateway 2 dies, the entry simply expires.',
         'Now gateway 1 looks Bob up and forwards the message to gateway 2. A missing or stale entry is not a disaster: Bob is treated as offline. That raises the next question: where does his message wait?',
+        'This is service discovery at the scale of single users, kept honest by heartbeats. People have several devices, so the entry is really a small map, `bob → {phone: gateway 2, laptop: gateway 7}`, and every online device gets its own copy. For up to 60 seconds after a crash an entry can point at a dead gateway; that message is not delivered live, but the next step makes sure it is never lost.',
       ],
       changes: ['+ Connection registry with expiry', '+ Gateways heartbeat their users', '~ Gateway 1 forwards to gateway 2'],
       metrics: { conns: 15000000, msgs: 70000, p99: 60, lost: 0.4 },
       scene: {
         entities: ents(['alice', 'bob', 'gw1', 'gw2', 'registry'], {
-          registry: { state: 'new', tags: [{ text: 'bob → gateway 2', icon: 'key' }] },
+          registry: { state: 'new', tags: [{ text: 'bob → gateway 2', icon: 'key' }, { text: 'one entry per device', icon: 'layers' }] },
         }),
         links: links(['a1', 'b2', 'g12', 'r1', 'r2']),
         flows: [{ route: ['a1', 'g12', 'b2'], kind: 'msg', rate: 1.2 }, { route: ['r1'], kind: 'req', rate: 0.6, back: true }, ...beats(['r2'])],
@@ -228,9 +234,13 @@ func (c *Client) writeLoop(ctx context.Context, ws Conn) {
       short: 'Store first',
       chapter: 'technique',
       title: 'Write it down, then pass it on',
+      predict: {
+        question: 'A gateway restarts while Alice\'s message is in its memory, on the way to Bob. What must already have happened for that message to survive?',
+      },
       body: [
         'If a gateway restarts mid-delivery, a message held only in memory is gone. So chat-svc **stores every message before delivering it**, and gives it the next **sequence number** in its chat: 41, 42, 43. Only then does Alice see one tick, and only then is the message published.',
         'Order is per chat, not global: one counter per conversation, so clients sort by sequence number, never by phone clocks. The store is written constantly and read one way, "latest messages of chat X", so partition by chat id and sort by sequence: a wide-column store or a sharded table keyed by `(chat_id, seq)`.',
+        'When two group members send at the same instant, the store serialises them: one gets 43, the other 44, and every phone shows them in that order. History grows by roughly 150 TB a year, almost all of it rarely read, so older partitions can move to cheaper storage. Apps with end-to-end encryption store only ciphertext; routing needs nothing more than chat id and seq, so the design is unchanged.',
       ],
       callout: { kind: 'tip', text: 'Assign the sequence number in the same atomic write that stores the message, so a failed write cannot leave a gap.' },
       changes: ['+ Message store (by chat, then seq)', '+ Sequence number per chat', '~ Ack the sender only after storing', '~ Lost 0.4% → 0%'],
@@ -273,6 +283,7 @@ func (c *Client) writeLoop(ctx context.Context, ws Conn) {
       body: [
         'Bob\'s phone has been offline for three hours. The registry has no entry for him, so chat-svc hands the message to push-svc, which asks Apple\'s or Google\'s push service to show "Alice: are we still on for Friday?" on his lock screen.',
         'When Bob lands and reconnects, his app says "in chat 7 I have everything up to #118". The server sends #119 to #126 from the store, in order. Live delivery was only ever a shortcut; the real protocol is **store, then sync from a cursor**.',
+        'Push services are best-effort: they may delay, merge or drop notifications, so they only ever *wake* the app; the sync delivers the messages. Keep the payload small (or encrypted), since it passes through a third party and shows on a lock screen.',
       ],
       callout: { kind: 'insight', text: 'Sync-from-cursor makes offline, reconnects and new devices the same code path.' },
       changes: ['~ Bob offline: no registry entry', '+ push-svc sends a notification', '+ Sync from last seq on reconnect'],
@@ -392,6 +403,7 @@ func (c *Chat) Receive(m Message) {
       body: [
         '"Online" comes straight from the registry: an entry that is refreshed by heartbeats and expires 60 seconds after the last one. "Typing…" is a tiny signal sent to people who have the chat open. Neither is stored, retried or numbered; if one is dropped, the next replaces it.',
         'So one product has two consistency levels: messages are durable and ordered, presence is best-effort and may be a minute stale. Making typing indicators as safe as messages would cost a lot and nobody would notice.',
+        'Presence is also a fan-out trap: every connect and disconnect could notify hundreds of contacts, millions of times an hour. So send presence only to people who have that chat or contact list **open right now**, and wait 20–30 seconds before announcing "offline", so a phone passing through a tunnel does not flicker.',
       ],
       callout: { kind: 'insight', text: 'Choose consistency per feature, not per system. That is the CAP trade-off in daily practice.' },
       changes: ['+ Presence from registry expiry', '+ Typing signals: not stored, not retried'],
@@ -414,9 +426,14 @@ func (c *Chat) Receive(m Message) {
       short: 'Gateway dies',
       chapter: 'case',
       title: 'Case: a gateway dies',
+      predict: {
+        question: 'Gateway 2 dies and its 100,000 phones notice within a second. What goes wrong if every one of them reconnects immediately?',
+        hint: 'Where do they all land, and how much work is a reconnect plus a sync?',
+      },
       body: [
-        'Gateway 2 runs out of memory and dies. 100,000 phones lose their connection at once. Each reconnects after a short **random** delay, so they arrive spread over seconds instead of all in the same instant, and the load balancer sends them to healthy gateways.',
+        'Gateway 2 runs out of memory and dies. 100,000 phones lose their connection at once. Each reconnects with **exponential backoff and jitter**: a random wait of up to a second or two, doubling after each failure, with a cap. They arrive spread over seconds instead of in one instant, and the load balancer sends them to healthy gateways.',
         'Bob lands on gateway 3, which overwrites his registry entry, and his app syncs from #127. Messages sent during the gap were stored, so nothing is lost. For planned deploys, drain gateways slowly instead of cutting everyone off together.',
+        'Watch the numbers that warn early: connections and memory per gateway, reconnects per second, send buffers that fill up (a phone that cannot keep up is disconnected and left to sync, never allowed to block others), and delivery p99 measured from "stored" to the device\'s ack.',
       ],
       callout: { kind: 'warn', text: 'Stateful servers fail loudly. Jittered reconnects and gentle draining turn a crash into a blip.' },
       changes: ['− Gateway 2 down', '+ Jittered reconnects to gateway 3', '~ Registry: bob → gateway 3', '~ Sync from #127, nothing lost'],
@@ -457,5 +474,35 @@ func (c *Chat) Receive(m Message) {
   lessons: ['b8-design-chat', 'l5-websockets', 'l5-websocket-hub', 'b4-msg-ordering-partitions', 'b4-dist-sagas-idempotency', 'b8-design-notifications'],
   goTakeaway:
     'Go fits chat gateways well: each connection is a reader goroutine and a writer goroutine joined by a buffered `chan []byte`, so tens of thousands of mostly idle sockets cost little memory, and a `time.Ticker` in the writer sends keep-alive pings. A `select` with `default` lets you drop or disconnect a phone that cannot keep up instead of blocking everyone else. Behind the gateways a stateless chat service stores first and publishes second, every send carries a client id so retries are idempotent, and on shutdown a gateway drains connections gradually so phones reconnect elsewhere with jittered backoff.',
+  thinking: {
+    model: 'Chat is a durable, ordered log per conversation with a fast but unreliable delivery shortcut on top. Whenever the shortcut fails, the log plus a cursor on each device puts things right.',
+    questions: [
+      'How many connections are open at peak, apart from messages per second?',
+      'Where does each user\'s connection live, and how does anyone else find it?',
+      'At what moment is a message safe, and what does the sender see before and after it?',
+      'Who decides the order, and is it per chat or global?',
+      'What happens when a send is retried, a phone is offline, or a gateway dies?',
+      'Which features must be durable, and which may be best-effort?',
+    ],
+    approach: [
+      'Size connections and messages separately; connections size the gateway fleet.',
+      'Split stateful connection holders from stateless logic you deploy often.',
+      'Store each message with a per-chat sequence number before any delivery.',
+      'Treat live delivery as an optimisation and sync from a cursor as the real protocol.',
+      'Give every send a client id and make every receiver drop what it has already seen.',
+      'Kill a gateway in your head, then in staging, and check that reconnects spread out.',
+    ],
+    rulesOfThumb: [
+      'Store before you acknowledge; acknowledge before you deliver.',
+      'Order by a server-assigned sequence per conversation, never by device clocks.',
+      'One integer per reader per chat (a cursor) covers sync, duplicates and receipts.',
+      'Signals like typing and presence should be cheap to lose, so never retry them.',
+    ],
+    misconceptions: [
+      { myth: 'A WebSocket is reliable, so the server can simply forward messages.', reality: 'A socket can die with messages in flight either way. Reliability comes from storing first, acks and sync from a cursor.' },
+      { myth: 'Exactly-once delivery is something the network can give you.', reality: 'Networks give at-most-once or at-least-once. "Exactly once on screen" comes from retries plus receivers that ignore duplicates.' },
+    ],
+    models: ['where-is-the-state', 'assume-it-happens-twice', 'clocks-lie'],
+  },
   modelNote: 'A conceptual model: user counts, sizes and latencies are illustrative round numbers, three gateways stand in for about 150, and packets are slowed down so they can be followed.',
 }

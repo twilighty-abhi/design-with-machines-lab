@@ -51,13 +51,15 @@ export const story: Story = {
     { kind: 'write', label: 'encrypted write' },
     { kind: 'heavy', label: 'bulk copy' },
     { kind: 'fail', label: 'blocked' },
+    { kind: 'ping', label: 'expiry probe' },
   ],
   goals: [
-    { text: 'What TLS protects, and why certificates must renew themselves', step: 1 },
-    { text: 'Mutual TLS for traffic inside the network', step: 2 },
-    { text: 'Encryption at rest with keys held elsewhere: envelope encryption', step: 5 },
-    { text: 'Rotating keys and secrets, and why git is the wrong place for them', step: 7 },
-    { text: 'Holding less: tokenization and end-to-end encryption', step: 9 },
+    { text: 'What TLS protects, and what it costs', step: 1 },
+    { text: 'Why certificate expiry is an outage, and how to never be surprised', step: 2 },
+    { text: 'Mutual TLS for traffic inside the network', step: 3 },
+    { text: 'Encryption at rest with keys held elsewhere: envelope encryption', step: 6 },
+    { text: 'Rotating keys and secrets, and why git is the wrong place for them', step: 8 },
+    { text: 'Holding less: tokenization and end-to-end encryption', step: 10 },
   ],
   steps: [
     {
@@ -69,6 +71,10 @@ export const story: Story = {
         'Anyone on that path can read the traffic, and can also change it on the way back, for example to inject a fake login form.',
       ],
       callout: { kind: 'warn', text: 'Plain HTTP gives no privacy, no integrity and no proof that you reached the real server.' },
+      predict: {
+        question: 'Reading the session token and visit reason is one risk. What else can someone on the hotel network do to plain HTTP traffic?',
+        hint: 'Responses travel through the same router as requests.',
+      },
       metrics: { wire: 0, rest: 0, inGit: 3, window: 'forever' },
       scene: {
         entities: {
@@ -88,9 +94,10 @@ export const story: Story = {
       title: 'TLS: private, untampered, and the right server',
       body: [
         'With HTTPS, **TLS** encrypts everything between the app and our edge. In the handshake the server shows a **certificate**, signed by a certificate authority the device trusts, proving it really is our domain. Both sides then agree on fresh session keys.',
-        'The observer still sees packets, but only random-looking bytes, and any change to them is detected. Add HSTS so browsers refuse to fall back to plain HTTP.',
+        'The observer still sees packets, but only random-looking bytes, and any change to them is detected. They can still see *which* server the app talks to and roughly how much data moves. Add HSTS so browsers refuse to fall back to plain HTTP.',
+        'The cost is mostly latency, not CPU: a new TLS 1.3 connection needs one extra round trip before the first request. So reuse connections (HTTP keep-alive, HTTP/2) and the handshake is paid once, not per request.',
       ],
-      callout: { kind: 'tip', text: 'Certificates expire. Renew them automatically with ACME (Let\'s Encrypt or your cloud\'s certificate manager) and alert well before any expiry date. A forgotten renewal is a full outage.' },
+      callout: { kind: 'insight', text: 'TLS 1.3 key exchange gives **forward secrecy**: each connection uses fresh keys, so a server key stolen next year cannot decrypt traffic someone recorded today.' },
       changes: ['+ TLS at the load balancer', '+ Certificate, auto-renewed', '~ Observer sees ciphertext only'],
       metrics: { wire: 33, rest: 0, inGit: 3, window: 'forever' },
       scene: {
@@ -103,6 +110,45 @@ export const story: Story = {
         },
         links: { ...path({ pl: { label: 'TLS 1.3' } }), ps: link('app', 'snoop', { style: 'off' }) },
         flows: [traffic()],
+      },
+    },
+    {
+      short: 'Cert expiry',
+      chapter: 'case',
+      title: 'Case: the Sunday the certificate ran out',
+      body: [
+        'The edge certificate was bought for a year and installed by hand. The renewal reminder went to the inbox of an engineer who left in spring. At 02:10 on a Sunday it expires. Browsers show a full-page warning, and the mobile app, which rightly refuses bad certificates, fails every call. Nothing in the code changed; a date passed.',
+        'The fix is automation plus watching. Issue and renew certificates with **ACME** (Let\'s Encrypt, or your cloud\'s certificate manager), so renewal happens weeks early without a human. Keep an inventory of every certificate, internal ones included, and probe each endpoint from outside: alert at 21 days left, page at 7.',
+      ],
+      callout: { kind: 'tip', text: 'Short-lived certificates (90 days or less) sound riskier but are safer: they force renewal to be automated and tested often, and a leaked private key is useful for less time.' },
+      changes: ['+ Certificate expired 02:10', '~ Every app call fails the handshake', '+ ACME auto-renewal', '+ External expiry probe and alerts'],
+      metrics: { wire: 33, rest: 0, inGit: 3, window: 'forever' },
+      scene: {
+        entities: {
+          app: app({ tags: [{ text: 'handshake fails', tone: 'red', icon: 'ban' }] }),
+          lb: lb([{ text: 'cert expired 02:10', tone: 'red', icon: 'clock' }], { state: 'down' }),
+          api: api([{ text: 'healthy, unreachable', tone: 'amber', icon: 'alert' }]),
+          db: db('plain files on disk'),
+          probe: { kind: 'monitor', x: -3, y: -7, label: 'Expiry probe', sub: 'alerts at 21 days', state: 'new', tags: [{ text: 'checks notAfter', icon: 'timer' }] },
+        },
+        links: { ...path({ pl: { fail: 1 } }), ml: link('probe', 'lb', { style: 'beat' }) },
+        flows: [{ route: ['pl'], kind: 'fail', rate: 1.6 }, { route: ['ml'], kind: 'ping', rate: 0.6, bounce: true }],
+      },
+      go: {
+        code: `// certTimeLeft reports how long the certificate served at addr
+// ("host:443") stays valid. Run it on a schedule and alert early.
+func certTimeLeft(addr string) (time.Duration, error) {
+	d := &net.Dialer{Timeout: 5 * time.Second}
+	conn, err := tls.DialWithDialer(d, "tcp", addr, &tls.Config{})
+	if err != nil {
+		return 0, err // an expired or invalid cert fails here: alert too
+	}
+	defer conn.Close()
+	leaf := conn.ConnectionState().PeerCertificates[0]
+	return time.Until(leaf.NotAfter), nil
+}`,
+        caption: '`crypto/tls` verifies the chain and hostname during the dial, then exposes the leaf certificate. `NotAfter` is the expiry; compare it with your alert thresholds.',
+        lesson: 'b7-sec-tls-mtls',
       },
     },
     {
@@ -155,6 +201,10 @@ return srv.ListenAndServeTLS("server.crt", "server.key")`,
         'Encryption in transit does nothing here. The snapshot holds every patient name and visit note, readable by anyone who opens it.',
       ],
       callout: { kind: 'warn', text: 'Data spends far more time sitting on disks, in backups and in exports than travelling on wires.' },
+      predict: {
+        question: 'Every network hop now uses TLS or mTLS. Does that protect a database snapshot shared with the wrong cloud account?',
+        hint: 'Where does the data sit while nobody is sending it anywhere?',
+      },
       changes: ['+ Snapshot shared by mistake', '~ All notes readable outside'],
       metrics: { wire: 100, rest: 0, inGit: 3, window: 'forever' },
       scene: {
@@ -201,6 +251,7 @@ return srv.ListenAndServeTLS("server.crt", "server.key")`,
       body: [
         'Sending every record to the KMS would be slow. Instead, the API makes a random **data key** (DEK), encrypts the note with it locally, then asks the KMS to encrypt the data key with a master key (KEK). It stores the *wrapped* data key next to the ciphertext and forgets the plain one.',
         'To read, it asks the KMS to unwrap the data key, then decrypts locally. Every unwrap goes through the KMS, so every use is logged, and revoking the API\'s permission on the master key locks the data instantly.',
+        'That also makes the KMS a dependency on the read path. If it is slow, reads are slow; if it is unreachable, nobody can read notes. Cache unwrapped data keys in memory for a few minutes, watch the KMS request quota and latency like any other dependency, and never delete a master key without a waiting period: deleting it destroys every record it protects.',
       ],
       callout: { kind: 'tip', text: 'Use authenticated encryption (AES-GCM or ChaCha20-Poly1305) from a vetted library. Never invent your own scheme or reuse a nonce with the same key.' },
       changes: ['+ One data key per record', '+ Wrapped key stored beside ciphertext', '~ KMS called once per key, not per byte'],
@@ -245,7 +296,12 @@ func seal(dek, plaintext []byte) ([]byte, error) {
       body: [
         'Keys should change on a schedule, and at once if one may have leaked. Re-encrypting terabytes of notes would take days.',
         'Envelope encryption makes rotation cheap. Create a new master key version in the KMS and **re-wrap** each small data key with it. The notes are never re-encrypted. New records simply use the new version, and the old version stays available for unwrapping until nothing depends on it.',
+        'Know what re-wrapping does not fix. It retires an old master key; it does not help if the *data keys* themselves may have leaked, for example from a memory dump of the API. Then the affected records must be re-encrypted with new data keys. The same property runs the other way as a feature: destroying one customer\'s data key makes their records unreadable everywhere, backups included (**crypto-shredding**).',
       ],
+      predict: {
+        question: 'The master key rotates every year. Do the terabytes of visit notes have to be decrypted and re-encrypted each time?',
+        hint: 'What does the master key actually encrypt?',
+      },
       changes: ['+ Master key v2', '~ Data keys re-wrapped, notes untouched', '~ v1 kept for unwrap only'],
       metrics: { wire: 100, rest: 100, inGit: 3, window: 'forever' },
       scene: {
@@ -269,6 +325,10 @@ func seal(dek, plaintext []byte) ([]byte, error) {
         'Deleting the line in the next commit does not help: the key is in git history and in every clone. The only real fix is to **revoke** it at the provider and issue a new one, then check what it was used for.',
       ],
       callout: { kind: 'warn', text: 'Environment files, CI logs, container images and crash reports leak secrets the same way. Scan all of them.' },
+      predict: {
+        question: 'The developer notices and deletes the key in the very next commit. Is the leak over?',
+        hint: 'Think about git history, forks and clones, and how fast scanners read public pushes.',
+      },
       changes: ['+ API key committed', '+ Scanners find it in minutes', '~ Revoke and replace'],
       metrics: { wire: 100, rest: 100, inGit: 4, window: 'until revoked' },
       scene: {
@@ -363,7 +423,7 @@ func (Secret) String() string { return "REDACTED" }`,
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'Use TLS at the edge and mutual TLS inside, with certificates that renew themselves. Encrypt data at rest and keep keys in a KMS, using envelope encryption so rotation means re-wrapping small data keys. Keep secrets in a secrets manager, prefer short-lived credentials, scan for leaks, and revoke anything that ever touched git. Hold as little sensitive data as you can.',
+        'Use TLS at the edge and mutual TLS inside, with certificates that renew themselves and an expiry probe that watches them. Encrypt data at rest and keep keys in a KMS, using envelope encryption so rotation means re-wrapping small data keys. Keep secrets in a secrets manager, prefer short-lived credentials, scan for leaks, and revoke anything that ever touched git. Hold as little sensitive data as you can.',
         'Secret scanning, signed artifacts and safe rollouts all live in one place, the delivery pipeline. That is the story **CI/CD & Deployments**.',
       ],
       metrics: { wire: 100, rest: 100, inGit: 0, window: '≤ 1 h' },
@@ -391,4 +451,34 @@ func (Secret) String() string { return "REDACTED" }`,
   goTakeaway:
     'Go ships the pieces in the standard library: `crypto/tls` for HTTPS and mutual TLS (set `MinVersion` and, for mTLS, `ClientCAs` with `RequireAndVerifyClientCert`), `crypto/aes` with `crypto/cipher.NewGCM` for authenticated encryption, and `crypto/rand` for keys and nonces. Wrap data keys with your cloud KMS client rather than storing master keys yourself, read secrets from mounted files or a secrets manager at startup, and give secret values a type whose `String` method hides them, so a stray `slog` call cannot leak one.',
   modelNote: 'A conceptual model: percentages and timings are illustrative, packets are slowed down, and real KMS and secrets-manager calls involve authentication, caching and retries not drawn here.',
+  thinking: {
+    model:
+      'Encryption does not remove a secret; it moves the problem to a smaller one, the key. So for any data, ask where it sits or travels, who could read that place, and where the key that protects it lives. If the key sits next to the data, nothing was protected.',
+    questions: [
+      'Where does this data exist: on which wires, disks, backups, exports, logs and caches?',
+      'For each of those places, who could read it, and is the data encrypted there?',
+      'Where is the key, who can use it, and is every use logged?',
+      'If a key or secret leaked today, how would we know, how fast could we revoke it, and what would still be exposed?',
+      'What breaks when the encryption machinery fails: an expired certificate, a KMS outage, a deleted key?',
+      'Do we need to hold this data at all, or can a provider or the user\'s device hold it instead?',
+    ],
+    approach: [
+      'Draw the data\'s path and resting places, then mark each one encrypted or plain.',
+      'Encrypt the wire (TLS at the edge, mTLS inside) and the rest (disks, snapshots, fields), with keys in a KMS, not beside the data.',
+      'Give every secret an owner, a lifetime and a rotation path; prefer credentials that expire on their own.',
+      'Treat the crypto as a dependency: monitor certificate expiry, KMS latency and quotas, and rehearse a rotation.',
+      'Shrink what you hold: tokenize payment data, encrypt end to end where the server need not read, delete what is no longer needed.',
+    ],
+    rulesOfThumb: [
+      'Use vetted libraries and authenticated encryption (AES-GCM, ChaCha20-Poly1305); never design your own scheme.',
+      'A secret that touched git, a log or a ticket is leaked: revoke and replace it, then investigate. Deleting the line is not a fix.',
+      'Automate every renewal and rotation; anything done by hand once a year will eventually be forgotten.',
+      'Disk encryption protects lost media and stolen snapshots, not a compromised app; for that, encrypt sensitive fields in the app.',
+    ],
+    misconceptions: [
+      { myth: 'Our data is encrypted at rest, so a breach of the app would not expose it.', reality: 'The app can decrypt by design. Disk and database encryption stop someone who steals the media or a snapshot, not an attacker who controls the running service.' },
+      { myth: 'Base64 or hashing hides a secret well enough.', reality: 'Base64 is an encoding anyone can reverse. A plain hash is one-way but cannot be decrypted when you need the value back, and a fast hash of a guessable value is easy to crack.' },
+    ],
+    models: ['think-like-an-attacker', 'blast-radius', 'what-if-it-fails'],
+  },
 }

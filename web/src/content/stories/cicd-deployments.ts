@@ -147,9 +147,10 @@ func buildCommit() string {
       body: [
         'The last pipeline stage packages the binary into an **immutable artifact**, a container image tagged with its commit, `catalog:3f9c2a1`, and pushes it to a registry. That exact image is what staging tests and what production runs. Nobody rebuilds it per environment.',
         'Only configuration differs between environments: addresses, feature settings and secrets, injected at start-up. What you tested is byte for byte what you ship, and the previous image is always there to go back to.',
+        'Because the image is what runs, guard how it is made. `go.sum` pins the exact content of every module, `govulncheck` in the pipeline flags known vulnerabilities in code you actually call, and signing the image lets production refuse anything the pipeline did not build. Give each pipeline job short-lived credentials that can do only its own job.',
       ],
       callout: { kind: 'insight', text: 'Deploy by digest (`catalog@sha256:…`), not by a moving tag like `latest`, so "what is running?" has one exact answer.' },
-      changes: ['+ Image tagged with the commit', '+ Registry keeps every version', '~ Same image to staging and prod', '~ Time to restore 5 h → 1 h'],
+      changes: ['+ Image tagged with the commit', '+ Registry keeps every version', '~ Same image to staging and prod', '+ govulncheck, signed images', '~ Time to restore 5 h → 1 h'],
       metrics: { freq: '1 / month', lead: '2 weeks', cfr: 25, restore: '1 h' },
       scene: {
         entities: {
@@ -222,9 +223,14 @@ func envOr(key, def string) string {
       short: 'Rolling',
       chapter: 'technique',
       title: 'Rolling: a few servers at a time',
+      predict: {
+        question: 'We replace three servers one at a time, waiting for each to pass its readiness check. Halfway through, which versions are answering shoppers, and what does that require of v42?',
+        hint: 'Count the servers on each version at that moment.',
+      },
       body: [
         'A **rolling** deploy replaces instances in small batches. The balancer drains Prod 1, it restarts on v42, and only when its readiness check passes does it take traffic again. Then Prod 2, then Prod 3.',
         'Capacity stays up and no extra servers are needed. But for a while **v41 and v42 serve side by side**, and rolling back means another rolling deploy of the old image.',
+        'Draining only works if the Go server cooperates. On SIGTERM it should first fail its readiness check so the balancer stops sending new requests, then let in-flight requests finish before it exits. A server that just dies drops every request it was holding, on every deploy.',
       ],
       callout: { kind: 'tip', text: 'Kubernetes Deployments do this by default; `maxSurge` and `maxUnavailable` set how many pods change at once.' },
       changes: ['~ Prod 1 → v42, ready', '~ Prod 2 draining', '~ Two versions live at once'],
@@ -246,6 +252,31 @@ func envOr(key, def string) string {
           { route: ['l1'], kind: 'ping', rate: 0.5, bounce: true },
           { route: ['r1'], kind: 'msg', rate: 0.4 },
         ],
+      },
+      go: {
+        code: `func serve(srv *http.Server, ready *atomic.Bool) error {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM)
+	defer stop()
+
+	errc := make(chan error, 1)
+	go func() { errc <- srv.ListenAndServe() }()
+	ready.Store(true)
+
+	select {
+	case err := <-errc:
+		return err
+	case <-ctx.Done():
+	}
+	// Fail /readyz first, give the balancer time to notice, then drain.
+	ready.Store(false)
+	time.Sleep(5 * time.Second)
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	return srv.Shutdown(shutdownCtx)
+}`,
+        caption: '`http.Server.Shutdown` stops accepting connections and waits for active requests to finish, up to the context deadline. The readiness flag going false first is what lets a rolling deploy lose zero requests.',
+        lesson: 'l5-graceful-shutdown',
       },
     },
     {
@@ -273,9 +304,14 @@ func envOr(key, def string) string {
       short: 'Canary',
       chapter: 'technique',
       title: 'Canary: a few users first',
+      predict: {
+        question: 'v42 takes 5% of traffic and shows 4% errors while v41 shows 0.3%. What should happen next, and roughly what share of all requests saw the bad version?',
+        hint: 'Multiply the slice by the error rate, and think about who should press the button.',
+      },
       body: [
         'A **canary** release sends a small slice of real traffic, say 5%, to v42 and compares it with v41 on the same dashboard: error rate, p99 latency, key business numbers.',
         'Here v42 errors more than the baseline. The pipeline notices and rolls back automatically, and only a small share of requests ever touched it. When a canary holds up, the slice grows: 5%, 25%, 50%, everyone.',
+        'Give each stage a **bake time** and enough requests for the comparison to mean something: 5% of a quiet hour may be a few hundred requests, too few to tell 0.3% from 0.6%. Write the rollback rule down before the rollout starts, so nobody argues with a graph at 2 a.m.',
       ],
       callout: { kind: 'insight', text: 'A canary is only as good as the metrics it watches. Compare against the old version at the same moment, not against yesterday.' },
       changes: ['+ 5% of traffic on v42', '+ Automatic comparison with v41', '~ v42 worse → rolled back'],
@@ -305,6 +341,10 @@ func envOr(key, def string) string {
       short: 'Migrations',
       chapter: 'case',
       title: 'Case: the column the old version still reads',
+      predict: {
+        question: 'v42 runs a migration that renames `price` to `price_cents` as the rollout begins. Two servers still run v41. What happens to the requests they serve?',
+        hint: 'What does v41\'s SQL ask the database for?',
+      },
       body: [
         'v42 changes `price` (a decimal) into `price_cents` (an integer) and its migration renames the column. v42 is happy. But mid-rollout, two servers still run v41, which selects `price` and now gets an error on every product page.',
         'Fix it with **expand and contract**: add `price_cents` and have the code write both; backfill old rows; switch reads to `price_cents`; stop writing `price`; and only drop it once no running version uses it. Each step is a separate, safe deploy, and every step can be rolled back.',
@@ -345,6 +385,7 @@ func envOr(key, def string) string {
       body: [
         'The new search ranking is merged and deployed weeks before launch, switched off. A **feature flag** decides per request who sees it: first the team, then 1% of shoppers, then everyone.',
         'Turning it off is a config change, not a deploy, so a bad launch is undone in seconds. **Deploying** (code on servers) and **releasing** (users see it) become two separate decisions.',
+        'Evaluate flags in process from a cached copy of the config, not with a network call per request, and give every flag a safe default for when the flag service is unreachable: usually *off*.',
       ],
       callout: { kind: 'tip', text: 'Flags are debt. Give each one an owner and a removal date, and delete the code path once the rollout is done.' },
       changes: ['+ Flag service', '+ new-ranking: 1% of shoppers', '~ Turn off in seconds, no deploy'],
@@ -445,5 +486,35 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
   lessons: ['b6-delivery-cicd', 'b6-delivery-strategies', 'l7-cicd-delivery', 'l7-deployment-strategies', 'l7-deployment-migrations', 'l7-docker-multistage'],
   goTakeaway:
     'Go makes the artifact side simple: `go build` produces one static binary, so a multi-stage Dockerfile can ship it in a tiny image tagged with the commit, and `runtime/debug.ReadBuildInfo` or `-ldflags -X` lets the binary report which commit it is. Read per-environment config from the environment at start-up and fail fast if something is missing. For safe rollouts, serve a readiness endpoint that reports ready only once dependencies are reachable, call `http.Server.Shutdown` on SIGTERM so rolling deploys drain cleanly, and gate new code paths behind flags with sticky percentage buckets.',
+  thinking: {
+    model: 'Every deploy is a bet. Make each bet small, make it easy to see whether you are losing, and make it cheap to take back. Speed and safety come from the same habits.',
+    questions: [
+      'What exactly is changing: code, config, schema or data? Data is the part that is hard to undo.',
+      'Is the thing we tested byte for byte the thing we are about to run?',
+      'Can the old and the new version run side by side against the same database and the same messages?',
+      'How many users see the change first, and which number tells us within minutes that it is bad?',
+      'How do we go back, how long does it take, and when did we last practise it?',
+    ],
+    approach: [
+      'Merge small changes often, and keep main green on a clean CI runner.',
+      'Build one immutable, signed image per commit and promote it unchanged; vary only config.',
+      'Make schema changes expand-and-contract so the previous version always keeps working.',
+      'Roll out gradually: canary or rolling, with readiness checks and graceful drain.',
+      'Compare the new version with the old at the same moment, and roll back automatically on a pre-agreed rule.',
+      'Release risky features behind flags, then remove the flag once the rollout is done.',
+    ],
+    rulesOfThumb: [
+      'When a deploy looks bad, roll back first and debug afterwards; roll forward only when going back is impossible.',
+      'Every migration must work with both the current and the previous code.',
+      'If the pipeline takes more than about ten minutes, people start batching changes again.',
+      'Deploy is not release: ship code dark, then turn it on for a few users.',
+      'Track the four delivery numbers to find bottlenecks, never to rank teams.',
+    ],
+    misconceptions: [
+      { myth: 'Deploying less often is safer.', reality: 'Rare deploys are big deploys: more changes at once, less practice and a murkier way back. Small, frequent deploys fail less and recover faster.' },
+      { myth: 'Rolling back the code undoes the change.', reality: 'It undoes the code, not the data. A destructive migration or a changed message format survives the rollback.' },
+    ],
+    models: ['reversible-decisions', 'blast-radius', 'short-feedback-loops'],
+  },
   modelNote: 'A conceptual model: the four delivery numbers are illustrative, not measurements, rollouts are compressed into single steps, and packets are slowed down so traffic splits can be seen.',
 }

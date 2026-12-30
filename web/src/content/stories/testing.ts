@@ -90,6 +90,10 @@ export const story: Story = {
       short: 'Unit tests',
       chapter: 'technique',
       title: 'Unit tests: one function, milliseconds',
+      predict: {
+        question: 'The bug is a `<` that should be `<=` at the 2 kg band edge. Which three weights would you put in a test to catch it, and bugs like it?',
+        hint: 'Bugs cluster at edges. Think one gram either side of the line, and the line itself.',
+      },
       body: [
         'A **unit test** calls one piece of code with known inputs and checks the result. `Price(grams)` needs no database and no network, so thousands of such tests run in a second or two, on every push.',
         'In Go, a test is a `TestXxx(t *testing.T)` function in a `_test.go` file, run by `go test`. Boundaries are where bugs hide, so list them explicitly: just under, exactly on, just over.',
@@ -136,6 +140,10 @@ export const story: Story = {
       short: 'Test doubles',
       chapter: 'technique',
       title: 'Stand-ins for the slow and the expensive',
+      predict: {
+        question: 'We replace the carrier with a hand-written fake in unit tests. If the real carrier renames a field in its response, which of those tests fail?',
+        hint: 'Ask what the fake knows about the real carrier, and who updates it.',
+      },
       body: [
         'The quote total also calls the carrier, which is slow and charges per call. In tests we swap it for a **test double**: a *stub* returns a canned answer, a *fake* is a working in-memory version (say, a map instead of a database), a *mock* also records how it was called, so we can check "charged exactly once".',
         'In Go this is easy if code depends on a small **interface** it defines itself. The catch: a double only knows what we told it. If the real carrier renames a field, every unit test still passes.',
@@ -188,6 +196,7 @@ func TestTotalAddsHandling(t *testing.T) {
       body: [
         'An **integration test** runs our code against real dependencies: a fresh PostgreSQL started in a container for the test run, with the real migrations applied. Wrong column names, a broken migration, a `NULL` the code did not expect: these show up here, not in production.',
         'For the HTTP layer, `net/http/httptest` lets a test call the real handler, router and middleware in-process and inspect the response. The carrier stays faked; a small separate suite can hit its sandbox.',
+        'Give every test its own data: a fresh schema per package, or a transaction that `t.Cleanup` rolls back. Tests that share rows pass alone and fail together, and they cannot use `t.Parallel()`. Isolation is what lets the suite run in any order, at full speed.',
       ],
       callout: { kind: 'tip', text: 'Guard slow tests with `if testing.Short() { t.Skip(...) }` so `go test -short` stays quick on a laptop while CI runs everything.' },
       changes: ['+ Real PostgreSQL in a container', '+ Handler tests with httptest', '~ CI test time 5 s → 70 s'],
@@ -337,6 +346,10 @@ func TestTotalAddsHandling(t *testing.T) {
       short: 'Flaky',
       chapter: 'case',
       title: 'Case: the test that cried wolf',
+      predict: {
+        question: 'A test starts an async job, sleeps 500 ms, then checks the database. Why might it fail one run in fifteen on CI but never on your laptop?',
+        hint: 'What does a fixed sleep assume about how fast the machine is?',
+      },
       body: [
         'One integration test fails about one run in fifteen. It starts an async label job, sleeps 500 ms, then checks the database. On a busy CI machine the job sometimes takes 700 ms. People learn to press "re-run", and one day a real bug turns it red and they re-run that too.',
         'A **flaky test** trains a team to ignore red. Fix the cause: wait for the actual condition with a deadline instead of a fixed sleep, inject the clock, isolate test data. Until it is fixed, quarantine it with an owner and a date, rather than letting it fail randomly.',
@@ -367,6 +380,7 @@ func TestTotalAddsHandling(t *testing.T) {
       body: [
         'A **load test** sends realistic traffic to a production-like copy and raises it until latency bends upward. Now you know the limit before your customers find it.',
         'A **failure test** breaks things on purpose: make the carrier answer in 5 seconds, stop a database replica, drop the warehouse service. Then check that timeouts, retries and fallbacks behave as designed, not as hoped.',
+        'Measure it properly. Read p99 latency and error rate, not the average. Use a generator that keeps sending at the target rate even when responses slow down; one that waits for each reply sends less exactly when the server struggles, and hides the problem. Break things in staging first, with a way to stop at once, before any small, watched experiment in production.',
       ],
       callout: { kind: 'insight', text: 'Run these before big events and after changes to timeouts or capacity, not only on every push: they are slow and need a realistic environment.' },
       changes: ['+ Load test to find the knee', '+ Carrier slowed on purpose', '~ Timeout and fallback verified'],
@@ -417,5 +431,37 @@ func TestTotalAddsHandling(t *testing.T) {
   lessons: ['l3-testing-basics', 'l3-table-tests', 'l3-fakes-mocks', 'l3-http-testing-handlers', 'l3-testing-coverage-examples', 'l3-fuzzing'],
   goTakeaway:
     'Go has testing built in: `_test.go` files, `func TestXxx(t *testing.T)`, and `go test ./...`. Idiomatic Go tests are table-driven with `t.Run` subtests, use small consumer-defined interfaces so a hand-written fake can replace a slow dependency, and test HTTP handlers in-process with `net/http/httptest`. The toolchain adds `-race` for data races, `-cover` for coverage, `-fuzz` for fuzzing, `-short` to skip slow suites, benchmarks with `b.Loop`, and `testing/synctest` for deterministic tests of time-based concurrent code.',
+  thinking: {
+    model: 'A test is a question you ask the code automatically, forever. Ask each question at the lowest level that can answer it: the lower the level, the faster, cheaper and more precise the answer.',
+    questions: [
+      'What is the riskiest thing this change could break, and who would notice first?',
+      'What is the smallest piece of code that can show the bug: one function, one handler, or only the whole system?',
+      'Which dependencies are slow, paid or owned by someone else, and which of them must be real for the test to mean anything?',
+      'Where are the edges: empty, zero, one, the limit, one past the limit, the error path?',
+      'Will this test give the same answer on every run, on every machine, in any order?',
+      'If this test goes red, will the message tell me what broke without opening a debugger?',
+    ],
+    approach: [
+      'Write the failing test that reproduces the bug or describes the new behaviour before changing code.',
+      'Start with a table-driven unit test over the boundaries; fake only what is slow, paid or not yours.',
+      'Add an integration test where the risk is in the seam: SQL, migrations, HTTP routing, serialisation.',
+      'Add a contract test where another team owns one side of the call.',
+      'Keep end-to-end tests for the few journeys that make money, and run some as smoke tests after deploys.',
+      'When a bug escapes, ask which level would have caught it most cheaply, and add the test there.',
+    ],
+    rulesOfThumb: [
+      'Most tests should be unit tests that run in seconds; if the suite is slow, people stop running it.',
+      'Fake what you own the contract for; use the real thing, in a container, for your own database.',
+      'A flaky test is a bug. Fix it or quarantine it with an owner and a date, but never just re-run it.',
+      'Never `time.Sleep` to wait for something in a test; wait for the condition with a deadline.',
+      'Coverage finds untested code; it does not prove the tested code is right. Use it to look, not to grade.',
+    ],
+    misconceptions: [
+      { myth: 'More end-to-end tests make a release safer.', reality: 'Past a handful, they make feedback slow and flaky, and people learn to ignore red. Most safety comes from many fast, precise lower-level tests.' },
+      { myth: 'High coverage means the code is well tested.', reality: 'Coverage counts lines that ran, not things that were checked. A test with no assertions still turns lines green.' },
+      { myth: 'If all the tests pass with mocks, the integration works.', reality: 'Mocks only know what you told them. Integration and contract tests check the real seams.' },
+    ],
+    models: ['short-feedback-loops', 'what-if-it-fails', 'boundaries-and-contracts'],
+  },
   modelNote: 'A conceptual model: test counts, run times and bug numbers are illustrative, and packets stand for test calls rather than real traffic.',
 }

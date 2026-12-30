@@ -58,8 +58,9 @@ export const story: Story = {
     { text: 'Why "logged in" is not "allowed": broken object-level authorization', step: 0 },
     { text: 'Scoping every lookup to the caller, and where checks go in Go middleware', step: 2 },
     { text: 'Roles (RBAC) versus ownership, attributes and relationships', step: 5 },
-    { text: 'Least privilege for services, and the confused deputy', step: 7 },
-    { text: 'Defence in depth: row-level security and audit logs', step: 9 },
+    { text: 'Testing authorization as a matrix, and caching decisions safely', step: 6 },
+    { text: 'Least privilege for services, and the confused deputy', step: 8 },
+    { text: 'Defence in depth: row-level security and audit logs', step: 10 },
   ],
   steps: [
     {
@@ -71,6 +72,10 @@ export const story: Story = {
         'The handler checked that the caller had a valid session. It never checked that *this file* was theirs. This is **broken object-level authorization** (often called IDOR), the first item on the OWASP API Security Top 10.',
       ],
       callout: { kind: 'warn', text: 'Ids in URLs are not secrets. Sequential, random or UUID: assume a caller will try ids that are not theirs.' },
+      predict: {
+        question: 'The handler only checks that the session is valid. What happens when a member of team Red changes `/files/5120` to `/files/5121`?',
+        hint: 'Which part of the code ever compares the file\'s team with the caller\'s team?',
+      },
       metrics: { leaks: 140, covered: 30, blast: 40 },
       scene: {
         entities: {
@@ -92,6 +97,10 @@ export const story: Story = {
         'Answer `404 Not Found`, not `403`, so the caller cannot even learn the file exists. And fail closed: a missing check should mean *no access*, not full access.',
       ],
       callout: { kind: 'tip', text: 'Put the scoping in the data layer (a `FilesFor(workspaceID)` repository), so a new handler cannot forget it.' },
+      predict: {
+        question: 'Red asks for a file that exists but belongs to Blue. Should the API answer `403 Forbidden` or `404 Not Found`?',
+        hint: 'Think about what each answer teaches someone who is probing ids.',
+      },
       changes: ['~ Query scoped to caller workspace', '~ Other teams get 404', '~ Cross-team reads 140 → 0 on this route'],
       metrics: { leaks: 30, covered: 55, blast: 40 },
       scene: {
@@ -176,6 +185,7 @@ export const story: Story = {
       body: [
         'A member updates their display name with `PATCH /me`. The handler decodes the JSON straight into the `User` struct and saves it. So the member sends `{"name": "Sam", "role": "owner"}` and becomes the workspace owner.',
         'This is **mass assignment**: the API trusted the client to say which fields to change. Fix it with a separate input type that holds only the fields this endpoint may change. Roles change only through an admin-only endpoint.',
+        'The same trust mistake comes in other shapes: a role read from a plain cookie, a hidden form field, or an `X-User-Role` header that any client can set. Every authorization input must come from the server\'s own records or from a token whose signature you verified.',
       ],
       callout: { kind: 'tip', text: 'The same applies to responses: return a view type, not the database struct, so fields like `pw_hash` never leak out.' },
       changes: ['+ profileUpdate input type', '− Decoding into User', '~ role changes: admin endpoint only'],
@@ -262,6 +272,63 @@ func (s *Server) patchMe(w http.ResponseWriter, r *http.Request) {
       },
     },
     {
+      short: 'Test, cache',
+      chapter: 'technique',
+      title: 'Prove the rules, and keep them fast',
+      body: [
+        'A policy is code, and the bugs that matter are the *allows* nobody meant. Test it as a matrix: every role, against every action, on objects the caller owns, objects in their workspace, and objects in **another** workspace. The cross-tenant rows are the ones that catch leaks. Add one more test that walks the router and fails if any route is registered without a check.',
+        'Asking the policy on every request costs a hop. Cache decisions briefly, keyed by user, action and object, and accept the price: a member removed from a team keeps access until the cache entry expires. Pick that window on purpose (seconds, not hours) and flush it on role changes. If the policy service is unreachable, deny. A slow "no" is a bad day; a fast "yes" to everyone is a breach.',
+      ],
+      callout: { kind: 'insight', text: 'Run the policy as a library or sidecar next to each service when you can. A central decision point should not become a central single point of failure on every request.' },
+      predict: {
+        question: 'Policy decisions are cached for 30 seconds and nothing flushes them. An admin removes a member from team Blue. How long can that member still read Blue\'s files?',
+        hint: 'The cache does not know the membership changed unless someone tells it.',
+      },
+      changes: ['+ Role × action × tenant test matrix', '+ Route-coverage test in CI', '+ Decisions cached 30 s, flushed on change', '~ Policy unreachable → deny'],
+      metrics: { leaks: 1, covered: 100, blast: 40 },
+      scene: {
+        entities: {
+          blue: blue(),
+          red: red({ tags: [{ text: 'cross-team: denied', tone: 'gray', icon: 'ban' }] }),
+          api: api([{ text: 'cached decisions', icon: 'clock' }]),
+          db: db('files, folders, shares'),
+          policy: policy([{ text: 'cache 30 s', icon: 'timer' }, { text: 'down → deny', icon: 'ban', tone: 'amber' }], { label: 'Policy engine' }),
+          tests: { kind: 'ci', x: 7, y: -7, label: 'Authz test matrix', sub: 'runs on every PR', state: 'new', tags: [{ text: '3 roles × 6 actions', icon: 'list', tone: 'green' }] },
+        },
+        links: { ...base({ ra: { fail: 0.4 } }), ap: link('api', 'policy'), tp: link('tests', 'policy', { style: 'dashed', label: 'tests' }) },
+        flows: [
+          { route: ['ba', 'ad'], rate: 1.3, back: true },
+          { route: ['ra'], pattern: ['req', 'fail'], rate: 1.2 },
+          { route: ['ap'], kind: 'msg', rate: 0.6, bounce: true },
+          { route: ['tp'], kind: 'msg', rate: 1.4, bounce: true },
+        ],
+      },
+      go: {
+        code: `func TestCanRead(t *testing.T) {
+	file := File{ID: 5121, WorkspaceID: 7, OwnerID: 42}
+	tests := []struct {
+		name string
+		user User
+		want bool
+	}{
+		{"owner", User{ID: 42, WorkspaceID: 7, Role: "viewer"}, true},
+		{"editor, same team", User{ID: 8, WorkspaceID: 7, Role: "editor"}, true},
+		{"admin, other team", User{ID: 9, WorkspaceID: 9, Role: "admin"}, false},
+		{"member, no role", User{ID: 10, WorkspaceID: 7}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := CanRead(tt.user, file); got != tt.want {
+				t.Errorf("CanRead(%s) = %v, want %v", tt.name, got, tt.want)
+			}
+		})
+	}
+}`,
+        caption: 'A table-driven test makes the policy readable as a grid. The "admin, other team" row matters most: a powerful role must still stop at the tenant boundary.',
+        lesson: 'l3-table-tests',
+      },
+    },
+    {
       short: 'God account',
       chapter: 'case',
       title: 'Case: the worker that could read everything',
@@ -314,6 +381,10 @@ func (s *Server) patchMe(w http.ResponseWriter, r *http.Request) {
         'Fix: carry the user\'s identity with the job (their user and workspace id, or a narrower token exchanged for theirs) and run the same policy check *as that user* inside the worker. The worker\'s own powers are for work no user asked for, such as cleanup.',
       ],
       callout: { kind: 'insight', text: 'Every hop that acts for a user must check what that user may do, not what the service may do.' },
+      predict: {
+        question: 'Red asks for an export of three file ids, one of them Blue\'s. The worker can read every workspace. Whose permissions decide what ends up in the zip?',
+        hint: 'Look at what the job message carries to the worker.',
+      },
       changes: ['~ Jobs carry user + workspace', '+ Worker checks the policy as the user', '~ 5121 dropped from Red\'s export'],
       metrics: { leaks: 0, covered: 100, blast: 1 },
       scene: {
@@ -343,7 +414,8 @@ func (s *Server) patchMe(w http.ResponseWriter, r *http.Request) {
       title: 'A second lock, and a written record',
       body: [
         'Application checks live in code, and one forgotten `AND workspace_id = …` brings the leak back. Add a second layer in the database: PostgreSQL **row-level security** filters every query by a policy, using a setting the app sets per transaction. Even `SELECT * FROM files` returns only the caller\'s rows.',
-        'Then record who read or changed sensitive data, when and from where, in an **audit log** that the people being audited cannot edit. It answers "who opened this file?" after an incident, and it feeds alerts: a support account reading 3,000 files in five minutes deserves a look.',
+        'Two traps: superusers and roles with `BYPASSRLS` skip these policies, and so does the table owner unless the table is set to `FORCE ROW LEVEL SECURITY`, so the app must not connect as either. With a connection pool, set the workspace with `SET LOCAL` inside each transaction, so one request\'s setting never leaks into the next request on the same connection.',
+        'Then record who read or changed sensitive data, when and from where, in an **audit log** that the people being audited cannot edit: append-only, stored apart from the app database, and kept as long as your compliance rules say. It answers "who opened this file?" after an incident, and it feeds alerts: a support account reading 3,000 files in five minutes deserves a look.',
       ],
       callout: { kind: 'tip', text: 'Log denials too. A burst of `403`s and `404`s from one account is often the first sign someone is probing ids.' },
       changes: ['+ Row-level security policy', '+ Append-only audit log', '+ Alerts on unusual access'],
@@ -389,8 +461,38 @@ func (s *Server) patchMe(w http.ResponseWriter, r *http.Request) {
       },
     },
   ],
-  lessons: ['l5-authz', 'l5-authn-middleware', 'l3-middleware-pattern', 'b7-sec-authz-models', 'b7-sec-owasp-api'],
+  lessons: ['l5-authz', 'l5-authn-middleware', 'l3-middleware-pattern', 'b7-sec-authz-models', 'b7-sec-owasp-api', 'l3-table-tests'],
   goTakeaway:
     'In Go, authorization is a mix of middleware and plain function calls. Authentication middleware stores the user in `r.Context()`; small wrappers like `RequireRole` guard whole route groups on the `http.ServeMux`; and object checks happen where the object is loaded, ideally inside a repository whose methods all take the caller (`files.Get(ctx, user, id)`), so an unscoped query is hard to write. Decode requests into small input structs rather than database models, keep the policy as one well-tested function or service, and give each binary its own database credentials with only the grants it needs.',
   modelNote: 'A conceptual model: leak counts and table numbers are illustrative, packets are slowed down, and policy calls are shown as network hops even when they run in-process.',
+  thinking: {
+    model:
+      'Every request is a sentence: *subject* may do *action* to *object*. Authentication fills in the subject; authorization must check all three, on every request, at the moment the object is known. Anything the client sends is a claim, not a fact, until the server checks it against its own records.',
+    questions: [
+      'Where does this request\'s subject come from: a verified session or token, or something the client could have edited?',
+      'Is the object scoped to the caller in the query itself, or loaded first and checked later (or never)?',
+      'If a check is missing or the policy service is down, does the code deny or allow?',
+      'When this service acts for a user (a job, a call to another service), whose permissions does it use?',
+      'If this service\'s credentials leaked or it had an injection bug, what could it reach?',
+      'After an incident, could we answer who accessed what, and how fast could we revoke access?',
+    ],
+    approach: [
+      'Write down the tenant invariant ("every row belongs to one workspace; nobody crosses it except named support flows").',
+      'Walk each route and mark where the subject, action and object are each known; put the object check exactly there.',
+      'Make the safe path the default: authenticated-by-default routing, repositories that require the caller, deny on error.',
+      'Shrink every credential to the job: one identity per service, narrow grants, short-lived human elevation.',
+      'Prove it with a role × action × tenant test matrix, then back it with row-level security and an audit log.',
+    ],
+    rulesOfThumb: [
+      'Deny by default and on error; an authorization failure should be loud and safe, never quiet and open.',
+      'Prefer a 404 for objects in another tenant; use 403 when the caller may know the object exists but may not act on it.',
+      'Roles for kinds of people, ownership or relationships for individual objects; most real systems need both.',
+      'A cached decision is a delayed revocation: keep the cache window short and flush it when memberships change.',
+    ],
+    misconceptions: [
+      { myth: 'Random UUIDs in URLs make object checks unnecessary.', reality: 'Ids leak through links, logs, shares and browser history. Unguessable ids slow probing down; only a check on every request stops access.' },
+      { myth: 'Checking roles in middleware covers authorization.', reality: 'Middleware runs before the object is loaded, so it can only check the route. Ownership and tenant checks must happen where the object is known.' },
+    ],
+    models: ['invariants-first', 'think-like-an-attacker', 'blast-radius'],
+  },
 }

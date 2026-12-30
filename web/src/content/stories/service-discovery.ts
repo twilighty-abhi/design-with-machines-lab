@@ -110,7 +110,8 @@ export const story: Story = {
     { text: 'Client-side versus server-side discovery', step: 3 },
     { text: 'DNS-based discovery and Kubernetes Services', step: 4 },
     { text: 'Readiness, warm-up and draining', step: 5 },
-    { text: 'Service meshes and API gateways', step: 7 },
+    { text: 'Health checks that fail safely', step: 7 },
+    { text: 'Service meshes and API gateways', step: 8 },
   ],
   steps: [
     {
@@ -162,8 +163,13 @@ export const story: Story = {
       title: 'Heartbeats keep the list honest',
       body: [
         'Registering once is not enough: an instance that crashes cannot unregister. So each instance renews its entry every 5 seconds, and the entry expires after 15. Miss three heartbeats and you are off the list.',
-        'Pricing instance 2 just crashed. For up to 15 seconds checkout may still try it (retries cover that), then the registry drops it and the next refresh of checkout\'s cache stops sending it anything. On a clean shutdown an instance deregisters at once instead of waiting to expire.',
+        'Pricing instance 2 just crashed. For up to 15 seconds the registry still lists it, and checkout\'s 10-second cache can add another 10, so in the worst case checkout tries it for about 25 seconds (retries on another instance cover that). On a clean shutdown an instance deregisters at once instead of waiting to expire.',
+        'Who does the registering? Either the instance itself (*self-registration*, as in the code below), or the platform does it on the instance\'s behalf (*third-party registration*): Kubernetes, Nomad or a host agent watches processes start and stop. The second keeps discovery code out of every service.',
       ],
+      predict: {
+        question: 'Pricing 2 crashes without deregistering. Heartbeats run every 5 s, entries expire after 15 s, and checkout caches the list for 10 s. How long might checkout keep calling it?',
+        hint: 'Add up the worst case of each delay in the chain.',
+      },
       callout: { kind: 'insight', text: 'Heartbeats turn "is it alive?" into data the registry can act on, the same idea as a load balancer\'s health checks.' },
       changes: ['+ Heartbeat every 5 s, expiry 15 s', '− Pricing 2 crashed', '~ Removed after 3 missed beats'],
       metrics: { errors: 0, used: '2 of 2', p95: 140 },
@@ -213,7 +219,12 @@ export const story: Story = {
       body: [
         'Every program already knows how to look up a name, so DNS is a natural discovery interface. In **Kubernetes**, a Service called `pricing` in namespace `shop` gets the name `pricing.shop.svc.cluster.local` and a stable virtual IP. The control plane tracks which pods are ready (in *EndpointSlices*), and each node forwards traffic for the virtual IP to one of them.',
         'Checkout just calls `http://pricing.shop.svc.cluster.local`. Most teams on Kubernetes never touch a registry directly; it is built in.',
+        'Plain DNS (outside Kubernetes\' virtual IPs) has a catch: answers are cached for their TTL by resolvers, runtimes and libraries, and some cache longer than told. Removed instances keep receiving traffic until every cache expires. Keep internal TTLs to seconds, and never rely on DNS alone to take a dead instance out fast.',
       ],
+      predict: {
+        question: 'Checkout keeps one long-lived HTTP/2 connection to the Service\'s virtual IP. A fourth pricing pod becomes ready. Does it get any of checkout\'s requests?',
+        hint: 'Ask when the node picks a pod: per request, or per connection?',
+      },
       callout: { kind: 'warn', text: 'The virtual IP balances per *connection*, not per request. A long-lived keep-alive or HTTP/2 connection from checkout keeps hitting the same pod; gRPC services often use a headless Service and client-side balancing.' },
       changes: ['+ Cluster DNS', '~ Registry → Kubernetes API', '~ pricing.internal → Service virtual IP'],
       metrics: { errors: 0, used: '3 of 3', p95: 120 },
@@ -245,9 +256,10 @@ addrs, err := net.DefaultResolver.LookupHost(ctx,
       body: [
         'A new pricing pod starts and is listed immediately. But it loads price tables for 8 seconds first, so its first requests are slow or fail. This bites hardest right after deploys and scale-ups, when traffic is already moving.',
         'The fix is to separate **alive** from **ready**. A *readiness* check says "send me traffic"; only ready instances are listed. A *liveness* check says "I am not stuck"; failing it gets the process restarted. On shutdown the reverse happens: become unready, get removed, finish in-flight requests (*draining*), then exit.',
+        'Ready is still not warm: connection pools are empty and caches are cold. Many balancers (Envoy, HAProxy, cloud load balancers) can **slow start** a new instance, ramping its share of traffic from a trickle to full over 30–60 seconds instead of handing it a full share at once.',
       ],
       callout: { kind: 'tip', text: 'Kubernetes has these built in: `readinessProbe`, `livenessProbe`, and a `preStop` hook plus termination grace period for draining.' },
-      changes: ['+ New pod, not ready yet', '+ Readiness probe gates traffic', '~ Old pod draining'],
+      changes: ['+ New pod, not ready yet', '+ Readiness probe gates traffic', '+ Slow start ramps its share', '~ Old pod draining'],
       metrics: { errors: 0, used: '2 of 4', p95: 125 },
       scene: behindLb({
         lb: { label: 'Service: pricing', sub: 'virtual IP 10.96.0.12' },
@@ -291,6 +303,10 @@ go func() {
         'Every call now depends on the registry, so it must not be a single point of failure. Registries such as etcd, Consul and ZooKeeper run as a small **consensus** cluster: they keep working as long as a majority of nodes is up. Three nodes survive one failure, five survive two.',
         'Clients add a second layer of safety: if the registry cannot be reached, keep using the last list you had. A slightly old list is far better than no list.',
       ],
+      predict: {
+        question: 'One of the three registry nodes dies, and checkout\'s connection to it breaks. Do checkout\'s calls to pricing start failing?',
+        hint: 'Think about the majority, and about what checkout already holds in memory.',
+      },
       callout: { kind: 'insight', text: 'Fail static: when the source of truth is unreachable, keep serving with the last known good data.' },
       changes: ['− Registry node 1 down', '~ Majority still up: 2 of 3', '~ Checkout keeps its cached list'],
       metrics: { errors: 0, used: '3 of 3', p95: 125 },
@@ -315,11 +331,51 @@ go func() {
       },
     },
     {
+      short: 'Bad checks',
+      chapter: 'case',
+      title: 'Case: the health check that removes everyone',
+      body: [
+        'Someone made pricing\'s `/readyz` also query the shared prices database, "to be thorough". The database stalls for 10 seconds, all three pods fail readiness at the same moment, and the registry lists none of them. Checkout now has zero instances, so even requests that never needed the database fail. One slow dependency became a total outage.',
+        'Readiness should check what is local to the instance: warmed up, not overloaded, not shutting down. A shared dependency\'s trouble should surface as errors that trip timeouts and circuit breakers. Balancers add two more guards: a **panic threshold** (if most endpoints look unhealthy at once, distrust the checks and spread traffic across all of them) and **passive health checks**, or *outlier detection*, which eject one instance that keeps returning errors without waiting for a probe.',
+      ],
+      callout: { kind: 'warn', text: 'When every instance fails its health check at the same moment, suspect the check, not the instances.' },
+      predict: {
+        question: 'Pricing\'s readiness check also queries the shared prices database. The database stalls for 10 seconds. What happens to the list of pricing instances?',
+        hint: 'All three pods run the same check against the same database.',
+      },
+      changes: ['~ /readyz also queries the shared db', '− All 3 pods unready at once', '+ Fix: local-only readiness', '+ Panic threshold, outlier detection'],
+      metrics: { errors: 100, used: '0 of 3', p95: 'n/a' },
+      scene: {
+        entities: {
+          checkout: checkout({ tags: [{ text: '0 instances listed', tone: 'red', icon: 'alert' }] }),
+          reg: registry({ sub: 'pricing → 0 addresses' }),
+          ...pods({
+            p1: { state: 'off', load: 0, tags: [{ text: 'unready: db slow', tone: 'red' }] },
+            p2: { state: 'off', load: 0, tags: [{ text: 'unready: db slow', tone: 'red' }] },
+            p3: { state: 'off', load: 0, tags: [{ text: 'unready: db slow', tone: 'red' }] },
+          }),
+          pdb: { kind: 'db', x: 12, y: 0, label: 'prices db', sub: 'shared by every pod', state: 'slow', tags: [{ text: 'stalled 10 s', tone: 'amber', icon: 'clock' }] },
+        },
+        links: {
+          cr: { from: 'checkout', to: 'reg', style: 'dashed', label: 'where is pricing?' },
+          'c-p2': { from: 'checkout', to: 'p2', fail: 1 },
+          'p1-d': { from: 'p1', to: 'pdb', style: 'dashed' },
+          'p2-d': { from: 'p2', to: 'pdb', style: 'dashed', label: 'readiness query' },
+          'p3-d': { from: 'p3', to: 'pdb', style: 'dashed' },
+        },
+        flows: [
+          { route: ['cr'], rate: 0.3, back: true },
+          { route: ['c-p2'], kind: 'fail', rate: 1.2 },
+          ...P.map((p): SceneFlow => ({ route: [`${p}-d`], rate: 0.4, speed: 0.4, back: true })),
+        ],
+      },
+    },
+    {
       short: 'Mesh',
       chapter: 'technique',
       title: 'Every team rebuilds the same plumbing',
       body: [
-        'Discovery is only the start. Every caller also wants retries, timeouts, TLS between services and metrics, and our teams write them in Go, Java and Python, each slightly differently. During an outage, three implementations behave three ways.',
+        'Discovery is only the start. Every caller also wants retries, timeouts, circuit breakers, TLS between services and metrics, and our teams write them in Go, Java and Python, each slightly differently. During an outage, three implementations behave three ways.',
         'A **service mesh** moves this into a proxy that runs beside every instance (a *sidecar*), such as Envoy in Istio or Linkerd\'s own proxy. The app talks to its local proxy; a control plane pushes routes, certificates and policies to all proxies. The cost is two extra local hops per call and a real system to operate.',
       ],
       callout: { kind: 'tip', text: 'A mesh pays off with many services and many teams. For a handful of Go services, a good shared client library is usually enough.' },
@@ -362,7 +418,7 @@ go func() {
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'Hand-written addresses go stale when instances come and go. A registry keeps the live list, heartbeats remove dead instances, and readiness keeps out ones that are not warmed up. Callers look up instances themselves (client-side) or go through a balancer (server-side); Kubernetes does it all behind a DNS name. The registry is a consensus cluster and clients keep a cached list, a mesh moves the plumbing into sidecars, and a gateway guards the edge.',
+        'Hand-written addresses go stale when instances come and go. A registry keeps the live list, heartbeats remove dead instances, and readiness keeps out ones that are not warmed up. Callers look up instances themselves (client-side) or go through a balancer (server-side); Kubernetes does it all behind a DNS name. The registry is a consensus cluster and clients keep a cached list; health checks test only the instance itself, with a panic threshold as a backstop. A mesh moves the plumbing into sidecars, and a gateway guards the edge.',
         'Once requests can find services, a single business action often spans several of them. That is the next story: **Sagas & Distributed Transactions**.',
       ],
       metrics: { errors: 0, used: '3 of 3', p95: 130 },
@@ -372,5 +428,33 @@ go func() {
   lessons: ['b6-traffic-service-discovery', 'b6-cloud-kubernetes', 'l7-k8s-probes-shutdown', 'b4-coord-failure-detection', 'b6-traffic-ingress-gateways', 'b4-consensus-coordination'],
   goTakeaway:
     'A Go service takes part in discovery in three small ways: it registers or is registered on start (often just by running in Kubernetes), it exposes fast `/readyz` and `/healthz` handlers backed by an `atomic.Bool` and real dependency checks, and on SIGTERM it turns unready, waits briefly, then calls `http.Server.Shutdown` to drain. As a caller, prefer a stable DNS name, set timeouts on your `http.Client`, and remember that kept-alive connections pin you to old instances, so cap connection lifetimes or use client-side balancing for gRPC.',
+  thinking: {
+    model: 'Treat "where are the instances?" as live data with an owner, a freshness and a failure mode. Every answer a caller holds (a cached list, a DNS reply, an open connection) is a copy that may be stale; the design question is how stale it can get and what happens when it is wrong.',
+    questions: [
+      'Who writes the instance list, and who reads it on the hot path?',
+      'How long can a dead instance keep getting traffic: expiry plus every cache and connection along the way?',
+      'What does a caller do when the registry is unreachable?',
+      'Is this health check testing the instance, or something every instance shares?',
+      'Where does balancing happen: per request, or once per connection?',
+    ],
+    approach: [
+      'Follow one call: name → address list → chosen instance → connection.',
+      'Add up the staleness: heartbeat expiry, propagation, client cache or DNS TTL, connection lifetime.',
+      'Separate liveness, readiness and warm-up, and decide exactly what each one checks.',
+      'Ask what happens when the registry, a check or a whole pool fails; aim for "keep serving with the last good list".',
+      'Only then pick tooling: platform DNS first, client-side balancing for long-lived connections, a mesh when many teams need the same policies.',
+    ],
+    rulesOfThumb: [
+      'On Kubernetes, use Service DNS names before adding a separate registry.',
+      'Readiness checks local state only; shared dependencies belong behind timeouts and circuit breakers.',
+      'With long-lived connections, cap their lifetime or balance client-side, or new instances get no traffic.',
+      'Fail static: a stale list beats an empty one, unless most of it is genuinely dead.',
+    ],
+    misconceptions: [
+      { myth: 'Once an instance is deregistered, callers stop using it at once.', reality: 'Callers hold cached lists, DNS answers and open connections; removal takes as long as the slowest of them.' },
+      { myth: 'A deeper health check is a safer health check.', reality: 'Checking a shared dependency can mark every instance unhealthy together and turn one slow database into a total outage.' },
+    ],
+    models: ['where-is-the-state', 'what-if-it-fails', 'blast-radius'],
+  },
   modelNote: 'A conceptual model: addresses, timings and latencies are illustrative, heartbeats and lookups are slowed down so you can follow them, and real registries and Kubernetes have many more knobs than shown.',
 }

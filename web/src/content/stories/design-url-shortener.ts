@@ -83,6 +83,7 @@ export const story: Story = {
     { text: 'Caching the redirect path, including "not found"', step: 7 },
     { text: '301 versus 302: who gets to cache the redirect', step: 8 },
     { text: 'Counting clicks and fighting abuse off the critical path', step: 10 },
+    { text: 'Expiry, failure modes and what to alert on', step: 12 },
   ],
   steps: [
     {
@@ -141,6 +142,10 @@ export const story: Story = {
       short: 'Hash it?',
       chapter: 'problem',
       title: 'Idea one: hash the URL',
+      predict: {
+        question: 'Seven base62 characters give about 3.5 trillion codes. Roughly how many hashed links can we make before two of them probably share a code?',
+        hint: 'Birthday problem: the answer is near the square root of the number of codes, not half of it.',
+      },
       body: [
         'Hash the long URL, encode it in base62, keep the first seven characters. It is simple and needs no coordination. But seven characters of a hash are just a random-looking number, and random numbers collide early: this is the **birthday problem**.',
         'With 3.5 trillion possible codes there is already a 50% chance of some clash after about 2.2 million links, and we make 1.5 million a day. So every insert must check whether the code is taken and, if it is, retry with a changed input. Two people shortening the same URL also get the same code, which breaks per-owner stats.',
@@ -258,7 +263,8 @@ func (b *IDBlock) Next(ctx context.Context) (uint64, error) {
       title: 'The next code is easy to guess',
       body: [
         'Sequential ids make sequential codes. Someone who sees `4c92` can try `4c93`, `4c94` and walk through every link anyone ever made, including ones that were only meant for a few people.',
-        'A fix that keeps uniqueness: scramble the id with a reversible step before encoding, for example multiply it by a large constant that shares no factor with 62⁷ (any odd number not divisible by 31), modulo 62⁷. Every id still maps to its own 7-character code, but neighbours look unrelated.',
+        'A fix that keeps uniqueness: scramble the id with a reversible step before encoding, for example multiply it by a large constant that shares no factor with 62⁷ (any odd number not divisible by 31), modulo 62⁷. Every id still maps to its own 7-character code, but neighbours look unrelated. Multiplication is easy to undo once someone collects a few codes, so if guessing really matters use a **keyed permutation** (a small cipher over the id range, with the key kept secret).',
+        'The other common answer drops the counter: pick seven **random** characters and insert with the unique key. Even after five years (2.7 billion of 3.5 trillion codes taken) fewer than 1 insert in 1,000 hits a taken code, and one retry fixes it. We give up "decode the code to get the id" and gain codes with no order at all.',
       ],
       callout: { kind: 'warn', text: 'Scrambling slows scraping down. It is not access control: anything truly private needs a login check, not a hard-to-guess URL.' },
       changes: ['+ Scraper walking codes in order', '~ code = base62(scramble(id))', '~ Neighbouring ids no longer look alike'],
@@ -280,6 +286,7 @@ func (b *IDBlock) Next(ctx context.Context) (uint64, error) {
       body: [
         'Clicks are very uneven: a link in today\'s newsletter gets thousands of opens, a link from 2023 gets one. A cache of code → URL in front of the database catches most of them; here about 92% hit, and database reads drop from 8,000 to around 600 a second.',
         'Cache the misses too. Bots try random codes all day; caching "no such code" for a minute stops each of them becoming a database query. Links rarely change, so a long expiry is safe, as long as deleting or blocking a link also deletes its cache entry.',
+        'Watch the hottest key. When a viral link\'s entry expires, thousands of requests miss in the same second and all ask the shard. Collapse them so one request per code reaches the database and the rest wait for its answer (`singleflight` in Go), and add a little random jitter to expiry times.',
       ],
       callout: { kind: 'tip', text: 'Cache-aside: read the cache, on a miss read the database and fill the cache. **Caching** covers expiry and stampedes.' },
       changes: ['+ Redirect cache (cache-aside)', '+ Negative entries for unknown codes', '~ DB reads 8k/s → ~600/s', '~ p99 45 ms → 8 ms'],
@@ -297,6 +304,10 @@ func (b *IDBlock) Next(ctx context.Context) (uint64, error) {
       short: '301 or 302',
       chapter: 'tradeoff',
       title: 'Which redirect: 301 or 302?',
+      predict: {
+        question: 'A 301 lets the browser remember the redirect, so the second click never reaches us. What do we lose by not seeing that click?',
+        hint: 'Think about the owner\'s dashboard, and about a link we need to block tomorrow.',
+      },
       body: [
         '`301 Moved Permanently` may be cached by browsers without being told to, so a reader\'s second click can skip us entirely. That saves load, but those clicks are never counted, and we can no longer expire, edit or block that link for that browser.',
         '`302 Found` (or `307`) is only cached when the response says so. Every click comes back to us, which costs a request but keeps counts honest and every link under our control. We choose 302 with `Cache-Control: private, max-age=0`, and our own cache keeps each request cheap.',
@@ -322,6 +333,7 @@ func (b *IDBlock) Next(ctx context.Context) (uint64, error) {
       body: [
         'The access pattern is pure key → value: always "find this code". That spreads out easily. Split the links table into shards by **hash of the code**; since scrambled codes already look random, each shard gets an even share.',
         'Do not split by creation date. Nearly all clicks are on recent links, so a "this month" shard would take most of the traffic while older shards sat idle. A managed key-value store would do the same job; a sharded Postgres works too.',
+        'Each shard keeps **three copies in different zones**. A link never changes after it is created, so redirects can read any copy, and losing a machine means a failover, not dead links. A dead shortener breaks every link anyone ever shared, so this is not optional.',
       ],
       callout: { kind: 'tip', text: '**Sharding** and **Consistent Hashing** show how to add shards later without moving everything.' },
       changes: ['− Single links database', '+ 3 shards by hash(code)', '~ Even load, no hot "today" shard'],
@@ -397,6 +409,7 @@ func (b *IDBlock) Next(ctx context.Context) (uint64, error) {
       body: [
         'Saturday night, one account creates 40,000 links in an hour, all pointing at a fake bank login page, and mails them out. Short links hide the destination, which is exactly what phishers want.',
         'Limit creation per account and per IP with a token bucket at the edge. Send every new link to a checker that compares its domain with lists of known-bad sites, off the request path. A blocked link is marked in its shard **and deleted from the cache**, then answers `410 Gone`. Without that cache delete, the bad redirect would keep working until it expired.',
+        'Check again later, too: a page that was clean at creation can turn malicious a week on. The stakes are shared: if mail filters and browsers put our domain on a blocklist, **every** customer\'s links stop working. Letting unused links expire shrinks what we have to watch.',
       ],
       callout: { kind: 'tip', text: 'For many shorteners the first serious incident is abuse, not load. Plan for it in the design, not after.' },
       changes: ['+ Rate limit on link creation', '+ Async link checker', '+ Block = mark in shard + purge cache', '~ Blocked links answer 410'],
@@ -417,11 +430,43 @@ func (b *IDBlock) Next(ctx context.Context) (uint64, error) {
       },
     },
     {
+      short: 'Run it',
+      chapter: 'insight',
+      title: 'Day two: expiry, failures, alerts',
+      predict: {
+        question: 'The id range coordinator goes down for an hour. Which requests fail: redirects, new links, or both?',
+        hint: 'What does a redirect need from the coordinator? And how long does a block of a million ids last?',
+      },
+      body: [
+        '**Expiry.** The redirect checks `expires_at` on every read and answers `410 Gone` once it passes; cache entries never live longer than the link has left. A nightly job deletes long-expired rows in small batches. Codes are **never reused**: a recycled code would send an old printed flyer to a stranger\'s page.',
+        '**Failures, one at a time.** The coordinator down: redirects do not touch it, and each instance keeps creating links from its block (a million ids lasts hours here), so nobody notices. The cache down: shards suddenly see all 8,000 reads a second, so each instance caps its in-flight shard queries and sheds the excess with a fast `503` instead of queueing. A shard primary down: a replica takes over; redirects keep reading replicas meanwhile.',
+        '**Alerts on symptoms.** Page someone on redirect p99 and error rate, the promise users feel. Watch cache hit rate (a drop predicts shard overload), dropped click events and links blocked per hour as early warnings.',
+      ],
+      callout: { kind: 'tip', text: 'Walk every box in the diagram and ask "what if this one dies?". Write down what users see before it happens.' },
+      changes: ['+ Expiry checked on read, swept nightly', '+ Codes never reused', '~ Coordinator down: redirects unaffected', '+ Alerts: p99, errors, hit rate, drops'],
+      metrics: { redirects: 8000, p99: 8, dbReads: 600 },
+      scene: {
+        entities: ents(['readers', 'creator', 'lb', 'api', 'idgen', 'cache', ...shards], {
+          idgen: { state: 'down', tags: [{ text: 'coordinator down', tone: 'red', icon: 'alert' }] },
+          api: { tags: [{ text: 'block: 400k ids left', tone: 'green', icon: 'id' }] },
+          cache: { load: 0.4, tags: [{ text: 'TTL ≤ time left', icon: 'timer' }] },
+          sh1: { tags: [{ text: '3 copies, 3 zones', icon: 'layers' }] },
+        }),
+        links: links(['rl', 'cl', 'la', 'ai', 'ac', ...toShards], { ai: { style: 'cut' } }),
+        flows: [
+          { route: ['rl', 'la', 'ac'], rate: 3.5, back: true },
+          { route: [['a1', 'a2', 'a3']], pick: 'rr', rate: 0.6, back: true },
+          { route: ['cl', 'la', 'a2'], kind: 'write', rate: 0.5 },
+          { route: ['ai'], kind: 'fail', rate: 0.4 },
+        ],
+      },
+    },
+    {
       short: 'Recap',
       chapter: 'recap',
       title: 'The finished design',
       body: [
-        'Requirements and numbers first: 150 reads per write and terabytes of tiny rows. Codes come from leased id ranges, scrambled and written in base62, so they never collide. Redirects are `302`s served from a cache that also remembers misses. Links are sharded by hash of the code, clicks flow through a channel and a stream into per-minute totals, and abuse is rate limited and checked off the hot path.',
+        'Requirements and numbers first: 150 reads per write and terabytes of tiny rows. Codes come from leased id ranges, scrambled and written in base62, so they never collide. Redirects are `302`s served from a cache that also remembers misses. Links are sharded by hash of the code and replicated across zones, clicks flow through a channel and a stream into per-minute totals, abuse is rate limited and checked off the hot path, and every dependency has a known failure mode that leaves redirects working.',
         'Next, a system where the hard part is deciding *when* to do the work: **Design a News Feed**.',
       ],
       metrics: { redirects: 8000, p99: 8, dbReads: 600 },
@@ -440,5 +485,35 @@ func (b *IDBlock) Next(ctx context.Context) (uint64, error) {
   lessons: ['b8-design-url-shortener', 'b1-est-back-of-envelope', 'b5-cache-invalidation-stampede', 'b4-repl-consistent-hashing', 'b5-scale-queues-backpressure', 'l5-rate-limiting'],
   goTakeaway:
     'A Go shortener is a small `net/http` service: `mux.HandleFunc("GET /{code}", ...)` with `r.PathValue("code")`, a base62 encoder that is a dozen lines over a fixed byte array, and an id block shared by all handler goroutines behind a `sync.Mutex`. The hot path reads a cache, then a shard chosen by hashing the code (`hash/fnv` is enough), and ends in `http.Redirect(w, r, url, http.StatusFound)`. Anything that is not the redirect, like click counting or abuse checks, leaves through a buffered channel with a non-blocking `select`, so a slow consumer can cost you a count but never a user\'s wait.',
+  thinking: {
+    model: 'A shortener is a huge, read-mostly dictionary with a redirect on top. Protect the redirect path above everything; ids, counts and abuse checks happen beside it, never in front of it.',
+    questions: [
+      'What is the read-to-write ratio, and how big does the data get over its whole life?',
+      'Where do unique codes come from, and who has to coordinate to keep them unique?',
+      'Which work must finish before the redirect returns, and which can happen after?',
+      'Who may cache the answer: our cache, the browser, or nobody?',
+      'How will people abuse this, and how do we take a bad link down everywhere at once?',
+      'If each dependency fails in turn, do redirects keep working?',
+    ],
+    approach: [
+      'Write down the must-dos and the may-lag items from the brief before drawing anything.',
+      'Estimate peak redirects, peak creates and five-year storage; let the ratio pick the shape.',
+      'Choose a code scheme that is unique by construction, then check that it is not guessable.',
+      'Put a cache in front of the lookup, including "not found", and choose the status code on purpose.',
+      'Move counting and checking off the request path through a buffer, and decide what you drop when it fills.',
+      'Walk each box failing in turn and write down what users see.',
+    ],
+    rulesOfThumb: [
+      'At 100+ reads per write, the read path deserves most of your design time.',
+      'Prefer ids that are unique by construction over random values you must check, unless codes must be unguessable.',
+      'Anything a user is not waiting for leaves the request path through a queue or channel.',
+      'Every cached value needs a delete path: blocked and expired links must leave the cache, not just the database.',
+    ],
+    misconceptions: [
+      { myth: 'A hard-to-guess short code keeps a link private.', reality: 'Codes leak through chats, browser history and scraping. Unguessable codes slow enumeration down; only an access check protects private content.' },
+      { myth: '301 is the better redirect because it is cheaper.', reality: 'It is cheaper because browsers stop asking you, which also loses click counts, edits, expiry and blocking for those browsers.' },
+    ],
+    models: ['read-write-ratio', 'estimate-first', 'what-if-it-fails'],
+  },
   modelNote: 'A conceptual model: traffic, sizes, hit rates and latencies are illustrative round numbers, packet rates are slowed down so they can be followed, and the domain go.example is a placeholder.',
 }

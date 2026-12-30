@@ -56,7 +56,8 @@ export const story: Story = {
     { text: 'Credential stuffing and how to blunt it', step: 3 },
     { text: 'What a second factor stops, and what passkeys add', step: 5 },
     { text: 'Server-side sessions versus signed tokens, and revocation', step: 7 },
-    { text: 'Letting an identity provider sign people in (OIDC)', step: 9 },
+    { text: 'Refresh-token rotation and reuse detection after a token leak', step: 8 },
+    { text: 'Letting an identity provider sign people in (OIDC)', step: 10 },
   ],
   steps: [
     {
@@ -87,6 +88,7 @@ export const story: Story = {
       body: [
         'Never store the password. Store a **hash** made by a function built for passwords: **argon2id**, **scrypt** or **bcrypt**. At login, hash what was typed and compare.',
         'Each hash mixes in a random **salt**, so two people with the same password get different hashes and precomputed tables are useless. The function is slow on purpose, tuned to roughly a tenth of a second. One login barely notices; an attacker testing billions of guesses against a leaked table is slowed down enormously.',
+        'Plan for upgrades from day one. The stored hash records its algorithm and cost, so when you raise the cost later, check at each successful login whether the hash is outdated and, if so, rehash the password the user just typed. And budget the CPU: at about 100 ms per hash, one core checks roughly ten logins a second.',
       ],
       callout: { kind: 'tip', text: 'Fast hashes such as SHA-256 are the wrong tool here: their speed is exactly what a password cracker wants.' },
       changes: ['~ password → pw_hash', '+ Random salt per user', '~ Login p95 30 ms → 140 ms'],
@@ -127,8 +129,12 @@ func PasswordOK(hash []byte, password string) bool {
         'Hashing protects our table. It does nothing about passwords leaked from *other* sites. A bot loads millions of email and password pairs from old breaches and replays them against our login form.',
         'Most attempts fail. But a small share of people used the same password here, so a small share of a huge number is still hundreds of accounts a day. Each of those logins is perfectly valid as far as the server can tell. This is **credential stuffing**.',
       ],
-      callout: { kind: 'insight', text: 'A correct password proves someone knows it, not that they are the owner.' },
-      changes: ['+ Stuffing bot', '~ Login traffic ×40, almost all failures', '~ Takeovers 0 → 300 / day'],
+      callout: { kind: 'insight', text: 'A correct password proves someone knows it, not that they are the owner. And because every attempt costs a slow hash, the flood also starves real customers of CPU: stuffing doubles as a denial of service.' },
+      predict: {
+        question: 'Hashing costs about 100 ms of CPU per attempt. What happens to the login service when a bot sends 40 times the normal login traffic?',
+        hint: 'Count how many hashes one core can do per second.',
+      },
+      changes: ['+ Stuffing bot','~ Login traffic ×40, almost all failures', '~ Takeovers 0 → 300 / day'],
       metrics: { readable: 0, takeovers: 300, loginMs: 900, stolen: 'until logout' },
       scene: {
         entities: {
@@ -148,6 +154,7 @@ func PasswordOK(hash []byte, password string) bool {
       body: [
         'Defend the form itself. **Rate-limit** attempts per account and per source IP, so a bot gets a handful of tries and then `429 Too Many Requests`. When traffic looks automated, add a challenge.',
         'At sign-up and password change, reject passwords that appear in known breach lists. Score each login for risk (new device, new country, impossible travel) and ask risky ones for more proof.',
+        'Avoid hard lockouts ("10 failures and the account is frozen"): they let anyone lock a real customer out on purpose. Prefer growing delays and challenges. Then watch it: graph the login failure ratio per minute and alert when it jumps, because that graph is usually where a stuffing wave shows up first.',
       ],
       callout: { kind: 'tip', text: 'Keep failure messages identical for "no such user" and "wrong password". Different wording tells the bot which emails exist.' },
       changes: ['+ Per-account and per-IP limits', '+ Breached-password check', '~ Takeovers 300 → 40 / day', '~ Login p95 900 ms → 150 ms'],
@@ -216,6 +223,10 @@ func (l *loginLimiter) Allow(key string) bool {
         '**Passkeys** (WebAuthn) fix this. The device holds a private key for our exact domain and signs a fresh challenge. The look-alike domain gets no passkey from the device, so there is nothing to relay, and our server stores only public keys, which are useless to a thief.',
       ],
       callout: { kind: 'insight', text: 'Phishing resistance comes from binding the credential to the real origin, not from adding more things to type.' },
+      predict: {
+        question: 'The fake site forwards the password and the six-digit app code to the real site within seconds. Does the second factor stop this attack?',
+        hint: 'How long is a one-time code valid, and does the code know which site the customer typed it into?',
+      },
       changes: ['+ Look-alike site relaying logins', '+ Passkey: signed challenge bound to our domain', '~ Relay attack fails'],
       metrics: { readable: 0, takeovers: 1, loginMs: 120, stolen: 'until logout' },
       scene: {
@@ -244,6 +255,7 @@ func (l *loginLimiter) Allow(key string) bool {
       body: [
         'Nobody proves who they are on every click. After a good login the service creates a **session**: a long random id, saved in a session store with the user id and an expiry, and sent to the browser in a cookie.',
         'Each request presents the cookie; the service looks the id up. Logging out, or banning an account, is one delete in the store, and the next request is refused.',
+        'Two operational facts come with it. The session store is now on every request\'s path, so its availability *is* your login availability: replicate it, and fail closed (refuse, do not wave requests through) if it is unreachable. And browsers attach cookies automatically, so state-changing requests also need cross-site request forgery protection: `SameSite` plus a CSRF token or an origin check.',
       ],
       callout: { kind: 'tip', text: 'Mark the cookie `HttpOnly` (scripts cannot read it), `Secure` (HTTPS only) and `SameSite` (not sent on most cross-site requests). Issue a new id after login so an old one cannot be planted.' },
       changes: ['+ Session store', '~ Each request: cookie → lookup', '~ Logout = delete the row'],
@@ -289,7 +301,7 @@ func (l *loginLimiter) Allow(key string) bool {
       title: 'Signed tokens, and the revocation problem',
       body: [
         'With many services, every lookup in a session store adds a network hop. A **signed token** such as a JWT carries the claims itself (user id, expiry) plus a signature. Any service holding the public key can verify it locally, with no shared store.',
-        'The cost: a valid signature stays valid until the expiry. If a token leaks (logged by a buggy middleware, say), you cannot "delete" it. So keep **access tokens** short-lived, minutes, and pair them with a **refresh token** that lives in a store and *can* be revoked. "Log out everywhere" deletes the refresh tokens; stolen access tokens die within minutes.',
+        'The cost: a valid signature stays valid until the expiry. If a token leaks, you cannot "delete" it. So keep **access tokens** short-lived, minutes, and pair them with a **refresh token** that lives in a store and *can* be revoked. "Log out everywhere" deletes the refresh tokens; stolen access tokens die within minutes.',
       ],
       callout: { kind: 'warn', text: 'A JWT is signed, not encrypted: anyone can read its claims. Verify the signature with an algorithm you pin, and always check `exp`, `iss` and `aud`.' },
       changes: ['+ Short-lived access token (15 min)', '+ Revocable refresh token', '~ Services verify locally', '~ Stolen token: until logout → ≤ 15 min'],
@@ -312,6 +324,44 @@ func (l *loginLimiter) Allow(key string) bool {
           { route: ['bo'], kind: 'mine', rate: 2.2, back: true },
           { route: ['bo', 'os'], kind: 'mine', rate: 0.8, back: true },
           { route: ['ba', 'ak'], kind: 'write', rate: 0.4, back: true },
+        ],
+      },
+    },
+    {
+      short: 'Leaked token',
+      chapter: 'case',
+      title: 'Case: tokens in the request logs',
+      body: [
+        'A debugging change makes the request logger record every header, including `Authorization`. The logs go to a third-party log service, and an outsider gets read access to it. They now hold access tokens *and* the refresh tokens sent to `/refresh`.',
+        'Short expiry handles the access tokens: they die within 15 minutes. The refresh tokens are the real prize, so **rotate** them: every refresh returns a new refresh token and retires the old one. Keep each login\'s chain as a *family*. If a retired token is ever presented again, two parties hold copies, and the server cannot tell which is the owner, so it revokes the whole family and both must sign in again.',
+        'Then close the hole: redact credential headers and cookies in the logging middleware, add a test that fails if they appear, and alert on refresh attempts from a new country with an old token.',
+      ],
+      callout: { kind: 'tip', text: 'Treat logs, traces and crash reports as places secrets end up. Redact at the source; a log pipeline is far harder to clean after the fact.' },
+      predict: {
+        question: 'With rotation on, a refresh token that was already exchanged once is presented again. What should the server conclude, and what should it do?',
+        hint: 'Only one legitimate client ever had that token.',
+      },
+      changes: ['+ Headers leaked through logs', '+ Refresh token rotation', '+ Reuse → revoke the family', '~ Credential headers redacted'],
+      metrics: { readable: 0, takeovers: 1, loginMs: 120, stolen: '≤ 15 min' },
+      scene: {
+        entities: {
+          browser: browser({ sub: 'refresh token v3' }),
+          api: api([{ text: 'reuse of v2 detected', icon: 'alert', tone: 'red' }], { label: 'Auth service' }),
+          kv: kv('Refresh tokens', 'family revoked', { tags: [{ text: 'v1 → v2 → v3', icon: 'refresh' }] }),
+          logs: { kind: 'log', x: 7, y: 7, label: 'Request logs', sub: 'third-party service', tags: [{ text: 'Authorization: …', tone: 'red', icon: 'eye' }] },
+          thief: { kind: 'user', x: -1, y: 7, label: 'Outsider', sub: 'replays token v2', state: 'new', tags: [{ text: 'stale token', tone: 'red', icon: 'key' }] },
+        },
+        links: {
+          ba: link('browser', 'api', { label: 'refresh' }),
+          ak: link('api', 'kv'),
+          al: link('api', 'logs', { via: [[7, 0]], style: 'dashed', label: 'logged headers' }),
+          lt: link('logs', 'thief', { style: 'dashed' }),
+          ta: link('thief', 'api', { fail: 1 }),
+        },
+        flows: [
+          { route: ['ba', 'ak'], kind: 'write', rate: 0.6, back: true },
+          { route: ['al', 'lt'], kind: 'mine', rate: 0.5 },
+          { route: ['ta'], kind: 'fail', rate: 0.7 },
         ],
       },
     },
@@ -398,4 +448,34 @@ func (l *loginLimiter) Allow(key string) bool {
   goTakeaway:
     'In Go, authentication is mostly middleware. Hash with `golang.org/x/crypto/bcrypt` (or argon2 from the same module), generate session ids and reset tokens with `crypto/rand`, and set cookies with `http.SetCookie` and the `HttpOnly`, `Secure` and `SameSite` fields. An auth middleware reads the cookie or bearer token, verifies it, and stores the user in the request context with `context.WithValue` behind an unexported key type, so handlers further down can ask who is calling. Compare secrets with `crypto/subtle.ConstantTimeCompare`, never with `==`, and keep login limits in a shared store so they hold across instances.',
   modelNote: 'A conceptual model: takeover counts, latencies and limits are illustrative, flows are slowed down, and real OIDC involves more redirects and checks (state, nonce, PKCE) than shown.',
+  thinking: {
+    model:
+      'Authentication is a chain of proofs, and the attacker picks the weakest link: the password table, the login form, the second factor, the session cookie, the token in a log, the reset email. Every credential is a bearer secret, so for each one ask how it could be copied and how long a copy keeps working.',
+    questions: [
+      'What exactly is the credential at each stage (password, code, cookie, token), and where is each copy stored?',
+      'If this credential leaked today, how long would it keep working, and how would we kill it?',
+      'Which flows can sign someone in besides the login form (reset, email change, MFA reset, support), and are they as strong?',
+      'Can the proof be relayed live by a look-alike site, or is it bound to our origin?',
+      'What does one login cost us in CPU and latency, and what happens when an attacker multiplies that by forty?',
+    ],
+    approach: [
+      'List every way an account can be entered, including recovery and support paths, not just the login form.',
+      'For each stored or transmitted secret, write down where it lives (database, cookie, log, inbox) and who can read that place.',
+      'Assume each one leaks: decide its lifetime and the single action that revokes it (delete a session, revoke a refresh family, rotate a key).',
+      'Make guessing expensive per account and per source, and measure the failure ratio so a wave is visible.',
+      'Prefer proofs that cannot be replayed or relayed (passkeys, rotated refresh tokens) over ones that only add typing.',
+    ],
+    rulesOfThumb: [
+      'Use a slow, salted password hash (argon2id, scrypt or bcrypt); a fast hash is the wrong tool even with a salt.',
+      'Revocable beats self-contained: if you use signed tokens, keep them to minutes and put revocation in the refresh token.',
+      'Recovery flows deserve the same rate limits, expiries and single-use rules as login; they are a login.',
+      'Identical responses for "no such user" and "wrong password" everywhere, including reset and sign-up. The exception is a deliberate product choice, such as a sign-up form that must say an email is taken: rate-limit that endpoint hard.',
+    ],
+    misconceptions: [
+      { myth: 'A JWT is encrypted, so it is safe to put user data in it.', reality: 'A standard JWT is only signed. Anyone holding it can read the claims; the signature only stops them changing the claims.' },
+      { myth: 'With MFA on, phishing no longer works.', reality: 'Codes and push prompts can be relayed by a live phishing proxy. Only origin-bound credentials such as passkeys resist that.' },
+      { myth: 'Logging out instantly ends any stolen credential.', reality: 'Logging out deletes server-side sessions and refresh tokens, but a signed access token someone already copied stays valid until its expiry.' },
+    ],
+    models: ['think-like-an-attacker', 'blast-radius', 'where-is-the-state'],
+  },
 }

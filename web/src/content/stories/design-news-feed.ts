@@ -68,6 +68,7 @@ export const story: Story = {
     { kind: 'heavy', label: 'merge of many timelines' },
     { kind: 'write', label: 'new post' },
     { kind: 'msg', label: 'id pushed to a feed' },
+    { kind: 'retry', label: 'redelivered post' },
     'fail',
   ],
   goals: [
@@ -77,6 +78,7 @@ export const story: Story = {
     { text: 'Why celebrities break pure push, and the hybrid fix', step: 7 },
     { text: 'Cursors instead of page numbers', step: 9 },
     { text: 'Which data is the truth, and rebuilding the rest', step: 10 },
+    { text: 'Idempotent fan-out and alerting on lag', step: 12 },
   ],
   steps: [
     {
@@ -118,7 +120,7 @@ export const story: Story = {
       chapter: 'solution',
       title: 'First draft: build the feed on request',
       body: [
-        '**Fan-out on read** (pull): when you open the app, feed-svc asks the follow graph who you follow, fetches each one\'s latest posts, merges them by time and returns the top 20. Posting is just one insert.',
+        '**Fan-out on read** (pull): when you open the app, feed-svc asks the follow graph who you follow, fetches each one\'s latest posts, merges them by time and returns the top 20. Posting is just one insert into a posts table indexed by `(author_id, created_at)` and sharded by author, so "latest posts of X" is one short index scan.',
         'Nothing is precomputed, so nothing is ever stale and nothing needs repair. At 100,000 users this is the right design, and it is how we launch.',
       ],
       callout: { kind: 'tip', text: 'Start with the design that has the fewest moving parts, then find where it breaks.' },
@@ -140,7 +142,7 @@ export const story: Story = {
       title: 'At full size, every read pays',
       body: [
         'Now scale to the real numbers: 10,000 feed loads a second, each reading 300 timelines, is about **3 million timeline reads a second**, all to show 20 posts that barely changed since the last open.',
-        'The posts database is on fire and feed loads take seconds. Meanwhile writes, the rare operation, cost almost nothing. The work is on the wrong side.',
+        'The posts database is on fire and feed loads take seconds. Worse, those 300 reads land on many shards and the feed waits for the **slowest** of them, so one sluggish shard slows almost every feed. Meanwhile writes, the rare operation, cost almost nothing. The work is on the wrong side.',
       ],
       callout: { kind: 'warn', text: 'When reads far outnumber writes, doing the expensive part at read time multiplies it by the read rate.' },
       changes: ['~ Feed loads 100k/day → 900M/day', '~ Post DB reads → ~3.1M/s', '~ Feed p99 120 ms → 2.4 s'],
@@ -219,9 +221,13 @@ export const story: Story = {
       short: 'Celebrity',
       chapter: 'problem',
       title: 'Case: one post, thirty million deliveries',
+      predict: {
+        question: 'Rio has 30 million followers and posts. Under pure push, what happens to a post Maya writes one second later?',
+        hint: 'Both posts go through the same queue and the same fan-out workers.',
+      },
       body: [
         'Averages hide the tail. Most accounts have a few hundred followers, but a few thousand have millions. Rio, a singer with **30 million followers**, posts during a live show.',
-        'Push turns that one post into 30 million list writes. At our fan-out capacity that is well over a minute of work for one post. Other big accounts post during the same show, everyone else\'s posts wait in the queue behind them, and Maya\'s friends see her post six minutes late.',
+        'Push turns that one post into 30 million list writes. At our fan-out capacity that is well over a minute of work for one post. Other big accounts post during the same show, everyone else\'s posts wait in the queue behind them, and Maya\'s friends see her post six minutes late. It is the **hot key** problem again: one key far heavier than the rest, in a design tuned for the average.',
       ],
       callout: { kind: 'warn', text: 'A design sized for the average account can be broken by one account in the tail.' },
       changes: ['+ Celebrity account, 30M followers', '~ Queue backs up', '~ Post to feed ~2 s → ~6 min'],
@@ -313,6 +319,9 @@ func merge(a, b []int64, limit int) []int64 {
       short: 'Cursors',
       chapter: 'technique',
       title: 'Scrolling: cursors, not page numbers',
+      predict: {
+        question: 'You read page 1 and three new posts arrive at the top. If page 2 means "skip 20, take 20", what do you see?',
+      },
       body: [
         'With `?page=2` the server skips the first 20 items. But new posts arrive at the top while you scroll, everything shifts down, and page 2 repeats posts you just saw.',
         'A **cursor** says where you stopped instead: "posts older than id 9017". New posts at the top do not move that point. The server hands it back as an opaque token, so clients cannot depend on what is inside.',
@@ -356,9 +365,13 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request) {
       short: 'Cache lost',
       chapter: 'case',
       title: 'Case: the feed cache is wiped',
+      predict: {
+        question: 'Every feed list in the cache is gone. Did we lose any user data, and what is the real danger in the next five minutes?',
+        hint: 'Ask which data is the source of truth and which was computed from it.',
+      },
       body: [
         'A bad config push restarts the feed cache cluster and every list is gone. Nothing is lost for good: posts and follows live in their databases. The feed lists were always **derived data**, a convenience we can rebuild.',
-        'But rebuilding 150 million feeds at once would flatten the databases. So feed-svc rebuilds a list only when its owner opens the app, allows at most 500 rebuilds at a time, and collapses duplicate requests for the same user into one. For a few minutes feeds are slower; then the cache is warm again.',
+        'But rebuilding 150 million feeds at once would flatten the databases. So feed-svc rebuilds a list only when its owner opens the app, allows at most 500 rebuilds at a time, and collapses duplicate requests for the same user into one. Users who wait past the limit get a thinner feed (celebrity posts plus a few close follows) instead of an error. For a few minutes feeds are slower; then the cache is warm again.',
       ],
       callout: { kind: 'insight', text: 'Know which data is the truth and which is derived. You can be relaxed about the second only because you are strict about the first.' },
       changes: ['− Feed lists lost', '+ Lazy rebuild on open', '+ At most 500 rebuilds at once', '~ p99 45 ms → 600 ms for a few minutes'],
@@ -386,6 +399,7 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request) {
       body: [
         'Because lists hold ids, deleting a post does not touch 300 or 30 million lists. The post is marked deleted at the source; hydration finds it gone and simply skips it, then fills the page from the next ids.',
         'Unfollow works the same way: filter that author out at read time and let old ids age out of the list. Pushing deletes everywhere would cost as much as the original fan-out.',
+        'Privacy rides on the same rule. An id was pushed under yesterday\'s permissions, so hydration checks today\'s: a post from an account that has since blocked you, or gone private, is dropped at read time. Never trust a precomputed list for access control.',
       ],
       changes: ['~ Deleted posts skipped at hydration', '~ Unfollows filtered at read time'],
       metrics: { p99: 45, dbReads: 15000, fanout: 65000, lag: '~2 s' },
@@ -399,11 +413,40 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request) {
       },
     },
     {
+      short: 'Redelivery',
+      chapter: 'case',
+      title: 'Case: a worker dies mid fan-out',
+      body: [
+        'Lena, with 200,000 followers, posts. A fan-out worker writes the id into 120,000 feeds, then its machine is replaced. It never acked the queue, so the post is delivered again and another worker starts from the first page. With a plain list prepend, 120,000 people would see post 9041 twice.',
+        'So make the write **idempotent**: store each feed as a set ordered by post id (a Redis sorted set, for example). Adding an id that is already there changes nothing, and a late or out-of-order delivery still lands in the right place. Trim to 500 after each add, ack only after the last follower page, and keep the last finished page with the message so a retry resumes instead of starting over.',
+        'Then measure what users feel: **post-to-feed lag**. Alert on the age of the oldest message in the queue, not on its length, and give large-but-not-celebrity accounts their own lane so they cannot starve everyone else.',
+      ],
+      callout: { kind: 'warn', text: 'Queues deliver at least once. If running a message twice would show something twice, the bug is in the receiver.' },
+      changes: ['+ Redelivery after a worker crash', '~ Feed lists → sets ordered by post id', '+ Ack after the last follower page', '+ Alert on oldest message age'],
+      metrics: { p99: 45, dbReads: 15000, fanout: 66000, lag: '~4 s' },
+      scene: {
+        entities: ents(pushIds, {
+          author: { label: 'Lena', sub: '200k followers' },
+          queue: { tags: [{ text: 'redelivered: 9041', tone: 'amber', icon: 'replay' }] },
+          fanout: { state: 'slow', tags: [{ text: 'resume at page 121', icon: 'list' }] },
+          feedcache: { tags: [{ text: '9041 present → no-op', tone: 'green', icon: 'check' }] },
+        }),
+        links: links(pushLinks),
+        flows: [
+          { route: ['ap', 'pd'], kind: 'write', rate: 0.4 },
+          { route: ['pq', 'qf'], kind: 'retry', rate: 0.8 },
+          { route: ['fc'], kind: 'msg', rate: 1.6 },
+          { route: ['fg'], kind: 'req', rate: 0.5, back: true },
+          ...readPath(2),
+        ],
+      },
+    },
+    {
       short: 'Recap',
       chapter: 'recap',
       title: 'The finished design',
       body: [
-        'Numbers first: reads beat writes 22 to 1 and each feed draws on 300 sources, so work moves to write time. Posts are pushed as ids into per-user lists and hydrated in one batch; celebrities are pulled and merged at read time; idle users are skipped and rebuilt on return; cursors keep scrolling stable; and because the lists are derived, losing them costs minutes, not data.',
+        'Numbers first: reads beat writes 22 to 1 and each feed draws on 300 sources, so work moves to write time. Posts are pushed as ids into per-user lists and hydrated in one batch; celebrities are pulled and merged at read time; idle users are skipped and rebuilt on return; cursors keep scrolling stable; permissions are checked at read time; fan-out writes are idempotent and watched by lag; and because the lists are derived, losing them costs minutes, not data.',
         'Next, a system that cannot be late or approximate at all: **Design a Chat System**.',
       ],
       metrics: { p99: 45, dbReads: 15000, fanout: 65000, lag: '~2 s' },
@@ -417,5 +460,33 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request) {
   lessons: ['b8-design-news-feed', 'b1-est-back-of-envelope', 'l4-fan-out-fan-in', 'b3-access-redis-structures', 'b2-api-pagination-idempotency', 'b5-cache-invalidation-stampede'],
   goTakeaway:
     'In Go the push path is a consumer that reads posts from a queue and fans out with goroutines bounded by a semaphore channel (or `errgroup` with `SetLimit`), paging through followers so memory stays flat. The read path is a handler that reads a list of `int64` ids, hydrates them with one batched cache call, merges in celebrity posts with a simple newest-first merge, and returns an opaque cursor. When the cache is cold, `golang.org/x/sync/singleflight` collapses concurrent rebuilds for the same user and a buffered channel caps how many rebuilds run at once.',
+  thinking: {
+    model: 'A feed is a question of *when* to do the work: when a post is written, or when a feed is read. Put the expensive part on the side that runs less often, and give the skewed cases (celebrities, idle users) a path of their own.',
+    questions: [
+      'How many reads per write, and how many sources does one feed draw from?',
+      'Which side runs more often, and can the expensive work move to the other side?',
+      'What does the tail look like: who has millions of followers, and who never comes back?',
+      'Which data is the source of truth, and which is derived and can be rebuilt?',
+      'How late may a post be, and how will we know when it is later than that?',
+    ],
+    approach: [
+      'Size feed loads, posts, follows and followers before choosing push or pull.',
+      'Start with pull, cost its reads at full size, and find where it breaks.',
+      'Move work to write time, store ids only, and hydrate each page in one batch.',
+      'Look at the distribution, not the average: split celebrities and idle users onto their own paths.',
+      'Make every fan-out write safe to repeat, and plan how to rebuild derived data without a stampede.',
+    ],
+    rulesOfThumb: [
+      'When reads outnumber writes 10 to 1 or more, precompute at write time, unless one write fans out to millions.',
+      'Keep references in per-user structures and one copy of the real object.',
+      'Use cursors, not offsets, for any list that grows at the top.',
+      'Anything a queue can redeliver must be idempotent where it lands.',
+    ],
+    misconceptions: [
+      { myth: 'Fan-out on write is simply the faster design.', reality: 'It makes reads cheap but makes one celebrity post cost millions of writes. Real feeds end up hybrid.' },
+      { myth: 'Losing the feed cache means losing user data.', reality: 'Feed lists are derived from posts and follows. The danger is everyone rebuilding at once, not data loss.' },
+    ],
+    models: ['read-write-ratio', 'tails-not-averages', 'assume-it-happens-twice'],
+  },
   modelNote: 'A conceptual model: user counts, ratios, sizes and latencies are illustrative round numbers, the fan-out is drawn as a few packets instead of thousands, and timings are slowed down so they can be followed.',
 }

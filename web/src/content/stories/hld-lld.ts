@@ -188,9 +188,14 @@ export const story: Story = {
       short: 'Trade-offs',
       chapter: 'tradeoff',
       title: 'Every arrow is a decision',
+      predict: {
+        question: 'The first sketch sends the confirmation email inside the booking request. What happens to booking when the mail provider is slow for an hour, or down?',
+        hint: 'Follow one booking request and add up everything it waits for.',
+      },
       body: [
         '**SQL or a key-value store?** A key-value store would scale further, but we need a uniqueness rule across desk and day plus transactions, and our numbers are small. Postgres wins; we give up easy horizontal scaling we do not need.',
         '**Email inside the request or after it?** Nobody needs the email before the booking screen says "done". So the service writes an event to a queue and a separate notifier sends it. We give up "email guaranteed before the reply" and gain a fast booking and a mail outage that no longer breaks booking.',
+        'That arrow raises a low-level question at once: the booking row and the event go to two different systems, so one can succeed while the other fails. A common answer is an **outbox** table written in the same transaction as the booking and relayed to the queue afterwards. Delivery becomes at-least-once, so the notifier must cope with seeing an event twice.',
       ],
       callout: { kind: 'insight', text: 'For each box and arrow, be ready to name the alternative you rejected and what you gave up.' },
       changes: ['+ Queue of booking events', '+ Notifier worker', '~ Mail moves off the request path', '~ p95 420 ms → 70 ms'],
@@ -321,6 +326,10 @@ func (b *Booking) MoveTo(s Status) error {
       short: 'Race',
       chapter: 'problem',
       title: 'Edge case: the same desk, the same second',
+      predict: {
+        question: 'Each replica runs "SELECT: is desk 14 free?" and then "INSERT the booking". Ana and Ben tap desk 14 at the same second on different replicas. What can happen?',
+        hint: 'Interleave the four statements: both SELECTs first, then both INSERTs.',
+      },
       body: [
         'Monday, 08:59:59. Ana and Ben both tap desk 14 for Tuesday. Their requests hit different replicas. Each replica asks "is desk 14 free?", hears "yes", and inserts a booking.',
         'Both get a green tick. On Tuesday two people walk up to one desk. The HLD looked fine; the bug is in how one function talks to the database.',
@@ -402,6 +411,10 @@ func (b *Booking) MoveTo(s Status) error {
       short: 'Retries',
       chapter: 'case',
       title: 'Case: a retry crosses both levels',
+      predict: {
+        question: 'Ana\'s booking is saved, but the reply is lost and her app retries the same request. With the unique constraint in place, what does she see?',
+        hint: 'The database cannot tell "Ana again" from "someone else" unless the request says so.',
+      },
       body: [
         'Ana books from a train. Her request reaches the server and the booking is saved, but the reply is lost in a tunnel. The app retries. The retry hits the unique constraint and Ana is told "desk taken", by her own booking.',
         'The HLD said "clients retry on timeout". The LLD has to make that safe. The app sends an `Idempotency-Key` header; the service stores the key with the result in the same transaction, and a repeat with the same key gets the original `201` back.',
@@ -427,6 +440,7 @@ func (b *Booking) MoveTo(s Status) error {
       body: [
         'A good design session switches levels on purpose. Start with the brief and the numbers. Agree the API and the data model. Draw the boxes. Then zoom into the one or two boxes where the risk is, here the booking rules, and finish by breaking things: what if this dies, what if that retries?',
         'The common mistake is starting at the wrong level: arguing about package names before anyone knows whether email is synchronous, or drawing twenty boxes for a system one Go binary could run.',
+        'Write the result down as a short design doc: the requirements and numbers, the diagram, each decision with the alternative you rejected, and the operational side. Which metrics and alerts tell you it is healthy, how it rolls out, and what it costs. A reviewer can disagree with a written trade-off; nobody can review a decision that only lived in a meeting.',
       ],
       callout: { kind: 'tip', text: 'The next three stories follow this order: brief, numbers, API, data, boxes, deep dives, failures.' },
       changes: ['~ Tags show the order of the session'],
@@ -454,5 +468,36 @@ func (b *Booking) MoveTo(s Status) error {
   lessons: ['b8-sd-method', 'b2-arch-clean-dependency-rule', 'l3-di-constructor', 'l2-interface-design', 'l5-repository', 'b2-api-pagination-idempotency'],
   goTakeaway:
     'Go makes the low level of a design explicit. Each box in the HLD is usually one binary, and inside it a handler struct receives its dependencies through a constructor; the database, clock and event publisher sit behind small interfaces declared by the package that uses them, which is what lets `httptest` and an in-memory fake test the rules without a database. States become typed constants with one function that moves between them, edge cases become sentinel errors checked with `errors.Is`, and contracts become exported request, response and event types that you change with care.',
+  thinking: {
+    model: 'One design, two zoom levels. The high level decides what talks to what and what breaks if a box dies; the low level decides what each box does when inputs arrive at once, twice or in the wrong order. Pick the level the current risk lives at, and switch on purpose.',
+    questions: [
+      'What must the system do, and how well: latency, availability, correctness, cost?',
+      'What do the rough numbers say: is the hard part scale, or correctness, or something else?',
+      'For each arrow: is it synchronous, and what happens to the caller when the other side is slow or gone?',
+      'Which rule must never break, and where is it enforced so that every code path passes through it?',
+      'What happens when this request arrives twice, at the same time as another, or after a state has moved on?',
+      'Which contracts do other teams depend on, and how would we change one safely?',
+    ],
+    approach: [
+      'Turn the brief into functional and non-functional requirements, then estimate peak reads, writes and storage.',
+      'Draw the HLD: boxes, stores, arrows, and which arrows are synchronous. Name the alternative rejected for each.',
+      'Pin the contracts on the arrows: endpoints, status codes, event fields, versioning.',
+      'Zoom into the riskiest box: types, interfaces, states and allowed moves, schema, constraints and indexes.',
+      'Break it on purpose at both levels: concurrent requests, retries, dependency outages.',
+      'Write it down with the operational side: metrics, alerts, rollout and cost.',
+    ],
+    rulesOfThumb: [
+      'Let the numbers decide which level deserves the time; small numbers mean the risk is in the logic.',
+      'Put invariants in the database (constraints, transactions), not in a check-then-act in code.',
+      'If the HLD says "clients retry", the LLD owes an idempotency key.',
+      'Anything a user does not need before the reply can usually leave the request path.',
+      'Changing a box is a commit; changing a contract is a conversation.',
+    ],
+    misconceptions: [
+      { myth: 'Once the boxes and arrows look right, the design is done.', reality: 'Most production bugs live inside a box: races, retries and unplanned state changes the diagram never shows.' },
+      { myth: 'Low-level design means drawing class diagrams.', reality: 'In Go it is mostly small interfaces, injected dependencies, explicit states, error values and the schema, chosen to make edge cases impossible or testable.' },
+    ],
+    models: ['invariants-first', 'boundaries-and-contracts', 'estimate-first'],
+  },
   modelNote: 'A conceptual model: the company, its numbers and the latency figures are illustrative, packet rates are slowed down so they can be followed, and SQL details are described rather than tied to one driver.',
 }
