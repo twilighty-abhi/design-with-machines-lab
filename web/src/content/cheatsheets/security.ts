@@ -3,7 +3,7 @@ import type { Cheatsheet } from '../../types/cheatsheet.ts'
 export const cheatsheet: Cheatsheet = {
   part: 'security',
   title: 'Security',
-  blurb: 'Who you are, what you may do, and keeping data and secrets safe. Assume every layer can fail, so put a check at each one.',
+  blurb: 'Who you are, what you may do, keeping data and secrets safe, forgetting people properly, surviving floods and bots, and leaving a record nobody can rewrite. Assume every layer can fail, so put a check at each one.',
   sections: [
     {
       title: 'Authentication',
@@ -128,7 +128,7 @@ func checkPassword(hash []byte, pw string) bool {
               ],
             },
           ],
-          see: [{ story: 'authentication', step: 8 }, { story: 'authentication', step: 9 }],
+          see: [{ story: 'authentication', step: 9 }, { story: 'authentication', step: 10 }],
           lessons: ['b7-sec-oauth-oidc', 'l5-authn-basics'],
         },
       ],
@@ -250,7 +250,7 @@ if err := dec.Decode(&in); err != nil {
               ],
             },
           ],
-          see: [{ story: 'authorization', step: 6 }, { story: 'authorization', step: 8 }, { story: 'authorization', step: 9 }],
+          see: [{ story: 'authorization', step: 7 }, { story: 'authorization', step: 8 }, { story: 'authorization', step: 9 }, { story: 'authorization', step: 10 }],
           lessons: ['b7-sec-authz-models', 'b7-sec-threat-modeling'],
         },
       ],
@@ -273,7 +273,7 @@ if err := dec.Decode(&in); err != nil {
             },
             { kind: 'tip', text: 'First question: on which hops can someone read this request? Draw them. Every unencrypted line is a place to fix.' },
           ],
-          see: [{ story: 'encryption-secrets', step: 0 }, { story: 'encryption-secrets', step: 1 }],
+          see: [{ story: 'encryption-secrets', step: 0 }, { story: 'encryption-secrets', step: 1 }, { story: 'encryption-secrets', step: 2 }],
           lessons: ['b1-web-tls', 'b7-sec-tls-mtls'],
         },
         {
@@ -301,7 +301,7 @@ log.Fatal(srv.ListenAndServeTLS("server.crt", "server.key"))`,
               ],
             },
           ],
-          see: [{ story: 'encryption-secrets', step: 2 }],
+          see: [{ story: 'encryption-secrets', step: 3 }],
           lessons: ['b7-sec-tls-mtls', 'l7-security-web'],
         },
         {
@@ -337,7 +337,7 @@ log.Fatal(srv.ListenAndServeTLS("server.crt", "server.key"))`,
               caption: 'GCM fails loudly if anyone changed a byte. Never reuse a nonce with the same key.',
             },
           ],
-          see: [{ story: 'encryption-secrets', step: 4 }, { story: 'encryption-secrets', step: 5 }, { story: 'encryption-secrets', step: 6 }],
+          see: [{ story: 'encryption-secrets', step: 4 }, { story: 'encryption-secrets', step: 5 }, { story: 'encryption-secrets', step: 6 }, { story: 'encryption-secrets', step: 7 }],
           lessons: ['l7-security-crypto', 'b7-sec-secrets'],
         },
         {
@@ -362,7 +362,7 @@ log.Fatal(srv.ListenAndServeTLS("server.crt", "server.key"))`,
               ],
             },
           ],
-          see: [{ story: 'encryption-secrets', step: 7 }, { story: 'encryption-secrets', step: 8 }],
+          see: [{ story: 'encryption-secrets', step: 8 }, { story: 'encryption-secrets', step: 9 }],
           lessons: ['b7-sec-secrets', 'l7-secrets', 'b6-k8s-config-probes'],
         },
         {
@@ -382,8 +382,268 @@ log.Fatal(srv.ListenAndServeTLS("server.crt", "server.key"))`,
             },
             { kind: 'tip', text: 'The cheapest defence is data you never stored: drop fields you do not need, tokenize card numbers, delete on a schedule.' },
           ],
-          see: [{ story: 'encryption-secrets', step: 9 }, { story: 'authorization', step: 7 }],
+          see: [{ story: 'encryption-secrets', step: 10 }, { story: 'authorization', step: 7 }],
           lessons: ['b7-sec-threat-modeling', 'b7-sec-owasp-api'],
+        },
+      ],
+    },
+    {
+      title: 'Privacy Engineering & Data Deletion',
+      story: 'privacy-engineering',
+      cards: [
+        {
+          title: 'Every copy, and how it forgets',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Copy', 'How it forgets the person'],
+              rows: [
+                ['Primary + replicas', 'Delete (replicas follow); hide the account at once, finish in the background'],
+                ['Cache', 'Delete the key; TTLs as the backstop'],
+                ['Search index', 'Delete event through the same CDC feed that filled it'],
+                ['Topic / event log', 'Short time retention, or a tombstone on a compacted topic (counts only after compaction runs)'],
+                ['Event store kept forever', 'Never put personal data in it: ids only, or fields encrypted per user'],
+                ['Warehouse', 'Aggregates plus pseudonymous ids, not raw events'],
+                ['Logs', 'No personal data at all; short retention'],
+                ['Backups', 'Short fixed expiry, plus a **deletion ledger** of erased ids re-applied on every restore'],
+                ['Vendors (email, CRM)', 'Their deletion API, as one more step in the workflow'],
+              ],
+            },
+            { kind: 'tip', text: 'Your real worst-case deletion time is the **longest retention of any store holding personal data**. Write it down; fix the stores with no limit first.' },
+            { kind: 'list', items: ['**Classify** every column, event field and log attribute: public, internal, personal, sensitive. CI fails on a new field with no class.', 'Keep the **data map** (store, classes, owner, retention, how to erase) next to the schema, not in a wiki.'] },
+          ],
+          see: [{ story: 'privacy-engineering', step: 1 }, { story: 'privacy-engineering', step: 2 }, { story: 'privacy-engineering', step: 3 }, { story: 'privacy-engineering', step: 5 }, { story: 'privacy-engineering', step: 6 }],
+          lessons: ['b7-ops-disaster-recovery', 'b5-async-kafka-rabbitmq', 'b4-dtx-outbox-cdc'],
+        },
+        {
+          title: 'Deletion is a workflow',
+          blocks: [
+            { kind: 'steps', items: ['Record a **deletion request** (who, when, deadline); disable sign-in and hide the profile now.', 'Erase from directly reachable stores; publish `user.erased` for every other owning team.', 'Each store reports back; the request closes only when every store on the data map has.', 'Retry until done: every step **idempotent**. Alert on open requests and the **age of the oldest**, well before the legal deadline.', 'Prove it daily: a synthetic **canary user** with a unique marker, erased, then a sweep of every store for the marker.'] },
+            {
+              kind: 'code',
+              code: `type Eraser interface {
+	Erase(ctx context.Context, userID int64) error // must be idempotent
+}
+
+func eraseAll(ctx context.Context, userID int64, stores map[string]Eraser) error {
+	var errs []error
+	for name, s := range stores {
+		if err := s.Erase(ctx, userID); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", name, err))
+		}
+	}
+	return errors.Join(errs...) // nil only when every store is done
+}`,
+              caption: 'One small interface per store. `errors.Join` reports every failing store, so the next retry knows what is left.',
+            },
+            { kind: 'warn', text: 'Alert on the canary sweep, not only on the workflow. The workflow cannot report on a store it does not know about (a logging middleware, a newsletter vendor).' },
+          ],
+          see: [{ story: 'privacy-engineering', step: 4 }, { story: 'privacy-engineering', step: 9 }],
+          lessons: ['b4-dtx-outbox-cdc', 'l7-logging-production'],
+        },
+        {
+          title: 'Shred, pseudonymise, keep on purpose',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Technique', 'What it buys', 'Limit'],
+              rows: [
+                ['**Crypto-shredding**: per-user data key, wrapped by a KMS', 'Delete one key; every encrypted copy in every backup becomes unreadable', 'The key store needs short backup retention; plaintext copies made later are not covered'],
+                ['**Pseudonymisation**: HMAC of the id with a pipeline-only key', 'Joins still work; a warehouse leak names nobody directly', 'Still personal data in law: the key re-links it'],
+                ['**Anonymous aggregates**', 'No one can be singled out', 'Suppress small groups'],
+                ['**Kept on purpose** (tax, fraud, legal hold)', 'Meets the obligation', 'Only the needed fields, own retention date, tell the user'],
+              ],
+            },
+            { kind: 'code', code: `func pseudonym(key []byte, userID string) string {
+	m := hmac.New(sha256.New, key)
+	m.Write([]byte(userID))
+	return hex.EncodeToString(m.Sum(nil))
+}`, caption: 'A plain hash of the id is not a pseudonym: anyone can hash every id and match. Rotating the key orphans old pseudonyms.' },
+            { kind: 'tip', text: 'Types that hold personal data can implement `slog.LogValuer`, so `slog.Info("saved", "user", u)` logs an id, never an email.' },
+          ],
+          see: [{ story: 'privacy-engineering', step: 2 }, { story: 'privacy-engineering', step: 7 }, { story: 'privacy-engineering', step: 8 }, { story: 'privacy-engineering', step: 10 }],
+          lessons: ['l7-security-crypto', 'b7-sec-threat-modeling', 'l3-slog-advanced'],
+        },
+      ],
+    },
+    {
+      title: 'DDoS, Bots & Abuse',
+      story: 'abuse-defence',
+      cards: [
+        {
+          title: 'Match the defence to the layer',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Attack', 'Exhausts', 'Stopped by'],
+              rows: [
+                ['Volumetric (reflection, amplification)', 'Your uplink bandwidth', 'An anycast edge with far more capacity: bought, not built'],
+                ['Protocol (SYN flood)', 'Connection tables in LBs and firewalls', 'Edge terminates TCP/TLS: SYN cookies, connection limits'],
+                ['Layer 7 (valid HTTP, uncacheable)', 'App CPU, database, your cloud bill', 'Edge caching, request bounds, shedding, WAF and rate rules'],
+                ['Credential stuffing', 'Accounts, not capacity', 'Limits per account, device and network prefix; breached-password checks; passkeys or MFA'],
+                ['Scraping', 'Your data and margins', 'Accounts for bulk views, page caps, partner API keys with quotas'],
+              ],
+            },
+            { kind: 'warn', text: 'More pods do nothing against a full pipe, and a per-IP limit does nothing against 50,000 home IPs sending one request each. Pick the layer first.' },
+          ],
+          see: [{ story: 'abuse-defence', step: 1 }, { story: 'abuse-defence', step: 2 }, { story: 'abuse-defence', step: 4 }, { story: 'abuse-defence', step: 7 }, { story: 'abuse-defence', step: 8 }],
+          lessons: ['b5-cache-cdn-http', 'b7-sec-owasp-api'],
+        },
+        {
+          title: 'Make layer 7 cheap for you, costly for them',
+          blocks: [
+            { kind: 'list', items: ['**Lock the back door**: the origin accepts only the edge\'s published ranges plus proof (mTLS, or a secret header compared in constant time). Move to an IP never in public DNS.', '**Cache at the edge**: normalise query strings, drop unknown parameters, cache popular results briefly.', '**Bound every request**: set `http.Server` timeouts (the zero value has none), header and body caps, page size caps.', '**Shed early**: fixed slots for expensive endpoints; a fast `503` + `Retry-After` when full.', '**Cap autoscaling**: absorbing an attack by scaling out turns denial of service into denial of wallet.', 'Put expensive operations behind sign-in; anonymous requests trigger only cheap work.'] },
+            {
+              kind: 'code',
+              code: `searchSlots := make(chan struct{}, 64)
+
+mux.HandleFunc("GET /search", func(w http.ResponseWriter, r *http.Request) {
+	select {
+	case searchSlots <- struct{}{}:
+		defer func() { <-searchSlots }()
+	default:
+		w.Header().Set("Retry-After", "2")
+		http.Error(w, "busy", http.StatusServiceUnavailable)
+		return
+	}
+	search(w, r)
+})`,
+              caption: 'A buffered channel as a semaphore: a free slot or an instant `503`, never a growing queue.',
+            },
+          ],
+          see: [{ story: 'abuse-defence', step: 3 }, { story: 'abuse-defence', step: 5 }],
+          lessons: ['b5-traffic-load-shedding', 'l7-security-web', 'b5-scale-rate-limiting'],
+        },
+        {
+          title: 'WAF rules, bot scores, false positives',
+          blocks: [
+            { kind: 'list', items: ['**WAF**: managed rules for known exploit shapes, custom rules for your app (`q` under 100 chars, `/admin` only from VPN), rate rules at the edge.', 'Roll rules like code: **log/count mode first**, then challenge, then block. Version control and review; a WAF typo is an outage.', '**Bot score** from many signals: network (datacenter vs residential, reputation), client (TLS and HTTP/2 fingerprint vs claimed browser), behaviour (perfect timing, sequential ids).', 'Respond in steps: allow, slow, challenge, block, or serve cached data to scrapers. Verify good crawlers the way their operators document (often reverse DNS), not by User-Agent.', '**False positives**: carrier NAT puts thousands of phones behind one IP. Prefer limits on accounts, sessions and API keys; give emergency rules an expiry.'] },
+            { kind: 'tip', text: 'Dashboard: **edge requests next to origin requests**, blocks per rule, 429s per identity, login failure ratio, cost per hour, and checkout conversion by network. Rehearse the "strictest mode" runbook in a game day.' },
+          ],
+          see: [{ story: 'abuse-defence', step: 6 }, { story: 'abuse-defence', step: 7 }, { story: 'abuse-defence', step: 9 }, { story: 'abuse-defence', step: 10 }],
+          lessons: ['b8-design-rate-limiter', 'l5-rate-limiting'],
+        },
+      ],
+    },
+    {
+      title: 'Audit Logging',
+      story: 'audit-logging',
+      cards: [
+        {
+          title: 'An audit event is not a log line',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['', 'App log', 'Audit event'],
+              rows: [
+                ['Reader', 'Engineers debugging', 'Customers, security, auditors'],
+                ['Shape', 'Free-form', 'Fixed schema'],
+                ['Sampling', 'Fine when noisy', 'Never'],
+                ['Kept', 'Days to weeks', 'Months to years, by obligation'],
+                ['A missing one', 'Shrug', 'A defect'],
+              ],
+            },
+            {
+              kind: 'code',
+              code: `type AuditEvent struct {
+	ID         string    // unique, so receivers can drop duplicates
+	At         time.Time // server clock
+	Actor      string    // "user:41", "svc:payroll-sync"
+	OnBehalfOf string    // set when support acts as a customer
+	Action     string    // "payee.bank_account.update"
+	Target     string    // "payee:88"
+	TenantID   string
+	Outcome    string   // "success", "denied", "error"
+	Changed    []string // field names, not values
+	RequestID  string
+}`,
+              caption: 'Record denied attempts too. Store which fields changed, not before-and-after copies, or the audit log becomes a second database of personal data.',
+            },
+          ],
+          see: [{ story: 'audit-logging', step: 0 }, { story: 'audit-logging', step: 1 }],
+          lessons: ['l3-slog-basics', 'b7-sec-authz-models'],
+        },
+        {
+          title: 'Make it survive the people it watches',
+          blocks: [
+            { kind: 'steps', items: ['**Outbox**: insert the event in the same transaction as the change. Both commit or neither does.', 'A relay ships outbox rows in order, at least once; receivers dedupe on event id.', '**Separate** store in another account, owned by security; the relay can only append. No app role or DB admin can update or delete.', '**Hash chain**: each entry hashes its body plus the previous hash. Editing or removing one breaks every later hash.', '**Anchor**: regularly sign the latest hash and publish it elsewhere; a chain alone cannot reveal a cut-off tail.', '**WORM archive** (for example S3 Object Lock, compliance mode) with retention set by your obligations; test with short retention first, because compliance locks cannot be shortened.'] },
+            {
+              kind: 'code',
+              code: `func chainHash(prev [32]byte, body []byte) [32]byte {
+	h := sha256.New()
+	h.Write(prev[:])
+	h.Write(body)
+	var out [32]byte
+	copy(out[:], h.Sum(nil))
+	return out
+}`,
+              caption: 'Tamper-evident, not tamper-proof: deletion is still possible, but a scheduled verifier against the published anchor detects it.',
+            },
+          ],
+          see: [{ story: 'audit-logging', step: 2 }, { story: 'audit-logging', step: 3 }, { story: 'audit-logging', step: 4 }, { story: 'audit-logging', step: 5 }],
+          lessons: ['l5-outbox', 'l7-security-crypto'],
+        },
+        {
+          title: 'Who reads it, and is it working?',
+          blocks: [
+            { kind: 'list', items: ['Reading the audit log needs its own permission, and **every read is itself audited**.', 'Customers get a tenant-filtered audit page and export or stream to their SIEM; enterprise buyers ask for it.', '**Separation of duties**: operators of the system cannot alter its trail; readers of the trail cannot change the system.', 'Support "view as customer": actor, on-behalf-of, a required ticket, and an event for every **sensitive page viewed**, so a breach report can say exactly what was seen.'] },
+            { kind: 'table', head: ['Monitor', 'Catches'], rows: [['Relay lag, outbox depth', 'A stuck pipeline (the outbox keeps changes flowing meanwhile)'], ['Sequence gaps per tenant', 'Lost or deleted events'], ['Verifier last success', 'A broken chain or a dead verifier'], ['Daily audit count vs app metrics per action', 'A silent drop: a bug or an attack'], ['Sample restores from WORM', 'An archive nobody can read']] },
+          ],
+          see: [{ story: 'audit-logging', step: 6 }, { story: 'audit-logging', step: 7 }, { story: 'audit-logging', step: 8 }],
+          lessons: ['b7-sec-authz-models', 'l7-logging-production', 'b4-dtx-outbox-cdc'],
+        },
+      ],
+    },
+    {
+      title: 'Enterprise Identity: SSO & Provisioning',
+      story: 'enterprise-identity',
+      cards: [
+        {
+          title: 'SSO per tenant: SAML or OIDC',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['', 'SAML 2.0', 'OpenID Connect'],
+              rows: [
+                ['Statement', 'Signed XML assertion', 'Signed JWT ID token'],
+                ['Travels', 'Browser POSTs it to your ACS URL', 'Browser brings a code; your server swaps it (PKCE + secret) over a back channel'],
+                ['Verify', 'Signature with that tenant\'s cert, audience, recipient, time window, InResponseTo; remember assertion ids', 'Signature with the IdP\'s published keys, `iss`, `aud`, `exp`, `nonce`'],
+                ['Trap', 'XML signature wrapping: use a maintained library, never parse by hand', 'Keying users by email; use issuer + subject'],
+              ],
+            },
+            { kind: 'list', items: ['Route sign-in by email domain **only after the tenant proves the domain** (DNS TXT). Otherwise anyone could claim `gmail.com`.', 'One SSO connection record per tenant, with an **enforce SSO** switch that turns passwords off for its users.', 'Track each tenant\'s IdP signing-certificate expiry and warn their admins weeks ahead.'] },
+          ],
+          see: [{ story: 'enterprise-identity', step: 1 }, { story: 'enterprise-identity', step: 2 }, { story: 'enterprise-identity', step: 3 }, { story: 'enterprise-identity', step: 10 }],
+          lessons: ['b7-sec-oauth-oidc', 'l5-authn-basics'],
+        },
+        {
+          title: 'Joiners, movers, leavers: SCIM',
+          blocks: [
+            { kind: 'list', items: ['Just-in-time accounts only ever **add**. A disabled employee keeps every session and API token they already hold.', '**SCIM 2.0**: expose `/scim/v2/Users` and `/scim/v2/Groups`; the IdP calls them with a per-tenant bearer token on every directory change.', 'Deactivation in **one transaction**: disable the user, delete sessions, revoke personal keys, hand owned objects to a manager. Tenant-scoped and idempotent (IdPs retry and batch).', 'Only works if sessions are **revocable**: short lifetimes or a server-side store.', 'Monitor SCIM errors per tenant, time from IdP change to your change, SSO failures by reason (clock skew, expired cert).'] },
+            { kind: 'tip', text: 'Passkeys (WebAuthn) for tenants without an IdP: you store only a public key, and the credential is bound to your domain, so look-alike sites get nothing. Make recovery deliberate.' },
+          ],
+          see: [{ story: 'enterprise-identity', step: 4 }, { story: 'enterprise-identity', step: 5 }, { story: 'enterprise-identity', step: 6 }, { story: 'enterprise-identity', step: 10 }],
+          lessons: ['l5-authn-middleware', 'b7-sec-sessions-jwt'],
+        },
+        {
+          title: 'API keys with a lifecycle',
+          blocks: [
+            {
+              kind: 'code',
+              code: `func newAPIKey() (key string, hash [32]byte, err error) {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return "", hash, err
+	}
+	key = "tsk_live_" + base64.RawURLEncoding.EncodeToString(b)
+	return key, sha256.Sum256([]byte(key)), nil
+}`,
+              caption: 'Show the key once; store only the hash. A fast hash is fine for a long random key, unlike a password. The prefix lets secret scanners spot leaks.',
+            },
+            { kind: 'list', items: ['**Scope** each key and give it an **expiry**.', 'Record **last used** (time, IP; at most once a minute per key) so customers can delete keys nobody uses.', '**Rotate with overlap**: create, deploy, watch the old key\'s last-used stop moving, revoke.', 'Integrations belong to **tenant-owned service accounts**, not a person who may leave. Better: short-lived tokens via OAuth client credentials or workload identity federation.', 'Audit every create, revoke and use from a new IP.'] },
+          ],
+          see: [{ story: 'enterprise-identity', step: 7 }, { story: 'enterprise-identity', step: 8 }, { story: 'enterprise-identity', step: 9 }],
+          lessons: ['l7-secrets', 'b7-sec-authz-models'],
         },
       ],
     },
@@ -407,10 +667,16 @@ log.Fatal(srv.ListenAndServeTLS("server.crt", "server.key"))`,
                 { value: '1 RTT', label: 'TLS 1.3 full handshake (TLS 1.2 needs 2)' },
                 { value: '90 days', label: 'Let\'s Encrypt certificate lifetime; the public maximum keeps shrinking, so automate renewal' },
                 { value: '32 / 12 bytes', label: 'AES-256 key size / GCM nonce size' },
+                { value: '≤ ~1 month', label: 'GDPR expects erasure without undue delay, generally within a month; page well before' },
+                { value: 'max retention', label: 'Worst-case deletion time = longest retention of any store holding personal data' },
+                { value: '~1 in 200', label: 'Share of leaked pairs that work in a stuffing attack, thanks to reuse (illustrative)' },
+                { value: '< 5 min', label: 'Target from IdP deactivation to sessions and keys revoked via SCIM (illustrative)' },
+                { value: '32 bytes + prefix', label: 'API key: random, shown once, stored as SHA-256' },
+                { value: 'never sampled', label: 'Audit events; kept months searchable, years archived, as obligations require' },
               ],
             },
           ],
-          see: [{ story: 'authentication', step: 1 }, { story: 'encryption-secrets', step: 5 }],
+          see: [{ story: 'authentication', step: 1 }, { story: 'encryption-secrets', step: 5 }, { story: 'privacy-engineering', step: 3 }, { story: 'enterprise-identity', step: 8 }],
           lessons: ['l5-password-hashing', 'l7-security-crypto'],
         },
       ],
@@ -434,10 +700,17 @@ log.Fatal(srv.ListenAndServeTLS("server.crt", "server.key"))`,
                 { see: 'Outage when a certificate expired', likely: 'Manual renewal, no expiry alert', act: 'Automate renewal; alert 30 and 7 days out' },
                 { see: 'Internal traffic readable in a packet capture', likely: 'TLS ends at the load balancer', act: 'Re-encrypt to the backend or adopt mTLS' },
                 { see: 'A backup copy turns up outside the company', likely: 'Unencrypted snapshots, keys stored with data', act: 'Encrypt at rest with keys in a KMS; restrict snapshot access' },
+                { see: 'An erased user reappears after a restore', likely: 'Backups hold them; deletions not re-applied', act: 'Deletion ledger of ids re-applied in the restore runbook; short backup expiry' },
+                { see: 'Canary sweep finds an erased marker', likely: 'A store missing from the data map (logs, a vendor)', act: 'Add it as an eraser; stop logging bodies; redact at the logger' },
+                { see: 'Origin flooded while the edge looks calm', likely: 'Attacker found the origin IP', act: 'Accept only edge ranges plus mTLS or a secret header; new origin IP' },
+                { see: 'Pods scale 12 → 80 with no rise in orders', likely: 'Layer 7 attack on uncacheable endpoints', act: 'Edge caching, request bounds, slots per endpoint, cap autoscaling' },
+                { see: 'Audit rows missing for a known change', likely: 'Record written outside the transaction, or edited by an attacker', act: 'Outbox in the same transaction; append-only store in another account; hash chain + anchors' },
+                { see: 'Ex-employee still uses the app', likely: 'JIT accounts with no deprovisioning; long sessions; personal keys', act: 'SCIM deactivation that deletes sessions and revokes keys' },
+                { see: 'Nightly integration breaks when someone leaves', likely: 'Integration key owned by a person', act: 'Tenant-owned service account, short-lived tokens' },
               ],
             },
           ],
-          see: [{ story: 'authentication', step: 2 }, { story: 'authorization', step: 3 }, { story: 'encryption-secrets', step: 7 }],
+          see: [{ story: 'authentication', step: 2 }, { story: 'authorization', step: 3 }, { story: 'encryption-secrets', step: 8 }, { story: 'privacy-engineering', step: 6 }, { story: 'abuse-defence', step: 3 }, { story: 'enterprise-identity', step: 5 }],
           lessons: ['b7-sec-owasp-api', 'b7-sec-threat-modeling'],
         },
       ],

@@ -3,7 +3,7 @@ import type { Cheatsheet } from '../../types/cheatsheet.ts'
 export const cheatsheet: Cheatsheet = {
   part: 'reliability',
   title: 'Reliability',
-  blurb: 'Parts will fail, get slow and get flooded. Keep a spare, cap what each client can take, give up on time, retry with care, and measure what users feel.',
+  blurb: 'Parts will fail, get slow and get flooded. Keep a spare, cap what each client can take, give up on time, retry with care, measure what users feel, keep each failure small, and plan for losing a whole region.',
   sections: [
     {
       title: 'Redundancy & Failover',
@@ -76,7 +76,7 @@ for range ticker.C {
             { kind: 'steps', items: ['Write down the expected failover time and data loss (RTO, RPO).', 'Kill a zone or primary in staging, then in production during working hours.', 'Measure: detection time, promotion time, errors seen by users.', 'Fix what surprised you; repeat each quarter.'] },
             { kind: 'tip', text: 'A failover nobody has tested is a hope, not a plan. Game days turn it into a fact.' },
           ],
-          see: [{ story: 'redundancy-failover', step: 7 }, { story: 'redundancy-failover', step: 9 }],
+          see: [{ story: 'redundancy-failover', step: 7 }, { story: 'redundancy-failover', step: 10 }],
           lessons: ['b7-chaos-game-days', 'b7-ops-disaster-recovery'],
         },
       ],
@@ -164,7 +164,7 @@ if err != nil {
               caption: 'The derived context also ends when the shopper\'s own request is cancelled.',
             },
           ],
-          see: [{ story: 'timeouts-retries', step: 0 }, { story: 'timeouts-retries', step: 1 }, { story: 'timeouts-retries', step: 8 }],
+          see: [{ story: 'timeouts-retries', step: 0 }, { story: 'timeouts-retries', step: 1 }, { story: 'timeouts-retries', step: 9 }],
           lessons: ['l4-timeouts', 'l3-http-client-production'],
         },
         {
@@ -182,7 +182,7 @@ if err != nil {
             { kind: 'table', head: ['State', 'Behaviour', 'Moves when'], rows: [['Closed', 'Calls pass; failures are counted', 'Failure rate over a threshold in a window → Open'], ['Open', 'Fail fast, no calls, use plan B', 'A cool-down passes → Half-open'], ['Half-open', 'Let a few trial calls through', 'They succeed → Closed; they fail → Open']] },
             { kind: 'tip', text: 'A breaker saves the caller\'s threads and gives the dependency room to recover. Alert when one opens.' },
           ],
-          see: [{ story: 'timeouts-retries', step: 6 }],
+          see: [{ story: 'timeouts-retries', step: 6 }, { story: 'timeouts-retries', step: 7 }],
           lessons: ['b7-rel-resilience-patterns', 'l7-distributed-failure'],
         },
         {
@@ -201,7 +201,7 @@ if errors.Is(err, sql.ErrNoRows) {
               caption: 'PostgreSQL: the unique constraint picks one winner even when two retries race.',
             },
           ],
-          see: [{ story: 'timeouts-retries', step: 7 }],
+          see: [{ story: 'timeouts-retries', step: 8 }],
           lessons: ['b2-api-pagination-idempotency', 'b4-dist-sagas-idempotency'],
         },
         {
@@ -209,7 +209,7 @@ if errors.Is(err, sql.ErrNoRows) {
           blocks: [
             { kind: 'list', items: ['Cap what each dependency may use: in-flight calls, connection pool, goroutines.', 'When shipping is slow, only shipping\'s 50 slots fill; checkout keeps serving everything else.', 'Separate pools for critical and best-effort work (checkout vs recommendations).'] },
           ],
-          see: [{ story: 'timeouts-retries', step: 9 }],
+          see: [{ story: 'timeouts-retries', step: 10 }],
           lessons: ['b7-res-bulkheads-degradation', 'l4-errgroup-semaphore'],
         },
       ],
@@ -269,8 +269,130 @@ if err != nil {
           blocks: [
             { kind: 'steps', items: ['Declare it, name an incident lead, open one channel.', '**Mitigate first**: roll back the last change, fail over, shed load, turn off a flag.', 'Ask "what changed?": deploys, config, traffic, dependencies. Put deploy markers on graphs.', 'Confirm recovery on the SLI, not on a hunch.', 'Blameless post-mortem: timeline, impact, causes, owned action items with dates.'] },
           ],
-          see: [{ story: 'observability', step: 7 }, { story: 'observability', step: 8 }],
+          see: [{ story: 'observability', step: 8 }, { story: 'observability', step: 9 }],
           lessons: ['b7-ops-incident-response', 'l7-postmortems'],
+        },
+      ],
+    },
+    {
+      title: 'Metastable Failures & Cells',
+      story: 'metastable-failures',
+      cards: [
+        {
+          title: 'Trigger, loop, stuck',
+          blocks: [
+            { kind: 'list', items: ['A **trigger** (failover, deploy, spike, GC pause) pushes the system into overload. Triggers are ordinary; you cannot prevent them all.', 'A **sustaining effect** keeps it there after the trigger ends. The failure now feeds itself.', 'Leaving needs load far **below** the level that tipped it (hysteresis), or a change that breaks the loop.', 'Efficiency and fragility travel together: a 95% cache hit rate means the database is sized for 5% of traffic.'] },
+            {
+              kind: 'table',
+              head: ['Loop', 'How it feeds itself', 'Signature'],
+              rows: [
+                ['Retry amplification', 'Slow replies cause retries; retries keep replies slow. 3 tries at 2 layers = 9 calls per tap', 'Throughput far above what users send'],
+                ['Dead work in queues', 'Servers finish requests whose callers already gave up', 'Goodput collapses while CPU stays busy'],
+                ['Cold cache', 'DB slow → cache fills time out → cache stays cold → DB stays slow', 'Hit rate stuck low after a restart'],
+              ],
+            },
+            { kind: 'tip', text: 'Graph **goodput next to throughput**, per cell. A widening gap between them is the fingerprint of a loop that has formed.' },
+          ],
+          see: [{ story: 'metastable-failures', step: 0 }, { story: 'metastable-failures', step: 2 }, { story: 'metastable-failures', step: 3 }, { story: 'metastable-failures', step: 4 }],
+          lessons: ['l7-reliability-overload', 'b7-rel-resilience-patterns'],
+        },
+        {
+          title: 'Break the loop',
+          blocks: [
+            { kind: 'steps', items: ['Retry in **one layer** (nearest the user) with a **retry budget** (~10% extra) and jittered backoff. Budget spent: fail fast.', 'Pass deadlines down with `context`; **drop queued work** whose deadline has passed instead of serving it late.', '**Shed** early and cheaply (a fast `503`) rather than accept work you will finish too late.', '**Coalesce** cache misses per key, **serve stale** when a refill fails, cap DB concurrency with a semaphore.', 'Warm on purpose: restart cache nodes one at a time; load test with an empty cache.'] },
+            {
+              kind: 'code',
+              code: `var fills singleflight.Group
+
+func (s *Server) menu(ctx context.Context, id string) (any, error) {
+	if m, ok := s.cache.Get(id); ok {
+		return m, nil
+	}
+	v, err, _ := fills.Do(id, func() (any, error) {
+		// One fill for all waiters, with its own timeout.
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+		defer cancel()
+		return s.loadAndFill(ctx, id)
+	})
+	return v, err
+}`,
+              caption: '`golang.org/x/sync/singleflight`: 500 misses on one menu become one query. `WithoutCancel` stops one impatient caller cancelling the fill for everyone.',
+            },
+            { kind: 'warn', text: 'Adding servers mid-meltdown often fails: new instances start with cold caches and pools and fail health checks under the same overload.' },
+          ],
+          see: [{ story: 'metastable-failures', step: 3 }, { story: 'metastable-failures', step: 5 }, { story: 'metastable-failures', step: 6 }],
+          lessons: ['b5-cache-invalidation-stampede', 'b5-traffic-load-shedding', 'l4-context-cancel'],
+        },
+        {
+          title: 'Shrink the blast radius',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Tool', 'What it does', 'Watch out'],
+              rows: [
+                ['**Cells**', 'Full independent copies of the stack, each serving a fixed slice of customers behind a thin router', 'Biggest customer must fit in one cell; the router must stay boring'],
+                ['**Shuffle sharding**', 'Each customer gets its own random pair of workers; with 8 workers there are 28 pairs', 'Store assignments so adding a worker does not reshuffle everyone'],
+                ['**Static stability**', 'The data plane keeps serving on the last known state when the control plane is down', 'Needs headroom already provisioned, not an autoscaler during the outage'],
+              ],
+            },
+            { kind: 'list', items: ['Cells also give safe deploys (one cell first) and a fixed maximum size you can load test exactly.', 'Ask of every dependency: if it vanished now, would requests keep flowing on yesterday\'s state? Config, discovery, auth keys and DNS are the usual suspects.', 'Game day: push a cell past capacity, remove the overload, and check it recovers **by itself**. Keep a runbook step for when it does not: shed hard, retries off, ramp back.'] },
+          ],
+          see: [{ story: 'metastable-failures', step: 7 }, { story: 'metastable-failures', step: 8 }, { story: 'metastable-failures', step: 9 }, { story: 'metastable-failures', step: 10 }, { story: 'metastable-failures', step: 11 }],
+          lessons: ['b7-res-bulkheads-degradation', 'b7-chaos-engineering'],
+        },
+      ],
+    },
+    {
+      title: 'Going Multi-region',
+      story: 'multi-region',
+      cards: [
+        {
+          title: 'Pick the shape',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Shape', 'RPO', 'RTO', 'Helps latency?', 'Main risk'],
+              rows: [
+                ['One region, backups copied away', 'Hours', 'Hours', 'No', 'Restore never rehearsed'],
+                ['Active-passive standby region', 'Replication lag (~seconds)', 'Minutes, if practised', 'No', 'Split brain without fencing'],
+                ['Active-active, tenant **home region**', 'Lag, per tenant', 'Minutes', 'Yes', 'Directory and routing bugs'],
+                ['Multi-leader, write anywhere', 'Lag + lost conflicts', 'Low', 'Yes', 'Last-writer-wins drops data silently'],
+              ],
+            },
+            { kind: 'tip', text: 'Write down **RTO and RPO first**; they pick the row. Many products meet their targets with several zones in one region plus tested cross-region backups.' },
+            { kind: 'warn', text: 'Zones protect against a building failing. They do not move you closer to users, and they share the region\'s control plane.' },
+          ],
+          see: [{ story: 'multi-region', step: 0 }, { story: 'multi-region', step: 1 }, { story: 'multi-region', step: 2 }, { story: 'multi-region', step: 3 }, { story: 'multi-region', step: 6 }],
+          lessons: ['b7-res-redundancy-failover', 'b4-repl-multi-leader-leaderless', 'b4-cons-eventual-crdts'],
+        },
+        {
+          title: 'Home regions, residency, read-your-writes',
+          blocks: [
+            { kind: 'list', items: ['A small **tenant directory** (tenant id → home region) holds no customer data, so every region keeps a local copy.', 'A request that lands in the wrong region is forwarded **one hop** to the tenant\'s home; a header stops ping-pong while the directory changes.', '**Residency** is legal, not technical, and covers every copy: replicas, backups, logs, analytics exports, search indexes, support tools.', '**Read local, write home**: reference data replicated read-only everywhere; tenant writes only at home.', 'Decide staleness **per screen**. After a write, pin that user\'s reads home for a few seconds, or read only from a replica that has caught up.'] },
+            {
+              kind: 'code',
+              code: `func (r *Router) baseURL(tenantID string, write bool, lastWrite time.Time) string {
+	home := r.dir.Home(tenantID) // in-memory copy, refreshed in the background
+	if write || time.Since(lastWrite) < 5*time.Second {
+		return r.regionURL[home]
+	}
+	return r.regionURL[r.local]
+}`,
+              caption: 'Writes go home; recent writers read home; everyone else reads locally. The 5 s window is illustrative: set it from measured replica lag.',
+            },
+          ],
+          see: [{ story: 'multi-region', step: 3 }, { story: 'multi-region', step: 4 }, { story: 'multi-region', step: 5 }],
+          lessons: ['b4-dist-cap-consistency', 'l3-middleware-pattern'],
+        },
+        {
+          title: 'Evacuate a region',
+          blocks: [
+            { kind: 'steps', items: ['Declare the incident; run the evacuation runbook.', '**Fence** the failing region so it stops accepting writes: two primaries for one tenant is worse than downtime.', 'Promote the standby copies; flip those tenants\' home in the directory.', 'Shift geo DNS. Some resolvers hold answers past the TTL, so the old edge answers with a redirect or a clear error.', 'Record the writes that existed only in the old region (the last seconds of lag) and reconcile them later.'] },
+            { kind: 'list', items: ['**N−1 headroom**: with 2 regions each runs under ~50%; with 3, under ~67%. Include DB connections, third-party limits and cloud quotas.', '**Static stability**: deploy pipeline, flags and scaling scripts must not live only in the failing region.', '**Cost**: duplicated fleets, idle headroom and per-GB cross-region transfer. Keep requests in-region by default.'] },
+            { kind: 'tip', text: 'Evacuate on a calendar, on a normal weekday, with real traffic. Watch per-region SLOs and alert when one region drifts from the others.' },
+          ],
+          see: [{ story: 'multi-region', step: 7 }, { story: 'multi-region', step: 8 }, { story: 'multi-region', step: 9 }, { story: 'multi-region', step: 10 }],
+          lessons: ['b7-ops-disaster-recovery', 'b7-chaos-game-days', 'l4-rwmutex'],
         },
       ],
     },
@@ -314,6 +436,24 @@ if err != nil {
           see: [{ story: 'timeouts-retries', step: 4 }, { story: 'timeouts-retries', step: 5 }, { story: 'observability', step: 6 }],
           lessons: ['b7-rel-resilience-patterns', 'b7-obs-alerting'],
         },
+        {
+          title: 'Blast radius and regions',
+          blocks: [
+            {
+              kind: 'numbers',
+              items: [
+                { value: '3 × 3 = 9', label: 'Calls per user action when two layers each try three times' },
+                { value: '28 pairs', label: 'Distinct worker pairs from 8 workers; ~1 in 28 customers shares both of a poison customer\'s workers' },
+                { value: '1 / cells', label: 'Share of customers one cell failure reaches (a third with 3 cells, far less with dozens)' },
+                { value: '~50% / ~67%', label: 'Max steady load per region with 2 / 3 active regions (N−1 rule)' },
+                { value: '~100+ ms', label: 'Round trip between distant continents; set by distance, not code (order of magnitude)' },
+                { value: 'RPO = lag', label: 'With async replication, data at risk is the lag at the moment the region dies, never zero' },
+              ],
+            },
+          ],
+          see: [{ story: 'metastable-failures', step: 2 }, { story: 'metastable-failures', step: 9 }, { story: 'multi-region', step: 2 }, { story: 'multi-region', step: 7 }],
+          lessons: ['l7-reliability-overload', 'b7-res-redundancy-failover'],
+        },
       ],
     },
     {
@@ -337,10 +477,17 @@ if err != nil {
                 { see: 'Pages every night, nobody acts', likely: 'Alerts on causes (CPU, disk) not symptoms', act: 'Page on SLO burn rate; demote the rest to dashboards' },
                 { see: 'Metrics bill or memory explodes', likely: 'High-cardinality labels (user id, URL with ids)', act: 'Bound label values; ids go in traces and logs' },
                 { see: 'Error spike right after a deploy', likely: 'The change', act: 'Roll back first, investigate after' },
+                { see: 'Trigger is gone but the outage continues', likely: 'Metastable loop: retries or queued dead work sustain the overload', act: 'Shed hard, switch retries off, drop expired work, then ramp traffic back' },
+                { see: 'Throughput far above user traffic, goodput near zero', likely: 'Retry amplification across layers', act: 'One retry layer with a budget; honour deadlines in queues' },
+                { see: 'Database drowns after a cache restart', likely: 'Cold cache stampede that cannot refill', act: 'Coalesce misses, serve stale, cap DB concurrency, warm one node at a time' },
+                { see: 'One customer\'s bad input takes every server down', likely: 'One shared pool: blast radius 100%', act: 'Cells per customer slice; shuffle sharding inside a cell' },
+                { see: 'Region failover stalls', likely: 'Tooling or config service lived in the failing region', act: 'Static stability: local copies, multi-region control plane, pre-provisioned capacity' },
+                { see: 'Saved item missing on the next page', likely: 'Read from a lagging replica in another region', act: 'Pin reads home briefly after a write' },
+                { see: 'Two users both saw "saved", one edit is gone', likely: 'Multi-leader last-writer-wins', act: 'Home-region writes, mergeable types, or synchronous consensus' },
               ],
             },
           ],
-          see: [{ story: 'timeouts-retries', step: 3 }, { story: 'rate-limiting', step: 4 }, { story: 'observability', step: 7 }],
+          see: [{ story: 'timeouts-retries', step: 3 }, { story: 'rate-limiting', step: 4 }, { story: 'observability', step: 7 }, { story: 'metastable-failures', step: 2 }, { story: 'multi-region', step: 9 }],
           lessons: ['l7-reliability-overload', 'b7-ops-incident-response'],
         },
       ],

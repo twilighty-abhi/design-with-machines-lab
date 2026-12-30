@@ -3,7 +3,7 @@ import type { Cheatsheet } from '../../types/cheatsheet.ts'
 export const cheatsheet: Cheatsheet = {
   part: 'architecture',
   title: 'Architecture',
-  blurb: 'How to cut a system into pieces, how the pieces find each other, how one business action spans several of them, and how to crunch data in bulk or as it flows.',
+  blurb: 'How to cut a system into pieces, how the pieces find each other, how one business action spans several of them, how to crunch data in bulk or as it flows, and how to run processes that last for weeks.',
   sections: [
     {
       title: 'Monolith vs Microservices',
@@ -23,7 +23,7 @@ export const cheatsheet: Cheatsheet = {
             },
             { kind: 'tip', text: 'First question: **what hurts today?** Split for a reason you can name (release coupling, a part that scales differently, a different failure budget), not for fashion.' },
           ],
-          see: [{ story: 'monolith-microservices', step: 0 }, { story: 'monolith-microservices', step: 1 }, { story: 'monolith-microservices', step: 9 }],
+          see: [{ story: 'monolith-microservices', step: 0 }, { story: 'monolith-microservices', step: 1 }, { story: 'monolith-microservices', step: 10 }],
           lessons: ['b2-arch-monolith-microservices', 'l7-microservices-when'],
         },
         {
@@ -64,7 +64,7 @@ type Service interface {
             { kind: 'list', items: ['**Each service owns its data.** Others ask through its API or listen to its events, never read its tables.', 'A page that joined three tables now needs three services: avoid N calls per row.', 'Fixes: batch endpoints (`List(ids)`), a composing gateway, or a **local read copy** kept fresh by events.', 'Make the event consumer an upsert so duplicate delivery is harmless.'] },
             { kind: 'table', head: ['Smell', 'Means'], rows: [['Services that must deploy together', 'A distributed monolith: worst of both'], ['Service reads another\'s tables', 'Hidden coupling; schema changes break neighbours'], ['Chatty call chains per request', 'Wrong boundaries, or missing read models']] },
           ],
-          see: [{ story: 'monolith-microservices', step: 4 }, { story: 'monolith-microservices', step: 6 }, { story: 'monolith-microservices', step: 7 }, { story: 'monolith-microservices', step: 8 }],
+          see: [{ story: 'monolith-microservices', step: 4 }, { story: 'monolith-microservices', step: 5 }, { story: 'monolith-microservices', step: 7 }, { story: 'monolith-microservices', step: 8 }, { story: 'monolith-microservices', step: 9 }],
           lessons: ['b2-found-coupling-cohesion', 'b2-comm-event-driven'],
         },
         {
@@ -72,7 +72,7 @@ type Service interface {
           blocks: [
             { kind: 'list', items: ['A function call (nanoseconds) becomes a network call (around a millisecond) that can fail, time out or arrive twice.', 'Every call needs a timeout, retry policy, auth, tracing and metrics.', 'Conway\'s law: the system mirrors team communication. Shape teams and services together.'] },
           ],
-          see: [{ story: 'monolith-microservices', step: 5 }, { story: 'monolith-microservices', step: 9 }],
+          see: [{ story: 'monolith-microservices', step: 6 }, { story: 'monolith-microservices', step: 10 }],
           lessons: ['b4-fund-why-distributed', 'l7-distributed-failure'],
         },
       ],
@@ -189,7 +189,7 @@ ready.Store(true)`,
               caption: 'Undo completed steps in reverse. Save progress after each step.',
             },
           ],
-          see: [{ story: 'sagas', step: 4 }],
+          see: [{ story: 'sagas', step: 4 }, { story: 'sagas', step: 8 }],
           lessons: ['b4-dist-sagas-idempotency'],
         },
         {
@@ -198,7 +198,7 @@ ready.Store(true)`,
             { kind: 'list', items: ['**Idempotent**: the same request twice has one effect. Send an idempotency key on every call, the same one on every retry.', '**Compensatable**: an undo that is a business action (refund, release stock), not a database rollback.', '**Timeout means unknown**: ask the other side, or retry with the same key. Never assume failure.', '**Outbox**: save the state change and the event in one local transaction; a relay publishes it.', '**Semantic lock**: mark records `PENDING` so other features leave half-done work alone.'] },
             { kind: 'warn', text: 'Compensations can fail too. Retry them, and route the ones that keep failing to a human with full context.' },
           ],
-          see: [{ story: 'sagas', step: 6 }, { story: 'sagas', step: 7 }, { story: 'sagas', step: 8 }, { story: 'sagas', step: 9 }],
+          see: [{ story: 'sagas', step: 6 }, { story: 'sagas', step: 7 }, { story: 'sagas', step: 9 }, { story: 'sagas', step: 10 }],
           lessons: ['b4-dtx-outbox-cdc', 'l5-outbox', 'b4-msg-delivery-semantics'],
         },
       ],
@@ -266,7 +266,7 @@ for p := range partials { // reduce
             { kind: 'list', items: ['Delivery over a network is at-least-once. A crash between "update counts" and "save checkpoint" replays events.', '"Exactly-once" means **effectively once**: replay is harmless because the sink is idempotent or the output and the checkpoint commit together.', 'Write absolute values (`count = 42` for this window) instead of increments (`count = count + 1`).'] },
             { kind: 'tip', text: 'Watch **consumer lag** (newest event minus last processed). Rising lag: add partitions and consumers, or make each event cheaper.' },
           ],
-          see: [{ story: 'batch-stream', step: 7 }, { story: 'batch-stream', step: 8 }],
+          see: [{ story: 'batch-stream', step: 7 }, { story: 'batch-stream', step: 8 }, { story: 'batch-stream', step: 9 }],
           lessons: ['b4-msg-delivery-semantics', 'b4-msg-ordering-partitions'],
         },
         {
@@ -274,8 +274,88 @@ for p := range partials { // reduce
           blocks: [
             { kind: 'list', items: ['**HyperLogLog**: unique counts in kilobytes, about 1–2% error.', '**Count-min sketch**: top-N and frequencies in fixed memory.', 'Run stream for fast approximate numbers and batch for exact ones that replace them later.'] },
           ],
-          see: [{ story: 'batch-stream', step: 9 }],
+          see: [{ story: 'batch-stream', step: 10 }],
           lessons: ['b5-async-stream-processing'],
+        },
+      ],
+    },
+    {
+      title: 'Durable Workflows',
+      story: 'durable-workflows',
+      cards: [
+        {
+          title: 'Sweeper or engine',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['', 'Goroutine + `time.Sleep`', 'Status column + sweeper', 'Workflow engine'],
+              rows: [
+                ['Survives a deploy', 'No: state dies with the process', 'Yes: rows persist', 'Yes: event history persists'],
+                ['Where the flow lives', 'Code, briefly', 'A `switch` on `state` plus `next_run_at` maths', 'One function that reads like the business flow'],
+                ['Timers, cancel, retries', '—', 'Hand-rolled per flow', 'Built in: durable timers, signals, retry policies'],
+                ['"Why is #812 stuck?"', 'Nobody knows', 'An hour of SQL and logs', 'Read its history or query it'],
+                ['Cost', '—', 'Cheap, familiar', 'A critical cluster to run or pay for; several writes per step'],
+              ],
+            },
+            { kind: 'tip', text: 'Honest rule: a status column and a sweeper (`FOR UPDATE SKIP LOCKED`) is enough for a few short flows. Reach for an engine with many long flows, timers in days, outside signals, and a team rebuilding the same plumbing.' },
+          ],
+          see: [{ story: 'durable-workflows', step: 0 }, { story: 'durable-workflows', step: 1 }, { story: 'durable-workflows', step: 2 }, { story: 'durable-workflows', step: 10 }],
+          lessons: ['b4-dist-sagas-idempotency', 'b2-comm-orchestration-choreography'],
+        },
+        {
+          title: 'Workflow code replays',
+          blocks: [
+            {
+              kind: 'code',
+              code: `func TrialWorkflow(ctx workflow.Context, subID string) error {
+	ctx = workflow.WithActivityOptions(ctx, workflow.ActivityOptions{
+		StartToCloseTimeout: time.Minute,
+	})
+	if err := workflow.Sleep(ctx, 13*24*time.Hour); err != nil {
+		return err
+	}
+	if err := workflow.ExecuteActivity(ctx, SendReminder, subID).Get(ctx, nil); err != nil {
+		return err
+	}
+	if err := workflow.Sleep(ctx, 24*time.Hour); err != nil {
+		return err
+	}
+	return workflow.ExecuteActivity(ctx, ChargeCard, subID).Get(ctx, nil)
+}`,
+              caption: 'Temporal Go SDK. After a crash another worker re-runs this function from the top; recorded timers and results return at once, so the code arrives where the old worker stopped.',
+            },
+            {
+              kind: 'table',
+              head: ['Banned in workflow code', 'Why', 'Use instead'],
+              rows: [
+                ['`time.Now`, `math/rand`', 'Different value on replay', '`workflow.Now`, `workflow.SideEffect`'],
+                ['Ranging over a map', 'Go randomises the order', 'Sort the keys first'],
+                ['`go`, channels, `select`, `time.Sleep`', 'Engine cannot record or order them', '`workflow.Go`, SDK channels and selector, `workflow.Sleep`'],
+                ['Network or database calls', 'Side effects must not repeat', 'An activity'],
+              ],
+            },
+          ],
+          see: [{ story: 'durable-workflows', step: 3 }, { story: 'durable-workflows', step: 4 }, { story: 'durable-workflows', step: 5 }],
+          lessons: ['b4-dist-sagas-idempotency', 'l4-select-timeouts'],
+        },
+        {
+          title: 'Activities run at least once',
+          blocks: [
+            { kind: 'list', items: ['An activity is a plain Go function that does the real work: HTTP, email, database writes.', 'Give it a **retry policy** (initial interval, backoff, max attempts) and timeouts such as `StartToCloseTimeout`. Long ones **heartbeat** so a dead worker is noticed fast.', 'A worker can succeed and die before reporting, so the attempt runs again. Send an **idempotency key** built from workflow ID and step: `trial-812-charge-1`.', 'Mark errors retrying cannot fix (card declined) **non-retryable** so the workflow reacts instead of burning attempts.', 'Start runs with a business **workflow ID** (`trial-812`) so a double click cannot start two.'] },
+            { kind: 'tip', text: 'Workflow code decides; activity code does. Only activities may touch the outside world, and only they need idempotency.' },
+          ],
+          see: [{ story: 'durable-workflows', step: 3 }, { story: 'durable-workflows', step: 6 }],
+          lessons: ['b2-api-pagination-idempotency', 'b7-rel-resilience-patterns'],
+        },
+        {
+          title: 'Timers, signals and changing live code',
+          blocks: [
+            { kind: 'list', items: ['**Durable timer**: 40,000 sleeping trials are 40,000 rows in the engine, not 40,000 goroutines.', '**Signal**: a cancel is appended to the run\'s history, so "cancel vs charge" becomes an ordinary `if` over one ordered log. A **query** reads state without changing it.', '**Versioning**: code is a contract with runs that may be weeks old. Branch with `workflow.GetVersion`; delete the old branch once old runs finish. Big redesign: a new workflow type.', '**Continue-as-new** for endless loops: close the run and start a fresh one with the carried state, so history stays short. Pass IDs, not documents.'] },
+            { kind: 'warn', text: 'Replay real production histories against new code in CI. A non-determinism error found there costs nothing; found in 40,000 live runs it freezes them all.' },
+            { kind: 'tip', text: 'Watch workflow task failures (non-determinism shows here first), activity attempts, task-queue wait (too few workers) and runs open far longer than expected. Histories hold customer data: encrypt payloads, set retention.' },
+          ],
+          see: [{ story: 'durable-workflows', step: 7 }, { story: 'durable-workflows', step: 8 }, { story: 'durable-workflows', step: 9 }, { story: 'durable-workflows', step: 10 }],
+          lessons: ['b4-dtx-outbox-cdc', 'b4-dist-sagas-idempotency'],
         },
       ],
     },
@@ -295,10 +375,12 @@ for p := range partials { // reduce
                 { value: '2 round trips', label: 'Two-phase commit before anyone may release locks: prepare, then commit' },
                 { value: '~1–2%', label: 'HyperLogLog error with a few KB of memory (typical settings)' },
                 { value: 'seconds', label: 'Healthy consumer lag for a live stream; minutes means falling behind' },
+                { value: '0 goroutines', label: 'Held by a sleeping durable-workflow run: a timer is a row in the engine, not a process' },
+                { value: 'weeks', label: 'How old a live workflow run can be when new code replays it: version every change' },
               ],
             },
           ],
-          see: [{ story: 'monolith-microservices', step: 5 }, { story: 'service-discovery', step: 2 }, { story: 'batch-stream', step: 9 }],
+          see: [{ story: 'monolith-microservices', step: 6 }, { story: 'service-discovery', step: 2 }, { story: 'batch-stream', step: 10 }, { story: 'durable-workflows', step: 7 }],
           lessons: ['b4-consensus-coordination', 'b5-async-stream-processing'],
         },
       ],
@@ -324,10 +406,14 @@ for p := range partials { // reduce
                 { see: 'A batch job is stuck at 99%', likely: 'One hot key on one reducer', act: 'Pre-aggregate, or salt the hot key' },
                 { see: 'Live counts drift up after a restart', likely: 'Replay with increments, not absolute writes', act: 'Idempotent sink; commit output with the checkpoint' },
                 { see: 'Dashboards minutes behind at peak', likely: 'Consumer lag growing', act: 'More partitions and consumers; cheaper per-event work' },
+                { see: 'Reminders and charges silently stop after a deploy', likely: 'Long-running state lived in sleeping goroutines', act: 'Durable state: a sweeper table or a workflow engine' },
+                { see: 'Workflow runs freeze with non-determinism errors', likely: 'Workflow code changed under live runs, or used `time.Now` / map order', act: 'Branch with `GetVersion`; engine-aware time and random; replay tests in CI' },
+                { see: 'A workflow step charged the card twice', likely: 'Activity retried after the worker died post-charge', act: 'Idempotency key from workflow ID and step' },
+                { see: 'Workflows start late, task queue wait rising', likely: 'Too few workers for the task queue', act: 'Scale workers; alert on schedule-to-start time' },
               ],
             },
           ],
-          see: [{ story: 'monolith-microservices', step: 8 }, { story: 'service-discovery', step: 5 }, { story: 'sagas', step: 8 }, { story: 'batch-stream', step: 8 }],
+          see: [{ story: 'monolith-microservices', step: 8 }, { story: 'service-discovery', step: 5 }, { story: 'sagas', step: 6 }, { story: 'sagas', step: 9 }, { story: 'batch-stream', step: 8 }, { story: 'durable-workflows', step: 8 }],
           lessons: ['b2-arch-monolith-microservices', 'b4-dist-sagas-idempotency'],
         },
       ],

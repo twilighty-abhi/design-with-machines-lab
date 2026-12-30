@@ -3,7 +3,7 @@ import type { Cheatsheet } from '../../types/cheatsheet.ts'
 export const cheatsheet: Cheatsheet = {
   part: 'engineering',
   title: 'Engineering practice',
-  blurb: 'The everyday craft behind a healthy system: load tests, profiles, safe schema changes, backups, incidents, design docs, cost, tenants, APIs, dependencies, search and chaos. Numbers are illustrative or order-of-magnitude.',
+  blurb: 'The everyday craft behind a healthy system: load tests, profiles, safe schema changes, backups, incidents, design docs, cost, tenants, APIs, dependencies, search, chaos, dynamic config, readiness reviews, deeper Go testing, trunk-based delivery and serving ML. Numbers are illustrative or order-of-magnitude.',
   sections: [
     // ---------------------------------------------------------------- load testing
     {
@@ -26,6 +26,7 @@ export const cheatsheet: Cheatsheet = {
             },
             { kind: 'tip', text: 'Decide the question before the test. "Can we take 3x Black Friday at p99 under 300 ms?" is a test. "Let us see what happens" is not.' },
           ],
+          see: [{ story: 'load-testing', step: 0 }, { story: 'load-testing', step: 1 }, { story: 'load-testing', step: 9 }],
           lessons: ['b5-perf-load-testing', 'l7-load-testing-method'],
         },
         {
@@ -57,6 +58,7 @@ func openLoad(ctx context.Context, rps int, hit func(context.Context)) {
 }`,
             },
           ],
+          see: [{ story: 'load-testing', step: 3 }, { story: 'load-testing', step: 4 }],
           lessons: ['l7-load-generator', 'l7-load-testing-method'],
         },
         {
@@ -73,6 +75,7 @@ func openLoad(ctx context.Context, rps int, hit func(context.Context)) {
               ],
             },
           ],
+          see: [{ story: 'load-testing', step: 5 }, { story: 'load-testing', step: 6 }],
           lessons: ['b5-perf-bottlenecks', 'b1-est-latency-throughput'],
         },
         {
@@ -90,6 +93,7 @@ func openLoad(ctx context.Context, rps int, hit func(context.Context)) {
             },
             { kind: 'warn', text: 'Test against production-like data and dependencies. An empty database and a mocked payment API make every service look fast.' },
           ],
+          see: [{ story: 'load-testing', step: 2 }, { story: 'load-testing', step: 7 }, { story: 'load-testing', step: 8 }],
           lessons: ['b5-perf-capacity-planning', 'b5-strat-stateless-autoscaling'],
         },
       ],
@@ -115,6 +119,7 @@ func openLoad(ctx context.Context, rps int, hit func(context.Context)) {
             },
             { kind: 'tip', text: 'CPU low and still slow means you are waiting: on I/O, a lock, a pool or another service. A CPU profile will not show it; a trace or a block profile will.' },
           ],
+          see: [{ story: 'profiling-go', step: 1 }, { story: 'profiling-go', step: 7 }],
           lessons: ['l6-cpu-profiling', 'l6-memory-profiling', 'l6-trace-basics'],
         },
         {
@@ -147,6 +152,7 @@ func startAdmin() {
               ],
             },
           ],
+          see: [{ story: 'profiling-go', step: 2 }, { story: 'profiling-go', step: 8 }],
           lessons: ['l6-pprof-live', 'l6-pprof-tool'],
         },
         {
@@ -174,6 +180,7 @@ func startAdmin() {
               caption: '`b.Loop` (Go 1.24+) keeps setup out of the timing. Run `go test -bench=Render -count=10`.',
             },
           ],
+          see: [{ story: 'profiling-go', step: 3 }, { story: 'profiling-go', step: 6 }],
           lessons: ['l6-optimization-workflow', 'l3-benchmarks', 'l3-benchmarks-compare'],
         },
         {
@@ -191,6 +198,7 @@ func startAdmin() {
               ],
             },
           ],
+          see: [{ story: 'profiling-go', step: 4 }, { story: 'profiling-go', step: 5 }],
           lessons: ['l6-allocation-reducing', 'l6-concurrency-contention', 'l6-gc-tuning'],
         },
       ],
@@ -215,6 +223,7 @@ func startAdmin() {
             },
             { kind: 'tip', text: 'Ask of every step: "Can the previous version of the code still run against this schema?" During a rolling deploy both versions are live at once.' },
           ],
+          see: [{ story: 'zero-downtime-migrations', step: 3 }, { story: 'zero-downtime-migrations', step: 4 }, { story: 'zero-downtime-migrations', step: 5 }, { story: 'zero-downtime-migrations', step: 9 }],
           lessons: ['b3-schema-migrations', 'l7-deployment-migrations'],
         },
         {
@@ -239,6 +248,7 @@ func startAdmin() {
               caption: 'Small transactions hold locks briefly and keep replica lag low. Make it resumable and safe to run twice.',
             },
           ],
+          see: [{ story: 'zero-downtime-migrations', step: 6 }],
           lessons: ['l5-migrations', 'l5-transactions'],
         },
         {
@@ -258,6 +268,7 @@ func startAdmin() {
             },
             { kind: 'warn', text: 'A DDL statement waiting for a lock blocks every query queued behind it. Set `SET lock_timeout = \'2s\'` and retry, instead of freezing the table.' },
           ],
+          see: [{ story: 'zero-downtime-migrations', step: 1 }, { story: 'zero-downtime-migrations', step: 2 }, { story: 'zero-downtime-migrations', step: 7 }, { story: 'zero-downtime-migrations', step: 8 }],
           lessons: ['b3-schema-migrations', 'b3-idx-index-design'],
         },
         {
@@ -274,6 +285,7 @@ func startAdmin() {
               ],
             },
           ],
+          see: [{ story: 'zero-downtime-migrations', step: 7 }, { story: 'zero-downtime-migrations', step: 9 }],
           lessons: ['l7-deployment-migrations', 'b6-delivery-strategies'],
         },
       ],
@@ -296,6 +308,7 @@ func startAdmin() {
             },
             { kind: 'tip', text: 'Ask the business per dataset: payments may need RPO of seconds, analytics can lose a day. Lower RPO and RTO cost more.' },
           ],
+          see: [{ story: 'backups-recovery', step: 2 }],
           lessons: ['b7-ops-disaster-recovery', 'b7-res-redundancy-failover'],
         },
         {
@@ -313,6 +326,7 @@ func startAdmin() {
             },
             { kind: 'warn', text: 'A replica is not a backup. It faithfully replays every mistake within milliseconds.' },
           ],
+          see: [{ story: 'backups-recovery', step: 0 }, { story: 'backups-recovery', step: 1 }, { story: 'backups-recovery', step: 6 }],
           lessons: ['b7-ops-disaster-recovery', 'b3-scale-read-replicas'],
         },
         {
@@ -328,6 +342,7 @@ func startAdmin() {
               ],
             },
           ],
+          see: [{ story: 'backups-recovery', step: 3 }, { story: 'backups-recovery', step: 4 }, { story: 'backups-recovery', step: 5 }, { story: 'backups-recovery', step: 7 }],
           lessons: ['b7-ops-disaster-recovery', 'b3-tx-wal-durability', 'b6-cloud-storage'],
         },
         {
@@ -345,6 +360,7 @@ func startAdmin() {
             },
             { kind: 'tip', text: 'Nobody needs backups; everyone needs restores. A backup you have never restored is a hope, not a plan.' },
           ],
+          see: [{ story: 'backups-recovery', step: 8 }, { story: 'backups-recovery', step: 10 }],
           lessons: ['b7-chaos-game-days', 'b7-ops-disaster-recovery'],
         },
       ],
@@ -376,6 +392,7 @@ func startAdmin() {
               ],
             },
           ],
+          see: [{ story: 'incidents-oncall', step: 0 }, { story: 'incidents-oncall', step: 1 }, { story: 'incidents-oncall', step: 6 }],
           lessons: ['b7-obs-alerting', 'b7-ops-error-budgets', 'l7-reliability-slos'],
         },
         {
@@ -393,6 +410,7 @@ func startAdmin() {
             },
             { kind: 'tip', text: 'In a small team one person holds two roles. The commander role still exists: someone must decide.' },
           ],
+          see: [{ story: 'incidents-oncall', step: 3 }, { story: 'incidents-oncall', step: 5 }, { story: 'incidents-oncall', step: 7 }],
           lessons: ['b7-ops-incident-response', 'l7-incident-response'],
         },
         {
@@ -410,6 +428,7 @@ func startAdmin() {
             },
             { kind: 'warn', text: 'A rollback you can do in two minutes beats a fix you understand in forty. Debug after users are fine.' },
           ],
+          see: [{ story: 'incidents-oncall', step: 2 }, { story: 'incidents-oncall', step: 4 }],
           lessons: ['l7-incident-response', 'b7-ops-incident-response'],
         },
         {
@@ -427,6 +446,7 @@ func startAdmin() {
             },
             { kind: 'tip', text: 'Ask "how did the system let a reasonable person do this?" instead of "who did this?". People hide facts from a blame review.' },
           ],
+          see: [{ story: 'incidents-oncall', step: 8 }, { story: 'incidents-oncall', step: 9 }],
           lessons: ['l7-postmortems', 'b7-ops-incident-response'],
         },
       ],
@@ -452,6 +472,7 @@ func startAdmin() {
             },
             { kind: 'tip', text: 'Write a doc when the change is hard to undo, crosses teams, or costs weeks. Skip it for a change one PR can revert.' },
           ],
+          see: [{ story: 'design-docs-reviews', step: 1 }, { story: 'design-docs-reviews', step: 2 }, { story: 'design-docs-reviews', step: 3 }],
           lessons: ['b8-method-communicating', 'b2-doc-c4-diagrams'],
         },
         {
@@ -469,6 +490,7 @@ func startAdmin() {
               ],
             },
           ],
+          see: [{ story: 'design-docs-reviews', step: 4 }, { story: 'design-docs-reviews', step: 10 }],
           lessons: ['b8-critique-design-review', 'b2-found-quality-attributes'],
         },
         {
@@ -486,6 +508,7 @@ func startAdmin() {
             },
             { kind: 'tip', text: 'ADRs live next to the code and are never edited after acceptance. A changed mind is a new ADR that supersedes the old one.' },
           ],
+          see: [{ story: 'design-docs-reviews', step: 5 }],
           lessons: ['b2-doc-adrs'],
         },
         {
@@ -502,6 +525,7 @@ func startAdmin() {
               ],
             },
           ],
+          see: [{ story: 'design-docs-reviews', step: 6 }, { story: 'design-docs-reviews', step: 7 }, { story: 'design-docs-reviews', step: 8 }],
           lessons: ['l7-cicd-pipeline', 'l3-testing-basics'],
         },
       ],
@@ -526,6 +550,7 @@ func startAdmin() {
               ],
             },
           ],
+          see: [{ story: 'cost-aware-design', step: 0 }, { story: 'cost-aware-design', step: 1 }, { story: 'cost-aware-design', step: 6 }],
           lessons: ['b6-cloud-managed-services', 'b6-cloud-compute'],
         },
         {
@@ -542,6 +567,7 @@ func startAdmin() {
             },
             { kind: 'tip', text: 'Ask "which number on the bill grows with each new customer?" That line is where design changes pay off.' },
           ],
+          see: [{ story: 'cost-aware-design', step: 1 }, { story: 'cost-aware-design', step: 8 }],
           lessons: ['b1-est-back-of-envelope', 'b5-perf-capacity-planning'],
         },
         {
@@ -560,6 +586,7 @@ func startAdmin() {
             },
             { kind: 'warn', text: 'Do not save money by removing the redundancy that keeps you up. Price an outage hour before cutting the spare.' },
           ],
+          see: [{ story: 'cost-aware-design', step: 2 }, { story: 'cost-aware-design', step: 3 }, { story: 'cost-aware-design', step: 4 }, { story: 'cost-aware-design', step: 5 }, { story: 'cost-aware-design', step: 7 }],
           lessons: ['b5-strat-stateless-autoscaling', 'b5-cache-cdn-http', 'b6-cloud-managed-services'],
         },
       ],
@@ -584,6 +611,7 @@ func startAdmin() {
             },
             { kind: 'tip', text: 'Most systems mix them: pooled for the long tail, a dedicated database or cell for the few customers who pay for it or need it.' },
           ],
+          see: [{ story: 'multi-tenancy', step: 1 }, { story: 'multi-tenancy', step: 7 }],
           lessons: ['b3-nosql-choosing', 'b5-part-partition-keys'],
         },
         {
@@ -609,6 +637,7 @@ func startAdmin() {
               ],
             },
           ],
+          see: [{ story: 'multi-tenancy', step: 2 }, { story: 'multi-tenancy', step: 3 }, { story: 'multi-tenancy', step: 6 }],
           lessons: ['l5-authz', 'l5-repository', 'b7-sec-authz-models'],
         },
         {
@@ -639,6 +668,7 @@ func acquire(tenant string) (release func(), ok bool) {
               ],
             },
           ],
+          see: [{ story: 'multi-tenancy', step: 4 }, { story: 'multi-tenancy', step: 5 }],
           lessons: ['b5-scale-rate-limiting', 'b5-traffic-load-shedding', 'b7-res-bulkheads-degradation'],
         },
         {
@@ -654,6 +684,7 @@ func acquire(tenant string) (release func(), ok bool) {
               ],
             },
           ],
+          see: [{ story: 'multi-tenancy', step: 8 }, { story: 'multi-tenancy', step: 10 }],
           lessons: ['l7-metrics-types', 'b5-part-rebalancing'],
         },
       ],
@@ -769,6 +800,7 @@ func acquire(tenant string) (release func(), ok bool) {
             },
             { kind: 'tip', text: 'Commit `go.sum`. Run `go mod tidy` and `go mod verify` in CI.' },
           ],
+          see: [{ story: 'supply-chain', step: 2 }, { story: 'supply-chain', step: 3 }],
           lessons: ['l2-modules-versions', 'l3-deps-upgrading', 'l2-modules-deps'],
         },
         {
@@ -784,6 +816,7 @@ func acquire(tenant string) (release func(), ok bool) {
               ],
             },
           ],
+          see: [{ story: 'supply-chain', step: 0 }, { story: 'supply-chain', step: 1 }, { story: 'supply-chain', step: 4 }, { story: 'supply-chain', step: 5 }],
           lessons: ['l7-govulncheck', 'l7-dependency-hygiene', 'b7-sec-supply-chain'],
         },
         {
@@ -801,6 +834,7 @@ func acquire(tenant string) (release func(), ok bool) {
             },
             { kind: 'warn', text: 'Fewer packages in the image means fewer CVEs to triage and less for an attacker to use. A shell in a production image is a gift.' },
           ],
+          see: [{ story: 'supply-chain', step: 6 }, { story: 'supply-chain', step: 7 }, { story: 'supply-chain', step: 8 }],
           lessons: ['l7-container-images', 'l7-docker-multistage', 'b7-sec-supply-chain'],
         },
       ],
@@ -823,6 +857,7 @@ func acquire(tenant string) (release func(), ok bool) {
               ],
             },
           ],
+          see: [{ story: 'search-at-scale', step: 0 }],
           lessons: ['b3-nosql-search', 'b3-db-indexes-btree'],
         },
         {
@@ -851,6 +886,7 @@ func (ix Index) Add(id int64, text string) {
               ],
             },
           ],
+          see: [{ story: 'search-at-scale', step: 1 }, { story: 'search-at-scale', step: 2 }, { story: 'search-at-scale', step: 3 }, { story: 'search-at-scale', step: 8 }],
           lessons: ['b3-nosql-search', 'b8-design-search-autocomplete'],
         },
         {
@@ -867,6 +903,7 @@ func (ix Index) Add(id int64, text string) {
             },
             { kind: 'tip', text: 'Always keep a full rebuild path. Mapping changes, analyser changes and bugs all end in a reindex.' },
           ],
+          see: [{ story: 'search-at-scale', step: 4 }, { story: 'search-at-scale', step: 5 }, { story: 'search-at-scale', step: 6 }],
           lessons: ['b4-dtx-outbox-cdc', 'l5-outbox'],
         },
         {
@@ -882,6 +919,7 @@ func (ix Index) Add(id int64, text string) {
               ],
             },
           ],
+          see: [{ story: 'search-at-scale', step: 7 }],
           lessons: ['b8-design-search-autocomplete', 'b5-scale-caching'],
         },
       ],
@@ -906,6 +944,7 @@ func (ix Index) Add(id int64, text string) {
               ],
             },
           ],
+          see: [{ story: 'chaos-engineering', step: 1 }, { story: 'chaos-engineering', step: 2 }, { story: 'chaos-engineering', step: 5 }],
           lessons: ['b7-chaos-engineering', 'l7-distributed-failure'],
         },
         {
@@ -923,6 +962,7 @@ func (ix Index) Add(id int64, text string) {
               ],
             },
           ],
+          see: [{ story: 'chaos-engineering', step: 3 }, { story: 'chaos-engineering', step: 4 }],
           lessons: ['b7-chaos-engineering', 'b7-rel-resilience-patterns'],
         },
         {
@@ -947,6 +987,7 @@ func (ix Index) Add(id int64, text string) {
             },
             { kind: 'warn', text: 'Strip the opt-in header at the edge so outside callers cannot trigger it, and keep a kill switch for the whole experiment.' },
           ],
+          see: [{ story: 'chaos-engineering', step: 2 }, { story: 'chaos-engineering', step: 3 }],
           lessons: ['l3-middleware-pattern', 'b7-chaos-engineering'],
         },
         {
@@ -962,7 +1003,492 @@ func (ix Index) Add(id int64, text string) {
               ],
             },
           ],
+          see: [{ story: 'chaos-engineering', step: 6 }, { story: 'chaos-engineering', step: 7 }, { story: 'chaos-engineering', step: 8 }],
           lessons: ['b7-chaos-game-days', 'b7-ops-incident-response'],
+        },
+      ],
+    },
+    // ---------------------------------------------------------------- dynamic config
+    {
+      title: 'Dynamic Config & Kill Switches',
+      story: 'dynamic-config',
+      cards: [
+        {
+          title: 'Swap a whole version, atomically',
+          blocks: [
+            {
+              kind: 'code',
+              code: `var current atomic.Pointer[Config]
+
+func apply(raw []byte) error {
+	next, err := parseAndValidate(io.LimitReader(bytes.NewReader(raw), 1<<20))
+	if err != nil {
+		rejected.Add(1) // alert on this; keep serving the current version
+		return err
+	}
+	current.Store(next) // a fresh struct per version, never edited in place
+	return saveLastKnownGood(raw)
+}
+
+// In a handler: c := current.Load(), then use c for the whole request.`,
+              caption: 'Handlers load the pointer once per request, so no request sees half an update. Parsing must return errors, never panic.',
+            },
+            { kind: 'tip', text: 'Static is fine for what never changes while the process runs (listen port, region). Make dynamic only the knobs you need to turn *during* an incident: timeouts, retry counts, optional features.' },
+          ],
+          see: [{ story: 'dynamic-config', step: 0 }, { story: 'dynamic-config', step: 1 }, { story: 'dynamic-config', step: 4 }],
+          lessons: ['l5-configuration', 'l4-atomics'],
+        },
+        {
+          title: 'A config change is a deploy',
+          blocks: [
+            {
+              kind: 'steps',
+              items: [
+                '**In git, reviewed**: every change is a pull request with the diff in front of a second person. History is the audit log.',
+                '**CI**: check a schema (types, ranges, size, cross-field rules such as retries × timeout < deadline) and load the file with **the service\'s own parser**.',
+                '**Each server checks again**: it may run an older or newer binary. On failure it rejects, keeps the current version and counts it.',
+                '**Staged push**: one host → one zone → one region → all, with a bake time at each stage and an automatic halt if errors, latency or restarts get worse.',
+                '**Rollback is a push** of the previous version through the same machinery, on a fast path, pre-approved.',
+                '**Watch config version per host**: alert when versions stay mixed too long or any host rejects.',
+              ],
+            },
+            { kind: 'warn', text: 'Fast, global delivery is what makes config useful, and what turns one malformed entry into a fleet-wide crash loop with no healthy server left.' },
+          ],
+          see: [{ story: 'dynamic-config', step: 2 }, { story: 'dynamic-config', step: 3 }, { story: 'dynamic-config', step: 5 }, { story: 'dynamic-config', step: 9 }],
+          lessons: ['b6-delivery-strategies', 'l5-configuration'],
+        },
+        {
+          title: 'Fail safe: last known good and kill switches',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                '**Last known good**: write each version that passed validation to local disk (temp file, then `os.Rename`). A restart while the config service is down boots from it.',
+                '**Static stability**: the data plane keeps serving on what it has while the control plane is broken.',
+                '**Defaults on purpose**: no config at all means chosen defaults, never Go zero values. A zero timeout or a zero rate limit is an outage.',
+                'Decide the safe direction per knob and write it next to the field: a fraud check defaults on, a widget defaults off.',
+              ],
+            },
+            {
+              kind: 'table',
+              head: ['', 'Ordinary config', 'Kill switch'],
+              rows: [
+                ['Purpose', 'Tune behaviour', 'Turn one optional or risky thing off'],
+                ['Speed', 'Staged, about an hour', 'Seconds, no staging: "off" is the tested direction'],
+                ['Store', 'Config service and pipeline', 'A tiny separate store that works when they are broken'],
+                ['Proof', 'Tests and canaries', 'In the runbook, flipped in game days'],
+              ],
+            },
+          ],
+          see: [{ story: 'dynamic-config', step: 6 }, { story: 'dynamic-config', step: 7 }, { story: 'dynamic-config', step: 8 }],
+          lessons: ['b7-res-bulkheads-degradation', 'b7-ops-incident-response'],
+        },
+        {
+          title: 'What does not belong in it',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Thing', 'Where it goes', 'Why'],
+              rows: [
+                ['Passwords, API keys', 'A secrets manager', 'Access control, rotation and audit; never in diffs or logs'],
+                ['Per-user targeting, experiments', 'Feature-flag tooling', 'Sticky assignment and exposure logging'],
+                ['Listen address, sizes fixed at start-up', 'Static config', 'A runtime change would silently do nothing'],
+                ['A hand edit on one host', 'Nowhere', 'Drift: the repo is the source of truth, the pipeline the only writer'],
+              ],
+            },
+            { kind: 'tip', text: 'Every dynamic knob is a code path: test both values, give it an owner, delete it when unused. A switch nobody flipped in two years may not do what its name says.' },
+          ],
+          see: [{ story: 'dynamic-config', step: 10 }],
+          lessons: ['b6-k8s-config-probes', 'l5-configuration'],
+        },
+      ],
+    },
+    // ---------------------------------------------------------------- production readiness
+    {
+      title: 'Production Readiness Reviews',
+      story: 'production-readiness',
+      cards: [
+        {
+          title: 'The checklist',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Item', 'Question to answer', 'Done looks like'],
+              rows: [
+                ['SLOs', 'What does good mean to the caller?', 'SLIs at the gateway; a target and an error budget'],
+                ['Dashboard', 'Can a stranger read it at 03:00?', 'Budget left, golden signals, dependencies, deploy markers'],
+                ['Alerts', 'Who is paged, on what?', 'Burn-rate pages, each with a runbook'],
+                ['Capacity', 'Where is the knee, and the forecast peak?', 'A load test and dated fixes for the gap'],
+                ['Failure modes', 'What if each dependency is down, slow or wrong?', 'Hard, soft or async, decided on purpose'],
+                ['Dependencies', 'Whose limits do we use?', 'Each owner has our forecast'],
+                ['Security', 'Who could read what?', 'Threat model, ownership checks, secrets, no PII in logs'],
+                ['Rollback', 'How do we undo it, even after a migration?', 'Rehearsed once; expand-contract; version visible'],
+                ['Ownership', 'Who carries the pager?', 'A team, a rotation, an escalation path'],
+                ['Cost', 'What does it cost per month and per unit?', 'An estimate and a budget alert'],
+              ],
+            },
+            { kind: 'tip', text: 'Run it as a conversation with someone who did not build the service, scaled by risk, and write the answers in the repo. Every incident adds a question, such as "who else reads or writes our data?"' },
+          ],
+          see: [{ story: 'production-readiness', step: 1 }, { story: 'production-readiness', step: 2 }, { story: 'production-readiness', step: 11 }],
+          lessons: ['l7-reliability-slos', 'b7-rel-observability-slos'],
+        },
+        {
+          title: 'Define good, then page on it',
+          blocks: [
+            {
+              kind: 'steps',
+              items: [
+                'Pick SLIs users feel, measured at the gateway: share of requests that succeed, share answered within 300 ms.',
+                'Agree an SLO with the caller: 99.9% over 28 days leaves about **40 minutes** of budget.',
+                'One dashboard: SLO and budget on top, then traffic, errors, latency percentiles, saturation (pool, goroutines), then each dependency.',
+                'Page on burn rate with a long and a short window (say 1 h and 5 min); slow burns open a ticket.',
+                'Every page links a runbook: meaning, first graphs, safe first moves, who to escalate to.',
+                'Fire the alert in staging and check it reaches a phone before launch.',
+              ],
+            },
+          ],
+          see: [{ story: 'production-readiness', step: 3 }, { story: 'production-readiness', step: 4 }],
+          lessons: ['b7-obs-alerting', 'l7-reliability-slos'],
+        },
+        {
+          title: 'Hard, soft and async dependencies',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Kind', 'Example', 'When it fails'],
+              rows: [
+                ['Hard', 'The service\'s own database', 'Fail fast with a clear `503`; do not hang'],
+                ['Soft', 'A tax-rate or pricing lookup', 'Serve the last good value; count every fallback'],
+                ['Async', 'An email queue', 'Jobs wait and retry; nobody\'s request blocks on it'],
+              ],
+            },
+            {
+              kind: 'list',
+              items: [
+                '**Liveness**: is this process stuck? **Readiness**: should this instance get traffic, judged on local state only.',
+                'A readiness check on a soft dependency pulls every instance out at once when it blips.',
+                'Every outbound call gets a deadline inside your own latency target. Go\'s zero-value `http.Client` has no timeout.',
+                'Retry only idempotent calls, with backoff, jitter and a budget.',
+              ],
+            },
+          ],
+          see: [{ story: 'production-readiness', step: 6 }, { story: 'production-readiness', step: 7 }],
+          lessons: ['l7-k8s-probes-shutdown', 'l3-http-client-production'],
+        },
+        {
+          title: 'Capacity, security, rollback, owner, cost',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                '**Capacity**: load test to the knee; check launch peak *and* the yearly sale; count batch readers too. Tell each dependency your forecast.',
+                '**Security**: short threat model; test that user A gets 404 for user B\'s object; secrets from a manager; least-privilege DB roles; agreed retention.',
+                '**Rollback**: rehearse it once in staging; canary plus a flag for risky paths; expand-contract migrations; if rollback is impossible, write the roll-forward plan.',
+                '**Version visible**: stamp the commit into the binary so anyone can see what is running.',
+                '**Owner**: a named team and a rotation big enough that nobody is paged every other week.',
+                '**Cost**: monthly estimate, cost per thousand requests, a budget alert. Log volume is often the surprise.',
+              ],
+            },
+          ],
+          see: [{ story: 'production-readiness', step: 5 }, { story: 'production-readiness', step: 8 }, { story: 'production-readiness', step: 9 }, { story: 'production-readiness', step: 10 }],
+          lessons: ['b5-perf-capacity-planning', 'b7-sec-threat-modeling', 'l6-linker-flags'],
+        },
+      ],
+    },
+    // ---------------------------------------------------------------- testing deeply
+    {
+      title: 'Testing Go Beyond Examples',
+      story: 'testing-go-deeply',
+      cards: [
+        {
+          title: 'Which technique finds what',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Technique', 'Finds', 'When it runs'],
+              rows: [
+                ['Example (table) tests', 'Bugs you already imagined', 'Every PR'],
+                ['Property tests', 'Inputs that break a stated rule', 'Every PR, fixed iterations, seed printed'],
+                ['Fuzzing (`testing.F`)', 'Panics and odd inputs in parsers', 'Seed corpus every PR; fuzzing nightly'],
+                ['Leak checks (goleak)', 'Goroutines still running after a test', 'Every PR'],
+                ['Race detector (`-race`)', 'Data races on paths that ran concurrently', 'Every PR, in its own job'],
+                ['`testing/synctest`', 'Timing logic, without real sleeps', 'Every PR'],
+                ['Mutation testing', 'Assertions that check nothing', 'Nightly or on changed packages'],
+              ],
+            },
+            { kind: 'warn', text: 'Coverage says a line ran, not which values went through it, nor whether any assertion cared. 91% coverage can miss a refund that flips sign.' },
+          ],
+          see: [{ story: 'testing-go-deeply', step: 0 }, { story: 'testing-go-deeply', step: 1 }, { story: 'testing-go-deeply', step: 9 }],
+          lessons: ['l3-table-tests', 'l3-testing-coverage-examples'],
+        },
+        {
+          title: 'Properties and fuzz targets',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                '**Round trip**: `decode(encode(x)) == x`, for parsers and codecs.',
+                '**Invariant**: always true of the output (shares of a split add up to the total).',
+                '**Oracle**: agrees with a slow, obviously correct version.',
+                '**Metamorphic**: a known input change predicts the output change (a discount never raises the price).',
+                'Bias generators toward edges: 0, ±1, ±99, ±100, the integer limits. `testing/quick` draws uniformly and does not shrink.',
+              ],
+            },
+            {
+              kind: 'code',
+              code: `func FuzzParse(f *testing.F) {
+	for _, s := range []string{"12.34", "-0.50", "0", "5."} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, s string) {
+		c, err := Parse(s) // must never panic
+		if err != nil {
+			return
+		}
+		back, err := Parse(Format(c))
+		if err != nil || back != c {
+			t.Fatalf("round trip %q: got %d, %v; want %d", s, back, err, c)
+		}
+	})
+}`,
+              caption: 'Run `go test -run=^$ -fuzz=FuzzParse -fuzztime=10m ./money`. Commit the failing inputs Go writes to `testdata/fuzz/`; plain `go test` replays them.',
+            },
+          ],
+          see: [{ story: 'testing-go-deeply', step: 2 }, { story: 'testing-go-deeply', step: 3 }, { story: 'testing-go-deeply', step: 4 }, { story: 'testing-go-deeply', step: 5 }],
+          lessons: ['l3-fuzzing', 'l3-fixtures-golden'],
+        },
+        {
+          title: 'Leaks, races and time',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                '**Leaks**: `goleak.VerifyTestMain(m)` (go.uber.org/goleak) fails a test that leaves goroutines behind. Test the timeout path, where the caller stops listening.',
+                '**Races**: `-race` only reports races that actually ran concurrently, so call the code from several goroutines. Expect roughly 5–10× memory and 2–20× time.',
+                '**Time**: `synctest.Test` (Go 1.25+) runs code in a bubble with a fake clock that jumps when every goroutine is blocked; `synctest.Wait` waits for them to settle.',
+              ],
+            },
+            {
+              kind: 'code',
+              code: `func TestBackoff(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		start, calls := time.Now(), 0
+		_ = retry.Do(context.Background(), func() error {
+			calls++
+			return errTemporary
+		})
+		if got := time.Since(start); got != 7*time.Second || calls != 4 {
+			t.Fatalf("waited %v over %d calls; want 7s over 4", got, calls)
+		}
+	})
+}`,
+              caption: '`retry.Do` is our own package: 4 attempts doubling from 1 s. Exact timing, in microseconds of real time.',
+            },
+          ],
+          see: [{ story: 'testing-go-deeply', step: 6 }, { story: 'testing-go-deeply', step: 7 }, { story: 'testing-go-deeply', step: 8 }],
+          lessons: ['l4-goroutine-leaks', 'l4-race-detector', 'l4-synctest'],
+        },
+        {
+          title: 'Hunting a flaky test',
+          blocks: [
+            {
+              kind: 'steps',
+              items: [
+                'Reproduce: `go test -run=TestX -count=500 -race ./pkg` (`-count` also skips the test cache).',
+                'Change the order: `-shuffle=on` prints a seed; `-shuffle=SEED` (the printed number) replays the failing order.',
+                'Change scheduling: `-cpu=1,4`.',
+                'Fix the cause: no shared mutable globals; fresh values per test, `t.Cleanup`, `t.TempDir`, port 0, fake clocks.',
+                'While it is being fixed, quarantine it with an owner and a deadline. Never retry until green.',
+              ],
+            },
+            { kind: 'tip', text: 'Usual Go flake causes: test order and globals, real time, map order, fixed ports, parallel subtests sharing state, goroutines outliving the test.' },
+          ],
+          see: [{ story: 'testing-go-deeply', step: 10 }],
+          lessons: ['l3-table-tests-parallel', 'l3-testing-basics'],
+        },
+      ],
+    },
+    // ---------------------------------------------------------------- team delivery
+    {
+      title: 'Trunk-based Delivery & Tech Debt',
+      story: 'team-delivery',
+      cards: [
+        {
+          title: 'Long branches or trunk',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['', 'Long-lived branches', 'Trunk-based'],
+              rows: [
+                ['Branch life', 'Weeks', 'Hours; merged to `main` at least daily'],
+                ['Conflicts', 'All on merge day; the worst compile and behave wrong', 'Small, fresh, while the author remembers'],
+                ['PR size', 'Thousands of lines, skimmed', 'A few hundred or less, reviewed within hours'],
+                ['Unfinished work', 'Hidden on the branch', 'Merged dark behind a flag'],
+                ['Price', 'Integration bugs in one big release', 'Fast CI, quick reviews, `main` always green'],
+              ],
+            },
+            { kind: 'tip', text: 'Size test for a PR: can the reviewer say what it does in one sentence without "and"? Split refactor, behaviour and clean-up.' },
+          ],
+          see: [{ story: 'team-delivery', step: 1 }, { story: 'team-delivery', step: 2 }, { story: 'team-delivery', step: 3 }],
+          lessons: ['b6-delivery-cicd', 'l7-cicd-pipeline'],
+        },
+        {
+          title: 'Merge work that is not finished',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                '**Feature flag**: deploy the code switched off; release to staff, then a few percent, then everyone. Deploy and release become separate decisions.',
+                'Every flag gets an owner and a removal date when it is added.',
+              ],
+            },
+            {
+              kind: 'steps',
+              items: [
+                '**Branch by abstraction**: put an interface in front of the old part.',
+                'Move callers onto the interface, one small PR at a time.',
+                'Build the new implementation behind the same interface.',
+                'Shift traffic with a flag, a slice at a time.',
+                'Delete the old implementation and the flag.',
+              ],
+            },
+          ],
+          see: [{ story: 'team-delivery', step: 4 }, { story: 'team-delivery', step: 5 }],
+          lessons: ['l7-dependency-inversion', 'b6-delivery-strategies'],
+        },
+        {
+          title: 'Green main, one repo or many',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                'CI in about ten minutes: `go vet`, `go test -race ./...`, a build, with the build cache kept.',
+                'A **merge queue** tests each PR on top of those ahead of it. Required checks, a review, `CODEOWNERS`, no direct pushes.',
+                '`main` broke? **Revert first, debug second.**',
+              ],
+            },
+            {
+              kind: 'table',
+              head: ['', 'Monorepo', 'Polyrepo'],
+              rows: [
+                ['Cross-cutting change', 'One atomic commit', 'A tagged release plus an upgrade PR per repo'],
+                ['Versions', 'One of each dependency', 'Drift between services'],
+                ['Cost moves into', 'Build tooling, selective CI, ownership files', 'Coordination between repos'],
+                ['In Go', 'Start with one module; `go.work` for local multi-module edits', 'Tags and `go get mod@vX.Y.Z`; `/v2` for breaks'],
+              ],
+            },
+          ],
+          see: [{ story: 'team-delivery', step: 6 }, { story: 'team-delivery', step: 7 }, { story: 'team-delivery', step: 8 }],
+          lessons: ['l3-deps-workspaces-tools', 'l7-cicd-pipeline'],
+        },
+        {
+          title: 'Tech debt, on purpose',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                'Debt is borrowed speed. Deliberate, recorded debt is a tool; hidden debt is an unpriced risk that gets paid by outage.',
+                'Keep a **register**: where, interest (incidents, hours, slowed changes, exposure), cost to fix, risk, owner.',
+                'Rank by **interest**, not ugliness. An untouched messy package costs little; a hack in the hot path costs every week.',
+                'Pay steadily: a fixed slice of each cycle (often 10–20%), using strangler fig and branch by abstraction for big items.',
+                '**Fitness functions** keep it paid: CI checks such as "no flag past its removal date" or "nothing imports the deleted package".',
+                'Watch the four DORA keys: deploy frequency, lead time, change failure rate, time to restore.',
+              ],
+            },
+            { kind: 'warn', text: 'A date-based check can turn CI red for someone who never touched that flag. Warn early, or run it nightly and open a ticket for the owner.' },
+          ],
+          see: [{ story: 'team-delivery', step: 9 }, { story: 'team-delivery', step: 10 }, { story: 'team-delivery', step: 11 }],
+          lessons: ['b2-evo-fitness-functions', 'b2-evo-strangler-fig'],
+        },
+      ],
+    },
+    // ---------------------------------------------------------------- ml serving
+    {
+      title: 'Serving ML & LLM Features',
+      story: 'ml-serving',
+      cards: [
+        {
+          title: 'Size it in tokens',
+          blocks: [
+            {
+              kind: 'steps',
+              items: [
+                'Peak questions × tokens: 40/s × 1,500 input = 60k tokens/s read; 40/s × 300 output = **12k tokens/s written**.',
+                'Output tokens are the expensive part: produced one step at a time.',
+                'Measure tokens per second per GPU for *your* model (say ~2,000 when batched, illustrative) → 6 GPUs, 8 with headroom.',
+                'Bill: 8 × 730 h × $3 per GPU-hour ≈ $17.5k a month (illustrative).',
+                'Track two latencies: **time to first token** (what users feel) and time to last token (how long a GPU is busy).',
+              ],
+            },
+            { kind: 'tip', text: 'Split the work: a stateless Go gateway (auth, prompt building, limits, timeouts, billing) on cheap CPUs, and a model server (vLLM, TGI, Triton and the like) that only owns the GPU.' },
+          ],
+          see: [{ story: 'ml-serving', step: 0 }, { story: 'ml-serving', step: 1 }, { story: 'ml-serving', step: 2 }],
+          lessons: ['b1-est-back-of-envelope', 'b5-perf-capacity-planning'],
+        },
+        {
+          title: 'Batch the GPU, stream the answer',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                'One answer in flight wastes most of the GPU: each token reads all the weights from memory.',
+                '**Dynamic batching**: send when `maxSize` requests are waiting or `maxWait` has passed (say 32 or 10 ms). `maxWait` is the latency guard.',
+                '**Continuous batching** lets answers join and leave between token steps; the KV cache in GPU memory caps the batch.',
+                'Measure tokens per second per GPU, not "utilisation".',
+              ],
+            },
+            {
+              kind: 'code',
+              code: `w.Header().Set("Content-Type", "text/event-stream")
+rc := http.NewResponseController(w)
+for tok := range model.Generate(r.Context(), prompt) {
+	if _, err := fmt.Fprintf(w, "data: %s\\n\\n", tok); err != nil {
+		return // client gone: the cancelled context stops generation
+	}
+	if err := rc.Flush(); err != nil {
+		return
+	}
+}`,
+              caption: 'Server-sent events. Pass `r.Context()` all the way down so a closed tab stops GPU work, and set long-stream write deadlines per route, not with a server-wide `WriteTimeout`.',
+            },
+          ],
+          see: [{ story: 'ml-serving', step: 3 }, { story: 'ml-serving', step: 4 }, { story: 'ml-serving', step: 5 }],
+          lessons: ['l5-responses-streaming', 'l4-select-timeouts'],
+        },
+        {
+          title: 'Limits, caches and retrieval',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Piece', 'Do', 'Trap'],
+              rows: [
+                ['Rate limit', 'Tokens per minute per tenant plus a monthly quota; reserve input + `max_tokens`, refund the unused part', 'Requests-per-second limits let one huge prompt eat the fleet; character counts can be off by 2× or more'],
+                ['Exact cache', 'Key on tenant, model version, template version, normalised question, parameters', 'Forgetting a version serves answers from the old model'],
+                ['Semantic cache', 'High threshold, per tenant, no personal data, flushed when articles or model change', '"Enable" and "disable" 2FA sit close together: a confident wrong answer'],
+                ['Vector search', 'Approximate nearest neighbour (HNSW, IVF); measure recall on a labelled set', 'Filtering by tenant *after* top-k leaves zero results; forgetting it leaks data'],
+              ],
+            },
+          ],
+          see: [{ story: 'ml-serving', step: 6 }, { story: 'ml-serving', step: 7 }, { story: 'ml-serving', step: 8 }],
+          lessons: ['b5-scale-rate-limiting', 'b5-scale-caching', 'b3-nosql-search'],
+        },
+        {
+          title: 'Overload, new models, day two',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                '**Two deadlines**: first token within ~2 s, whole answer within ~60 s (illustrative). Cap the batcher queue.',
+                '**Fallback ladder**: a smaller model, then the matching articles with no generated answer. Shed the free plan before paying customers.',
+                'New GPU servers take minutes to load weights: keep headroom for that and pre-warm before planned launches.',
+                '**New model**: offline eval on graded real questions → shadow traffic → 5% canary watching thumbs-down, refusals, TTFT and tokens per answer. Keep the old model loaded so rollback is routing.',
+                '**Security**: treat model output as untrusted (escape it, no extra permissions); prompt injection can arrive in retrieved text too. Do not log raw prompts by default.',
+                '**Watch**: p95 TTFT and errors (page), queue depth, tokens/s per GPU, cache hits, fallback rate, cost per thousand answers.',
+              ],
+            },
+          ],
+          see: [{ story: 'ml-serving', step: 9 }, { story: 'ml-serving', step: 10 }, { story: 'ml-serving', step: 11 }],
+          lessons: ['b7-res-bulkheads-degradation', 'b6-delivery-strategies', 'b7-sec-threat-modeling'],
         },
       ],
     },
@@ -984,6 +1510,7 @@ func (ix Index) Add(id int64, text string) {
               ],
             },
           ],
+          see: [{ story: 'load-testing', step: 5 }, { story: 'load-testing', step: 7 }, { story: 'load-testing', step: 9 }],
           lessons: ['b5-perf-capacity-planning', 'b1-est-latency-throughput'],
         },
         {
@@ -1000,6 +1527,7 @@ func (ix Index) Add(id int64, text string) {
               ],
             },
           ],
+          see: [{ story: 'profiling-go', step: 6 }, { story: 'zero-downtime-migrations', step: 6 }],
           lessons: ['l6-cpu-profiling', 'l3-benchmarks-compare', 'b3-schema-migrations'],
         },
         {
@@ -1017,6 +1545,7 @@ func (ix Index) Add(id int64, text string) {
               ],
             },
           ],
+          see: [{ story: 'incidents-oncall', step: 1 }, { story: 'backups-recovery', step: 5 }, { story: 'backups-recovery', step: 8 }],
           lessons: ['b7-ops-error-budgets', 'b7-ops-disaster-recovery'],
         },
         {
@@ -1033,7 +1562,29 @@ func (ix Index) Add(id int64, text string) {
               ],
             },
           ],
+          see: [{ story: 'cost-aware-design', step: 7 }, { story: 'api-evolution', step: 9 }, { story: 'search-at-scale', step: 7 }, { story: 'design-docs-reviews', step: 6 }],
           lessons: ['b6-cloud-managed-services', 'b8-design-search-autocomplete'],
+        },
+        {
+          title: 'Config, readiness, tests, delivery, ML',
+          blocks: [
+            {
+              kind: 'numbers',
+              items: [
+                { value: '~10 s vs ~1 h', label: 'Kill-switch flip vs a staged config push through every stage (illustrative)' },
+                { value: '~10 min', label: 'Bake time per config stage before the gate opens (illustrative)' },
+                { value: '~40 min', label: 'Error budget for 99.9% over 28 days' },
+                { value: '5–10× / 2–20×', label: 'Race-detector memory / run-time overhead (Go docs)' },
+                { value: '~10 min', label: 'CI target when everyone merges to trunk daily' },
+                { value: '10–20%', label: 'A common share of each cycle reserved for tech debt' },
+                { value: '~2,000 tok/s', label: 'Output tokens per GPU when batched (illustrative; measure your model)' },
+                { value: '32 / 10 ms', label: 'Dynamic batch size / maximum wait (illustrative)' },
+                { value: '~2 s / ~60 s', label: 'First-token and whole-answer deadlines for a chat answer (illustrative)' },
+              ],
+            },
+          ],
+          see: [{ story: 'dynamic-config', step: 5 }, { story: 'dynamic-config', step: 7 }, { story: 'production-readiness', step: 3 }, { story: 'testing-go-deeply', step: 7 }, { story: 'team-delivery', step: 11 }, { story: 'ml-serving', step: 4 }],
+          lessons: ['l5-configuration', 'l4-race-detector', 'b5-perf-capacity-planning'],
         },
       ],
     },
@@ -1054,6 +1605,7 @@ func (ix Index) Add(id int64, text string) {
               ],
             },
           ],
+          see: [{ story: 'load-testing', step: 4 }, { story: 'load-testing', step: 5 }, { story: 'profiling-go', step: 7 }],
           lessons: ['b5-perf-bottlenecks', 'l6-pprof-live', 'l4-goroutine-leaks'],
         },
         {
@@ -1070,6 +1622,7 @@ func (ix Index) Add(id int64, text string) {
               ],
             },
           ],
+          see: [{ story: 'zero-downtime-migrations', step: 1 }, { story: 'backups-recovery', step: 8 }, { story: 'incidents-oncall', step: 0 }, { story: 'incidents-oncall', step: 9 }],
           lessons: ['l7-deployment-migrations', 'b7-obs-alerting', 'l7-postmortems'],
         },
         {
@@ -1086,7 +1639,30 @@ func (ix Index) Add(id int64, text string) {
               ],
             },
           ],
+          see: [{ story: 'multi-tenancy', step: 4 }, { story: 'api-evolution', step: 1 }, { story: 'cost-aware-design', step: 0 }, { story: 'supply-chain', step: 4 }, { story: 'search-at-scale', step: 4 }],
           lessons: ['b5-scale-rate-limiting', 'b2-api-versioning-evolution', 'l7-govulncheck'],
+        },
+        {
+          title: 'Config, readiness, tests, delivery, ML',
+          blocks: [
+            {
+              kind: 'symptoms',
+              rows: [
+                { see: 'Whole fleet crash-loops a minute after a config change', likely: 'A malformed value pushed everywhere at once; the parser panics', act: 'Push the previous version; then server-side validation, last known good, staged pushes' },
+                { see: 'A config change does nothing on some hosts', likely: 'A knob read only at start-up, or a hand edit drifted from the repo', act: 'Version-per-host dashboard; keep static knobs static; the pipeline is the only writer' },
+                { see: 'Every instance leaves the load balancer when a minor service blips', likely: 'Readiness checks a soft dependency', act: 'Readiness on local state only; degrade on the soft dependency' },
+                { see: 'Paged at 03:00 for a service nobody on call knows', likely: 'No readiness review: no runbook, owner or dashboard', act: 'Mitigate, then run the review: SLOs, burn alerts, runbooks, owner' },
+                { see: 'A test fails one run in forty, never locally', likely: 'Shared globals and test order, or real time', act: '`-count`, `-shuffle` with the seed, `t.Cleanup`, synctest' },
+                { see: 'Goroutines climb for days in production', likely: 'A goroutine blocked on a send after its caller timed out', act: 'Buffered result channel or select on `ctx.Done()`; goleak in tests' },
+                { see: 'Merge day breaks production in many ways at once', likely: 'Long-lived branches integrating for the first time', act: 'Daily merges, small PRs, unfinished work behind flags' },
+                { see: 'Flipping an old flag causes an outage', likely: 'A code path that has not run in years; untracked debt', act: 'Removal dates, a debt register, fitness functions in CI' },
+                { see: 'Twice the GPUs, still a queue', likely: 'One request per model pass', act: 'Dynamic or continuous batching; measure tokens/s per GPU' },
+                { see: 'One tenant takes half the model fleet', likely: 'Limits counted in requests, not tokens', act: 'Token buckets and quotas per tenant; cap `max_tokens` on the server' },
+              ],
+            },
+          ],
+          see: [{ story: 'dynamic-config', step: 2 }, { story: 'production-readiness', step: 6 }, { story: 'testing-go-deeply', step: 10 }, { story: 'team-delivery', step: 9 }, { story: 'ml-serving', step: 3 }, { story: 'ml-serving', step: 6 }],
+          lessons: ['l5-configuration', 'l4-goroutine-leaks', 'b5-scale-rate-limiting'],
         },
       ],
     },
