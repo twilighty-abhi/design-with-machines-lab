@@ -1,3 +1,5 @@
+> The project was renamed from Go Academy to Design with Machines Lab on 2026-12-30; this archive keeps the old name.
+
 # Local tracker (issues and pull requests)
 
 This is an archive. Before the repo was on GitHub, issues and pull requests lived here as Markdown files.

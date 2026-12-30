@@ -6,6 +6,7 @@
  */
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
+import { renamedKey } from '../lib/storageKeys'
 
 export interface QuizRecord {
   correct: boolean
@@ -288,7 +289,7 @@ export const useProgress = create<State & Actions>()(
       }
     },
     {
-      name: 'go-academy:progress',
+      name: renamedKey('go-academy:progress', 'dwm-lab:progress'),
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => {

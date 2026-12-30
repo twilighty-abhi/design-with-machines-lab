@@ -1,4 +1,4 @@
-# Publishes the web app to GitHub Pages: https://twilighty-abhi.github.io/go-academy/
+# Publishes the web app to GitHub Pages: https://twilighty-abhi.github.io/design-with-machines-lab/
 #
 # Static build only (`npm run build:pages`): lessons, labs and quizzes work, running Go does not,
 # because that needs the sandboxed runner in server/. See DECISIONS.md, D-020.

@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Security problem
-    url: https://github.com/twilighty-abhi/go-academy/security/advisories/new
+    url: https://github.com/twilighty-abhi/design-with-machines-lab/security/advisories/new
     about: Report sandbox escapes and other vulnerabilities privately.

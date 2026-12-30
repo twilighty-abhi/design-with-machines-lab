@@ -1,4 +1,4 @@
-// Command golearn serves the Go Academy SPA and a sandboxed Go runner API.
+// Command golearn serves the Design with Machines Lab SPA and a sandboxed Go runner API.
 // See README.md for the API and the sandbox design.
 package main
 

@@ -19,6 +19,6 @@ for ((i = 1; i <= $#; i++)); do
   if [[ "${!i}" == "-addr" || "${!i}" == "--addr" ]]; then j=$((i + 1)); addr="${!j}"; fi
   if [[ "${!i}" == -addr=* || "${!i}" == --addr=* ]]; then addr="${!i#*=}"; fi
 done
-echo "==> Go Academy: http://$addr/"
+echo "==> Design with Machines Lab: http://$addr/"
 cd "$ROOT/server"
 exec ./golearn "$@"

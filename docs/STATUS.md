@@ -2,6 +2,8 @@
 
 _Last updated: 2026-12-25_
 
+_2026-12-30: the project was renamed from Go Academy to Design with Machines Lab (DECISIONS.md D-021)._
+
 ## Content coverage (lessons written / outlined)
 
 | Track | Level | Written |

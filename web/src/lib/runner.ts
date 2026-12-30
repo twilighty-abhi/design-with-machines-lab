@@ -31,7 +31,7 @@ export const raceReported = (r: RunResult) => r.exitCode === 66 && r.stderr.incl
 export class RunnerUnavailable extends Error {}
 
 async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
-  if (STATIC_SITE) throw new RunnerUnavailable('Go code does not run on the website. Install Go Academy on your machine to run it.')
+  if (STATIC_SITE) throw new RunnerUnavailable('Go code does not run on the website. Install Design with Machines Lab on your machine to run it.')
   let res: Response
   try {
     res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal })

@@ -7,7 +7,7 @@ import { dayKey, useProgress } from '../store/progress.ts'
 /** Replaces the Run and Check buttons on the website, where there is no Go runner. */
 export function RunLocallyLink() {
   return (
-    <a href={INSTALL_URL} target="_blank" rel="noreferrer" title="The website cannot run Go code. Install Go Academy on your machine to run and check it." className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[0.8125rem] font-medium text-accent-ink hover:border-accent">
+    <a href={INSTALL_URL} target="_blank" rel="noreferrer" title="The website cannot run Go code. Install Design with Machines Lab on your machine to run and check it." className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[0.8125rem] font-medium text-accent-ink hover:border-accent">
       Install to run code ↗
     </a>
   )

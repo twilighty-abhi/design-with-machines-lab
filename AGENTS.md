@@ -3,8 +3,8 @@
 Guidance for any coding agent (and human) working in this repo. CLAUDE.md points here.
 
 ## What this is
-Go Academy: a local, single-user, visual-first academy that teaches Go (Track A) and, next, system design
-(Track B) and production engineering (Track C). Specs: `docs/specs/01-go-academy.md`, `docs/specs/02-system-design-extension.md`.
+Design with Machines Lab (formerly Go Academy): a local, single-user, visual-first lab that teaches Go (Track A), system design
+(Track B) and production engineering (Track C), plus step-through animated system stories (Stories). Specs: `docs/specs/01-go-academy.md`, `docs/specs/02-system-design-extension.md`.
 Decisions: `DECISIONS.md`. Status & next steps: `docs/STATUS.md`.
 
 ## Layout
@@ -37,7 +37,7 @@ cd web && npx tsc -b                                  # type-check app, vite con
 CI: `.github/workflows/ci.yml` (tsc, build, index check, lab tests, verify-content, `go test` for server and
 examples, `-race`; the server job lifts Ubuntu's AppArmor userns restriction so bwrap works) and `links.yml`
 (weekly, non-blocking link check). `pages.yml` publishes the static build to
-https://twilighty-abhi.github.io/go-academy/ on pushes to `main` that touch `web/`.
+https://twilighty-abhi.github.io/design-with-machines-lab/ on pushes to `main` that touch `web/`.
 
 ## Rules
 - Lesson loading: the app imports `src/content/catalog.ts` (no lesson bodies) and loads each lesson on demand via `src/content/loadLesson.ts`; only Node scripts import `src/content/index.ts`. A lesson must live in `src/content/lessons/<folder>/<lesson-id>.ts` and export `lesson`. After adding or editing lessons, projects or challenges, run `node scripts/gen-lesson-index.ts`.

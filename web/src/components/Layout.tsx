@@ -292,9 +292,10 @@ export function Layout({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-2 px-3 sm:px-4">
           <button type="button" className={iconBtn + ' lg:hidden'} aria-label="Open menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Icon name="menu" size={20} /></button>
-          <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight text-ink lg:w-[13.5rem]">
-            <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-[0.6rem] bg-accent font-mono text-[0.8125rem] font-bold text-on-accent">Go</span>
-            <span className="hidden sm:inline">Go Academy</span>
+          <Link to="/" aria-label="Design with Machines Lab: home" className="flex items-center gap-2 font-semibold tracking-tight text-ink lg:w-[13.5rem]">
+            <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[0.6rem] bg-accent font-mono text-[0.6875rem] font-bold tracking-tighter text-on-accent">DwM</span>
+            <span aria-hidden className="hidden sm:inline md:hidden">DwM Lab</span>
+            <span className="hidden whitespace-nowrap text-sm md:inline">Design with Machines Lab</span>
           </Link>
           <button type="button" onClick={() => setPalette(true)} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-left text-sm text-ink-3 shadow-card hover:border-ink-3/40 sm:max-w-md" aria-label="Search (Ctrl+K)">
             <Icon name="search" size={16} /><span className="truncate">Search lessons, terms, syntax…</span>
@@ -339,7 +340,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-8">
           {STATIC_SITE && (
             <p className="mb-6 rounded-lg border border-line bg-surface-2/60 px-3 py-2 text-sm text-ink-2">
-              You're on the web version: lessons, labs and quizzes work, but Go code doesn't run here. <a href={INSTALL_URL} target="_blank" rel="noreferrer" className="font-medium text-accent-ink hover:underline">Install Go Academy ↗</a> to run code and check exercises.
+              You're on the web version: lessons, labs and quizzes work, but Go code doesn't run here. <a href={INSTALL_URL} target="_blank" rel="noreferrer" className="font-medium text-accent-ink hover:underline">Install Design with Machines Lab ↗</a> to run code and check exercises.
             </p>
           )}
           {children}

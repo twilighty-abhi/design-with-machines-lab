@@ -1,4 +1,4 @@
-# Continuous integration for Go Academy.
+# Continuous integration for Design with Machines Lab.
 #
 # Toolchain: scripts/setup.sh downloads the pinned Go (go1.27.5), checks its sha256
 # against go.dev, and runs `npm ci` in web/. The toolchain directory is cached by version.

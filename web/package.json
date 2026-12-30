@@ -1,12 +1,12 @@
 {
-  "name": "go-academy-web",
+  "name": "design-with-machines-lab-web",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:pages": "tsc -b && vite build --mode pages --base /go-academy/ --outDir dist-pages && cp dist-pages/index.html dist-pages/404.html",
+    "build:pages": "tsc -b && vite build --mode pages --base /design-with-machines-lab/ --outDir dist-pages && cp dist-pages/index.html dist-pages/404.html",
     "lint": "oxlint",
     "preview": "vite preview"
   },

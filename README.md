@@ -1,13 +1,14 @@
-# Go Academy
+# Design with Machines Lab
 
-[![CI](https://github.com/twilighty-abhi/go-academy/actions/workflows/ci.yml/badge.svg)](https://github.com/twilighty-abhi/go-academy/actions/workflows/ci.yml)
-[![Website](https://img.shields.io/badge/website-live-brightgreen.svg)](https://twilighty-abhi.github.io/go-academy/)
+[![CI](https://github.com/twilighty-abhi/design-with-machines-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/twilighty-abhi/design-with-machines-lab/actions/workflows/ci.yml)
+[![Website](https://img.shields.io/badge/website-live-brightgreen.svg)](https://twilighty-abhi.github.io/design-with-machines-lab/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Learn Go, system design and production engineering on your own machine, with interactive visuals and code that runs on
-the real Go toolchain. It is written for software engineers who are new to Go.
+Learn Go, system design and production engineering by doing: interactive lessons, step-through animated system stories,
+labs and exercises that run on the real Go toolchain. It is written for software engineers who are new to Go.
+(The project was called Go Academy until December 2026.)
 
-**[Open Go Academy on the web →](https://twilighty-abhi.github.io/go-academy/)** Read the lessons, use the labs and take the
+**[Open Design with Machines Lab on the web →](https://twilighty-abhi.github.io/design-with-machines-lab/)** Read the lessons, use the labs and take the
 quizzes in your browser. Running Go code and checking exercises needs the [local install](#quick-start).
 
 ![A lesson on slice internals, with its goals, stages and outline](docs/images/lesson.png)
@@ -19,8 +20,11 @@ quizzes in your browser. Running Go code and checking exercises needs the [local
 | **Go engineering** | 342 lessons in 7 levels, from a first program to runtime internals and production |
 | **System design and architecture** | 145 lessons in 8 levels, from networking basics to full case studies |
 | **Production engineering** | 11 larger projects in 6 stages that combine both tracks |
+| **Stories** | 45 step-through animated stories in 10 parts, from "Inside a Go service" to whole-system designs |
 
 - **Real Go, not a simulation.** Examples and 614 graded exercises are compiled and run locally in a sandbox.
+- **Stories.** Step through a request, a failure or a whole system one frame at a time, with an animation and a
+  short explanation for each step.
 - **Labs.** Design an architecture, break a cluster, look inside a database, add load to a system, and step through
   cloud deploys and network calls. These are simulations, and each one states its assumptions.
 - **Practice and review.** 47 projects, 10 system design challenges, quizzes, spaced repetition, a 675-term glossary
@@ -44,8 +48,8 @@ pinned version (1.27.5) and verifies its checksum.
 ## Quick start
 
 ```bash
-git clone https://github.com/twilighty-abhi/go-academy.git
-cd go-academy
+git clone https://github.com/twilighty-abhi/design-with-machines-lab.git
+cd design-with-machines-lab
 scripts/setup.sh      # downloads Go into toolchain/ and installs the web packages
 scripts/start.sh      # builds everything and starts the app
 ```
@@ -79,9 +83,9 @@ the limits and how to report a vulnerability.
 Corrections, lessons and code are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Most of the code and lessons were written with AI coding agents. The code samples are checked against real Go, but the
-explanations can still contain mistakes, so please [report any you find](https://github.com/twilighty-abhi/go-academy/issues/new/choose).
+explanations can still contain mistakes, so please [report any you find](https://github.com/twilighty-abhi/design-with-machines-lab/issues/new/choose).
 
 ## License
 
 [MIT](LICENSE). A few files and dependencies have their own licenses; see
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Go Academy is not affiliated with Google or the Go project.
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Design with Machines Lab is not affiliated with Google or the Go project.
