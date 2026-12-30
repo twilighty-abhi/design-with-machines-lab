@@ -12,6 +12,7 @@ import { Icon, type IconName } from './icons.tsx'
 import { Kbd, ProgressBar } from './ui.tsx'
 import { TEXT_SIZES, usePrefs } from './prefs.ts'
 import { Logo } from './brand/Logo.tsx'
+import { Footer } from './Footer.tsx'
 
 /** Navigation grouped by what the learner wants to do, not by feature name. */
 const NAV: { group: string; items: { to: string; label: string; icon: IconName; end?: boolean; keys?: string }[] }[] = [
@@ -465,6 +466,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </p>
           )}
           {children}
+          <Footer />
         </main>
       </div>
       {/* mounted only while open, so each opening starts with an empty query */}
