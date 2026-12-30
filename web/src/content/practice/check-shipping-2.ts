@@ -1,0 +1,110 @@
+import type { QuickCheck } from '../../types/practice.ts'
+
+export const item: QuickCheck = {
+  id: 'check-shipping-2',
+  kind: 'quiz',
+  title: 'Quick check: Feature flags, experiments & Kubernetes in production',
+  blurb: 'Eight scenarios: a flag service on the request path, users who flicker between variants, experiments that fool you, and a Go service on Kubernetes that starves, throttles, drops requests on deploy and scales too late.',
+  part: 'shipping',
+  level: 'advanced',
+  minutes: 7,
+  lessons: ['b6-delivery-strategies', 'b7-ops-error-budgets', 'b6-k8s-config-probes', 'l7-k8s-probes-shutdown', 'l6-gc-tuning', 'b5-strat-stateless-autoscaling'],
+  questions: [
+    {
+      q: 'Your Go checkout asks the flag service over HTTP for each of three flags on every request. One evening the flag service goes down and checkout fails with it. How should flag evaluation work?',
+      options: [
+        'Cache each flag answer for 60 seconds in the HTTP client',
+        'Keep the whole rule set in memory and evaluate locally; the flag service streams versioned changes, and on startup the client falls back to the last rules saved on disk or to defaults in code',
+        'Run three replicas of the flag service behind a load balancer',
+        'Read flags from environment variables at startup',
+      ],
+      answer: 1,
+      why: 'Local evaluation takes the flag service off the request path: an outage then means rules stop changing, not that checkout stops. Alert on rule staleness so a broken stream does not silently ignore your next kill switch. A 60-second cache still blocks on the first miss and expires during the outage. More replicas make the dependency rarer to fail, but it is still on every request with its latency. Environment variables need a redeploy to flip, which defeats the point of a flag.',
+      see: { story: 'feature-flags-experiments', step: 2 },
+    },
+    {
+      q: 'You roll a new payment button out to 5% of users. Each server decides per request with `rand.Float64() < 0.05`. Support reports shoppers seeing the button appear and disappear between page loads. What is the fix?',
+      options: [
+        'Store each user’s assignment in the database on first visit',
+        'Use the same random seed on every server',
+        'Put the decision in a cookie set by whichever server answers first',
+        'Hash the flag key plus the user id into one of 10,000 buckets and turn the flag on for buckets below 500, so every server computes the same answer and raising the percentage only adds users',
+      ],
+      answer: 3,
+      why: 'A deterministic, salted hash gives every user one stable world with nothing stored and no coordination; including the flag key means different flags pick different users. A database row works but adds a lookup and a write to every first visit. A shared seed still produces a different number for each call. A cookie breaks across devices and API clients, and is still random at the first request.',
+      see: { story: 'feature-flags-experiments', step: 4 },
+    },
+    {
+      q: 'An A/B test on the payment page logs an event when each user is assigned a variant, at sign-in, for everyone. The measured lift is tiny and noisy, though the change looks big in user tests. What is likely wrong?',
+      options: [
+        'Most users never reach the payment page; log an exposure at the moment the code branches on the flag and analyse only those users',
+        'The test needs ten times more traffic',
+        'Assignment should happen on the payment page with a fresh random draw',
+        'Conversion is the wrong metric for a button change',
+      ],
+      answer: 0,
+      why: 'Everyone has a bucket, but only users who reach the payment page can be affected. Counting the rest dilutes the effect with people who never saw either button. Exposure events at the branch point fix the population; ship them through a buffered channel so checkout never waits, and alert on dropped events, since uneven drops bias the groups. More traffic just measures the diluted effect more precisely. A fresh random draw reintroduces flicker.',
+      see: { story: 'feature-flags-experiments', step: 7 },
+    },
+    {
+      q: 'Day 3 of a planned two-week test: the new button "wins" at p < 0.05, and someone wants to ship it now. Separately, the 50/50 split shows 202,400 versus 197,600 exposures. What do you do?',
+      options: [
+        'Ship: the result is significant',
+        'Re-run the test with a 60/40 split to match the data',
+        'Treat the split as a bug first (a sample ratio mismatch that is not chance), fix it before trusting any metric, and do not stop early on a peek unless you use a sequential method built for it',
+        'Remove the 4,800 extra users from the larger group and recompute',
+      ],
+      answer: 2,
+      why: 'A gap that size on 400,000 users is many standard deviations from 50/50, so some users are missing from one arm for a reason, which can bias every metric. Check sample ratio first. Peeking daily and stopping at the first significant result inflates false positives far above 5%, because noise crosses the line along the way. Trimming users does not remove whatever bias dropped them. Changing the split hides the bug.',
+      see: { story: 'feature-flags-experiments', step: 9 },
+    },
+    {
+      q: 'A batch job lands on the same node as two `orders-api` pods. None of them declare resource requests. The batch job takes nearly every core and checkout latency explodes. What do you change?',
+      options: [
+        'Set requests from measured usage for every workload so the scheduler places pods honestly, set memory limits equal to requests, and give the batch job its own requests and limits',
+        'Give `orders-api` a higher PriorityClass and leave requests empty',
+        'Add more nodes so the scheduler has more room',
+        'Set a CPU limit on `orders-api` only',
+      ],
+      answer: 0,
+      why: 'The scheduler places pods by what they request, not what they use, so a node full of pods with no requests looks empty. Requests from measured usage make placement honest; memory limits equal to requests avoid surprise evictions; a bounded batch job cannot starve neighbours. Priority decides who is evicted or preempted, not who gets CPU on a shared node. More nodes do not stop two greedy pods from landing together. Limiting the victim makes it worse.',
+      see: { story: 'kubernetes-production', step: 2 },
+    },
+    {
+      q: 'A Go service built with Go 1.22 runs with a CPU limit of 2 on 16-core nodes. Average CPU looks fine, but p99 has a sawtooth and the throttling counters climb. It also gets OOMKilled at 256Mi while holding plenty of collectable garbage. What do you set?',
+      options: [
+        'Raise the CPU limit to 16 and the memory limit to 1Gi',
+        'Set `GOGC=off` to stop the garbage collector using CPU',
+        'Remove the memory limit so the pod is never killed',
+        'Set `GOMAXPROCS` to match the CPU limit (Go 1.25 and later do this by default on Linux) and set `GOMEMLIMIT` a little below the memory limit so the collector works harder near it',
+      ],
+      answer: 3,
+      why: 'Before Go 1.25 the runtime used the node’s 16 cores, so 16 threads burned the pod’s quota early in each period and the whole pod was throttled until the next one. Matching `GOMAXPROCS` to the limit removes the sawtooth. The collector paces itself by heap growth, not by the container limit, so `GOMEMLIMIT` makes it collect before the kernel kills the pod. Bigger limits waste capacity and hide the cause. `GOGC=off` without a memory limit grows the heap until it is killed. No memory limit lets one pod take memory from all its neighbours.',
+      see: { story: 'kubernetes-production', step: 3 },
+    },
+    {
+      q: 'During every rolling deploy, a few hundred requests fail with connection errors. Your Go server calls `os.Exit` as soon as it receives `SIGTERM`. Why, and what is the fix?',
+      options: [
+        'The readiness probe is too slow; check it every second',
+        'Endpoint removal and `SIGTERM` start at the same time, so the process quits before proxies and load balancers stop sending to it; wait a few seconds after `SIGTERM` (or sleep in a `preStop` hook), then call `http.Server.Shutdown`, all inside the grace period',
+        'Increase replicas so the failed requests are a smaller share',
+        'Set `terminationGracePeriodSeconds` to 300',
+      ],
+      answer: 1,
+      why: 'Deleting a pod starts two independent things at once: removing it from endpoints everywhere, and stopping the container. Exiting immediately wins that race and drops traffic still being routed to it. A short wait closes the race, and `Shutdown` lets in-flight requests finish. A terminating pod is already marked not ready, so faster probes do not help. A longer grace period is useless if the process exits at once anyway. More replicas only shrink the percentage.',
+      see: { story: 'kubernetes-production', step: 6 },
+    },
+    {
+      q: 'A sale triples traffic in one minute at 09:00. The HPA asks for 12 pods; 8 fit and 4 sit `Pending` for about three minutes while new nodes boot. Checkout struggles every sale. What fits a known event like this?',
+      options: [
+        'Lower the HPA target from 70% to 40% CPU',
+        'Switch to the VerticalPodAutoscaler',
+        'Scale ahead: raise the HPA minimum before 09:00 and keep low-priority placeholder pods that real pods preempt instantly, with small images and fast startup for the rest',
+        'Shorten the HPA sync period to one second',
+      ],
+      answer: 2,
+      why: 'Scaling is a chain: metric, HPA, pending pod, new node, image pull, ready. Headroom must cover the whole chain, and for traffic you can predict, the cheapest answer is to be scaled before it arrives. Placeholder pods hold spare node capacity that real pods take at once. A lower target or faster HPA still waits on nodes that take minutes. The VPA resizes pods; it does not add capacity in a minute.',
+      see: { story: 'kubernetes-production', step: 9 },
+    },
+  ],
+}

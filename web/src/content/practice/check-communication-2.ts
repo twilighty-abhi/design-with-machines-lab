@@ -1,0 +1,122 @@
+import type { QuickCheck } from '../../types/practice.ts'
+
+export const item: QuickCheck = {
+  id: 'check-communication-2',
+  kind: 'quiz',
+  title: 'Quick check: Offline sync, webhooks & event schemas',
+  blurb: 'Nine scenarios: phones that save in a basement, cursors and tombstones, old app versions, webhooks to slow or careless customers, and event changes that pass every check but still break readers.',
+  part: 'communication',
+  level: 'advanced',
+  minutes: 7,
+  lessons: ['b8-design-file-storage', 'b4-cons-eventual-crdts', 'b4-msg-inbox-dedup', 'l7-protobuf-evolution', 'b2-comm-event-driven'],
+  questions: [
+    {
+      q: 'A technician marks a part as used while offline. When signal returns the phone uploads the edit, the request times out after the server applied it, and the app retries. Now the part is counted twice. What is the robust fix?',
+      options: [
+        'Have the server ignore a request identical to one it saw in the last 5 seconds',
+        'Give each edit a random id on the phone at the moment the user saves, and have the server record applied ids in the same transaction as the change, so a repeat does nothing',
+        'Stop retrying automatically; ask the user to check before saving again',
+        'Let the server assign the id when the edit arrives, so ids are guaranteed unique',
+      ],
+      answer: 1,
+      why: 'A timeout says nothing about whether the server did the work, so retries are certain. The id must be born with the edit, on the phone, so every retry carries the same one; recording it in the same transaction as the change makes the check and the write atomic. A server-assigned id is new on every attempt, so a repeat looks like a fresh edit. A 5-second window misses retries that come hours later from a basement. Asking users to check turns a protocol problem into guesswork.',
+      see: { story: 'offline-sync', step: 2 },
+    },
+    {
+      q: 'Phones pull "orders where `updated_at` is after my last sync time". Very occasionally a technician never receives an edit at all, even after many syncs. What is going on, and what replaces it?',
+      options: [
+        'Phone clocks drift; make every phone sync its clock first',
+        'Pull the whole order list on every sync instead',
+        'Subtract one minute from the sync time to add some overlap',
+        'A transaction can stamp a row before it commits, after a pull has already moved past that time, so the change is skipped forever; use a change log with a sequence in commit order and an opaque cursor the phone stores',
+      ],
+      answer: 3,
+      why: 'The timestamp is taken when the row is written, but readers see it only at commit. A pull that runs between those two moments moves past the change, and no later pull will look back. A change log with a sequence assigned in commit order (or a database change stream) has no such gap, and the phone saves its cursor in the same local transaction that applies the page. Phone clocks are not involved: the stamp is server-side. An overlap shrinks the gap without closing it; full downloads cost megabytes on every open.',
+      see: { story: 'offline-sync', step: 4 },
+    },
+    {
+      q: 'A phone comes back after six weeks in a drawer. The server keeps tombstones for 30 days, so some deletes after its cursor are gone. The phone also has three unsent edits. What should happen?',
+      options: [
+        'The server refuses the old cursor with a distinct answer such as `410 Gone`; the phone downloads a fresh snapshot, replaces its local tables, then pushes its outbox on top',
+        'The server sends the changes it still has; a few missed deletes are harmless',
+        'The phone wipes its whole local database, outbox included, and starts clean',
+        'Keep every tombstone forever so this case cannot happen',
+      ],
+      answer: 0,
+      why: 'Sending only the surviving changes would leave deleted orders alive on that phone for good. So the server must say "too old", and the phone must do a full resync, keeping the outbox because unsent work lives there, not in the tables being replaced. Wiping the outbox throws away a technician’s notes. Keeping tombstones forever makes the change log grow without bound. Build and test this path early: it is rare, so it is the one most likely to be broken when needed.',
+      see: { story: 'offline-sync', step: 6 },
+    },
+    {
+      q: 'You added photo checklists to work orders in app v5. Checklists keep vanishing. About 9% of phones still run v3.9, which saves an order by sending the whole record it knows. What prevents this, now and in future?',
+      options: [
+        'Block every client older than v5 immediately',
+        'Have the server ignore all writes from old versions',
+        'Clients send patches naming only the fields the user changed and keep unknown fields as received; the server never treats a missing field as "empty"; and a minimum supported version can force upgrades when needed',
+        'Store checklists in a separate table so old apps cannot touch them',
+      ],
+      answer: 2,
+      why: 'The old app did nothing wrong by its own rules: it sent every field it knew, and the server read "no checklist" as "delete the checklist". Patches plus preserving unknown fields make old and new clients safe together. A minimum version check is the backstop, and it must ship in the very first release, because an app that cannot understand "upgrade required" can never be told. Blocking 9% of users at once, or dropping their writes, punishes technicians for a server bug. A separate table fixes this field but not the next one.',
+      see: { story: 'offline-sync', step: 9 },
+    },
+    {
+      q: 'Your webhook dispatcher has 32 workers sharing one queue. One customer’s server starts taking 30 seconds to answer every request. Within a minute, all customers’ webhooks arrive minutes late. What do you change?',
+      options: [
+        'Add more workers until the backlog clears',
+        'Give each endpoint its own logical queue and a small cap on in-flight requests, with a hard timeout, so a slow endpoint can only use its own few slots',
+        'Lower the timeout to 1 second for everyone',
+        'Send webhooks from the request handler instead',
+      ],
+      answer: 1,
+      why: 'A shared queue moves at the pace of its slowest consumer: every worker ends up waiting on the one slow server (head-of-line blocking). Per-endpoint queues with a concurrency cap isolate the slow one, and its backlog grows without touching anyone else. More workers just get absorbed by the same slow endpoint. A 1-second timeout fails healthy customers whose servers are merely a bit slow. Sending from the handler ties your API latency to theirs.',
+      see: { story: 'webhooks', step: 3 },
+    },
+    {
+      q: 'A shop asks how to be sure a webhook really came from you, and that an attacker cannot replay a captured `invoice.paid` an hour later. What do you give them?',
+      options: [
+        'A fixed list of your sending IP addresses to allow',
+        'A static API token sent in a header with every webhook',
+        'HTTPS on their endpoint; that is enough on its own',
+        'An HMAC signature over the timestamp and the raw body with a per-endpoint secret; they recompute it, compare in constant time, reject old timestamps, and dedupe by event id',
+      ],
+      answer: 3,
+      why: 'Signing timestamp and body together proves the sender knew the secret and stops anyone changing either one; rejecting anything older than a few minutes defeats later replays, and dedupe by event id catches a replay inside the window. Verify the raw bytes before decoding JSON, or re-encoding breaks the match. IP lists change and do not protect the body. A static token is replayable as soon as it is seen once. HTTPS protects the wire, not the question "who sent this?".',
+      see: { story: 'webhooks', step: 4 },
+    },
+    {
+      q: 'Your dispatcher gave up on a delivery after its 10-second timeout and retried later. But the shop had processed the first one, and it shipped the order twice. What is the real fix?',
+      options: [
+        'The receiver stores each `event_id` under a unique constraint before acting, and treats a repeat as already done; your docs say plainly that deliveries can repeat',
+        'Never retry a delivery once a request was sent',
+        'Raise your timeout to 60 seconds so this cannot happen',
+        'Send a follow-up "ignore the previous event" message',
+      ],
+      answer: 0,
+      why: 'A lost or late `200` always looks like a failure to the sender, so at-least-once delivery means duplicates are certain, not rare. Only the receiver can make the effect happen once, by recording the event id atomically with the work. No retries would lose events whenever a network blips. A longer timeout makes duplicates rarer and slows everyone else. A "cancel" message can itself be lost, late or duplicated.',
+      see: { story: 'webhooks', step: 7 },
+    },
+    {
+      q: 'The orders team publishes `order_placed` to a topic read by five teams, each releasing on its own schedule. New schemas always go out with the producer first. Which schema registry compatibility mode protects the readers?',
+      options: [
+        'BACKWARD: readers on the new schema can read old events',
+        'NONE, with changes announced in a team channel',
+        'FORWARD or FULL: readers still on the previous schema can read events written with the new one, so the producer can safely go first',
+        'BACKWARD, checked against the latest version only',
+      ],
+      answer: 2,
+      why: 'Choose the mode from who deploys first. BACKWARD assumes readers upgrade first; with the producer going first it would even allow deleting a field that old readers depend on. FORWARD (or FULL, which is both) guarantees readers on the old schema can still decode new events. If anyone replays the topic from the beginning, use the transitive variant, which checks against every earlier version. NONE relies on everybody reading the channel in time.',
+      see: { story: 'event-schemas', step: 4 },
+    },
+    {
+      q: 'Revenue on the analytics dashboard jumps 8% overnight. No schema check failed: the orders team started including tax in `total_cents`. Same name, same type, new meaning. What would have caught this?',
+      options: [
+        'A stricter JSON schema with a minimum and maximum for `total_cents`',
+        'Turning on full transitive compatibility in the registry',
+        'Asking analytics to check the dashboard each morning',
+        'A data contract that states meaning (cents, tax excluded), owner and guarantees, a new field or version for the new meaning, and consumer contract tests in the producer’s CI',
+      ],
+      answer: 3,
+      why: 'Schemas describe bytes; contracts describe promises. A schema registry checks shape, and the shape did not change, so no compatibility mode could see this. A changed meaning is a breaking change and gets a new field or version, just like a renamed field. Contract tests that consumers own let the producer learn who depends on what before merging. Range checks would not flag an 8% shift. Morning eyeballing finds problems after the numbers are wrong.',
+      see: { story: 'event-schemas', step: 11 },
+    },
+  ],
+}

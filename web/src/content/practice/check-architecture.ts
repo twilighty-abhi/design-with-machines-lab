@@ -4,7 +4,7 @@ export const item: QuickCheck = {
   id: 'check-architecture',
   kind: 'quiz',
   title: 'Quick check: Architecture',
-  blurb: 'Eleven scenarios on where to cut a system, how the pieces find each other, sagas, and crunching events in batches and streams.',
+  blurb: 'Twelve scenarios on where to cut a system, how the pieces find each other, sagas, durable workflows, and crunching events in batches and streams.',
   part: 'architecture',
   level: 'advanced',
   minutes: 7,
@@ -32,7 +32,7 @@ export const item: QuickCheck = {
       ],
       answer: 2,
       why: 'Services that share tables and must ship together have the costs of a network and none of the independence: a schema change in one breaks the others. Ownership is the rule: only courses touches courses’ tables, everyone else asks through a contract. Better release tooling just makes coordinated releases less painful instead of unnecessary.',
-      see: { story: 'monolith-microservices', step: 8 },
+      see: { story: 'monolith-microservices', step: 9 },
     },
     {
       q: 'After the split, the "My learning" page lists 30 enrolled courses with titles and thumbnails, and makes one call to the courses service per course. What is the usual fix?',
@@ -68,7 +68,7 @@ export const item: QuickCheck = {
       ],
       answer: 2,
       why: 'Outside callers should not know your internal services at all. A gateway gives them one stable surface and enforces the cross-cutting rules in one place, while services can move and split behind it. A mesh handles service-to-service traffic inside the system, not the app. Keep discounts and stock rules out of the gateway, or it becomes a monolith in front of your services.',
-      see: { story: 'service-discovery', step: 8 },
+      see: { story: 'service-discovery', step: 9 },
     },
     {
       q: 'Placing an order touches inventory, payments (via an external card provider) and delivery, each with its own database. Why is two-phase commit a poor fit here?',
@@ -104,7 +104,7 @@ export const item: QuickCheck = {
       ],
       answer: 0,
       why: 'A timeout has three possible meanings: it succeeded, it failed, or it never arrived. Guessing either way is wrong some of the time: compensating a charge that happened leaves money taken for a cancelled order, and assuming success ships unpaid orders. A stable idempotency key makes the retry safe, so the orchestrator can find out instead of guessing.',
-      see: { story: 'sagas', step: 8 },
+      see: { story: 'sagas', step: 9 },
     },
     {
       q: 'Your nightly batch job counts trips per pickup zone. One zone has 40% of all trips; its reducer runs for two hours while all the others finish in minutes. What helps?',
@@ -128,7 +128,7 @@ export const item: QuickCheck = {
       ],
       answer: 1,
       why: 'Processing time puts late events in the wrong minute. A watermark is the job’s estimate of "events up to time T have arrived"; allowed lateness adds a grace period. It is a dial: wait longer for complete answers, or less for fresh ones; no watermark is perfect. Waiting a day makes surge pricing useless; ignoring late data silently undercounts.',
-      see: { story: 'batch-stream', step: 6 },
+      see: { story: 'batch-stream', step: 7 },
     },
     {
       q: 'Your stream engine advertises "exactly-once". After a crash it re-reads events since its last checkpoint. Which statement is true?',
@@ -140,7 +140,19 @@ export const item: QuickCheck = {
       ],
       answer: 1,
       why: 'Delivery over a network is at-least-once; what engines guarantee is an *effect*, sometimes called effectively-once. Storing input positions together with state lets a restart redo work consistently, and an idempotent or transactional sink absorbs the repeats. Anything outside the engine, like sending a push, needs its own idempotency key.',
-      see: { story: 'batch-stream', step: 7 },
+      see: { story: 'batch-stream', step: 8 },
+    },
+    {
+      q: 'Your trial-billing flow runs on a durable workflow engine that replays each run’s history after a crash. A teammate adds `if time.Now().Before(promoEnd)` inside the workflow function. A week later, after the promo ends, 120 runs stop with non-determinism errors. What is the rule, and the fix?',
+      options: [
+        'The engine’s clock is wrong; sync the workers with NTP',
+        'Wrap the `if` in a retry so a failed replay tries again',
+        'Move the whole flow back to a status column and a sweeper',
+        'Workflow code must make the same decisions every time it replays the same history, so read time through the engine (such as `workflow.Now`) and do anything that touches the outside world in an activity; replay recorded production histories against new code in CI',
+      ],
+      answer: 3,
+      why: 'Replay re-runs the workflow function from the top and matches each decision against the recorded history. `time.Now`, random numbers, map iteration order and direct I/O can decide differently the second time, so the run no longer matches and the engine stops it. Engine-provided time and activities record the outcome once and replay it. Clock sync does not help: replay happens days later, so the wall clock has honestly moved on. Retrying replays the same mismatch. Giving up the engine brings back the smeared state machine it replaced.',
+      see: { story: 'durable-workflows', step: 5 },
     },
   ],
 }

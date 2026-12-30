@@ -1,0 +1,110 @@
+import type { QuickCheck } from '../../types/practice.ts'
+
+export const item: QuickCheck = {
+  id: 'check-reliability-2',
+  kind: 'quiz',
+  title: 'Quick check: Metastable failures & multiple regions',
+  blurb: 'Eight scenarios: outages that outlive their trigger, cold caches, cells and shuffle sharding, regions that must absorb each other, writes in two places, untested standbys and new rate limits.',
+  part: 'reliability',
+  level: 'advanced',
+  minutes: 7,
+  lessons: ['b7-rel-resilience-patterns', 'b5-traffic-load-shedding', 'b7-res-bulkheads-degradation', 'b7-res-redundancy-failover', 'b4-repl-multi-leader-leaderless', 'b5-scale-rate-limiting'],
+  questions: [
+    {
+      q: 'A 40-second database failover ended twenty minutes ago, yet your menu API is still failing. Phones retry three times and each server retries its queries three times. On-call has already capped edge traffic a third below a normal evening, and it still fails. What gets you out?',
+      options: [
+        'Add more API servers so there is capacity for the backlog',
+        'Wait: the system will drain on its own now that the trigger is gone',
+        'Break the loop: switch off the inner layer’s retries, drop queued work whose caller has already given up, and shed most traffic for a minute so queues can empty',
+        'Fail the database over again to a fresh primary',
+      ],
+      answer: 2,
+      why: 'This is a metastable failure: the trigger is gone, but retries multiply each user tap into many queries and servers spend their time on requests nobody is waiting for, so goodput stays near zero. Recovery needs load far below the level that tipped it, or a change that breaks the feedback loop. Waiting does not work because the loop sustains itself. New servers start with cold caches and pools and fail their health checks under the same overload. Another failover adds a second trigger.',
+      see: { story: 'metastable-failures', step: 3 },
+    },
+    {
+      q: 'A deploy restarts your cache nodes and they come back empty. The hit rate falls from 95% to 20%, the database gets three times what it can serve, cache fills time out, and so the cache never warms. Which set of defences fits?',
+      options: [
+        'Raise every cache TTL to a day',
+        'Scale the database up during each deploy',
+        'Turn the cache off until the database recovers',
+        'Coalesce misses so one request per key goes to the database, serve stale values when a refill fails, cap concurrent database queries with a semaphore, and restart cache nodes a few at a time',
+      ],
+      answer: 3,
+      why: 'The loop is "database slow → fills time out → cache stays cold → database stays slow". Coalescing turns hundreds of identical misses into one query, stale answers keep users served while the refill struggles, a semaphore makes the stampede queue in the API instead of crushing Postgres, and rolling restarts never empty the whole cache at once. Longer TTLs do nothing for a cache that is already empty. Scaling the database for every deploy is costly and slow. Turning the cache off sends the full load to a database sized for 5% of it.',
+      see: { story: 'metastable-failures', step: 6 },
+    },
+    {
+      q: 'One customer’s requests crash whichever worker handles them. Inside a cell of 8 workers, plain sharding gives each customer one fixed pair (4 pairs). Shuffle sharding gives each customer its own pair chosen by hashing its id. Why is shuffle sharding better here?',
+      options: [
+        'It spreads the bad customer’s load over all 8 workers, so each takes less',
+        'With 28 possible pairs, only about 1 in 28 customers shares both of the bad customer’s workers, and others who share one worker can retry on their other; plain sharding hurts a quarter of customers',
+        'It detects the bad customer automatically and blocks it',
+        'It needs fewer workers than plain sharding for the same traffic',
+      ],
+      answer: 1,
+      why: 'Shuffle sharding wins through combinatorics: the number of possible pairs grows much faster than the number of workers, so few customers share a full pair with the poison one. Plain sharding puts everyone on the same pair as the bad customer’s neighbours, which here is a quarter of customers. Spreading the bad customer over all workers would let it crash all of them. Shuffle sharding limits damage; it does not detect anything or save hardware.',
+      see: { story: 'metastable-failures', step: 9 },
+    },
+    {
+      q: 'In a region-evacuation drill, moving traffic out of Mumbai stalls: the deploy pipeline, the feature-flag service and the scaling scripts all run in Mumbai. What principle fixes this?',
+      options: [
+        'Static stability: each region keeps working through a failure with what it already has, so Frankfurt holds its own copies of those tools and data and never needs Mumbai to take over',
+        'Run the tools in a third region so they are always reachable',
+        'Make the scaling scripts retry until Mumbai answers',
+        'Buy a higher support plan from the cloud provider',
+      ],
+      answer: 0,
+      why: 'The path that serves requests (the data plane) must not need a control plane that may be down with the failure. Each region pre-holds what it needs: config, flags, deploy tooling, capacity. A single third region just moves the shared dependency somewhere else. Retrying against a dead region waits forever. Support plans do not change architecture.',
+      see: { story: 'multi-region', step: 9 },
+    },
+    {
+      q: 'You run active-active across three regions, each at about 80% of its capacity at peak, and plan to autoscale if a region fails. One region goes down at peak. What happens?',
+      options: [
+        'Each survivor would need about 120% of its capacity, while every other customer of that cloud is scaling too; plan for N−1 by keeping each region under about two thirds, with headroom in connections, quotas and third-party limits',
+        'Each survivor takes 10% more load and copes',
+        'Geo DNS spreads the load evenly, so nothing changes',
+        'Autoscaling adds capacity within seconds, so the plan works',
+      ],
+      answer: 0,
+      why: 'Losing one of three regions puts half again as much load on each survivor: 80% × 1.5 = 120%. Autoscaling takes minutes and competes with everyone else scaling during the same incident. N−1 planning means a three-region fleet runs under about two thirds, and the headroom must include database connections, cloud quotas and partner rate limits, not only CPU. Idle capacity is the price of a failover that works, and it is a business decision.',
+      see: { story: 'multi-region', step: 7 },
+    },
+    {
+      q: 'To make writes fast everywhere, a teammate proposes letting every region accept writes for every invoice, with the database’s default last-writer-wins replication. What is the main risk, and the usual alternative?',
+      options: [
+        'Writes get slower because every write waits for all regions',
+        'Nothing serious: the database reports conflicts so users can resolve them',
+        'Replication stops working when regions disagree',
+        'Two concurrent edits to one row both return "saved" and one silently disappears, chosen by clock skew; the usual alternative is one home region per tenant for writes, with reads served locally',
+      ],
+      answer: 3,
+      why: 'Last-writer-wins does not report a conflict; it quietly drops one of two concurrent writes, and skewed clocks decide which. That is only acceptable where losing a write is fine. Homing each tenant in one region keeps a single writer per record, so there are no conflicts, while geo DNS still sends users to the nearest region. Synchronous cross-region consensus avoids conflicts too, but costs a cross-region round trip on every write; that is the "slower writes" option, not what last-writer-wins does.',
+      see: { story: 'multi-region', step: 6 },
+    },
+    {
+      q: 'Your database standby in zone B has streamed the primary’s log for two years and never served traffic. The design doc says failover takes 60 seconds. How confident should you be, and what do you do?',
+      options: [
+        'Very confident: replication lag is near zero, so the standby is ready',
+        'Not confident: unused paths rot (expired credentials, a full disk, pools pinned to the old address, no room in zone B); run a planned game day with an abort rule, fail over for real, time it, and fix what surprised you',
+        'Confident enough, provided the runbook has been reviewed this year',
+        'Replace the standby with a nightly backup, which is simpler to trust',
+      ],
+      answer: 1,
+      why: 'A standby that never carries traffic is untested, and replication lag says nothing about credentials, capacity, DNS or client connection pools. The RTO you measure in a drill is real; the one in the design doc is a guess. Reviewing a runbook is not running it. A nightly backup is a worse RPO and RTO, not a substitute. Active-active parts test themselves constantly; passive parts need you to exercise them.',
+      see: { story: 'redundancy-failover', step: 10 },
+    },
+    {
+      q: 'You plan a new limit of 50 requests a second per tenant on your API. Some large customers may already exceed it during legitimate batch jobs. How do you turn it on?',
+      options: [
+        'Enforce it for everyone at a quiet hour and handle complaints',
+        'Ask customers by email whether 50 a second is enough, then enforce',
+        'Run it in shadow mode first, logging "would have rejected" per tenant and endpoint, then warn those affected, enforce for a small share, and keep the limit in runtime config',
+        'Set it ten times higher than planned so nobody is affected',
+      ],
+      answer: 2,
+      why: 'A new limit is a change that can break paying customers, so ship it like code. Shadow mode gives real data on who would be hit and whether the limit or the client is wrong; a gradual enforcement with dashboards (429s per tenant, p95 for everyone else) catches surprises; runtime config makes a mistake a one-minute fix. Enforcing blind turns your launch into their incident. Surveys do not know their real traffic. A limit ten times too high protects nobody.',
+      see: { story: 'rate-limiting', step: 9 },
+    },
+  ],
+}
