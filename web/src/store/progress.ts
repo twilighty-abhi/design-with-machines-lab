@@ -153,6 +153,35 @@ const initial: State = {
   reduceMotion: false,
 }
 
+/** The persisted (and exported) part of the store: data only, never the actions. */
+export const DATA_KEYS = ['version', 'lessons', 'projects', 'challenges', 'storiesDone', 'practiceDone', 'srs', 'activity', 'activeDays', 'lastLessonId', 'drafts', 'theme', 'reduceMotion'] as const
+export type ProgressData = Pick<State, (typeof DATA_KEYS)[number]>
+export const pickData = (s: State): ProgressData => Object.fromEntries(DATA_KEYS.map((k) => [k, s[k]])) as unknown as ProgressData
+
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+/**
+ * Validates an export before it replaces progress. Only known data fields are taken (so a file
+ * can never overwrite the store's actions), each must have the right shape, and fields missing
+ * from older exports (stories, practice) fall back to empty.
+ */
+export function parseProgressExport(json: string): ProgressData {
+  let data: unknown
+  try { data = JSON.parse(json) } catch { throw new Error('The file is not valid JSON.') }
+  if (!isRecord(data) || data.version !== 1 || !isRecord(data.lessons)) throw new Error('Not a Design with Machines Lab progress export (version 1).')
+  const out: Record<string, unknown> = { ...initial }
+  for (const k of DATA_KEYS) {
+    const v = data[k]
+    if (v === undefined) continue
+    if (k === 'version') continue
+    if (k === 'lastLessonId') { if (typeof v === 'string') out[k] = v; continue }
+    if (k === 'theme') { if (v === 'light' || v === 'dark' || v === 'system') out[k] = v; continue }
+    if (k === 'reduceMotion') { out[k] = v === true; continue }
+    if (!isRecord(v)) throw new Error(`The export's "${k}" field is not an object.`)
+    out[k] = v
+  }
+  return out as unknown as ProgressData
+}
+
 const blankChallenge = (): ChallengeProgress => ({ answers: {}, revealed: {}, clarified: {}, rubric: {} })
 const blank = (): LessonProgress => ({ timeMs: 0, quiz: {}, exercises: {} })
 
@@ -331,11 +360,7 @@ export const useProgress = create<State & Actions>()(
           }),
         setTheme: (theme) => set({ theme }),
         setReduceMotion: (reduceMotion) => set({ reduceMotion }),
-        importData: (json) => {
-          const data = JSON.parse(json)
-          if (!data || data.version !== 1 || typeof data.lessons !== 'object') throw new Error('Not a Design with Machines Lab progress export (version 1).')
-          set({ ...initial, ...data })
-        },
+        importData: (json) => set(parseProgressExport(json)),
         reset: () => set({ ...initial }),
       }
     },
@@ -343,11 +368,8 @@ export const useProgress = create<State & Actions>()(
       name: renamedKey('go-academy:progress', 'dwm-lab:progress'),
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => {
-        // persist data only, not functions
-        const { version, lessons, projects, challenges, storiesDone, practiceDone, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion } = s
-        return { version, lessons, projects, challenges, storiesDone, practiceDone, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion }
-      },
+      // persist data only, not functions
+      partialize: (s) => pickData(s),
     },
   ),
 )

@@ -113,5 +113,6 @@ export default function CodeEditor({
     v.dispatch(setDiagnostics(v.state, diags))
   }, [errors])
 
-  return <div ref={host} className="overflow-hidden rounded-lg border border-line" />
+  // CodeMirror's own focus outline is off (it would be clipped); the frame shows focus instead
+  return <div ref={host} className="overflow-hidden rounded-lg border border-line transition-colors focus-within:border-accent focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent/40" />
 }

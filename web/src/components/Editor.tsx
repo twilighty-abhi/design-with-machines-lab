@@ -10,7 +10,7 @@ export function Editor(props: EditorProps) {
   const minHeight = props.minHeight ?? 160
   return (
     <Suspense fallback={
-      <pre aria-label={(props.label ?? 'Go code editor') + ' (loading)'} aria-busy="true" style={{ minHeight: minHeight + 16 }}
+      <pre aria-label={(props.label ?? 'Go code editor') + ' (loading)'} aria-busy="true" style={{ minHeight: minHeight + 18 }}
         className="overflow-auto rounded-lg border border-line bg-surface py-2 pl-12 font-mono text-[13px] leading-[1.6] text-ink">{props.value}</pre>
     }>
       <CodeEditor {...props} />

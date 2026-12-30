@@ -166,24 +166,30 @@ export default function Dashboard() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex items-end gap-4">
-          <Mascot pose="hello" size={88} className="-mb-1 hidden shrink-0 sm:block" />
-          <div>
-          <Eyebrow>{isNew ? 'Welcome' : 'Your learning'}</Eyebrow>
-          <h1 className="text-3xl font-semibold tracking-tight text-ink">{isNew ? 'Learn Go and system design by seeing them run.' : 'Pick up where you left off.'}</h1>
-          <p className="mt-1 max-w-2xl text-ink-2">
-            {isNew
-              ? 'Two tracks — Go engineering and system design — joined by production projects. Go examples run on the real toolchain; simulations are always labeled as simulations.'
-              : `${comp.done} of ${comp.ready} written lessons complete across both tracks.`}
-          </p>
+      {/* Greeting and rank. When the rank wraps under the greeting (tablet and phone) it becomes a
+          full-width row with the bar, instead of a right-aligned block floating under the mascot. */}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="flex min-w-0 flex-[1_1_32rem] items-center gap-4">
+          <Mascot pose="hello" size={88} className="hidden shrink-0 sm:block" />
+          <div className="min-w-0">
+            <Eyebrow>{isNew ? 'Welcome' : 'Your learning'}</Eyebrow>
+            <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-ink sm:text-3xl">{isNew ? 'Learn Go and system design by seeing them run.' : 'Pick up where you left off.'}</h1>
+            <p className="mt-1.5 max-w-2xl text-ink-2">
+              {isNew
+                ? 'Two tracks — Go engineering and system design — joined by production projects. Go examples run on the real toolchain; simulations are always labeled as simulations.'
+                : `${comp.done} of ${comp.ready} written lessons complete across both tracks.`}
+            </p>
           </div>
         </div>
-        <div className="text-right">
-          <p className="text-xs text-ink-3">Rank {rank.level}</p>
-          <p className="font-semibold text-ink">{rank.name}</p>
-          {rank.next !== undefined && <ProgressBar className="mt-1 w-40" value={(xp - rank.floor) / (rank.next - rank.floor)} label="XP to next rank" />}
-          <p className="mt-0.5 text-xs text-ink-3">{xp} XP{rank.next !== undefined && ` · ${rank.next - xp} to ${rank.nextName}`}</p>
+        <div className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-card min-[52rem]:w-auto min-[52rem]:flex-col min-[52rem]:items-end min-[52rem]:gap-0 min-[52rem]:border-0 min-[52rem]:bg-transparent min-[52rem]:p-0 min-[52rem]:text-right min-[52rem]:shadow-none">
+          <div className="min-w-0 shrink-0">
+            <p className="text-xs text-ink-3">Rank {rank.level}</p>
+            <p className="font-semibold text-ink">{rank.name}</p>
+          </div>
+          <div className="min-w-0 flex-1 min-[52rem]:flex-none">
+            {rank.next !== undefined && <ProgressBar className="mt-1 w-full min-[52rem]:w-40" value={(xp - rank.floor) / (rank.next - rank.floor)} label="XP to next rank" />}
+            <p className="mt-0.5 text-xs text-ink-3">{xp} XP{rank.next !== undefined && ` · ${rank.next - xp} to ${rank.nextName}`}</p>
+          </div>
         </div>
       </div>
 

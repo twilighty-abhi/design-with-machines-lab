@@ -5,7 +5,7 @@ import { useProgress } from '../store/progress.ts'
 import { flatById, moduleById } from '../lib/course.ts'
 import { Callout, Card, Empty, Eyebrow, PageHeader, Pill, ProgressBar, ButtonLink, cx } from '../components/ui.tsx'
 import { Icon } from '../components/icons.tsx'
-import { Markdown } from '../components/Markdown.tsx'
+import { Inline, Markdown } from '../components/Markdown.tsx'
 import { CodeBlock } from '../components/CodeBlock.tsx'
 
 const TIERS: Project['tier'][] = ['beginner', 'intermediate', 'advanced', 'professional']
@@ -48,7 +48,7 @@ export function ProjectList() {
                       <span className="ml-auto text-xs text-ink-3">Level {p.levelId.toUpperCase()} · ~{p.estimatedHours} h</span>
                     </div>
                     <h3 className="mt-2 font-semibold text-ink group-hover:text-accent-ink">{p.title}</h3>
-                    <p className="mt-1 text-sm text-ink-2">{p.summary}</p>
+                    <p className="md-inline mt-1 text-sm text-ink-2"><Inline text={p.summary} /></p>
                     <div className="mt-auto pt-3">
                       <ProgressBar value={total ? done / total : 0} label={`${p.title} progress`} tone="ok" />
                       <p className="mt-1.5 text-xs text-ink-3">{done}/{total} tasks · {p.milestones.length} milestones</p>
@@ -69,13 +69,17 @@ function List({ title, items }: { title: string; items: string[] }) {
   return (
     <div>
       <Eyebrow>{title}</Eyebrow>
-      <ul className="list-disc space-y-1.5 pl-4 text-[0.9375rem] leading-snug text-ink-2 marker:text-ink-3">{items.map((x) => <li key={x}>{x}</li>)}</ul>
+      <ul className="md-inline list-disc space-y-1.5 pl-4 text-[0.9375rem] leading-snug text-ink-2 marker:text-ink-3">{items.map((x) => <li key={x}><Inline text={x} /></li>)}</ul>
     </div>
   )
 }
 
 export function ProjectDetail() {
   const { id = '' } = useParams()
+  return <ProjectView key={id} id={id} />
+}
+
+function ProjectView({ id }: { id: string }) {
   const p = projects.find((x) => x.id === id)
   const prog = useProgress((s) => s.projects[id])
   const { toggleProjectTask, setProjectNotes } = useProgress.getState()
@@ -88,7 +92,7 @@ export function ProjectDetail() {
       <div>
         <p className="text-sm text-ink-3"><Link to={`/projects?track=${p.track ?? 'go'}`} className="text-accent-ink hover:underline">Projects</Link> / {p.track === 'prod' ? 'Production system engineering' : 'Go track'} / {p.tier}</p>
         <h1 className="mt-2 text-[1.75rem] font-semibold leading-tight tracking-tight text-ink sm:text-[2rem]">{p.title}</h1>
-        <p className="mt-1.5 max-w-2xl text-[0.9375rem] leading-relaxed text-ink-2">{p.summary}</p>
+        <p className="md-inline mt-1.5 max-w-2xl text-[0.9375rem] leading-relaxed text-ink-2"><Inline text={p.summary} /></p>
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <Pill tone={prog?.completedAt ? 'ok' : 'neutral'}>{prog?.completedAt && <Icon name="check" size={12} className="[stroke-width:3]" />}{prog?.completedAt ? 'Completed' : done ? 'In progress' : 'Not started'}</Pill>
           <Pill className="capitalize">{p.tier}</Pill>
@@ -102,7 +106,7 @@ export function ProjectDetail() {
         </div>
       </div>
       {next
-        ? <Callout tone="key" title={done ? 'Next task' : 'Start here'}><p className="text-[0.9375rem] text-ink">{next.t}</p><p className="mt-1 text-sm">Milestone {next.mi + 1}: {next.m.title} · <a href={`#milestone-${next.m.id}`} className="font-medium text-accent-ink underline underline-offset-2">Go to this task</a></p></Callout>
+        ? <Callout tone="key" title={done ? 'Next task' : 'Start here'}><p className="md-inline text-[0.9375rem] text-ink"><Inline text={next.t} /></p><p className="mt-1 text-sm">Milestone {next.mi + 1}: {next.m.title} · <a href={`#milestone-${next.m.id}`} className="font-medium text-accent-ink underline underline-offset-2">Go to this task</a></p></Callout>
         : total > 0 && <Callout tone="tip" title="All tasks done"><p className="text-[0.9375rem]">Every task is ticked. Check your build against “How to evaluate your work” below, then try a stretch goal.</p></Callout>}
       <Card><Eyebrow>What you build and why</Eyebrow><Markdown text={p.description} /></Card>
       <div className="grid gap-5 md:grid-cols-2">
@@ -141,7 +145,7 @@ export function ProjectDetail() {
           {p.milestones.map((m, mi) => {
             const mdone = m.tasks.filter((_, i) => prog?.tasks[`${m.id}:${i}`]).length
             return (
-              <li key={m.id} id={`milestone-${m.id}`} className="card scroll-mt-20 p-4 sm:p-5">
+              <li key={m.id} id={`milestone-${m.id}`} className="card p-4 sm:p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <h3 className="text-[1.0625rem] font-semibold text-ink">{mi + 1}. {m.title}</h3>
                   <span className={'flex items-center gap-1 text-xs font-medium ' + (mdone === m.tasks.length ? 'text-ok' : 'text-ink-3')}>{mdone === m.tasks.length && <Icon name="check" size={13} className="[stroke-width:3]" />}{mdone}/{m.tasks.length} tasks{mdone === m.tasks.length && ' · done'}</span>
@@ -155,7 +159,7 @@ export function ProjectDetail() {
                       <li key={key}>
                         <label className={cx('flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 text-[0.9375rem] leading-snug transition-colors', key === next?.key ? 'border-accent bg-accent-soft/50 text-ink' : 'border-line text-ink-2 hover:border-ink-3/50')}>
                           <input type="checkbox" checked={!!prog?.tasks[key]} onChange={() => toggleProjectTask(p.id, key, total)} className="mt-px h-[1.125rem] w-[1.125rem] shrink-0 accent-[var(--accent)]" />
-                          <span className={cx('min-w-0 flex-1', prog?.tasks[key] && 'text-ink-3 line-through')}>{t}</span>
+                          <span className={cx('md-inline min-w-0 flex-1', prog?.tasks[key] && 'text-ink-3 line-through')}><Inline text={t} /></span>
                           {key === next?.key && <Pill tone="accent" className="shrink-0">Next</Pill>}
                         </label>
                       </li>
@@ -175,8 +179,8 @@ export function ProjectDetail() {
       <Card>
         <label className="block">
           <Eyebrow>Your notes</Eyebrow>
-          <span className="mb-2 block text-sm text-ink-2">Only for you. Saved in this browser when you click away from the box.</span>
-          <textarea defaultValue={prog?.notes ?? ''} onBlur={(e) => setProjectNotes(p.id, e.target.value)} rows={5} placeholder="Design decisions, links to your repo, what you'd do differently…" className="block w-full rounded-lg border border-line bg-surface-2/50 p-3 text-[0.9375rem] leading-relaxed text-ink" />
+          <span className="mb-2 block text-sm text-ink-2">Only for you. Saved in this browser as you type.</span>
+          <textarea defaultValue={prog?.notes ?? ''} onChange={(e) => setProjectNotes(p.id, e.target.value)} rows={5} placeholder="Design decisions, links to your repo, what you'd do differently…" className="block w-full rounded-lg border border-line bg-surface-2/50 p-3 text-[0.9375rem] leading-relaxed text-ink" />
         </label>
       </Card>
     </div>

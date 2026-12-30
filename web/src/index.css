@@ -123,7 +123,13 @@
 html {
   /* every size in the app is rem-based, so this scales the whole UI */
   font-size: calc(100% * var(--read-scale));
-  scroll-padding-top: 5rem;
+  /* the sticky header (h-14) plus a little air. Targets under extra sticky bars (the lesson
+     stage rail, the review progress bar) add their own scroll-margin on top of this. */
+  scroll-padding-top: 4.5rem;
+  /* Reserve the scrollbar's space even on short pages: otherwise, with classic (non-overlay)
+     scrollbars, the whole centred layout jumps sideways when a short loading state grows into a
+     long page or a dialog locks scrolling. */
+  scrollbar-gutter: stable;
 }
 html[data-text='s'] { --read-scale: 0.9375; }
 html[data-text='l'] { --read-scale: 1.125; }
@@ -150,6 +156,8 @@ body {
     color: var(--ink-2);
     overflow-wrap: break-word;
   }
+  /* inline Markdown (code, links, bold) inside UI text that is not a prose block */
+  .md-inline { overflow-wrap: break-word; }
   .md > :first-child { margin-top: 0; }
   .md > :last-child { margin-bottom: 0; }
   .md p { margin: 0.8em 0; max-width: 68ch; }
@@ -168,7 +176,8 @@ body {
   .md li { margin: 0.3em 0; padding-left: 0.15em; }
   .md li::marker { color: var(--ink-3); }
   .md ol > li::marker { font-variant-numeric: tabular-nums; font-weight: 600; }
-  .md code:not(pre code) {
+  .md code:not(pre code),
+  .md-inline code {
     border: 1px solid var(--line);
     border-radius: 0.3rem;
     background: var(--surface-2);
@@ -178,13 +187,15 @@ body {
     color: var(--ink);
     font-variant-ligatures: none;
   }
-  .md a {
+  .md a,
+  .md-inline a {
     color: var(--accent-ink);
     text-decoration: underline;
     text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
     text-underline-offset: 0.18em;
   }
-  .md a:hover { text-decoration-color: currentColor; }
+  .md a:hover,
+  .md-inline a:hover { text-decoration-color: currentColor; }
 
   /* shared card surface */
   .card {
@@ -207,10 +218,14 @@ kbd {
   background: var(--accent-soft);
 }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 4px;
+/* In the base layer so a component's own outline utilities (outline-none on a field that shows
+   focus another way) can override it; unlayered, it would beat every utility class. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -224,13 +239,28 @@ kbd {
   }
 }
 
-/* Manual reduced-motion toggle from settings */
+/* Manual reduced-motion toggle from settings. Same rules as the media query: without the
+   iteration count an infinite animation (skeleton pulse) would spin at 0.001ms and flicker. */
 .reduce-motion *,
 .reduce-motion *::before,
 .reduce-motion *::after {
   animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
 }
+
+/* Theme switch: every colour changes in the same frame instead of each element easing on its
+   own transition-colors timing (which reads as a flash). Layout adds this class for one frame. */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
+/* Route fallback: appears only if a page takes a moment to load, so fast loads never flash it. */
+@keyframes route-fallback-in { from { opacity: 0; } to { opacity: 1; } }
+.route-fallback { animation: route-fallback-in 200ms ease-out 150ms both; }
 
 /* Code highlighting tokens (shared by static code blocks and CodeMirror) */
 .tok-kw { color: #a3366b; }

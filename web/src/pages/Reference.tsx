@@ -13,7 +13,7 @@ export default function Reference() {
         {reference.length > 0 && <nav aria-label="Jump to section" className="-mt-2 flex flex-wrap gap-1.5 lg:hidden">{reference.map((s) => <a key={s.id} href={`#${s.id}`} className="rounded-full border border-line bg-surface px-3 py-1 text-sm text-ink-2 hover:border-ink-3/50 hover:text-ink">{s.title}</a>)}</nav>}
         {!reference.length && <Empty title="Reference is being written" />}
         {reference.map((sec) => (
-          <section key={sec.id} id={sec.id} className="scroll-mt-20">
+          <section key={sec.id} id={sec.id}>
             <h2 className="mb-3 flex items-baseline justify-between gap-3 border-b border-line pb-2 text-xl font-semibold tracking-tight text-ink">{sec.title}<span className="text-xs font-normal text-ink-3">{sec.items.length} item{sec.items.length === 1 ? '' : 's'}</span></h2>
             <div className="space-y-3">
               {sec.items.map((it) => (

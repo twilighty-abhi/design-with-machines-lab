@@ -97,7 +97,7 @@ function FindBugView({ q, status, onAnswer }: { q: Extract<Question, { kind: 'fi
 
 export function QuestionCard({ q, index, status, onAnswer }: { q: Question; index: number; status: Status; onAnswer: (correct: boolean) => void }) {
   return (
-    <div id={`q${index + 1}`} className={'card scroll-mt-24 p-5 ' + (status?.correct ? 'border-ok/40' : '')}>
+    <div id={`q${index + 1}`} className={'card scroll-mt-16 p-5 ' + (status?.correct ? 'border-ok/40' : '')}>
       <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-ink-3">
         <span className="flex items-center gap-2">
           <span className={'flex h-6 w-6 items-center justify-center rounded-full text-xs ' + (status?.correct ? 'bg-ok text-on-accent' : 'bg-surface-2 text-ink-2')}>{status?.correct ? <Icon name="check" size={13} className="[stroke-width:3]" /> : index + 1}</span>
