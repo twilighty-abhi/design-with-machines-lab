@@ -136,6 +136,98 @@ Architecture and product decisions, newest last. Each entry: context → decisio
 - **Consequences**: browser storage keys moved from the `go-academy:` prefix to `dwm-lab:`. `lib/storageKeys.ts`
   copies a learner's old progress and reading preferences to the new key once, and the pre-paint script in
   `index.html` reads either. Still on the old prefix, on purpose: the architecture lab's saved designs
-  (`labs/arch/io.tsx`, internal keys) and the AppArmor profile `go-academy-bwrap`, which is installed on existing
+  (`labs/arch/io.tsx`, internal keys; *update 2026-12-30: these were migrated to `dwm-lab:arch:*` too, via
+  `renamedKey`*) and the AppArmor profile `go-academy-bwrap`, which is installed on existing
   machines and must keep its name for the documented undo command. The Go module stays `golearn` and the spec
   file names stay as they are. Old GitHub URLs redirect to the renamed repository; the old Pages URL does not.
+
+## D-022 Stories: step-through scenes as data, one isometric engine
+- **Context**: the user wanted the teaching style of an interactive course where every idea is an animated diagram
+  you step through (problem, fix, case, recap), with live numbers and moving requests.
+- **Decision**: a story is TypeScript data (`web/src/types/story.ts`): steps with short text, a callout, a "what
+  changed" list, metrics and a `Scene` (entities on a flat board, links, packet flows). One renderer,
+  `web/src/viz/scene/engine.ts`, draws every scene as isometric SVG and animates it imperatively in a single
+  `requestAnimationFrame` loop (no React render per frame). Stories, practice items and blueprints all use it.
+  Stories live in `content/stories/<id>.ts` with a slim `catalog.ts`; each loads as its own chunk.
+- **Consequences**: content authors never write animation code; the engine owns motion quality, label
+  placement and accessibility (reduced motion shows static flow arrows). Contract changes must stay additive
+  because 88 stories, 38 practice items and 6 blueprints depend on it.
+
+## D-023 Third-party course used only as a coverage checklist
+- **Context**: the user asked that everything taught at designed-to-scale.vercel.app (Dilum Sanjaya) be included.
+  That course has no open licence.
+- **Decision**: its topics, steps, practice, blueprints and cheatsheets were used only as a checklist of concepts
+  to cover. Every sentence, scenario, number, title, layout and line of code here is written fresh; we cover the
+  same concepts and more, grounded in Go.
+- **Consequences**: do not copy or closely paraphrase that course (or any other unlicensed source) when extending
+  content. Coverage was audited step by step against its 445 steps (all 40 topics have a story).
+
+## D-024 System design content is grounded in Go
+- **Decision**: stories, practice items, blueprints and cheatsheets use Go services as their running example and
+  carry short Go excerpts. Excerpts are not executed (they often omit helpers), so they must parse with
+  `gofmt -e` and each links a lesson whose code does run through the sandbox. A "Inside a Go service" story part
+  and Go-specific incidents (goroutine leaks, pool exhaustion, GC latency) exist on purpose.
+- **Consequences**: real execution stays in lessons (D-014); interactive content is labelled as a conceptual model
+  (`modelNote`), with illustrative numbers.
+
+## D-025 Practice, Blueprints and Cheatsheets as data kinds
+- **Decision**: three more content kinds with their own contracts (`types/practice.ts`, `blueprint.ts`,
+  `cheatsheet.ts`) and pages: practice items (incident, spot, drill, quiz) reuse scenes for outcomes; blueprints
+  grow one product architecture stage by stage; cheatsheets are one printable page per story part. Progress for
+  practice is `practiceDone` in the store (an incident counts on the first pick, a drill when at least half its
+  answers are in range, a spot or quiz when finished).
+- **Consequences**: when a story is added, its part's cheatsheet gains a section and the part's quick check (or a
+  `check-<part>-2`) gains a question.
+
+## D-026 Every lesson and story teaches how to think
+- **Context**: the user wanted the reasoning process made visible, not only facts.
+- **Decision**: `ThinkingGuide` (model, questions, approach, rules of thumb, misconceptions, toolkit model ids) is
+  present on all 487 lessons and all stories; stories also have 2–4 predict-before-you-look prompts. The Thinking
+  toolkit (`/thinking`) explains 31 mental models whose ids are fixed in `content/thinking/ids.ts`.
+- **Consequences**: new lessons and stories need a guide (`REQUIRE_THINKING=1` on the validators). Model ids are
+  referenced from content, so they are never renamed; add new ones instead.
+
+## D-027 Interactive content is validated by scripts, including layout
+- **Decision**: `check-stories.ts`, `check-extras.ts` and `check-scene-layout.ts` validate schema, references,
+  Go excerpts, thinking guides and the geometry of all 1,186 scenes (overlapping glyphs, labels, tags, wires
+  through boxes) using the engine's own projection. All three run in CI; layout runs `--strict`. Story-step
+  references in data are 0-based; `list-story-refs.ts` lists them with their target step titles, because an
+  in-range but wrong step cannot be caught automatically.
+- **Consequences**: inserting a step into a story requires re-checking references elsewhere
+  (docs/INTERACTIVE-CONTENT-GUIDE.md).
+
+## D-028 Motion rules for animated visuals
+- **Decision**: motion is time-based and interruptible: every entity, link and label has its own tween clock,
+  glides and the camera continue from their current position and velocity, flows keep their timing across steps,
+  long frame gaps (background tabs) are treated as pauses, and nothing re-renders React per frame (engine and
+  `viz/motion.tsx` write to the DOM directly and skip unchanged values). Labels are de-collided at runtime.
+  Layout around animated content reserves space so values changing width never move the scene (metric strips,
+  gauges, step rails). Reduced motion (OS or in-app) is instant everywhere. Architecture diagrams show
+  illustrative live traffic by default (labelled; off under reduced motion), a deliberate exception to "animate
+  only to show change" (docs/DESIGN.md).
+- **Consequences**: measure frame timing (p95 ≤ 20 ms, no long tasks during playback, including at 4× CPU
+  throttling) before and after changing engine or motion code.
+
+## D-029 Brand: Nibble the mouse engineer
+- **Decision**: the mascot is Nibble (a mouse engineer with a hard hat and a power-plug tail, four poses) and the
+  logo is Nibble's head on an accent tile plus the wordmark; a simplified mark is used below 28 px and as the
+  favicon. Details and do/don't: `docs/brand.md`. Public images are generated from the components.
+
+## D-030 Hosting and release flow
+- **Decision**: two deployments. (1) The full app with real Go execution runs on the maintainer's own Linux host,
+  served by the Go server on `127.0.0.1:8790` and exposed only inside a private Tailscale network with
+  `tailscale serve` (host names are kept out of this public repo). (2) GitHub Pages serves the static build
+  without the runner (D-020). Changes go branch → pull request → CI green → merge to `main`; merging redeploys
+  Pages; the host is updated by pulling `main`, building and restarting the server. Steps: `docs/OPERATIONS.md`.
+- **Consequences**: the host's server currently runs as a plain background process (not a service) and does not
+  survive a reboot; see OPERATIONS for the restart command and the open item to make it a service.
+
+## D-031 Large changes are done by parallel agents with contracts first
+- **Decision** (extends D-010): for big content or UI waves the lead first writes the contracts (types, catalog
+  entries, validators, routes and menu entries), then many agents work at once on disjoint files, each validating
+  its own output; only the lead commits, in small Conventional Commits, after re-running the validators. Shared
+  files (`App.tsx`, `Layout.tsx`, `catalog.ts`, `search.ts`, `progress.ts`, `engine.ts`) are edited by one owner at a
+  time or by the lead.
+- **Consequences**: briefs must name exact file ownership; cross-area bugs are reported to the lead rather than
+  fixed in someone else's files.
+

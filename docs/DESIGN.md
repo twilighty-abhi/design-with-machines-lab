@@ -71,6 +71,13 @@ Code that runs is labeled **Runs real Go**; nothing simulated is ever presented 
 
 Animation only to show change (a value moving through a channel, an arrow re-pointing, a frame pushed).
 Respects `prefers-reduced-motion` and the in-app *Reduce motion* setting (instant transitions, steps still work).
+Exception: architecture diagrams and story scenes show continuous, illustrative request traffic (labelled as a
+model; off under reduced motion).
+
+How motion is built (DECISIONS.md D-028): time-based and interruptible (a new step continues from the current
+position and speed, never restarts from rest), one animation loop writing to the DOM directly (no React render
+per frame), labels de-collided at runtime, and layout around animated content reserves space so changing
+numbers never move the scene. Shared primitives: `web/src/viz/motion.tsx`; scenes: `web/src/viz/scene/engine.ts`.
 
 ## Interaction
 
