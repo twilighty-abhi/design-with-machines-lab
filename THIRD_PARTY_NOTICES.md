@@ -8,6 +8,7 @@ The material below belongs to others and keeps its own license.
 | File | Source | License |
 |---|---|---|
 | `docs/go1.27-release-notes.txt` | [Go 1.27 release notes](https://go.dev/doc/go1.27), The Go Authors; converted to plain text | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); code samples under the [Go BSD license](https://go.dev/LICENSE) |
+| `web/src/components/icons.tsx` (the `github` icon path) | [Lucide](https://lucide.dev) | [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE). The GitHub mark is a trademark of GitHub, Inc. |
 | `web/public/icons.svg` | Vite project template | [MIT](https://github.com/vitejs/vite/blob/main/LICENSE). The brand logos in it are trademarks of their owners |
 
 ## Downloaded at setup, not included

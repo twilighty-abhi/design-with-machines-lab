@@ -1,6 +1,9 @@
 # Status
 
-_Last updated: 2026-12-31_
+_Last updated: 2026-12-31 (version 1.0.0; see CHANGELOG.md)_
+
+_Paused after 1.0 so people can discover and use it. Next planned item: privacy-friendly, cookie-less analytics on
+the public GitHub Pages site only (not on self-hosted copies)._
 
 _2026-12-30: renamed from Go Academy to Design with Machines Lab (D-021). Added Stories, Practice, Blueprints,
 Cheatsheets, the Thinking toolkit and thinking guides on every lesson (D-022 to D-027), then a UI and animation

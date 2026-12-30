@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use or reference Design with Machines Lab, please cite it like this."
+title: "Design with Machines Lab"
+abstract: "An open-source, visual-first lab for learning Go, system design and production engineering: interactive lessons, step-through animated system stories, practice, blueprints, cheatsheets and exercises that run on the real Go toolchain."
+type: software
+authors:
+  - given-names: "Abhiram"
+    family-names: "N J"
+    website: "https://abhiramnj.com"
+repository-code: "https://github.com/twilighty-abhi/design-with-machines-lab"
+url: "https://twilighty-abhi.github.io/design-with-machines-lab/"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-31"
+keywords:
+  - go
+  - golang
+  - system design
+  - distributed systems
+  - education
+  - interactive learning

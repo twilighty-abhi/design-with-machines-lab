@@ -4,7 +4,7 @@ import { useProgress } from '../store/progress.ts'
 import { search, useSearchCorpus, type Hit } from '../lib/search.ts'
 import { completion, dueReviews, rankOf, recommendNext, streakOf, xpOf } from '../lib/stats.ts'
 import { flatById, neighbors } from '../lib/course.ts'
-import { INSTALL_URL, STATIC_SITE } from '../lib/site.ts'
+import { INSTALL_URL, REPO_URL, STATIC_SITE } from '../lib/site.ts'
 import { useDialog } from '../lib/useDialog.ts'
 import { useScrollRestoration } from '../lib/useScrollRestoration.ts'
 import { prefersReducedMotion } from '../lib/motion.ts'
@@ -427,6 +427,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <button type="button" onClick={() => stepTextSize(1)} disabled={sizeIdx === TEXT_SIZES.length - 1} aria-label="Larger text" title="Larger text (+)" className="h-8 w-8 rounded-r-lg text-base font-semibold hover:bg-surface-2 disabled:opacity-35 disabled:hover:bg-transparent">A</button>
             </div>
             <button type="button" onClick={() => setFocus(!focus)} aria-pressed={focus} title="Focus mode (f)" aria-label="Focus mode" className={iconBtn + ' max-lg:hidden ' + (focus ? 'bg-accent-soft text-accent-ink' : '')}><Icon name="focus" /></button>
+            <a href={REPO_URL} target="_blank" rel="noreferrer" className={iconBtn} aria-label="Source code on GitHub (opens in a new tab)" title="Source code on GitHub"><Icon name="github" /></a>
             <button type="button" onClick={() => setTheme(dark ? 'light' : 'dark')} className={iconBtn} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} title={dark ? 'Light theme' : 'Dark theme'}><Icon name={dark ? 'sun' : 'moon'} /></button>
           </div>
         </div>

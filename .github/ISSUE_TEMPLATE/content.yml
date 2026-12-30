@@ -1,12 +1,12 @@
-name: Lesson problem
-description: Something in a lesson, quiz, exercise, lab or glossary entry is wrong, outdated or unclear.
+name: Content problem
+description: Something in a lesson, story, practice item, blueprint, cheatsheet, quiz, lab or glossary entry is wrong, outdated or unclear.
 labels: [content]
 body:
   - type: input
     id: where
     attributes:
       label: Where is it?
-      description: The lesson title, or the page address (for example /lesson/l2-slices-internals).
+      description: The title, or the page address (for example /lesson/l2-slices-internals or /stories/caching?step=4).
     validations:
       required: true
   - type: textarea
