@@ -502,4 +502,39 @@ func TestToStatus(t *testing.T) {
     { title: 'Package google.golang.org/grpc/codes', url: 'https://pkg.go.dev/google.golang.org/grpc/codes', kind: 'package' },
     { title: 'Package google.golang.org/grpc/status', url: 'https://pkg.go.dev/google.golang.org/grpc/status', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'Interceptors are onion layers around every RPC: the outermost layer sees the call first and the result last. Choose the order by asking what each layer must see: recovery must wrap everything, logging must see the final status, and auth must run before any business code.',
+    questions: [
+      'Which concerns belong to every RPC rather than to each handler?',
+      'In what order must the layers run, and what does each need to see?',
+      'Which status code does each domain error map to, and will clients retry on it?',
+      'Which metadata (request ID, auth token) comes in, and must it be forwarded downstream explicitly?',
+      'Could any error text leak internals such as SQL or stack traces to clients?',
+    ],
+    approach: [
+      'List the cross-cutting concerns: recovery, logging and metrics, tracing, auth.',
+      'Chain them outermost first in ChainUnaryInterceptor: recovery, then observability, then auth.',
+      'Map domain errors to status codes in one function at the edge.',
+      'Read incoming metadata in an interceptor, put values in ctx, and attach outgoing metadata explicitly on downstream calls.',
+      "Test each interceptor alone with a fake handler, then test the chain's order.",
+    ],
+    rulesOfThumb: [
+      'Put recovery outermost, so a panic anywhere becomes Internal instead of a crashed process.',
+      'Unavailable tells clients a retry may help; never use it for permanent errors.',
+      'Send a generic message with Internal and log the details on the server.',
+      'Metadata is never forwarded automatically; copy what you need onto outgoing calls.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Returning a plain Go error gives the client a sensible status.',
+        reality: 'It arrives as Unknown with the raw error text, internals included; return status errors with deliberate codes.',
+      },
+      {
+        myth: 'Incoming metadata flows on to downstream calls by itself.',
+        reality: 'Incoming and outgoing metadata are separate; forwarding is an explicit choice.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'think-like-an-attacker', 'follow-one-request'],
+  },
 }

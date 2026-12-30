@@ -370,4 +370,39 @@ func TestNodesFor(t *testing.T) {
     { title: 'The Twelve-Factor App: Concurrency', url: 'https://12factor.net/concurrency', kind: 'official' },
   ],
   glossary: ['sd-vertical-scaling', 'sd-horizontal-scaling', 'sd-amdahls-law', 'sd-stateless-service', 'sd-read-replica', 'sd-universal-scalability-law'],
+  thinking: {
+    model:
+      'Scaling up buys a bigger machine; scaling out buys more machines plus the cost of making them agree. The serial and coordinating parts of the work set the ceiling either way, so first find what cannot be split.',
+    questions: [
+      'Which tier is actually the bottleneck right now?',
+      'Is that tier stateless, partitionable, or one shared copy of data?',
+      'What fraction of the work is serial or needs coordination across nodes?',
+      'Can the software use more cores, or is it limited by a lock or a single thread?',
+      'What happens to availability if the one big machine fails?',
+    ],
+    approach: [
+      'Find the bottleneck with measurements before choosing a scaling direction.',
+      'If the tier is stateless, scale out behind a load balancer; it is usually the cheapest path.',
+      'If it holds shared state, try scaling up, read replicas or caching first, and partition only when those run out.',
+      "Fit measured throughput at 1, 2, 4 and 8 nodes to Amdahl's law or the USL, and read off the realistic ceiling.",
+      'Plan for failure: one big node is one failure domain; N small nodes need headroom for one to fail.',
+    ],
+    rulesOfThumb: [
+      'Scale up first for databases and other stateful tiers; it buys time without redesign.',
+      'Scale out stateless tiers early; it also gives redundancy.',
+      'Never assume linear scaling in a capacity plan; measure the curve.',
+      'If throughput falls when you add nodes, coordination (coherence) is the problem, not capacity.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Adding servers always adds throughput.',
+        reality: 'If the bottleneck is a shared database or lock, more app servers only add contention.',
+      },
+      {
+        myth: 'Horizontal scaling is always better.',
+        reality: 'It costs design complexity and coordination; for many stateful systems a bigger box is the simpler, cheaper step.',
+      },
+    ],
+    models: ['find-the-bottleneck', 'coordination-is-expensive', 'name-the-tradeoff'],
+  },
 }

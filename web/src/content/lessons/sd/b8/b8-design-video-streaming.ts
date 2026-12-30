@@ -508,4 +508,38 @@ func TestMasterPlaylist(t *testing.T) {
     { title: 'Netflix Open Connect', url: 'https://openconnect.netflix.com/en/', kind: 'official' },
     { title: 'FFmpeg documentation', url: 'https://ffmpeg.org/documentation.html', kind: 'official' },
   ],
+  thinking: {
+    model: 'A video service is a bandwidth business with a small website attached. Make every segment an immutable, uniquely named file so the CDN can serve almost all of the traffic, and run transcoding as a factory of retryable jobs behind it.',
+    questions: [
+      'What is peak egress, and what cache hit ratio keeps the origin alive?',
+      'Which files never change, and can they therefore be cached indefinitely?',
+      'Which steps are slow or CPU-heavy, and can each be retried safely?',
+      'When is a video ready to publish, and what must exist before a playlist points at it?',
+      'What does a viewer on a weak or changing network see?',
+    ],
+    approach: [
+      'Estimate egress first (concurrent viewers times average bitrate); it shows the CDN is the core of the design.',
+      'Land raw uploads in object storage and enqueue one transcode job per rendition.',
+      'Make each job idempotent: deterministic output names, write the output, then mark the job done.',
+      'Publish the playlist only after every segment it lists exists.',
+      'Let the player pick a rendition per segment from measured throughput and its buffer level.',
+    ],
+    rulesOfThumb: [
+      'Origin traffic is total requests times the miss ratio; moving the hit ratio from 95% to 98% cuts origin load by more than half.',
+      'Versioned, immutable names beat cache invalidation: change the URL, not the content.',
+      'Anything that takes minutes belongs on a queue, never inside a request.',
+      'Switch quality down early and up cautiously; viewers forgive a softer picture far more than a stall.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A CDN is an optimisation you can add later.',
+        reality: 'At video bitrates the egress is the system; without edge caches the origin and its network cannot carry the load at any sensible cost.',
+      },
+      {
+        myth: 'The server decides which quality each viewer gets.',
+        reality: 'With HLS and DASH the player chooses each segment\'s rendition; the server only publishes the ladder of options.',
+      },
+    ],
+    models: ['estimate-first', 'first-principles-physics', 'assume-it-happens-twice'],
+  },
 }

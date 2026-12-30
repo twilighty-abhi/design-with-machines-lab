@@ -5,10 +5,12 @@
  * optional DB query → response back out. Conceptual model of the flow; the
  * routing decisions and status codes match real ServeMux behavior.
  */
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import type { HttpVizProps } from '../types/viz.ts'
 import { Legend, StepControls, VizFrame, useReducedMotion, useStepper } from './kit.tsx'
 import { Button, Field, GoCode, ModelNote, PanelTitle, Segmented, Status, cx, inputCls, noLig } from './b/ui.tsx'
+import { useFlip } from './c/flip.ts'
+import { StepTransition, useStepDirection } from './motion.tsx'
 import { findConflicts, parsePattern, route, type MuxResult, type Pattern } from './b/mux.ts'
 
 const DEFAULT_ROUTES = ['GET /users/{id}', 'GET /users/me', 'POST /users', 'DELETE /users/{id}', 'GET /static/{path...}', 'GET /{$}']
@@ -598,6 +600,10 @@ export default function HttpViz({ routes = DEFAULT_ROUTES, middleware = ['loggin
   }
 
   const bctx: BoxCtx = { cur, sent, steps, index: s.index }
+  // The ✉ request/response pill glides from box to box as the request moves through the stack.
+  const diagramRef = useRef<HTMLDivElement>(null)
+  useFlip(diagramRef, cur)
+  const dir = useStepDirection(s.index)
 
   // Nested onion: server ⊃ mw0 ⊃ mw1 ⊃ … ⊃ (mux + handler)
   const core = (
@@ -697,7 +703,7 @@ export default function HttpViz({ routes = DEFAULT_ROUTES, middleware = ['loggin
         ) : (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
             <div className="min-w-0 space-y-3">
-              <div className="flex flex-col gap-2 md:flex-row md:items-stretch">
+              <div ref={diagramRef} className="flex flex-col gap-2 md:flex-row md:items-stretch">
                 <NodeBox ctx={bctx} id="client" label="client" sub="http.Client" entity="bg-e-req" className="md:w-28 md:shrink-0" />
                 <div className="flex items-center justify-center md:w-auto">
                   <NodeBox ctx={bctx} id="conn" label="TCP conn" sub={reuse ? 'reused (keep-alive)' : 'new'} entity="bg-e-chan" className="w-full md:w-24" />
@@ -711,16 +717,22 @@ export default function HttpViz({ routes = DEFAULT_ROUTES, middleware = ['loggin
               </div>
               <StepControls s={s} label="Request lifecycle steps" />
               {cur && (
-                <div className="rounded-lg border border-line p-3" aria-live="polite">
+                <StepTransition stepKey={cur} direction={dir} className="rounded-lg border border-line p-3">
+                <div aria-live="polite">
                   <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-ink">
                     <span className={cx('rounded px-1.5 py-0.5 text-[10px] font-medium uppercase', cur.dir === 'req' ? 'bg-e-req/15 text-e-req' : 'bg-ok/15 text-ok')}>{cur.dir === 'req' ? 'in →' : '← out'}</span>
                     {cur.title}
                   </div>
                   <div className="text-sm leading-relaxed text-ink-2">{cur.body}</div>
                 </div>
+                </StepTransition>
               )}
             </div>
-            {cur && <GoCode code={cur.code} hl={cur.hl} label={cur.codeLabel} className="self-start" />}
+            {cur && (
+              <StepTransition stepKey={cur.codeLabel} direction={dir} className="min-w-0 self-start">
+                <GoCode code={cur.code} hl={cur.hl} label={cur.codeLabel} />
+              </StepTransition>
+            )}
           </div>
         )}
 
@@ -767,7 +779,7 @@ function NodeBox({ id, label, sub, entity, children, className, ctx }: BoxProps 
         {visited && !active && <span className="text-[10px] font-normal text-ink-3">✓ visited</span>}
         {skipped && <span className="text-[10px] font-normal text-ink-3">not reached</span>}
         {active && cur && (
-          <span className={cx('ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium', cur.dir === 'req' ? 'bg-e-req/15 text-e-req' : sent && sent.status >= 400 ? 'bg-err/15 text-err' : 'bg-ok/15 text-ok')}>
+          <span data-flip="http-pill" className={cx('ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors duration-300', cur.dir === 'req' ? 'bg-e-req/15 text-e-req' : sent && sent.status >= 400 ? 'bg-err/15 text-err' : 'bg-ok/15 text-ok')}>
             ✉ {cur.dir === 'req' ? 'request ↓ in' : `response ↑ out${sent ? ' ' + sent.status : ''}`}
           </span>
         )}

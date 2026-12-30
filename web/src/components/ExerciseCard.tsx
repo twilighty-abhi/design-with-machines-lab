@@ -2,8 +2,9 @@ import { useRef, useState } from 'react'
 import type { Exercise } from '../types/content.ts'
 import { Editor } from './Editor.tsx'
 import { Markdown } from './Markdown.tsx'
-import { RaceToggle, RealBadge, RunOutput, useHealth } from './Playground.tsx'
+import { RaceToggle, RealBadge, RunLocallyLink, RunOutput, useHealth } from './Playground.tsx'
 import { normOutput, runGo, testGo, type RunResult } from '../lib/runner.ts'
+import { STATIC_SITE } from '../lib/site.ts'
 import { useProgress } from '../store/progress.ts'
 import { CodeBlock } from './CodeBlock.tsx'
 
@@ -53,7 +54,8 @@ export function ExerciseCard({ ex, lessonId }: { ex: Exercise; lessonId: string 
     } finally { setBusy(false) }
   }
 
-  const attempted = (rec?.attempts ?? 0) > 0
+  // The website cannot grade an attempt, so the solution is not gated there.
+  const attempted = STATIC_SITE || (rec?.attempts ?? 0) > 0
 
   return (
     <div className="card overflow-hidden">
@@ -87,12 +89,12 @@ export function ExerciseCard({ ex, lessonId }: { ex: Exercise; lessonId: string 
         </div>
         <div className="flex flex-wrap gap-1.5">
           <button type="button" onClick={() => { onChange(ex.starter); setResult(undefined); setVerdict(undefined) }} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface-2 hover:text-ink">Reset</button>
-          <button type="button" onClick={check} disabled={busy || raceMissing} title={raceMissing ? 'This exercise is graded with the race detector, which this runner does not offer.' : undefined} className="rounded-lg bg-accent px-4 py-1.5 text-[0.8125rem] font-semibold text-on-accent hover:bg-accent/90 disabled:opacity-60">
+          {STATIC_SITE ? <RunLocallyLink /> : <button type="button" onClick={check} disabled={busy || raceMissing} title={raceMissing ? 'This exercise is graded with the race detector, which this runner does not offer.' : undefined} className="rounded-lg bg-accent px-4 py-1.5 text-[0.8125rem] font-semibold text-on-accent hover:bg-accent/90 disabled:opacity-60">
             {busy ? 'Checking…' : ex.check.type === 'test' ? 'Run tests ▸' : 'Check ▸'}
-          </button>
+          </button>}
         </div>
       </div>
-      <div className="p-2"><Editor value={code} onChange={onChange} onRun={check} errors={result?.phase === 'compile' ? result.compileErrors : undefined} label={`Exercise editor: ${ex.title}`} /></div>
+      <div className="p-2"><Editor value={code} onChange={onChange} onRun={STATIC_SITE ? undefined : check} errors={result?.phase === 'compile' ? result.compileErrors : undefined} label={`Exercise editor: ${ex.title}`} /></div>
 
       {(busy || result || error) && (
         <div className="border-t border-line">

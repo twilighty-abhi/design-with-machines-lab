@@ -658,4 +658,33 @@ func TestLedgerRejectsUnknownType(t *testing.T) {
     { title: 'Idempotent Receiver (Enterprise Integration Patterns)', url: 'https://www.enterpriseintegrationpatterns.com/patterns/messaging/IdempotentReceiver.html', kind: 'book' },
     { title: 'CloudEvents', url: 'https://cloudevents.io/', kind: 'spec' },
   ],
+  thinking: {
+    model: 'An event is a published fact the producer will never take back, read by consumers it has never met. Every design question is about the gap that opens between "it happened" and "everyone who cares has acted on it": how wide it gets, who notices, and what happens when the same fact arrives twice or late.',
+    questions: [
+      'Is this message a fact that already happened, or a request someone can refuse? Which side owns its schema?',
+      'Does the consumer need to call back for details, or does the event carry everything it needs?',
+      'What does the consumer do with the second copy of this event, and with an older one arriving after a newer one?',
+      'Where must a user see their own change immediately, and is that read served from a model that lags?',
+      'If a consumer is down for an hour, can it catch up from the log, and can a read model be rebuilt from scratch?',
+      'When something goes wrong, how will anyone trace the chain of reactions this event triggered?',
+    ],
+    approach: [
+      'Name the business facts in the past tense and decide who owns each one; anything phrased as an instruction to one receiver is a command, so send it as one.',
+      'For each consumer, choose a thin notification or a full state transfer by asking whether it may depend on the publisher being up.',
+      'Give every event a stable id and a per-entity version, then make each handler a no-op on an id it has seen and on a version older than the one it stored.',
+      'Mark the reads that need read-your-writes and serve them from the write side or wait for the projection to reach the write\'s version.',
+      'Draw the full reaction chain for one event, with a correlation id carried through, before adding another subscriber.',
+    ],
+    rulesOfThumb: [
+      'Start with event notification plus a call back; move to state transfer when the callbacks become a load or availability problem.',
+      'Use event sourcing for a domain where the history is itself the product (ledgers, audits); for ordinary CRUD it mostly adds cost.',
+      'Order is only promised within a partition; key events by entity id so one entity\'s events stay in order.',
+      'If you cannot replay a read model from the log, treat it as a second source of truth and back it up like one.',
+    ],
+    misconceptions: [
+      { myth: 'Publishing events removes the coupling between services.', reality: 'It moves the coupling into the event schema and the timing assumptions; consumers still break when a field changes meaning.' },
+      { myth: 'Event sourcing and CQRS come as a pair.', reality: 'They are independent: you can have separate read models over a normal database, or an event log with a single model.' },
+    ],
+    models: ['assume-it-happens-twice', 'boundaries-and-contracts', 'where-is-the-state'],
+  },
 }

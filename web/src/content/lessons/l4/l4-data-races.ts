@@ -454,4 +454,31 @@ func TestSquareAll(t *testing.T) {
     { title: 'Data Race Detector', url: 'https://go.dev/doc/articles/race_detector', kind: 'official' },
     { title: 'Go FAQ: Why are map operations not defined to be atomic?', url: 'https://go.dev/doc/faq#atomic_maps', kind: 'official' },
   ],
+  thinking: {
+    model: "A data race is a precise thing: two goroutines access the same memory, at least one writes, and nothing orders the two. It is a property of the program's possible executions, not of the output you happened to see, so 'the result looked right' proves nothing.",
+    questions: [
+      'Which memory location do two goroutines touch?',
+      'Is at least one of those accesses a write?',
+      'What happens-before edge (channel, lock, atomic, Wait, Once) orders them, if any?',
+      'Is the type multi-word (string, slice, interface, map), so a race could tear a value or crash?',
+    ],
+    approach: [
+      'Name the shared location and both accesses.',
+      'Look for a synchronization edge between them; if there is none, it is a race.',
+      'Fix by not sharing (separate slots, confinement), by a mutex, or by an atomic for a single value.',
+      'Confirm with `go test -race` on a test that really runs the concurrent path.',
+    ],
+    rulesOfThumb: [
+      'Polling a plain bool as a done flag is a race; the compiler may even hoist the read out of the loop.',
+      'Concurrent map writes can kill the process with a fatal error that `recover` cannot catch.',
+      'Give each goroutine its own slice index and read after Wait; nothing is shared.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A race on a single integer is harmless.',
+        reality: 'Increments still lose updates, and the compiler may cache or hoist racy reads, so the program can behave in ways the source does not suggest.',
+      },
+    ],
+    models: ['where-is-the-state', 'run-it-in-your-head'],
+  },
 }

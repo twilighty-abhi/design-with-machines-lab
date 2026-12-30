@@ -396,4 +396,39 @@ func TestRejectsEscapes(t *testing.T) {
     { title: 'OWASP Top 10', url: 'https://owasp.org/www-project-top-ten/', kind: 'official' },
   ],
   glossary: ['middleware', 'httptest', 'net-http', 'cross-origin-protection', 'os-root', 'slowloris', 'sd-sql-injection', 'sd-ssrf'],
+  thinking: {
+    model:
+      'Every injection bug is the same bug: data crossed into another language (SQL, HTML, a file path, a URL) and was read as code. Find every place your program builds something another interpreter will read, and make sure data goes through that language\'s encoder or a separate channel, never through string concatenation.',
+    questions: [
+      'Where does untrusted data enter, and into which interpreter does it eventually flow: SQL, HTML, filesystem, URL, shell?',
+      'Is the safe API used at that boundary (placeholders, `html/template`, `os.Root`), or has something switched it off?',
+      'Can a page on another site make the user\'s browser change state here using their cookies?',
+      'How big and how slow may a request be before the server refuses it?',
+      'If the server fetches a URL the user supplied, which internal addresses could it reach?',
+    ],
+    approach: [
+      'List every sink: queries, templates, file paths, outbound URLs, redirects, commands.',
+      'Trace each sink back to its inputs and mark the ones an attacker controls.',
+      'Apply the matching tool: placeholders and allow-lists, `html/template`, `os.Root`, URL and IP allow-lists.',
+      'Wrap the server: `CrossOriginProtection` for state changes, `MaxBytesReader`, read and header timeouts, security headers.',
+      'Write a test per sink with a hostile input such as `\' OR 1=1 --`, `<script>` or `../../etc/passwd`.',
+    ],
+    rulesOfThumb: [
+      'Placeholders for values, allow-lists for identifiers such as column names and sort directions.',
+      'Search for `fmt.Sprintf` near SQL and for `template.HTML`; that is where protections get bypassed.',
+      'A GET request must never change state.',
+      'Every public server sets `ReadHeaderTimeout` and a body size limit.',
+    ],
+    misconceptions: [
+      {
+        myth: 'CORS protects my API from other sites.',
+        reality: 'CORS relaxes the browser\'s same-origin rules for reading responses. It does not stop a cross-site request from being sent, so CSRF needs its own defence.',
+      },
+      {
+        myth: 'Input validation prevents injection.',
+        reality: 'Validation helps, but the real fix is encoding at the point of use; input that passes validation can still contain a quote.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'boundaries-and-contracts'],
+  },
 }

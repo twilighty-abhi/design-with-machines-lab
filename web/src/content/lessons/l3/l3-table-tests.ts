@@ -531,4 +531,33 @@ func TestYourTableCatchesBugs(t *testing.T) {
     { title: 'Package testing: T.Run', url: 'https://pkg.go.dev/testing#T.Run', kind: 'package' },
   ],
   glossary: ['table-driven-test', 'subtest', 'go-test', 'comparable', 'errors-is'],
+  thinking: {
+    model:
+      'A table test separates **what to check** (rows of data) from **how to check** (one loop). Once the loop is right, adding coverage is adding a row, so the table becomes a readable specification of the function\'s behaviour, edge cases included.',
+    questions: [
+      'What are the input fields and the expected outputs, including the expected error?',
+      'Which rows cover the boundaries and the failure cases, not just the happy path?',
+      'Does each row have a name that says what it is about?',
+      'How do I compare the result: `==`, `slices.Equal`, `maps.Equal`, or a deep comparison?',
+    ],
+    approach: [
+      'Define a case struct with `name`, inputs, `want` and `wantErr`.',
+      'Fill rows by category: normal, boundary, invalid input, empty input.',
+      'Loop with `t.Run(tt.name, func(t *testing.T) {...})`, using the inner `t`.',
+      'Check the error first in both directions, `(err != nil) != tt.wantErr`, then compare values with the right equality.',
+      'Print `F(input) = got, want want` so a failing row explains itself.',
+    ],
+    rulesOfThumb: [
+      'If two rows need different checking logic, they probably belong in different tests.',
+      'Name rows by the situation (`"empty string"`), not by number.',
+      'Slices and maps need `slices.Equal`, `maps.Equal` or `reflect.DeepEqual`; `==` does not compile for them.',
+    ],
+    misconceptions: [
+      {
+        myth: 'More rows always mean a better test.',
+        reality: 'Rows that exercise the same path add noise. One row per distinct behaviour or boundary is the goal.',
+      },
+    ],
+    models: ['short-feedback-loops', 'invariants-first', 'explain-it-simply'],
+  },
 }

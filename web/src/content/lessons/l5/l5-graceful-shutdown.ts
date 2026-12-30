@@ -595,4 +595,31 @@ func TestWorkersGetTheContext(t *testing.T) {
     { title: 'Kubernetes: Pod termination', url: 'https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/', kind: 'official' },
     { title: 'Go 1.27 release notes (httptest.NewTestServer)', url: 'https://go.dev/doc/go1.27', kind: 'official' },
   ],
+  thinking: {
+    model: 'Shutdown is start-up run backwards under a deadline. Stop new work from arriving first, let the work already inside finish, then release resources in the reverse order you acquired them.',
+    questions: [
+      'What tells this process to stop (SIGTERM from the orchestrator, Ctrl-C), and how long until it is killed anyway?',
+      'How does the load balancer learn to stop sending traffic, and how long does that take to propagate?',
+      'What work is in flight: HTTP requests, background workers, queued jobs, long-lived connections?',
+      'Which resources do the handlers still need while draining, and so must close last?',
+      'What happens to a request that is still running when the deadline expires?',
+    ],
+    approach: [
+      'Turn signals into a context with signal.NotifyContext and make that context the single stop trigger.',
+      'On stop, fail the readiness probe and wait briefly so the load balancer removes the instance.',
+      'Call srv.Shutdown with a timeout shorter than the platform\'s kill grace period, and treat http.ErrServerClosed from ListenAndServe as normal.',
+      'Cancel background workers and wait for them (WaitGroup or errgroup), then close the database and flush telemetry last.',
+      'Test it: send SIGTERM during a slow request and check the request completes and the exit code is clean.',
+    ],
+    rulesOfThumb: [
+      'Close resources in the reverse order you opened them.',
+      'Your drain deadline must be shorter than the orchestrator\'s grace period, or the kill arrives first and nothing is graceful.',
+      'Shutdown does not wait for hijacked connections such as WebSockets; register a hook to tell them to close.',
+      'A second signal during shutdown should usually force an immediate exit, so operators are never stuck.',
+    ],
+    misconceptions: [
+      { myth: 'Calling Shutdown means requests stop failing during a deploy.', reality: 'Requests can still be routed to an instance that has stopped listening unless readiness goes false first and the load balancer has time to notice.' },
+    ],
+    models: ['what-if-it-fails', 'one-owner-per-resource', 'follow-one-request'],
+  },
 }

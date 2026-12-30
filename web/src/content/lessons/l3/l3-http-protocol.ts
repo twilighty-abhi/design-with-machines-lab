@@ -334,4 +334,39 @@ func TestIdempotent(t *testing.T) {
     { title: 'Go 1.27 release notes', url: 'https://go.dev/doc/go1.27', kind: 'official', note: 'HTTP/1 Response.Body now drains unread content on Close.' },
   ],
   glossary: ['net-http', 'idempotent-method', 'sd-http2', 'sd-tcp'],
+  thinking: {
+    model:
+      'HTTP is a contract with a fixed shape: a start line that says *what* and *how*, headers that describe, a blank line, then a body that is a one-way stream. Methods and status codes are promises that proxies, caches, retry logic and clients act on **without reading your body**.',
+    questions: [
+      'Is this operation safe, idempotent, or neither? That decides the method.',
+      'What should the caller do next: fix the request, retry later, or stop? That decides the status class.',
+      'What sits between client and server (proxy, CDN, load balancer), and what will it do with these headers?',
+      'How large can the body be, and who reads and closes it?',
+      'Which header name am I reading, and does it go through canonicalization?',
+    ],
+    approach: [
+      'Sketch the raw request and response on paper: start line, headers, blank line, body.',
+      'Choose the method from what the operation does to server state, not from what is convenient to call.',
+      'Choose the status from what the caller should do next; put details in the body, never in place of the class.',
+      'Decide body handling up front: content type, size limit, read once, close.',
+      'Confirm the wire matches your picture with `curl -v` or `httputil.DumpRequest`.',
+    ],
+    rulesOfThumb: [
+      'If repeating the request could charge a card twice, it is not idempotent: use POST plus an idempotency key.',
+      '4xx means the caller must change something; 5xx means the server failed and a later retry may succeed.',
+      'Use `Header.Get` and `Header.Set` rather than indexing the map, so names are canonicalized for you.',
+      'HTTP/2 and HTTP/3 change the framing, not the meaning: reason about methods, statuses and headers the same way.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The status code is cosmetic; clients read the JSON.',
+        reality: 'Load balancers, caches, retry logic, dashboards and SDKs act on the status alone. A 200 carrying an error hides the failure from all of them.',
+      },
+      {
+        myth: 'PUT and POST are interchangeable.',
+        reality: 'PUT promises that repeating the same request leaves the same state; POST promises nothing, so clients and proxies must not retry it automatically.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'assume-it-happens-twice', 'follow-one-request'],
+  },
 }

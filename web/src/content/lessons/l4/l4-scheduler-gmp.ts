@@ -342,4 +342,31 @@ func TestSmall(t *testing.T) {
     { title: 'Diagnostics: execution tracer and GODEBUG', url: 'https://go.dev/doc/diagnostics', kind: 'official' },
   ],
   glossary: ['scheduler', 'gomaxprocs', 'goroutine', 'preemption', 'network-poller', 'work-stealing'],
+  thinking: {
+    model: "Picture Ps as a fixed number of workbenches, Ms as workers (OS threads) who need a bench to run Go code, and Gs as job tickets. Parallelism is capped by benches, not by workers or tickets, and which ticket gets picked next is the scheduler's business, not yours.",
+    questions: [
+      'How many Ps are there, since that caps Go code running in parallel?',
+      'Does this code depend on goroutines starting or running in a particular order?',
+      'Is the work CPU-bound (limited by Ps) or I/O-bound (limited by something outside the process)?',
+      'If every P is busy, where does a new goroutine wait: runnext, the local queue, or the global queue?',
+    ],
+    approach: [
+      'Compare runnable goroutines with Ps to know whether work runs in parallel or just waits in queues.',
+      'Treat any ordering between goroutines as a bug until a channel, lock or WaitGroup enforces it.',
+      "Size CPU-bound concurrency near the number of Ps; size I/O-bound concurrency by the downstream's capacity.",
+      'When you need to see queues, use a scheduler trace (`go tool trace`, GODEBUG=schedtrace) instead of guessing.',
+    ],
+    rulesOfThumb: [
+      'If output changes when you add a print or move machines, you are depending on scheduling order.',
+      'Goroutines are not threads: no affinity, no identity, no priority.',
+      'Run queues, runnext and their sizes are implementation details that change between releases; design against the spec only.',
+    ],
+    misconceptions: [
+      {
+        myth: 'With one P, goroutines run in the order they were started.',
+        reality: 'Even with one P there is no ordering guarantee; runnext and preemption mean the newest goroutine may run first.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'everything-is-a-queue', 'find-the-bottleneck'],
+  },
 }

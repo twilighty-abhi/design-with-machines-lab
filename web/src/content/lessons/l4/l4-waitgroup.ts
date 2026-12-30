@@ -505,4 +505,31 @@ func TestSumChunks(t *testing.T) {
     { title: 'Go 1.25 release notes (vet waitgroup analyzer, WaitGroup.Go)', url: 'https://go.dev/doc/go1.25', kind: 'official' },
   ],
   glossary: ['waitgroup', 'goroutine', 'happens-before', 'copylocks', 'go-vet'],
+  thinking: {
+    model: 'A WaitGroup is a counter of unfinished work with a door that opens at zero. The count must go up before the work could possibly finish, which is why Add belongs before the `go` statement, in the goroutine that will Wait.',
+    questions: [
+      'Is Add called before the goroutine starts, by the code that will Wait?',
+      'Does every Add have exactly one matching Done, on every path?',
+      'Is the WaitGroup shared by pointer and never copied?',
+      'How do results come back, and are they read only after Wait?',
+    ],
+    approach: [
+      'Call `wg.Add(1)` (or `Add(n)`) just before starting the goroutines.',
+      'Make `defer wg.Done()` the first line inside each goroutine.',
+      'Give each goroutine its own result slot (a slice index) or guard a shared result with a lock.',
+      'Read results only after `wg.Wait()` returns.',
+    ],
+    rulesOfThumb: [
+      'Add inside the goroutine races with Wait, which may see zero and return early.',
+      'A negative counter panics; an extra Done is not harmless.',
+      'On Go 1.25 or later, prefer `wg.Go` so the Add/Done pairing cannot be wrong.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A WaitGroup collects results.',
+        reality: 'It only counts; Wait gives a happens-before edge, so results written to separate slots are safe to read afterwards.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'invariants-first'],
+  },
 }

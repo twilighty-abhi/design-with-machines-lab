@@ -729,4 +729,32 @@ func TestTransferOverdraft(t *testing.T) {
     { title: 'Uber Go Style Guide: Zero-value Mutexes are Valid', url: 'https://github.com/uber-go/guide/blob/master/style.md#zero-value-mutexes-are-valid', kind: 'repo' },
   ],
   glossary: ['mutex', 'deadlock', 'copylocks', 'critical-section', 'go-vet'],
+  thinking: {
+    model: 'A mutex is state with an identity: copy it and you have two unrelated locks, take it twice and you wait on yourself, hold it while waiting on something else and everyone waits with you. Most mutex bugs are one of those three.',
+    questions: [
+      'Is the struct holding this mutex ever copied (value receivers, pass by value, range copies)?',
+      'Can a method that holds the lock call another method that also locks?',
+      'What slow or blocking work runs while the lock is held (I/O, channel operations, callbacks)?',
+      'Is the lock exposed by embedding `sync.Mutex` in an exported type?',
+    ],
+    approach: [
+      'Run `go vet` and read every copylocks report.',
+      'Use pointer receivers on any type that contains a mutex.',
+      'Split methods into a public method that locks and an unexported `...Locked` helper that assumes the lock is held.',
+      'Snapshot what you need under the lock, unlock, then do I/O or call callbacks.',
+      'Keep the mutex as an unexported named field, not embedded.',
+    ],
+    rulesOfThumb: [
+      'Go mutexes are not reentrant; locking twice from the same goroutine deadlocks.',
+      'Never call code you do not control (callbacks, interface methods) while holding a lock.',
+      'Reaching for TryLock usually means the design needs rethinking.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A value receiver is fine as long as the method only reads.',
+        reality: 'The receiver is a copy of the whole struct, mutex included, so locking it synchronizes with nobody, and making the copy is itself a racy read.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'one-owner-per-resource'],
+  },
 }

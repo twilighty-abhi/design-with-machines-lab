@@ -518,4 +518,39 @@ func TestAddBusinessDays(t *testing.T) {
     { title: 'Go 1.23 release notes: Timer changes', url: 'https://go.dev/doc/go1.23#timer-changes', kind: 'official' },
   ],
   glossary: ['time-duration', 'value-semantics', 'zero-value', 'untyped-constant', 'monotonic-clock', 'reference-time'],
+  thinking: {
+    model:
+      'Separate three things: an **instant** (a point on the universal timeline, `time.Time`), a **length** (`time.Duration`, int64 nanoseconds), and a **wall-clock label** (how the instant is shown in some location). Most time bugs come from mixing these up, or from asking the machine clock "what time is it" deep inside logic.',
+    questions: [
+      'Is this value an instant, a length of time, or a calendar idea such as "next business day"?',
+      'Am I measuring elapsed time (needs the monotonic reading) or recording when something happened?',
+      'Where does "now" come from, and can a test control it?',
+      'Is every bare number in a duration expression carrying an explicit unit?',
+      'Do I compare instants, or whole `Time` values including location?',
+    ],
+    approach: [
+      'Name the kind of value first: instant, duration, or calendar step.',
+      'Use `Add`/`Sub`/`Since` for durations, and `AddDate` for calendar steps like months or days.',
+      'Compare with `Before`, `After`, `Compare` or `Equal`, never `==`.',
+      'Read the clock once at the edge (handler, job start) and pass `now` or a clock function into the logic.',
+      'Write tests with fixed instants on both sides of each boundary (just before, exactly at, just after).',
+    ],
+    rulesOfThumb: [
+      'Write `5 * time.Second`, never a bare `5`; and convert an int variable with `time.Duration(n) * time.Second`.',
+      'Measure elapsed time with `time.Since(start)`; it uses the monotonic reading and survives clock jumps.',
+      'Store and compare instants in UTC; locations are for display.',
+      '"One day" is not always 24 hours on a local calendar; use `AddDate(0, 0, 1)` when you mean the calendar day.',
+    ],
+    misconceptions: [
+      {
+        myth: '`t1 == t2` tells me whether two times are the same moment.',
+        reality: '`==` also compares location and monotonic data, so the same instant can compare unequal. Use `Equal`.',
+      },
+      {
+        myth: 'The wall clock only moves forward.',
+        reality: 'NTP corrections and manual changes can move it backwards or jump it; that is why `time.Now` also carries a monotonic reading for measuring durations.',
+      },
+    ],
+    models: ['clocks-lie', 'invariants-first', 'short-feedback-loops'],
+  },
 }

@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Legend, StepControls, VizFrame, useStepper } from '../kit.tsx'
 import { SLICE, simulateSched, type SchedG, type SchedSnap } from './sched.ts'
+import { useFlip } from './flip.ts'
 import { FIDELITY_NOTE, GChip, NumberField, Panel, Prose, SeedControl, SmallBtn, cx } from './ui.tsx'
 
 const NOTES = [
@@ -29,7 +30,7 @@ function GSlot({ g, gs, label }: { g: number | null; gs: SchedG[]; label: string
   return (
     <div className="flex items-center gap-1 text-[11px] text-ink-3">
       <span className="w-14 shrink-0">{label}</span>
-      {g !== null ? <GChip id={g} strong={label === 'running'} title={gs[g - 1]?.kind} /> : <span className="rounded border border-dashed border-line px-1.5">empty</span>}
+      {g !== null ? <GChip id={g} flip={`g${g}`} strong={label === 'running'} title={gs[g - 1]?.kind} /> : <span className="rounded border border-dashed border-line px-1.5">empty</span>}
     </div>
   )
 }
@@ -47,6 +48,9 @@ export default function SchedView({ workers }: { workers?: number }) {
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
   }, [idx])
+  // Goroutines glide between run queues, runnext and the running slot of each P.
+  const boardRef = useRef<HTMLDivElement>(null)
+  useFlip(boardRef, snap)
   const log = snaps.slice(0, idx + 1).flatMap((x, i) => x.events.map((e, j) => ({ e, key: `${i}-${j}`, now: i === idx })))
 
   return (
@@ -82,11 +86,12 @@ export default function SchedView({ workers }: { workers?: number }) {
           </span>
         </p>
 
+        <div ref={boardRef} className="space-y-3">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {snap.ps.map((p) => {
             const m = p.m !== null ? snap.ms[p.m] : undefined
             return (
-              <section key={p.id} className={cx('rounded-lg border-2 p-2', m ? 'border-accent/60' : 'border-dashed border-line')} aria-label={`P${p.id}`}>
+              <section key={p.id} className={cx('rounded-lg border-2 p-2 transition-colors duration-300', m ? 'border-accent/60' : 'border-dashed border-line')} aria-label={`P${p.id}`}>
                 <div className="mb-1 flex items-center justify-between gap-2 text-xs">
                   <span className="font-mono font-semibold text-ink">P{p.id}</span>
                   <span className={cx('rounded px-1 font-mono text-[11px]', m ? 'bg-surface-2 text-ink-2' : 'text-ink-3')}>
@@ -99,7 +104,7 @@ export default function SchedView({ workers }: { workers?: number }) {
                   <div className="flex items-start gap-1 text-[11px] text-ink-3">
                     <span className="w-14 shrink-0">local q</span>
                     <div className="flex min-h-5 flex-wrap gap-1">
-                      {p.runq.length ? p.runq.map((g) => <GChip key={g} id={g} />) : <span className="rounded border border-dashed border-line px-1.5">empty</span>}
+                      {p.runq.length ? p.runq.map((g) => <GChip key={g} id={g} flip={`g${g}`} />) : <span className="rounded border border-dashed border-line px-1.5">empty</span>}
                     </div>
                   </div>
                 </div>
@@ -111,7 +116,7 @@ export default function SchedView({ workers }: { workers?: number }) {
         <div className="grid gap-3 md:grid-cols-2">
           <Panel title="Global run queue">
             <div className="flex min-h-6 flex-wrap gap-1">
-              {snap.global.length ? snap.global.map((g) => <GChip key={g} id={g} />) : <span className="text-xs text-ink-3">empty</span>}
+              {snap.global.length ? snap.global.map((g) => <GChip key={g} id={g} flip={`g${g}`} />) : <span className="text-xs text-ink-3">empty</span>}
             </div>
           </Panel>
           <Panel title="Threads (M)">
@@ -136,6 +141,7 @@ export default function SchedView({ workers }: { workers?: number }) {
             </ul>
           </Panel>
         </div>
+        </div>
 
         <Panel title="Goroutines">
           <ul className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
@@ -152,7 +158,7 @@ export default function SchedView({ workers }: { workers?: number }) {
                   role="img"
                   aria-label={`${g.total - g.work} of ${g.total} work done`}
                 >
-                  <span className="block h-full bg-e-gor" style={{ width: `${((g.total - g.work) / g.total) * 100}%` }} />
+                  <span className="motion-bar block h-full bg-e-gor" style={{ width: `${((g.total - g.work) / g.total) * 100}%` }} />
                 </span>
                 <span className="truncate text-ink-3">{g.kind}</span>
               </li>

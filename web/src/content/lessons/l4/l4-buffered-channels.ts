@@ -328,4 +328,31 @@ func TestLimitedMap(t *testing.T) {
     { title: 'Language spec: Length and capacity', url: 'https://go.dev/ref/spec#Length_and_capacity', kind: 'spec' },
   ],
   glossary: ['buffered-channel', 'semaphore', 'channel', 'deadlock', 'hchan', 'sd-backpressure'],
+  thinking: {
+    model: 'A buffered channel is a small queue with a fixed number of slots. It smooths bursts between a producer and consumer that keep up on average; it cannot make a slow consumer fast, and once full you are back to blocking.',
+    questions: [
+      'What are the average rates in and out, and is the buffer absorbing bursts or hiding a mismatch?',
+      'Why this capacity? Can I justify the number?',
+      'What should happen when the buffer is full: block, drop, or reject?',
+      'Is this channel really a semaphore (counting slots) rather than a data queue?',
+    ],
+    approach: [
+      'Start unbuffered and prove the design correct without any buffer.',
+      'Add a buffer only for a named reason: a burst size, a one-result-no-leak slot, or a concurrency cap.',
+      'Derive the size from that reason (burst length, number of senders, concurrency limit).',
+      'Decide and test the full-buffer behavior on purpose.',
+    ],
+    rulesOfThumb: [
+      'If adding a buffer fixes a deadlock, the deadlock is still there for a larger input.',
+      '`len(ch)` is a snapshot that can change before you act; use `select` with `default` to try without blocking.',
+      'A huge buffer is a memory spike and a hidden delay; keep it small and let backpressure reach the producer.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A bigger buffer means more throughput.',
+        reality: 'Throughput is set by the slower side; a buffer absorbs short bursts and then only adds queueing delay.',
+      },
+    ],
+    models: ['everything-is-a-queue', 'find-the-bottleneck'],
+  },
 }

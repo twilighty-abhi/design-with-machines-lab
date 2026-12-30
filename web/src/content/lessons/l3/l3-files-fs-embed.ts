@@ -407,4 +407,37 @@ func TestLineCountsBadPattern(t *testing.T) {
     { title: 'Package testing/fstest', url: 'https://pkg.go.dev/testing/fstest', kind: 'package' },
     { title: 'Go by Example: Embed Directive', url: 'https://gobyexample.com/embed-directive', kind: 'tutorial' },
   ],
+  thinking: {
+    model: md(
+      '`fs.FS` separates what your code needs (open a file by name) from where the files live (disk, binary, zip archive, a map in a test). Write code against that one-method question and let `main` decide which file system answers it.',
+    ),
+    questions: [
+      'Does this function need the disk, or only the ability to open named files?',
+      'Where should the files come from in production, in development and in tests?',
+      'Are these names slash-separated and unrooted, as `fs.FS` requires?',
+      'If embedding: which files does the pattern really include, and under what prefix?',
+    ],
+    approach: [
+      'Change the parameter from a directory string to an `fs.FS`, and use `fs.ReadFile`, `fs.ReadDir`, `fs.WalkDir` or `fs.Glob` inside.',
+      'In `main`, choose the implementation: `embed.FS` for a self-contained binary, `os.DirFS` for live editing during development.',
+      'Use `fs.Sub` to strip a directory prefix so callers see `index.html`, not `static/index.html`.',
+      'In tests, build an `fstest.MapFS` with exactly the files each case needs; if you implement your own FS, check it with `fstest.TestFS`.',
+    ],
+    rulesOfThumb: [
+      'Build `fs.FS` names with `path.Join`, never `filepath.Join`, and never with a leading slash.',
+      'Embed what ships with the code (templates, migrations, static assets); read from disk what operators change (config, data).',
+      '`fs.FS` is read-only by design; code that must write needs a different abstraction.',
+    ],
+    misconceptions: [
+      {
+        myth: '`//go:embed static` gives me files named `index.html`.',
+        reality: 'An `embed.FS` keeps the path as written, so the name is `static/index.html`; use `fs.Sub` to re-root it.',
+      },
+      {
+        myth: '`os.DirFS` is a sandbox for untrusted names.',
+        reality: 'It rejects `..` and rooted names, but symlinks inside the directory can still lead outside it. Use `os.Root` when containment is a security requirement.',
+      },
+    ],
+    models: ['small-interfaces', 'boundaries-and-contracts'],
+  },
 }

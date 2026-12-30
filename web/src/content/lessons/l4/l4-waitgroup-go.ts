@@ -354,4 +354,31 @@ func TestTotalSizeSmall(t *testing.T) {
     { title: 'Command go: go fix', url: 'https://pkg.go.dev/cmd/go#hdr-Apply_fixes_suggested_by_static_checkers', kind: 'official' },
   ],
   glossary: ['waitgroup', 'goroutine', 'go-fix', 'panic'],
+  thinking: {
+    model: '`wg.Go(f)` folds the Add, the `go` statement and the deferred Done into one call, so the counting cannot be wrong. One timing rule remains: do not start new tasks from outside the group once Wait may have seen the count reach zero.',
+    questions: [
+      'Am I passing a function value, not the result of calling one?',
+      'Is a leftover `wg.Done()` inside a task now counting twice?',
+      'Could a task be started from outside after Wait has already seen zero?',
+      'What should happen if a task panics?',
+    ],
+    approach: [
+      'Replace `wg.Add(1); go func() { defer wg.Done(); ... }()` with `wg.Go(func() { ... })`.',
+      'Delete any Done calls left inside the tasks.',
+      'Start tasks before Wait, or from inside tasks that are already counted.',
+      'Let `go fix` modernize old code, then review the diff.',
+    ],
+    rulesOfThumb: [
+      '`wg.Go(work())` calls work right away and passes its return value; you want `wg.Go(work)` or a func literal.',
+      'Tasks that return errors or need fail-fast cancellation belong in errgroup, not a WaitGroup.',
+      'If a task can panic and you want an error instead of a crash, recover inside f; Go will not call Done for a panicking task.',
+    ],
+    misconceptions: [
+      {
+        myth: '`wg.Go` removes every WaitGroup rule.',
+        reality: 'It removes the Add/Done bookkeeping; the rule about not adding work after Wait may have returned still applies.',
+      },
+    ],
+    models: ['simplest-thing-then-evolve', 'run-it-in-your-head'],
+  },
 }

@@ -367,4 +367,39 @@ func TestMissingTotal(t *testing.T) {
     { title: 'Staticcheck', url: 'https://staticcheck.dev/docs/', kind: 'official' },
   ],
   glossary: ['go-vet', 'gofmt', 'race-detector', 'test-coverage', 'go-mod-tidy', 'govulncheck', 'sd-ci'],
+  thinking: {
+    model:
+      'CI is a funnel of filters with the cheapest and most likely to fail at the top. Its job is to tell a developer "safe" or "not safe" within minutes, and to mean it; a pipeline that is slow or flaky trains people to ignore it.',
+    questions: [
+      'Which checks fail most often, and do they run first?',
+      'Does a green build actually prove something: race detector on, tests deterministic, tools pinned?',
+      'Can a developer run exactly the same commands locally?',
+      'How long does the pipeline take, and where does the time go?',
+      'What does each gate protect against, and is any gate there only out of habit?',
+    ],
+    approach: [
+      'List the checks: format, tidy, vet, lint, build, test with race and coverage, vulnerability scan.',
+      'Order them by cost and failure rate, and run independent slow ones in parallel.',
+      'Put the commands in one repo script or Makefile target that CI calls.',
+      'Pin tool versions with `tool` directives in `go.mod` and run them with `go tool`.',
+      'Track duration and flake rate, and regularly fix the worst offender.',
+    ],
+    rulesOfThumb: [
+      '`gofmt -l` exits 0 even when files are unformatted; fail on non-empty output.',
+      'Run tests with `-race` in CI; it needs cgo and only finds races the tests actually exercise.',
+      'Aim for feedback in about ten minutes or less; beyond that people switch context and stop watching.',
+      'Treat a flaky test as a broken test: quarantine it with an owner rather than retrying it into green.',
+    ],
+    misconceptions: [
+      {
+        myth: 'More tools in CI means more safety.',
+        reality: 'Every check costs time and noise. A small set of fast, trustworthy checks catches more, because people act on it.',
+      },
+      {
+        myth: 'A coverage percentage measures test quality.',
+        reality: 'It shows which lines ran, not whether behaviour was checked. Use it to find untested areas, and gate on drops rather than on an arbitrary number.',
+      },
+    ],
+    models: ['short-feedback-loops', 'name-the-tradeoff'],
+  },
 }

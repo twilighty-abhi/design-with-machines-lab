@@ -366,4 +366,35 @@ func TestTruncate(t *testing.T) {
     { title: 'Package strings', url: 'https://pkg.go.dev/strings', kind: 'package' },
     { title: 'Go by Example: Strings and Runes', url: 'https://gobyexample.com/strings-and-runes', kind: 'tutorial' },
   ],
+  thinking: {
+    model: 'A string is a read-only row of bytes; "characters" are an interpretation you lay on top by decoding UTF-8. Every string question becomes: am I counting bytes, code points, or what a person sees as one character?',
+    questions: [
+      'Do I need bytes (I/O, hashing), runes (code points) or user-visible characters?',
+      'Is the input guaranteed to be UTF-8, or could it be arbitrary bytes?',
+      'Will indexing or slicing here cut a multi-byte character in half?',
+      'Does this conversion (`[]byte`, `[]rune`) copy, and is it in a hot loop?',
+    ],
+    approach: [
+      'Write the string out as bytes for one non-ASCII example, such as "é" being two bytes.',
+      'Use `len`, `s[i]` and slicing only when you mean bytes.',
+      'Use `for range` or `utf8` functions when you mean code points.',
+      'Build strings in loops with `strings.Builder`, and format numbers with `strconv`, never `string(n)`.',
+    ],
+    rulesOfThumb: [
+      'Test text code with non-ASCII input (accents, CJK, emoji) every time.',
+      'Truncate on rune boundaries for display, and on grapheme boundaries if users see the result.',
+      'Use `strings.Builder` when concatenating in a loop; `+` is fine for a few pieces.',
+    ],
+    misconceptions: [
+      {
+        myth: '`len(s)` counts characters.',
+        reality: 'It counts bytes; use `utf8.RuneCountInString` for code points.',
+      },
+      {
+        myth: 'A rune is always what a user sees as one character.',
+        reality: 'Some visible characters (flags, accented letters, emoji with modifiers) are several runes.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'predict-then-check'],
+  },
 }

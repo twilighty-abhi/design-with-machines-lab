@@ -111,8 +111,8 @@ export default function Cdn() {
                   <span className="font-mono text-ink-3">{cdn ? `hits ${s.req ? Math.round((s.hits / s.req) * 100) : 0} % · ` : ''}{fmtNum(lat)} ms{cdn ? ` (no CDN ${fmtNum(no)} ms)` : ''}</span>
                 </div>
                 <div className="relative mt-0.5 h-3 rounded-sm bg-surface-2" aria-hidden>
-                  <span className="absolute inset-y-0 left-0 rounded-sm bg-accent/80" style={{ width: (lat / maxLat) * 100 + '%' }} />
-                  {cdn && <span className="absolute inset-y-[-2px] w-0.5 bg-ink" style={{ left: (no / maxLat) * 100 + '%' }} title="without CDN" />}
+                  <span className="motion-bar absolute inset-y-0 left-0 rounded-sm bg-accent/80" style={{ width: (lat / maxLat) * 100 + '%' }} />
+                  {cdn && <span className="absolute inset-y-[-2px] w-0.5 bg-ink transition-[left] duration-300" style={{ left: (no / maxLat) * 100 + '%' }} title="without CDN" />}
                 </div>
               </div>
             )

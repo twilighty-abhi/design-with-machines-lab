@@ -5,14 +5,31 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
-    <title>Go Academy</title>
+    <title>Design with Machines Lab</title>
+    <meta name="description" content="Learn Go, system design and production engineering by doing: interactive lessons, step-through animated system stories, labs and exercises that run on the real Go toolchain." />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0a7691" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Design with Machines Lab" />
+    <meta property="og:title" content="Design with Machines Lab" />
+    <meta property="og:description" content="Learn Go, system design and production engineering by watching them run: interactive lessons, animated isometric system stories and labs on the real Go toolchain." />
+    <meta property="og:image" content="/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Nibble, the Design with Machines Lab mouse engineer, waving next to the logo." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Design with Machines Lab" />
+    <meta name="twitter:description" content="Learn Go, system design and production engineering by watching them run." />
+    <meta name="twitter:image" content="/og.png" />
     <script>
       // Apply the saved theme and text size before first paint, so the page never flashes the wrong one.
+      // Keys moved from the go-academy: prefix to dwm-lab: (lib/storageKeys.ts); read the old one until the app migrates it.
       try {
-        var p = JSON.parse(localStorage.getItem('go-academy:progress') || '{}').state || {}
+        var k = function (n) { return localStorage.getItem('dwm-lab:' + n) || localStorage.getItem('go-academy:' + n) || '{}' }
+        var p = JSON.parse(k('progress')).state || {}
         var t = p.theme || 'system'
         if (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark')
-        var u = JSON.parse(localStorage.getItem('go-academy:ui-prefs') || '{}').state || {}
+        var u = JSON.parse(k('ui-prefs')).state || {}
         if (u.textSize) document.documentElement.dataset.text = u.textSize
       } catch (e) {}
     </script>

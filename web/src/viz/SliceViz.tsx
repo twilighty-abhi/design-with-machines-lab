@@ -6,6 +6,7 @@
 import { useId, useMemo, useRef, useState } from 'react'
 import type { SliceVizProps } from '../types/viz.ts'
 import { Legend, StepControls, VizFrame, entityColor, useStepper } from './kit.tsx'
+import { AnimatedNumber } from './motion.tsx'
 import { NoteBox, Panel, btnCls, chipCls, stepperKeys } from './a/common.tsx'
 import {
   execute,
@@ -45,7 +46,7 @@ function HeaderCard({ name, st, fresh }: { name: string; st: SliceState; fresh: 
     <div
       className={
         'min-w-[9.5rem] rounded-lg border bg-surface px-2.5 py-1.5 font-mono text-[12px] transition-shadow duration-300 ' +
-        (fresh ? 'shadow-[0_0_0_2px_var(--accent)]' : '')
+        (fresh ? 'motion-pulse shadow-[0_0_0_2px_var(--accent)]' : '')
       }
       style={{ borderColor: `color-mix(in srgb, ${entityColor.var} 55%, transparent)`, borderLeft: `4px solid ${entityColor.var}` }}
     >
@@ -61,9 +62,9 @@ function HeaderCard({ name, st, fresh }: { name: string; st: SliceState; fresh: 
           {a.name}[{h.off}]
         </dd>
         <dt className="text-ink-3">len</dt>
-        <dd className="text-ink">{h.len}</dd>
+        <dd className="text-ink"><AnimatedNumber value={h.len} duration={260} /></dd>
         <dt className="text-ink-3">cap</dt>
-        <dd className="text-ink">{h.cap}</dd>
+        <dd className="text-ink"><AnimatedNumber value={h.cap} duration={260} /></dd>
       </dl>
       <div className="mt-0.5 truncate text-[12px] text-ink-2" title={fmtSlice(values(st, h))}>
         {fmtSlice(values(st, h))}
@@ -92,12 +93,12 @@ function ArrayView({
   const inCap = (i: number) => users.some((n) => i >= st.vars[n].off && i < st.vars[n].off + st.vars[n].cap)
   const cols = shown + (a.cells.length > shown ? 1 : 0)
   return (
-    <div className={'min-w-0 transition-opacity duration-300 ' + (live ? '' : 'opacity-45')}>
+    <div className={'min-w-0 transition-opacity duration-300 ' + (live ? '' : 'opacity-45') + (allocated ? ' motion-step-in' : '')}>
       <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
         <span aria-hidden className="text-e-heap">⬚</span>
         <span className="font-mono font-semibold text-ink">array {a.name}</span>
         <span className="font-mono text-ink-3">[{a.cells.length}]int</span>
-        {allocated && <span className="rounded bg-accent-soft px-1 text-[10px] font-semibold uppercase text-accent">★ new allocation</span>}
+        {allocated && <span className="motion-pop rounded bg-accent-soft px-1 text-[10px] font-semibold uppercase text-accent">★ new allocation</span>}
         {!live && (
           <span className="rounded border border-line px-1 text-[10px] font-semibold uppercase text-ink-3">
             ✕ unreferenced — garbage
@@ -129,7 +130,7 @@ function ArrayView({
                 className={
                   'relative -ml-px flex h-9 items-center justify-center border font-mono text-[13px] transition-colors duration-300 ' +
                   (solid ? 'border-e-var/60 text-ink' : capOnly ? 'border-dashed border-line text-ink-3' : 'border-line text-ink-3/70') +
-                  (w ? ' z-10 shadow-[0_0_0_2px_var(--accent)]' : '')
+                  (w ? ' motion-pop z-10 shadow-[0_0_0_2px_var(--accent)]' : '')
                 }
                 style={{
                   gridRow: 2,

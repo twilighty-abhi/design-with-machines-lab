@@ -450,4 +450,41 @@ func TestMaxByte(t *testing.T) {
     { title: 'Go Wiki: Assembly Policy', url: 'https://go.dev/wiki/AssemblyPolicy', kind: 'official' },
     { title: 'Build constraints: purego', url: 'https://pkg.go.dev/cmd/go#hdr-Build_constraints', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'A hand-written assembly function is a fork of the compiler for one function. Everything the compiler used to keep right for you (argument offsets, frame size, pointer escape, every architecture) is now a contract you maintain by hand, so it is worth it only when the measured gap is large and lasting.',
+    questions: [
+      'Is there a benchmark showing the pure-Go version is the bottleneck, and how big is the gap on real hardware?',
+      'Does the win come from an instruction the compiler cannot emit (SIMD, AES-NI, carry chains), or from cleverness a future compiler may learn?',
+      'Which architectures do we ship, and what runs on all the others?',
+      'Do the FP offsets and frame size match the Go declaration, and does go vet agree for every GOARCH?',
+      'Does the function keep, store or return any pointer argument (which rules out //go:noescape)?',
+    ],
+    approach: [
+      'Write and benchmark the pure-Go version first; it becomes both the fallback and the test oracle.',
+      'Declare the body-less Go function and lay out the ABI0 argument frame by hand to get each offset.',
+      'Write a short TEXT block: one hot loop, no calls, explicit frame and argument sizes.',
+      'Add complementary build constraints for the .s file and the fallback, including the purego tag.',
+      'Run go vet for each GOARCH and a fuzz test that compares the assembly against the Go version.',
+      'Benchmark again on the target hardware and delete the assembly if the win is small.',
+    ],
+    rulesOfThumb: [
+      'If the speedup on the real workload is well under 2x, the maintenance cost usually wins; small gaps also shrink as the compiler improves.',
+      'Keep assembly to leaf functions that call nothing; then NOSPLIT with a small frame is safe.',
+      'Every .s file needs a pure-Go twin with the opposite build constraint.',
+      'Differential testing (fuzz the assembly against the Go version) finds offset and edge-case bugs quickly.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Assembly is always faster than Go.',
+        reality:
+          'Assembly functions cannot be inlined and are reached through an ABI wrapper, so for small functions the call overhead can make them slower than inlined Go.',
+      },
+      {
+        myth: 'Assembly in Go needs cgo or a C toolchain.',
+        reality: "The go command assembles .s files with Go's own assembler; no C compiler is involved.",
+      },
+    ],
+    models: ['measure-before-optimizing', 'name-the-tradeoff', 'blast-radius'],
+  },
 }

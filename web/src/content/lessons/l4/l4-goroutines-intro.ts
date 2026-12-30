@@ -350,4 +350,39 @@ func TestMapConcurrent(t *testing.T) {
     { title: 'Go by Example: WaitGroups', url: 'https://gobyexample.com/waitgroups', kind: 'tutorial' },
   ],
   glossary: ['goroutine', 'go-statement', 'waitgroup', 'data-race'],
+  thinking: {
+    model:
+      '`go f()` hands work off and walks away: no handle, no result, no automatic join. Every goroutine you start is therefore a promise you must keep yourself: know how it will end, and how someone will know it ended.',
+    questions: [
+      'When and how does this goroutine stop?',
+      'Who waits for it, and how (WaitGroup, channel, context)?',
+      'Where does its result or error go?',
+      'Are the function and its arguments evaluated now, and do they capture anything that will change?',
+      'What happens if it panics?',
+    ],
+    approach: [
+      "Before typing `go`, write down the goroutine's exit condition.",
+      'Choose how completion is observed: `wg.Go(f)` (Go 1.25+) or `wg.Add(1)` before `go` with `defer wg.Done()`, or a channel for results.',
+      'Pass values as arguments or rely on per-iteration loop variables (Go 1.22+) instead of sharing changing state.',
+      'Make sure `main` (or the owning function) waits before returning.',
+      'Add a stop signal (context or a done channel) for anything long-lived.',
+    ],
+    rulesOfThumb: [
+      'Never wait with `time.Sleep`; it is a race that usually wins in tests and loses in production.',
+      'Call `wg.Add` before the `go` statement, never inside the new goroutine.',
+      'A goroutine with no way to stop is a leak waiting for enough traffic.',
+      'The code that starts a goroutine owns it and is responsible for its end.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The program waits for all goroutines before exiting.',
+        reality: 'When `main` returns the program exits at once, and the other goroutines stop without running their defers.',
+      },
+      {
+        myth: '`go f(x)` evaluates `x` when the goroutine gets around to running.',
+        reality: 'The function value and its arguments are evaluated immediately in the calling goroutine; only the call runs later.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'run-it-in-your-head'],
+  },
 }

@@ -349,4 +349,28 @@ func TestWeakCache(t *testing.T) {
     { title: 'Go blog: From unique to cleanups and weak', url: 'https://go.dev/blog/cleanups-and-weak', kind: 'blog' },
   ],
   glossary: ['garbage-collector', 'gc-root', 'weak-pointer', 'runtime-cleanup', 'unique-interning'],
+  thinking: {
+    model: 'Cleanups and weak pointers let you react to the collector\'s verdict without changing it. A weak pointer looks at an object without keeping it alive; a cleanup runs some time after the object becomes unreachable, if it ever runs. Neither replaces an explicit Close.',
+    questions: [
+      'Does the program\'s correctness depend on this cleanup running, or is it only a safety net?',
+      'Does the cleanup function or its argument reference the object, keeping it reachable forever?',
+      'Should this cache keep its values alive, or let them go when nobody else uses them?',
+      'Is the object tiny or a constant, so it may never be collected separately?',
+    ],
+    approach: [
+      'Give every resource an explicit Close and make callers use it; add a cleanup only to catch forgotten Closes.',
+      'Pass the cleanup only the data it needs (a file descriptor, a handle), never the object itself.',
+      'For a cache that should not extend lifetimes, store weak.Pointer values and treat a nil Value() as a miss.',
+      'Also remove stale map entries, for example from a cleanup on the value, so the map does not grow without bound.',
+    ],
+    rulesOfThumb: [
+      'Prefer runtime.AddCleanup over SetFinalizer: it cannot resurrect the object, allows several cleanups, and copes with cycles.',
+      'Treat cleanup timing as unknown and possibly never, for example at program exit.',
+      'Weak pointers to tiny or statically allocated values may never become nil.',
+    ],
+    misconceptions: [
+      { myth: 'A cleanup or finalizer is Go\'s destructor.', reality: 'It runs at an unspecified time on a runtime goroutine, maybe never; deterministic release needs Close or defer.' },
+    ],
+    models: ['one-owner-per-resource', 'where-is-the-state'],
+  },
 }

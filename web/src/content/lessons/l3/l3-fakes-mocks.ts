@@ -477,4 +477,33 @@ func TestYourTestCatchesBugs(t *testing.T) {
     { title: 'go.uber.org/mock (mockgen)', url: 'https://github.com/uber-go/mock', kind: 'repo' },
   ],
   glossary: ['dependency-injection', 'httptest', 'test-double', 'consumer-side-interface', 'interface'],
+  thinking: {
+    model:
+      'A test double is a stand-in actor, and you cast the simplest one that makes the scene work: a **stub** says its lines, a **fake** really does the job in a simple way, a **spy** takes notes, a **mock** fails the scene if you deviate from the script. Test what the code achieved, not which lines it spoke.',
+    questions: [
+      'What do I want to verify: the outcome (state, return value) or that a particular call happened?',
+      'Which is the simplest double that lets me check that: stub, fake, spy or mock?',
+      'How small is the interface the code depends on?',
+      'How do I keep the fake consistent with the real implementation over time?',
+    ],
+    approach: [
+      'Shrink the dependency to a small interface owned by the consumer.',
+      'Start with a stub or fake; add a spy only when the side effect itself is the behaviour (an email sent, an event published).',
+      'Assert on outcomes; assert call details only where they are part of the contract.',
+      'Add `var _ Store = (*fakeStore)(nil)` so drift breaks compilation, and run one contract test against both fake and real.',
+      'Fake HTTP dependencies with `httptest.NewServer` rather than mocking the client.',
+    ],
+    rulesOfThumb: [
+      'Prefer hand-written doubles; a few lines per method beats a generated mock you must decode later.',
+      'A spy that records calls needs a pointer receiver (and a mutex if called concurrently).',
+      'If a test breaks every time you refactor without a behaviour change, it is asserting calls instead of outcomes.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Mocks verifying every call make tests more thorough.',
+        reality: 'They pin implementation details, so harmless refactors break tests while real bugs in the outcome can still slip through.',
+      },
+    ],
+    models: ['small-interfaces', 'boundaries-and-contracts', 'short-feedback-loops'],
+  },
 }

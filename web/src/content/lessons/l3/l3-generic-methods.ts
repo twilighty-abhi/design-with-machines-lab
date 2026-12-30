@@ -539,4 +539,32 @@ func TestZeroIsNotNone(t *testing.T) {
     { title: 'Type Parameters Proposal (original design; why methods were excluded in 2022)', url: 'https://go.googlesource.com/proposal/+/refs/heads/master/design/43651-type-parameters.md', kind: 'official' },
   ],
   glossary: ['generic-method', 'type-parameter', 'method-value', 'interface', 'type-inference-generics', 'go-mod', 'instantiation'],
+  thinking: {
+    model:
+      'A generic method is a method that is also a template: it takes its own type parameters on top of the receiver\'s. It is called statically, through a known receiver type, which is exactly why it can never fill an interface slot: an interface call is resolved at run time, when it is too late to create a new instantiation.',
+    questions: [
+      'Does this operation read naturally as `x.Map(f)` on the receiver, or as `Map(x, f)`?',
+      'Must it be reachable through an interface? If so, it cannot be generic.',
+      'Which type parameters come from the receiver, and which are new to this method?',
+      'Does the module\'s `go` line allow the feature?',
+    ],
+    approach: [
+      'Write it first as a package-level generic function; that version always works.',
+      'Turn it into a method when chaining on the receiver makes call sites clearer.',
+      'Give the method\'s own type parameters fresh names distinct from the receiver\'s.',
+      'If an interface must expose the behaviour, keep a non-generic method for the interface and a generic helper for typed callers.',
+    ],
+    rulesOfThumb: [
+      'Interfaces never contain generic methods, and generic methods never satisfy interface methods.',
+      'Prefer a package function when the operation could apply to many types, not just this receiver.',
+      'Bump the `go` line in go.mod deliberately; it changes which toolchains can build your module.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Adding a type parameter to a method keeps it in the type\'s method set for interfaces.',
+        reality: 'Generic methods are callable directly but do not count toward implementing any interface.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'name-the-tradeoff', 'small-interfaces'],
+  },
 }

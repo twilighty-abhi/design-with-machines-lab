@@ -423,4 +423,33 @@ func TestPipeline(t *testing.T) {
     { title: 'Language spec: Method expressions', url: 'https://go.dev/ref/spec#Method_expressions', kind: 'spec' },
     { title: 'Package net/http: HandleFunc', url: 'https://pkg.go.dev/net/http#HandleFunc', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'A method value is a closure that captured its receiver at the moment you wrote `x.M`. What it later sees depends entirely on what was captured: a copy (value receiver) is frozen, a pointer (pointer receiver) stays live.',
+    questions: [
+      'Is the receiver evaluated now or later, and is it a copy or a pointer?',
+      'Will the original change after I create the method value, and should the function see that?',
+      'Could the receiver be a nil pointer or nil interface at the moment of binding?',
+      'Do I want one bound receiver (method value) or a function that takes the receiver as an argument (method expression)?',
+    ],
+    approach: [
+      'Write out the function type you get: `x.M` drops the receiver; `T.M` or `(*T).M` adds it as the first parameter.',
+      'Check the receiver kind: value receiver means the method value holds a copy taken now.',
+      'If the callback must see later state, use a pointer receiver or a closure that reads the current variable.',
+      'Make sure the receiver is non-nil when binding, since binding through a nil interface panics immediately.',
+      'Use method expressions for tables of operations applied to many receivers.',
+    ],
+    rulesOfThumb: [
+      'Pass `srv.handle` instead of `func(w, r) { srv.handle(w, r) }`; it reads better and binds the same receiver.',
+      'Use `(*T).M` in method expressions; `T.M` only works for value-receiver methods.',
+      'A method value of a value-receiver method on a large struct copies the struct; usually harmless, occasionally surprising.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A method value calls the method on whatever the variable holds when the function finally runs.',
+        reality: 'The receiver is evaluated when `x.M` is written. Reassigning `x` afterwards does not change the bound receiver.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'predict-then-check'],
+  },
 }

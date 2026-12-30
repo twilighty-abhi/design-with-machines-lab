@@ -428,9 +428,11 @@ export default function MapViz({ initial = { alice: 31, bob: 27, carol: 45 } }: 
                               const dest = showOld && s ? growth!.moved[s.k]?.[1] : undefined
                               return (
                                 <li
-                                  key={si}
+                                  key={s ? 'k:' + s.k : 'e:' + si}
                                   className={cx(
                                     'flex min-h-7 items-center justify-between gap-2 rounded-md border px-2 font-mono text-xs transition-all duration-300',
+                                    s && 'motion-pop',
+                                    hit && 'motion-pulse',
                                     s ? 'border-e-var/40 bg-e-var/5 text-ink' : 'border-dashed border-line text-ink-3',
                                     probedNow && !hit && 'border-ink-3 bg-surface-2',
                                     hit && (trace!.op === 'delete' ? 'border-err bg-err/10' : 'border-ok bg-ok/10'),

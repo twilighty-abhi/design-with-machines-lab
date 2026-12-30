@@ -538,4 +538,31 @@ func TestNeedsEveryOutwardImport(t *testing.T) {
     { title: 'Hexagonal Architecture (Alistair Cockburn)', url: 'https://alistair.cockburn.us/hexagonal-architecture/', kind: 'blog' },
     { title: 'Organizing a Go module', url: 'https://go.dev/doc/modules/layout', kind: 'official' },
   ],
+	thinking: {
+		model: 'Picture concentric rings with the business rules at the centre and frameworks, databases and the web on the outside. Code may only name things in its own ring or rings further in. Data crossing outward travels in the inner ring\'s vocabulary, and the outer ring translates it into JSON, SQL or whatever it speaks.',
+		questions: [
+			'Which ring does this type or function belong to: entity, use case, adapter, or framework?',
+			'Does any inner-ring file import something from an outer ring (a driver, an HTTP package, an ORM)?',
+			'What shape does data take when it crosses a ring boundary, and whose terms is it in?',
+			'How much business logic is there really: enough to justify four rings?',
+			'What checks the rule automatically, so it survives the next deadline?',
+		],
+		approach: [
+			'Identify the business rules that would survive a change of database or framework; they are the inner rings.',
+			'Write use cases that take simple input structs and return results or call output ports they own.',
+			'Put wire formats, ORM structs and framework code in adapters that translate at the boundary.',
+			'Enforce the rule in CI with an import check, not with folder names alone.',
+			'Collapse rings that hold no logic; a thin service may need only two.',
+		],
+		rulesOfThumb: [
+			'If an entity has database tags or a JSON shape decided by an API, it is an adapter type in disguise.',
+			'Folders do not enforce anything; an import rule in CI does.',
+			'Clean, hexagonal and onion architecture share one rule; argue about the rule, not the names of the rings.',
+			'Scale the number of rings to the amount of business logic, not to the size of the team.',
+		],
+		misconceptions: [
+			{ myth: 'Clean architecture means every service has entities, use cases, controllers, presenters and gateways folders.', reality: 'The only requirement is that dependencies point inward; the number of rings and folders should match the logic you have.' },
+		],
+		models: ['boundaries-and-contracts', 'simplest-thing-then-evolve', 'small-interfaces'],
+	},
 }

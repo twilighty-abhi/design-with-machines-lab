@@ -449,4 +449,38 @@ func TestInstrument(t *testing.T) {
     { title: 'Package expvar', url: 'https://pkg.go.dev/expvar', kind: 'package' },
     { title: 'Package runtime/metrics', url: 'https://pkg.go.dev/runtime/metrics', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'Instrumentation is a thin skin around every request: one middleware, registered once, that sees each request\'s route pattern, status and duration and folds them into a few shared counters and histograms for Prometheus to read later.',
+    questions: [
+      'What is the single place every request passes through, so I instrument once?',
+      'What will the status label say if the handler never calls `WriteHeader`, or calls it twice?',
+      'Is the path label a route pattern or a raw URL?',
+      'Are metrics created once at startup, or somewhere on the request path?',
+      'Who can reach `/metrics`, and what does it reveal about the service?',
+    ],
+    approach: [
+      'Define the metrics once, as package-level values or in a constructor, and register them.',
+      'Wrap the handler in middleware that starts a timer and wraps the `ResponseWriter`.',
+      'After the inner handler returns, read the route pattern from the request and the status from the wrapper.',
+      'Serve `/metrics` on an internal listener or port.',
+      'Drive the handler with `httptest`, scrape the output, and check the series you expect are there.',
+    ],
+    rulesOfThumb: [
+      'Default the recorded status to 200 and let the first `WriteHeader` win, exactly as `net/http` does.',
+      'Label by `r.Pattern` (Go 1.23+) or the router\'s template, never by `r.URL.Path`.',
+      '`expvar` for a quick internal counter; client_golang once you need labels, histograms or Prometheus scraping.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Creating a metric inside a handler is harmless.',
+        reality: 'Registering the same metric twice panics with `MustRegister` (or returns an error with `Register`), and an unregistered metric created per request records nothing anyone can scrape.',
+      },
+      {
+        myth: 'A `ResponseWriter` wrapper only needs to override `WriteHeader`.',
+        reality: 'Handlers that only call `Write` send an implicit 200, and a wrapper hides optional interfaces such as `http.Flusher` unless it also offers `Unwrap` for `http.ResponseController`.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'predict-then-check'],
+  },
 }

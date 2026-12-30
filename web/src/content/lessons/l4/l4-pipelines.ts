@@ -430,4 +430,31 @@ func TestEmptyInput(t *testing.T) {
     { title: 'Language spec: Channel types (FIFO queue semantics)', url: 'https://go.dev/ref/spec#Channel_types', kind: 'spec' },
   ],
   glossary: ['pipeline-pattern', 'channel', 'channel-direction', 'fan-out-fan-in', 'sd-backpressure'],
+  thinking: {
+    model: 'A pipeline is an assembly line: each stage is a goroutine that takes from the conveyor before it, puts on the conveyor after it, and closes its own output when its input runs dry. The line moves only as fast as its slowest station.',
+    questions: [
+      'What does each stage take in and hand out, and does it own and close its output?',
+      'Which stage is slowest, since that sets the throughput?',
+      'Is the per-item work big enough to pay for a channel hand-off per stage?',
+      'Would fanning out a stage break an order the later stages rely on?',
+    ],
+    approach: [
+      'Write each stage as `func(in <-chan A) <-chan B` that starts a goroutine and returns at once.',
+      'Inside the goroutine: `defer close(out)`, range over in, send results.',
+      'Compose source, middle stages and sink, then measure time per stage.',
+      'Speed up only the slowest stage (fan it out or batch it) and recheck any order requirement.',
+    ],
+    rulesOfThumb: [
+      'A stage must return its channel immediately; doing the work before returning serializes the whole line.',
+      'For tiny per-item work a plain loop beats a pipeline; the hand-offs cost more than the work.',
+      'Unbuffered or small-buffered links give natural backpressure, which is usually what you want.',
+    ],
+    misconceptions: [
+      {
+        myth: 'More stages or bigger buffers make the whole pipeline faster.',
+        reality: 'Throughput is capped by the slowest stage; buffers smooth jitter but do not raise that cap.',
+      },
+    ],
+    models: ['find-the-bottleneck', 'everything-is-a-queue'],
+  },
 }

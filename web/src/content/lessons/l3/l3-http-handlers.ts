@@ -412,4 +412,38 @@ func TestMethod(t *testing.T) {
     { title: 'Writing Web Applications (official tutorial)', url: 'https://go.dev/doc/articles/wiki/', kind: 'tutorial' },
   ],
   glossary: ['http-handler', 'net-http', 'httptest', 'request-context', 'closure'],
+  thinking: {
+    model:
+      'A handler writes a letter in one pass: the envelope (headers), the stamp (status), then the contents (body). Once the first body byte leaves, the envelope is sealed. And many copies of the same function run **at the same time**, one per request.',
+    questions: [
+      'What state does this handler touch that another request could touch concurrently?',
+      'Is every header set before the first `WriteHeader` or `Write`?',
+      'On each error path, did I write a response and then return?',
+      'What does the client receive if the handler writes nothing at all?',
+      'Where do the dependencies come from: a struct field, or a package-level global?',
+    ],
+    approach: [
+      'Make the handler a method on a struct that holds its dependencies, or a closure that returns `http.HandlerFunc`.',
+      'Parse and validate input first; on failure, write the error and return.',
+      'Do the work, then set headers, call `WriteHeader`, and write the body, in that order.',
+      'Route every response through small helpers (`writeJSON`, `writeError`) so all paths look the same.',
+      'Run the tests with `-race` to catch shared-state bugs early.',
+    ],
+    rulesOfThumb: [
+      'Every `http.Error` or `writeError` is followed by `return`.',
+      'Treat any package-level variable a handler writes as a data race until proven otherwise.',
+      'Set `Content-Type` explicitly rather than relying on content sniffing.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Requests are handled one at a time, so a plain map field is fine.',
+        reality: 'The server runs handlers concurrently; any shared map or counter needs a mutex, an atomic or a single owning goroutine.',
+      },
+      {
+        myth: 'A later `WriteHeader` call can correct the status.',
+        reality: 'Only the first status counts. Later calls are ignored and logged as superfluous.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'one-owner-per-resource', 'small-interfaces'],
+  },
 }

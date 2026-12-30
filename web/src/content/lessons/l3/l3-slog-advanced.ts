@@ -520,4 +520,39 @@ func TestCardLogValue(t *testing.T) {
     { title: 'Structured Logging with slog (Go blog)', url: 'https://go.dev/blog/slog', kind: 'blog' },
   ],
   glossary: ['slog', 'log-valuer', 'context', 'request-context'],
+  thinking: {
+    model:
+      'A log record is a message plus attributes that flows down a chain of handlers. Every design question is about *where* an attribute joins that flow: at the call site, on a derived logger, from the context inside a handler, or from the value itself via `LogValue`.',
+    questions: [
+      'Which attributes belong on every line from this component, and which only on this one call?',
+      'Is this value request-scoped (it lives in ctx) or component-scoped (it lives on a logger)?',
+      'Could this value leak a secret or personal data if logged as-is?',
+      'If I wrap the handler, do derived loggers (`With`, `WithGroup`) still pass through my wrapper?',
+      'What does this cost when the level is disabled?',
+    ],
+    approach: [
+      'List the attributes you want in a typical log line and tag each one: per call, per component, per request, or per value type.',
+      'Put per-component attributes on a logger built once with `With`, and pass that logger in explicitly.',
+      'Put per-request values in ctx and call the `...Context` methods, so a handler can read them.',
+      'Give sensitive or expensive types a `LogValue` method, then check how they render when nested inside other values.',
+      'If you write a handler wrapper, write a test that logs through `logger.With(...)` and asserts your wrapper still ran.',
+    ],
+    rulesOfThumb: [
+      'Attach context once, as high up as possible; repeating the same key at every call site is a sign a derived logger is missing.',
+      'Redact by type (`LogValue`), not by remembering at each call site; a reviewer cannot spot a forgotten redaction.',
+      'Keep values in the context and loggers in struct fields. The exception is a small request-logger helper that the whole team agrees on.',
+      'Group keys are part of your log schema: renaming one breaks dashboards and queries just like renaming a column.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Calling `Info` with a ctx value nearby is enough for the request ID to show up.',
+        reality: 'Only the `...Context` methods hand ctx to the handler; without them the handler never sees the request ID.',
+      },
+      {
+        myth: 'Embedding a Handler in a wrapper struct is a complete wrapper.',
+        reality: 'The embedded `WithAttrs` and `WithGroup` return the inner handler, so any derived logger silently drops your wrapper.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'think-like-an-attacker', 'run-it-in-your-head'],
+  },
 }

@@ -419,4 +419,28 @@ func TestSetDefaultsErrors(t *testing.T) {
     { title: 'Package reflect', url: 'https://pkg.go.dev/reflect', kind: 'package' },
     { title: 'reflect.Value.CanSet', url: 'https://pkg.go.dev/reflect#Value.CanSet', kind: 'package' },
   ],
+  thinking: {
+    model: 'reflect turns an interface value\'s two words into objects you can inspect: the type word becomes a reflect.Type, the data word a reflect.Value. You can only change what you reach through a pointer, because reflection works on a copy otherwise.',
+    questions: [
+      'What is the Kind of this value, and is it the Kind my code assumes?',
+      'Did I pass a pointer, so Elem gives me something addressable and settable?',
+      'Is this field exported, since unexported fields can be read but never set?',
+      'What should happen when the input is not the shape I expect: an error, not a panic?',
+    ],
+    approach: [
+      'Check the Kind before calling Kind-specific methods (Elem, Len, IsNil, Field).',
+      'Require a non-nil pointer to a struct for anything that writes, and take Elem once.',
+      'Walk fields with Type().Field(i) for metadata (tags) and Value.Field(i) for the data, skipping unexported ones.',
+      'Return descriptive errors for unsupported kinds and fields instead of letting reflect panic.',
+    ],
+    rulesOfThumb: [
+      'If CanSet is false, ask whether you passed a value instead of a pointer.',
+      'Kind describes the underlying representation; Type is the exact named type. Switch on Kind, report Type.',
+      'Reflect panics on misuse; every public reflective function should validate its input first.',
+    ],
+    misconceptions: [
+      { myth: 'Reflection can change any field if you try hard enough.', reality: 'Values obtained through unexported fields are read-only by design; setting them needs unsafe, which breaks package boundaries.' },
+    ],
+    models: ['run-it-in-your-head', 'errors-are-values'],
+  },
 }

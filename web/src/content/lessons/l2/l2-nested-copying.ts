@@ -449,4 +449,39 @@ func TestCloneNils(t *testing.T) {
     { title: 'maps.Clone', url: 'https://pkg.go.dev/maps#Clone', kind: 'package' },
     { title: 'Go FAQ: When are function parameters passed by value?', url: 'https://go.dev/doc/faq#pass_by_value', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'Copying a struct copies exactly what is inside the box: values inside are duplicated, references inside are duplicated as references. So the question "is this copy independent?" becomes "which fields, at any depth, are pointers, slices or maps, and should those be shared?"',
+    questions: [
+      'Which fields, at any depth, are pointers, slices or maps?',
+      'For each of those, should the copy share the data (a logger, a DB handle) or own its own (line items)?',
+      'Will anyone mutate the shared data after the copy is made?',
+      'Can any of those fields be nil?',
+      'Would making the data immutable remove the need for a deep copy at all?',
+    ],
+    approach: [
+      'Walk the type and list every reference-typed field, recursively.',
+      'Classify each as share on purpose or must duplicate.',
+      'Write a `Clone` method that starts with `c := *x` and then replaces only the must-duplicate fields, using `slices.Clone`, `maps.Clone` or a nested `Clone`.',
+      'Preserve nil: a nil slice or pointer should stay nil in the clone.',
+      'Write a test that mutates the clone and checks the original is unchanged.',
+    ],
+    rulesOfThumb: [
+      'Shallow copies are fine when nobody mutates the shared parts; immutability is cheaper than copying.',
+      'Copy at trust boundaries: when you accept a slice or map you will keep, or return internal state to callers.',
+      'Avoid reflection-based generic deep-copy libraries; they copy things that should be shared and struggle with cycles and unexported fields.',
+      'When you add a reference-typed field to a struct with a `Clone` method, update `Clone` in the same change.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Assigning one struct to another makes a deep copy.',
+        reality: 'It is shallow. Inline values are copied, but slices, maps and pointees are shared.',
+      },
+      {
+        myth: 'Strings inside a copied struct are shared and therefore risky.',
+        reality: 'Strings are immutable, so sharing their bytes is always safe.',
+      },
+    ],
+    models: ['where-is-the-state', 'one-owner-per-resource', 'name-the-tradeoff'],
+  },
 }

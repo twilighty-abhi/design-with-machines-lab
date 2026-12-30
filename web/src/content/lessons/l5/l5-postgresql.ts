@@ -416,4 +416,34 @@ func TestScan(t *testing.T) {
     { title: 'PostgreSQL docs: Date/time types', url: 'https://www.postgresql.org/docs/current/datatype-datetime.html', kind: 'official' },
     { title: 'Package database/sql: Scanner', url: 'https://pkg.go.dev/database/sql#Scanner', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'PostgreSQL can do a lot of work in one round trip that you might otherwise do in Go with several: return generated values, resolve conflicts atomically, store typed data. The habit to build is asking "can the database do this in one statement?" before writing a read-then-write in Go.',
+    questions: [
+      'Am I doing a read followed by a write that the database could do atomically in one statement?',
+      'What type models this column exactly (timestamptz, bigint, uuid, numeric)?',
+      'Is this data truly variable in shape, or am I using jsonb to avoid designing a table?',
+      'What does the planner actually do with this query, and does it use the index I expect?',
+      'Is the version I test against the same as production?',
+    ],
+    approach: [
+      'Replace insert-then-select with RETURNING, and check-then-insert with ON CONFLICT.',
+      'Handle the no-row case of ON CONFLICT DO NOTHING ... RETURNING as a normal outcome.',
+      'Pick column types by how Go will use them, and write Scan and Value methods for custom types.',
+      'Run EXPLAIN on new queries; run EXPLAIN ANALYZE on a copy of real data, wrapped in a rolled-back transaction for writes.',
+      'Pin the local PostgreSQL version in Docker to match production.',
+    ],
+    rulesOfThumb: [
+      'Use timestamptz for points in time, always.',
+      'jsonb is for genuinely schemaless parts; anything you filter or join on deserves a real column.',
+      'EXPLAIN ANALYZE executes the statement; never run it on a write against production data outside a transaction you roll back.',
+    ],
+    misconceptions: [
+      {
+        myth: 'ON CONFLICT DO NOTHING RETURNING id always gives me the id.',
+        reality: 'On conflict no row is returned, so QueryRow gives sql.ErrNoRows; fetch the existing row separately or use DO UPDATE.',
+      },
+    ],
+    models: ['coordination-is-expensive', 'measure-before-optimizing', 'data-outlives-code'],
+  },
 }

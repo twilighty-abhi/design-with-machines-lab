@@ -412,4 +412,39 @@ func TestShed(t *testing.T) {
     { title: 'Amazon Builders\' Library: Using load shedding to avoid overload', url: 'https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/', kind: 'blog' },
     { title: 'golang.org/x/time/rate', url: 'https://pkg.go.dev/golang.org/x/time/rate', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'Overload is a queue that fills faster than it drains. Every request you accept but cannot finish in time costs work and helps nobody, because its caller has already given up. Decide in advance what to refuse, refuse it early and cheaply, and spend capacity only on work that can still finish.',
+    questions: [
+      'Where do requests wait in this service (accept queue, goroutines, pools, channels), and is each wait bounded?',
+      'When load exceeds capacity, what gets refused first, and how quickly?',
+      'Does slow work stop when the caller\'s deadline passes?',
+      'Which traffic is critical, and which can be shed or given a cheaper answer?',
+      'What do clients do with a refusal: back off, or retry at once?',
+    ],
+    approach: [
+      'Map every queue on the request path and bound each one, by count or by time.',
+      'Add a concurrency limiter that answers 503 with `Retry-After` when it is full.',
+      'Thread `r.Context()` through every slow call so abandoned work stops.',
+      'Classify traffic by priority, reserve capacity for the critical class, and degrade optional features first.',
+      'Test with load above capacity and check that goodput stays flat instead of collapsing.',
+    ],
+    rulesOfThumb: [
+      'A fast rejection costs microseconds; a request that times out costs all its processing plus a retry.',
+      'Size concurrency limits with Little\'s law: requests in flight ≈ throughput × latency.',
+      'Bound queues by waiting time, not only by length; a request older than its deadline is garbage.',
+      'Rate limiting protects you from one client; load shedding protects you from everyone at once.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A bigger queue absorbs spikes, so more buffering is safer.',
+        reality: 'Beyond a short burst, a big queue only adds latency until every request times out. Short queues with fast rejection keep goodput up.',
+      },
+      {
+        myth: 'Autoscaling makes load shedding unnecessary.',
+        reality: 'Scaling takes minutes and has limits; shedding protects the service in the meantime.',
+      },
+    ],
+    models: ['everything-is-a-queue', 'what-if-it-fails', 'find-the-bottleneck'],
+  },
 }

@@ -513,4 +513,30 @@ func TestWorst(t *testing.T) {
     { title: 'MySQL 8.4: EXPLAIN output format', url: 'https://dev.mysql.com/doc/refman/8.4/en/explain-output.html', kind: 'official' },
     { title: 'MySQL 8.4: EXPLAIN statement (FORMAT=TREE, EXPLAIN ANALYZE)', url: 'https://dev.mysql.com/doc/refman/8.4/en/explain.html', kind: 'official' },
   ],
+  thinking: {
+    model: 'An EXPLAIN ANALYZE plan is the planner\'s prediction and the executor\'s receipt printed side by side. Read it bottom-up and hunt for the lowest node where they disagree; that is where the plan went wrong.',
+    questions: [
+      'Which node is the leaf where the data enters, and how does it flow upward?',
+      'Where is the first large gap between estimated rows and actual rows?',
+      'What is the loop count on each node, and did I multiply per-loop time and rows by it?',
+      'How many rows did a filter throw away after reading them?',
+      'Did any sort or hash spill to disk, and how many buffers were read rather than hit?',
+    ],
+    approach: [
+      'Get a real plan from production-like data, using `auto_explain` or a replica, never a tiny development database.',
+      'Walk from the leaves upward, noting for each node the estimate, the actual value times loops, and the buffers.',
+      'Mark the lowest node with a big estimate error, and the node with the most total time.',
+      'Form one hypothesis (missing index, stale stats, spill), change one thing, and compare the new plan.',
+    ],
+    rulesOfThumb: [
+      'Cost is planner units, not milliseconds; compare costs only between plans for the same query.',
+      'A large "Rows Removed by Filter" means rows were read only to be thrown away; an index that matches the predicate could skip them.',
+      'Wrap `EXPLAIN ANALYZE` of writes in a transaction you roll back; it really executes the statement.',
+      'Use `pg_stat_statements` to choose which query to explain: total time matters more than the slowest single call.',
+    ],
+    misconceptions: [
+      { myth: 'The actual time on a node inside a nested loop is its total cost.', reality: 'It is per loop; a 0.05 ms node run 100,000 times costs 5 seconds.' },
+    ],
+    models: ['measure-before-optimizing', 'find-the-bottleneck', 'change-one-thing'],
+  },
 }

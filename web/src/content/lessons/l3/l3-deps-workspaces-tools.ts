@@ -367,4 +367,37 @@ func TestFormatWork(t *testing.T) {
     { title: 'Managing dependencies: Tracking executable dependencies', url: 'https://go.dev/doc/modules/managing-dependencies#tools', kind: 'official' },
     { title: 'Go Modules Reference: tool directive', url: 'https://go.dev/ref/mod#go-mod-file-tool', kind: 'spec' },
   ],
+  thinking: {
+    model: md(
+      'A workspace is scaffolding around several modules while you change them together; it comes down before anything ships, so each module must still stand on its own `go.mod`. A tool directive is the opposite: a permanent, versioned line in `go.mod` for programs your build needs, so they travel with the code.',
+    ),
+    questions: [
+      'Am I changing more than one module at once, or just pointing at a fork?',
+      'Will this still build when someone clones one module with no `go.work` around it?',
+      'Which version of this generator or linter produced the committed files, and can CI reproduce it?',
+      'Should this tool live in this module graph, or in a separate tools module that keeps its dependencies out of the main build list?',
+    ],
+    approach: [
+      'For cross-module work: `go work init`, then `go work use` the modules you are editing; keep `go.work` out of git.',
+      'Make the change in both modules and test them together in workspace mode.',
+      'Before pushing, build and test each module with `GOWORK=off`, which is what CI and users see. Publish the library, then raise the requirement in the app.',
+      'For tools: `go get -tool` the exact program, run it with `go tool <name>`, and have CI regenerate and diff the generated files.',
+    ],
+    rulesOfThumb: [
+      'If the build passes only with `go.work` present, the release is broken; CI should build with `GOWORK=off` unless the repo deliberately ships a workspace.',
+      'For local multi-module work, prefer `go.work` over a directory `replace`: it is per developer and never leaks into `go.mod`.',
+      "A tool directive adds the tool's dependencies to your module graph. Usually fine; for heavy tools, a separate tools module keeps them from raising versions in your main build.",
+    ],
+    misconceptions: [
+      {
+        myth: '`go.work` is just a bundle of replaces, so committing it is harmless.',
+        reality: 'It changes how every module in it resolves imports, and nothing downstream reads it. Code that only builds in workspace mode looks green locally and fails for everyone else.',
+      },
+      {
+        myth: '`go install tool@latest` in the README is good enough to pin tools.',
+        reality: '`@latest` drifts between machines and over time. A tool directive pins the version in `go.mod` and `go.sum` like any other dependency.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'short-feedback-loops'],
+  },
 }

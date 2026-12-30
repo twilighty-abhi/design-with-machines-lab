@@ -427,4 +427,39 @@ func TestRetryStopsOnCancel(t *testing.T) {
     { title: 'Go blog: Go Concurrency Patterns: Pipelines and cancellation', url: 'https://go.dev/blog/pipelines', kind: 'blog' },
   ],
   glossary: ['context', 'goroutine', 'goroutine-leak', 'select', 'channel'],
+  thinking: {
+    model:
+      'Contexts form a tree that mirrors the call tree: every derived context is a branch, and cutting a branch (cancel, or a deadline firing) cuts everything below it, never above. Cancellation is a **request to stop**, not a kill switch: code stops only where it looks at `ctx.Done()`.',
+    questions: [
+      'Where does this unit of work start and end, and so where should its context be created?',
+      'What is the deadline, and is a parent deadline already tighter?',
+      'Who calls `cancel`, and is it deferred on every path?',
+      'Where does this code block (I/O, channel, sleep), and does each wait also watch `ctx.Done()`?',
+      'When the context ends, what does this function return, and does the caller check it?',
+    ],
+    approach: [
+      'Accept `ctx context.Context` as the first parameter of anything that blocks or calls out.',
+      'Derive a child with `WithTimeout` or `WithCancel` only where you add a limit, and `defer cancel()` on the next line.',
+      'At every blocking point, `select` on the work and `ctx.Done()`; return `ctx.Err()` (or `context.Cause`) when it fires.',
+      'Pass the same ctx (or a child) down to every callee; never swap in `context.Background()` midway.',
+      'Test by cancelling early and asserting the function returns promptly with `context.Canceled`.',
+    ],
+    rulesOfThumb: [
+      'Every `WithCancel`, `WithTimeout` or `WithDeadline` is followed by `defer cancel()`; `go vet` flags the leak.',
+      'A child can shorten its parent\'s deadline but never extend it.',
+      'Contexts flow through parameters, not struct fields; the exception is a type whose whole job is a single request.',
+      '`context.Background()` belongs in `main`, tests and top-level setup only.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Cancelling a context stops the goroutines using it.',
+        reality: 'It only closes the `Done` channel. Goroutines that never check it run to completion, so cancellation must be designed into every blocking wait.',
+      },
+      {
+        myth: 'Calling `cancel` is optional once the work finishes.',
+        reality: 'Without it the child stays registered with its parent (and a timeout keeps its timer) until the deadline fires or the parent ends, which leaks memory in long-lived servers.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'run-it-in-your-head', 'what-if-it-fails'],
+  },
 }

@@ -9,14 +9,19 @@
  *   object storage: bucket · external API: dotted outline · monitoring: plain card.
  *   Replicas > 1 are drawn as a stack. Async edges are dashed; every edge carries a text label.
  */
-import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode, Ref } from 'react'
+import { useLayoutEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react'
 import type { ArchComponentKind, ArchDesign, ArchEdge, ArchNode } from '../../types/viz.ts'
 import { CATEGORY_COLOR, KIND_META, NODE_H, NODE_W, edgeGeom, edgeText, isPullEdge, nodeById, replicasOf, type Health, type Pt } from './model.ts'
 import { KindGlyph } from './icons.tsx'
+import { PacketLayer, ease, tween, type PacketRoute } from '../../viz/motion.tsx'
 
 export type Sel = { t: 'node'; id: string } | { t: 'edge'; id: string } | null
 export interface View { x: number; y: number; w: number; h: number }
-export interface Hop { edge: ArchEdge; reverse: boolean; t: number }
+/**
+ * The request pill on the current hop. `t` 0 = at the source, 1 = arrived. With `anim`, the pill
+ * glides from source to target over `dur` ms whenever `key` changes (frame loop, no re-render).
+ */
+export interface Hop { edge: ArchEdge; reverse: boolean; t: number; anim?: { dur: number; key: string } }
 
 export const FONT = "'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif"
 
@@ -35,6 +40,10 @@ export interface DiagramProps {
   hop?: Hop | null
   trail?: Set<string>
   hopNumbers?: Map<string, number[]>
+  /** Continuous illustrative traffic along every edge (requests out, responses back, failures burst). */
+  traffic?: boolean
+  /** Speed multiplier for traffic. */
+  trafficSpeed?: number
   showGrid?: boolean
   exportMode?: boolean
   preview?: { from: Pt; to: Pt } | null
@@ -140,9 +149,10 @@ function NodeView({ n, p, state }: { n: ArchNode; p: DiagramProps; state: { sele
         : {})}
     >
       {!ex && <title>{`${n.label} — ${meta.label}${reps > 1 ? ` ×${reps}` : ''}`}</title>}
+      <g className={ex ? undefined : 'motion-pop'}>
       {reps > 2 && <g transform="translate(9,-9)" opacity={0.55}><Body shape={shape} color={color} /></g>}
       {reps > 1 && <g transform="translate(4.5,-4.5)" opacity={0.8}><Body shape={shape} color={color} /></g>}
-      <Body shape={shape} color={state.health === 'down' ? 'var(--err)' : color} strokeWidth={state.selected ? 2.2 : 1.6} />
+      <g className={ex ? undefined : 'motion-paint'}><Body shape={shape} color={state.health === 'down' ? 'var(--err)' : color} strokeWidth={state.selected ? 2.2 : 1.6} /></g>
       {state.health === 'down' && <rect x={2} y={2} width={W - 4} height={H - 4} rx={8} fill={`url(#${p.prefix}-hatch)`} />}
       <circle cx={23} cy={H / 2 + yShift / 2} r={14} fill={color} fillOpacity={0.13} />
       <g transform={`translate(13,${H / 2 - 10 + yShift / 2}) scale(0.84)`} fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
@@ -150,13 +160,14 @@ function NodeView({ n, p, state }: { n: ArchNode; p: DiagramProps; state: { sele
       </g>
       <text x={43} y={H / 2 - 2 + yShift} fontSize={13} fontWeight={600} fill="var(--ink)" fontFamily={FONT}>{truncate(n.label, 13)}</text>
       <text x={43} y={H / 2 + 13 + yShift} fontSize={10.5} fill="var(--ink-3)" fontFamily={FONT}>{truncate(sub, 20)}</text>
+      </g>
       {state.health && (
-        <g transform={`translate(0,${-17 - (reps > 1 ? 6 : 0)})`}>
+        <g transform={`translate(0,${-17 - (reps > 1 ? 6 : 0)})`} className={ex ? undefined : 'motion-pop'} key={state.health}>
           <rect width={state.health === 'down' ? 52 : 74} height={15} rx={4} fill="var(--surface)" stroke={HEALTH_BADGE[state.health].color} />
           <text x={6} y={11} fontSize={9.5} fontWeight={700} fill={HEALTH_BADGE[state.health].color} fontFamily={FONT}>{HEALTH_BADGE[state.health].text}</text>
         </g>
       )}
-      {state.hopEnd && <rect x={-6} y={-6} width={W + 12} height={H + 12} rx={13} fill="none" stroke="var(--e-req)" strokeWidth={2.5} />}
+      {state.hopEnd && <rect className={ex ? undefined : 'motion-pop'} x={-6} y={-6} width={W + 12} height={H + 12} rx={13} fill="none" stroke="var(--e-req)" strokeWidth={2.5} />}
       {state.highlighted && !state.hopEnd && <rect x={-6} y={-6} width={W + 12} height={H + 12} rx={13} fill="none" stroke="var(--accent)" strokeWidth={2} strokeDasharray="5 4" />}
       {state.selected && <rect x={-4} y={-4} width={W + 8} height={H + 8} rx={12} fill="none" stroke="var(--accent)" strokeWidth={2.5} />}
       {state.source && <rect x={-7} y={-7} width={W + 14} height={H + 14} rx={14} fill="none" stroke="var(--accent)" strokeWidth={2} strokeDasharray="2 3" />}
@@ -208,6 +219,7 @@ function EdgeView({ e, d, nodes, p, state }: { e: ArchEdge; d: ArchDesign; nodes
     >
       {!ex && <path d={path} stroke="transparent" strokeWidth={16} fill="none" />}
       <path
+        className={ex ? undefined : 'motion-paint'}
         d={path}
         stroke={stroke}
         strokeWidth={width}
@@ -237,31 +249,94 @@ function EdgeView({ e, d, nodes, p, state }: { e: ArchEdge; d: ArchDesign; nodes
 
 function HopPill({ hop, d, nodes }: { hop: Hop; d: ArchDesign; nodes: Map<string, ArchNode> }) {
   const g = edgeGeom(d, hop.edge, nodes)
+  const pill = useRef<SVGGElement>(null)
+  const wire = useRef<SVGPathElement>(null)
+  const s = g ? (hop.reverse ? g.b : g.a) : { x: 0, y: 0 }
+  const t = g ? (hop.reverse ? g.a : g.b) : { x: 0, y: 0 }
+  const at = (k: number) => ({ x: s.x + (t.x - s.x) * k, y: s.y + (t.y - s.y) * k })
+  const key = hop.anim?.key
+  // Glide the pill and draw the wire in behind it, written straight to the DOM each frame.
+  useLayoutEffect(() => {
+    if (!hop.anim || !g) return
+    const apply = (k: number) => {
+      const p = at(ease.inOutQuad(k))
+      pill.current?.setAttribute('transform', `translate(${p.x},${p.y - 20})`)
+      wire.current?.setAttribute('stroke-dashoffset', String(1 - ease.inOutQuad(k)))
+    }
+    apply(0)
+    return tween(0, 1, (_v, k) => apply(k), { duration: hop.anim.dur, easing: ease.linear })
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!g) return null
-  const s = hop.reverse ? g.b : g.a
-  const t = hop.reverse ? g.a : g.b
   const k = hop.t < 0.5 ? 2 * hop.t * hop.t : 1 - Math.pow(-2 * hop.t + 2, 2) / 2
-  const x = s.x + (t.x - s.x) * k
-  const y = s.y + (t.y - s.y) * k
+  const { x, y } = at(k)
   const res = hop.reverse
   return (
-    <g transform={`translate(${x},${y - 20})`} pointerEvents="none" aria-hidden>
-      <rect x={-25} y={-10} width={50} height={20} rx={10} fill={res ? 'var(--surface)' : 'var(--e-req)'} stroke="var(--e-req)" strokeWidth={2} />
-      <g transform="translate(-19,-4)" fill="none" stroke={res ? 'var(--e-req)' : '#fff'} strokeWidth={1.3}>
-        <rect width={11} height={8} rx={1} />
-        <path d="M0,0 L5.5,4.5 L11,0" />
+    <g pointerEvents="none" aria-hidden>
+      <path
+        ref={wire}
+        d={`M${s.x},${s.y} L${t.x},${t.y}`}
+        pathLength={1}
+        strokeDasharray="1 1"
+        strokeDashoffset={1 - k}
+        stroke="var(--e-req)"
+        strokeOpacity={0.28}
+        strokeWidth={8}
+        strokeLinecap="round"
+        fill="none"
+      />
+      <g ref={pill} transform={`translate(${x},${y - 20})`}>
+        <rect x={-25} y={-10} width={50} height={20} rx={10} fill={res ? 'var(--surface)' : 'var(--e-req)'} stroke="var(--e-req)" strokeWidth={2} />
+        <g transform="translate(-19,-4)" fill="none" stroke={res ? 'var(--e-req)' : '#fff'} strokeWidth={1.3}>
+          <rect width={11} height={8} rx={1} />
+          <path d="M0,0 L5.5,4.5 L11,0" />
+        </g>
+        <text x={-5} y={4} fontSize={9.5} fontWeight={700} fill={res ? 'var(--e-req)' : '#fff'} fontFamily={FONT}>{res ? 'RES' : 'REQ'}</text>
       </g>
-      <text x={-5} y={4} fontSize={9.5} fontWeight={700} fill={res ? 'var(--e-req)' : '#fff'} fontFamily={FONT}>{res ? 'RES' : 'REQ'}</text>
     </g>
   )
 }
 
+/**
+ * Illustrative traffic: sync calls send a request dot and get a hollow response dot back,
+ * async edges carry small message squares one way. Calls into a failed (or, for sync calls,
+ * impacted) component burst at the target. Shape, not colour, tells the kinds apart.
+ */
+function useTrafficRoutes(d: ArchDesign, nodes: Map<string, ArchNode>, health: Map<string, Health> | undefined, on: boolean): PacketRoute[] {
+  return useMemo(() => {
+    if (!on) return []
+    const out: PacketRoute[] = []
+    d.edges.forEach((e, i) => {
+      const g = edgeGeom(d, e, nodes)
+      if (!g) return
+      const hf = health?.get(e.from)
+      const ht = health?.get(e.to)
+      if (hf === 'down') return
+      const pull = isPullEdge(e, nodes)
+      const oneWay = e.async && !pull
+      const fails = ht === 'down' || (!oneWay && ht === 'impacted')
+      out.push({
+        id: e.id,
+        points: [g.a, g.b],
+        rate: oneWay ? 0.7 : 0.45,
+        kind: oneWay ? 'msg' : 'req',
+        roundTrip: !oneWay,
+        failRate: fails ? 1 : 0,
+        color: 'var(--e-req)',
+        size: oneWay ? 4 : 4.5,
+        phase: (i * 0.37) % 1,
+      })
+    })
+    return out
+  }, [d, nodes, health, on])
+}
+
 export function Diagram(p: DiagramProps) {
   const d = p.design
-  const nodes = nodeById(d)
+  const nodes = useMemo(() => nodeById(d), [d])
   const v = p.view
   const hopEnds = p.hop ? new Set([p.hop.edge.from, p.hop.edge.to]) : undefined
   const markers: [string, string][] = [['def', 'var(--ink-3)'], ['acc', 'var(--accent)'], ['req', 'var(--e-req)'], ['err', 'var(--err)']]
+  const routes = useTrafficRoutes(d, nodes, p.health, !!p.traffic && !p.exportMode)
   return (
     <svg
       ref={p.svgRef}
@@ -329,6 +404,7 @@ export function Diagram(p: DiagramProps) {
           }}
         />
       ))}
+      {routes.length > 0 && <PacketLayer routes={routes} speed={p.trafficSpeed} />}
       {p.hop && <HopPill hop={p.hop} d={d} nodes={nodes} />}
       {p.preview && (
         <line x1={p.preview.from.x} y1={p.preview.from.y} x2={p.preview.to.x} y2={p.preview.to.y} stroke="var(--accent)" strokeWidth={2} strokeDasharray="5 4" markerEnd={`url(#${p.prefix}-arrow-acc)`} pointerEvents="none" />

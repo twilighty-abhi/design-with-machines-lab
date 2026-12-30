@@ -364,4 +364,31 @@ func TestCheckAll(t *testing.T) {
     { title: 'Go 1.19 release notes: race detector', url: 'https://go.dev/doc/go1.19#runtimeracepkgruntimerace', kind: 'official' },
     { title: 'The Go Memory Model', url: 'https://go.dev/ref/mem', kind: 'spec' },
   ],
+  thinking: {
+    model: 'The race detector is a witness, not a prover: it watches the memory accesses that actually happen in one run and reports conflicting pairs with nothing ordering them. Its reports are real bugs, but it can only see races on paths your tests run concurrently.',
+    questions: [
+      'Does a test actually run this code from several goroutines at once?',
+      'In the report, which two accesses conflict and where was each goroutine created?',
+      'What design change orders those accesses, rather than patching the reported line?',
+      'Does CI run `-race` on the packages that matter?',
+    ],
+    approach: [
+      'Run `go test -race ./...` and read each report: the two conflicting accesses, then where each goroutine was created.',
+      'Name the shared variable and explain why nothing orders the two accesses.',
+      'Fix the ownership or synchronization design, not just the line.',
+      'Add a concurrent test that would have caught it, and keep `-race` in CI.',
+    ],
+    rulesOfThumb: [
+      "A clean `-race` run means 'no races were seen', not 'no races exist'.",
+      'Expect a large multiple of normal memory and CPU under `-race`; run it in tests and staging, not in normal production builds.',
+      'Treat every report as a real bug; the detector does not raise false alarms.',
+    ],
+    misconceptions: [
+      {
+        myth: 'If `-race` passes, the code is race-free.',
+        reality: 'It checks only the executions that happened; untested or rarely interleaved paths can still race.',
+      },
+    ],
+    models: ['short-feedback-loops', 'predict-then-check'],
+  },
 }

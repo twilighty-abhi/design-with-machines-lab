@@ -307,4 +307,31 @@ func main() {
     { title: 'Go\'s Declaration Syntax', url: 'https://go.dev/blog/declaration-syntax', kind: 'blog' },
     { title: 'Go by Example: Variables', url: 'https://gobyexample.com/variables', kind: 'tutorial' },
   ],
+  thinking: {
+    model: 'A declaration answers three questions: what is the name, what is the type, where does it live (its block). `var` lets you state the type; `:=` lets the value decide it. The trap is that `:=` decides per name whether it is declaring or assigning.',
+    questions: [
+      'Am I inside a function (where `:=` is allowed) or at package level?',
+      'What type will the initialiser give this variable by default?',
+      'For each name on the left of `:=`, is it new in this block or already declared here?',
+      'Is every variable I declared actually used?',
+    ],
+    approach: [
+      'Use `var x T` when the zero value is the starting point or the type must be explicit.',
+      'Use `x := value` when the value already makes the type obvious.',
+      'In a multi-name `:=`, check each name: new ones are declared, existing ones in the same block are assigned.',
+      'When you need a non-default type, write the type (`var ratio float64 = 1`) rather than hoping inference picks it.',
+    ],
+    rulesOfThumb: [
+      '`:=` for most locals, `var` for zero-value starts and package-level state.',
+      'Untyped integer constants become `int` and untyped floats become `float64`; spell the type when you need another.',
+      'The right side of a multi-assignment is evaluated fully before any assignment, so `a, b = b, a` is safe.',
+    ],
+    misconceptions: [
+      {
+        myth: '`var` puts a variable on the stack and `new` or `&` puts it on the heap.',
+        reality: 'Escape analysis decides placement from how the variable is used, not from the declaration form.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'predict-then-check'],
+  },
 }

@@ -350,4 +350,31 @@ func TestReceiveUpTo(t *testing.T) {
     { title: 'Language spec: Close', url: 'https://go.dev/ref/spec#Close', kind: 'spec' },
   ],
   glossary: ['channel', 'nil-channel', 'comma-ok', 'close-channel', 'buffered-channel', 'unbuffered-channel', 'panic'],
+  thinking: {
+    model: "Every channel operation's outcome depends on two facts: is the channel nil, open or closed, and is the other side ready? Keep the small table in your head (nil blocks forever, a closed receive returns the zero value at once, a closed send panics) and you can predict any line.",
+    questions: [
+      'Can this channel be nil here (an unmade field, or a select case disabled on purpose)?',
+      'Can it already be closed at this point, so a send would panic?',
+      "Does the receiver need comma-ok to tell 'closed' from a real zero value?",
+      'What does the send copy: a plain value, or a pointer or slice both sides will share?',
+    ],
+    approach: [
+      "For each operation, settle the channel's state: nil, open, or closed.",
+      'Look up the outcome: block, proceed, zero value, or panic.',
+      'Wherever the zero value is valid data, switch to `v, ok := <-ch`.',
+      'If the value holds pointers, decide who may touch the pointed-to data after the send.',
+    ],
+    rulesOfThumb: [
+      'A nil channel blocks forever: a bug in a struct field, a tool in a select.',
+      'Sending a pointer passes access, not a copy of the data; stop using it on the sending side.',
+      "Never recover from 'send on closed channel'; fix who closes.",
+    ],
+    misconceptions: [
+      {
+        myth: 'Receiving from a closed channel panics.',
+        reality: 'It returns the zero value immediately, every time. Only sending on or closing a closed channel panics.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'zero-value-useful'],
+  },
 }

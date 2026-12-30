@@ -421,4 +421,40 @@ func TestValidation(t *testing.T) {
     { title: 'Go wiki: Compiler And Runtime Optimizations', url: 'https://go.dev/wiki/CompilerOptimizations', kind: 'official' },
     { title: 'A Guide to the Go Garbage Collector: Eliminating heap allocations', url: 'https://go.dev/doc/gc-guide#Eliminating_heap_allocations', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'Inlining is less about saving a call than about removing a wall. While a body sits behind a call, the compiler must assume the worst about what crosses it (pointers escape, interfaces stay dynamic); inline it and the compiler sees both sides and optimizes them as one.',
+    questions: [
+      'Is this function on a hot path according to a profile?',
+      'Does `-gcflags=-m` say it inlines, and if not, what cost or reason does `-m=2` give?',
+      'What would inlining unlock here: an allocation removed, an interface call made direct, a branch folded away?',
+      'Is the cost inflated by a rare path (error formatting, logging) that could move into its own function?',
+      'Would a PGO profile solve this without touching the code?',
+    ],
+    approach: [
+      'Find the hot callee in a CPU profile, not by guessing.',
+      'Run `go build -gcflags=-m=2` and grep for the function to read its cost and any blocking reason.',
+      'If it is over budget, move the cold path (errors, slow fallback) into a separate function so the fast path stays small.',
+      'Remove blockers such as a defer in a tiny hot function when a direct cleanup is just as clear.',
+      'Rebuild, confirm the decision changed, and check that the benchmark and allocation count actually moved.',
+    ],
+    rulesOfThumb: [
+      'Small leaf functions (getters, simple constructors) inline for free; write them without worrying.',
+      'Fast path inline, slow path out of line: keep the common case tiny and call out for the rare case.',
+      "A constructor's result often stays on the stack only because the constructor inlines; recheck `-m` for \"escapes to heap\" after a refactor.",
+      "Prefer PGO to hand-tuning costs; hand tuning breaks when the compiler's cost model changes.",
+    ],
+    misconceptions: [
+      {
+        myth: 'Inlining matters because function calls are slow.',
+        reality:
+          'A Go call costs a few nanoseconds; the larger wins are the allocations, dynamic dispatch and branches the compiler can remove once it sees the body.',
+      },
+      {
+        myth: 'More inlining is always better.',
+        reality: 'Inlining grows code size and can hurt instruction-cache behaviour; the budget exists for a reason.',
+      },
+    ],
+    models: ['measure-before-optimizing', 'find-the-bottleneck', 'predict-then-check'],
+  },
 }

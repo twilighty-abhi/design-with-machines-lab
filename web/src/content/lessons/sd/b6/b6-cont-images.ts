@@ -434,4 +434,39 @@ ENTRYPOINT ["/server"]`,
     { title: 'Kubernetes docs: Images (pull policy, digests)', url: 'https://kubernetes.io/docs/concepts/containers/images/', kind: 'official' },
     { title: 'Distroless container images', url: 'https://github.com/GoogleContainerTools/distroless', kind: 'repo' },
   ],
+  thinking: {
+    model:
+      'An image is a stack of content-addressed tarballs plus a JSON recipe. The digest is the true name and the tag is a sticky note that anyone can move. Build so that the layers that change most sit on top, and deploy by the name that cannot change.',
+    questions: [
+      'Which digest is actually running in production, and can we reproduce it?',
+      'Which layers change on every build, and are they at the end of the Dockerfile?',
+      'Does any layer contain a secret, a compiler or a shell we do not need at runtime?',
+      'Which CPU architectures will pull this image?',
+      'Does the container run as a non-root user?',
+    ],
+    approach: [
+      'Order Dockerfile steps from least to most frequently changing: base image, go.mod and go.sum download, then source and build.',
+      'Use a multi-stage build: compile with CGO_ENABLED=0 in a builder, copy only the binary into distroless/static or scratch.',
+      'Pass build-time secrets with secret mounts, never COPY or ENV.',
+      'Build multi-platform images by cross-compiling with GOOS and GOARCH rather than emulating.',
+      'Push, record the digest, and deploy by digest or with immutable tags enforced in the registry.',
+    ],
+    rulesOfThumb: [
+      'Deploy digests; treat tags as labels for humans.',
+      'If a secret was ever in a layer, rotate it; deleting it in a later layer does not remove it.',
+      'A smaller image means fewer packages to patch and faster pulls.',
+      'Static Go binaries rarely need anything more than CA certificates and timezone data.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Deleting a file in a later layer removes it from the image.',
+        reality: 'Earlier layers still contain it; anyone who pulls the image can extract it.',
+      },
+      {
+        myth: ':latest is the newest image.',
+        reality: 'It is whatever was last pushed with that tag, which may not be what any node is running.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'reversible-decisions', 'short-feedback-loops'],
+  },
 }

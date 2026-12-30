@@ -386,4 +386,34 @@ func TestMarshalFailure(t *testing.T) {
     { title: 'net/http: Error', url: 'https://pkg.go.dev/net/http#Error', kind: 'package' },
     { title: 'encoding/json: Marshal', url: 'https://pkg.go.dev/encoding/json#Marshal', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'A response is a one-way door: once the status line leaves, you cannot take it back. So do everything that can fail (encoding, lookups) before the first byte is written, and make the moment of writing a single, final step.',
+    questions: [
+      'Has anything already been written to this ResponseWriter?',
+      'Can the remaining work still fail after I start writing?',
+      'Does every error path return a response with the same shape and a correct status?',
+      'Does this error message tell a stranger anything about my internals?',
+      'Does each branch return right after it responds?',
+    ],
+    approach: [
+      'Compute the full result and encode it into a buffer or byte slice first.',
+      'Only when encoding succeeded: set headers, call WriteHeader, write the bytes.',
+      'Route every error through one helper that writes the shared error envelope.',
+      'Log the real error with a request ID; send the client a stable code and a generic 5xx message.',
+      'Scan the handler for any path that can write twice, and add the missing return.',
+    ],
+    rulesOfThumb: [
+      'Marshal first, write second; streaming straight into w is for responses too large to buffer, and then you accept that mid-stream errors cannot change the status.',
+      'A "superfluous WriteHeader" log line always means a missing return or a double write.',
+      'Clients branch on a stable error code, never on the message text.',
+    ],
+    misconceptions: [
+      {
+        myth: 'If encoding fails halfway, I can still send a 500.',
+        reality: 'If you encode straight into w, the 200 and part of the body may already be on the wire; nothing you do afterwards changes the status.',
+      },
+    ],
+    models: ['reversible-decisions', 'boundaries-and-contracts', 'errors-are-values'],
+  },
 }

@@ -354,4 +354,34 @@ func TestNewLogger(t *testing.T) {
     { title: 'Go 1.21 release notes', url: 'https://go.dev/doc/go1.21', kind: 'official', note: 'Introduces log/slog and testing/slogtest.' },
   ],
   glossary: ['slog', 'io-writer', 'context'],
+  thinking: {
+    model:
+      'A structured log record is a small row of data, not a sentence: a constant message names the event, and key-value attributes carry the facts. Write logs as if they will be queried (`level=ERROR order_id=42`) rather than read, and the Handler decides how the row is printed.',
+    questions: [
+      'What is the event, as a short constant message that I can search for?',
+      'Which facts belong in attributes, with stable key names?',
+      'Who consumes this output: a person at a terminal (text) or a log pipeline (JSON)?',
+      'Which level should this be, and what is the minimum level in production?',
+      'Is every key paired with a value?',
+    ],
+    approach: [
+      'Build one logger in `main` with `slog.NewJSONHandler` (or TextHandler for local use) and set the level from configuration.',
+      'Log with a constant message and attributes: `logger.Info("order placed", "order_id", id, "total_cents", total)`.',
+      'Attach shared fields once with `logger.With(...)` and pass that logger down.',
+      'Use `HandlerOptions.ReplaceAttr` to rename, redact or drop fields centrally.',
+      'Run `go vet`, which flags unpaired keys, and switch hot paths to `LogAttrs` with typed attributes.',
+    ],
+    rulesOfThumb: [
+      'Keep the message constant; never format values into it.',
+      'Pick snake_case or camelCase keys once and keep them stable; dashboards and alerts depend on them.',
+      'JSON in production, text for local development.',
+    ],
+    misconceptions: [
+      {
+        myth: '`slog.Info("user", u)` logs the user.',
+        reality: 'A lone value with no key is recorded under `!BADKEY`. Pair every value with a key or use a typed `slog.Attr`.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'follow-one-request', 'data-outlives-code'],
+  },
 }

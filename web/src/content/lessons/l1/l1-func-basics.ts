@@ -420,4 +420,31 @@ func TestSplitName(t *testing.T) {
 		{ title: 'Go FAQ: Why does Go not support overloading?', url: 'https://go.dev/doc/faq#overloading', kind: 'official' },
 		{ title: 'Go by Example: Multiple Return Values', url: 'https://gobyexample.com/multiple-return-values', kind: 'tutorial' },
 	],
+  thinking: {
+    model: 'A function signature is a contract you can read without opening the body: what goes in, what comes out, and, through a final `error`, whether it can fail. Every argument is a copy, so the callee only changes your data if what you passed already points to shared memory.',
+    questions: [
+      'What does this function need, and what does it promise to return?',
+      'Can it fail, and does the signature say so with an `error` result?',
+      'Is each argument a copy of a value, or a value that refers to shared data (pointer, slice, map)?',
+      'Does every path through the body end in a `return`?',
+    ],
+    approach: [
+      'Write the signature first, as if for a caller who cannot see the body.',
+      'Put `error` last when the function can fail, and return zero values alongside a non-nil error.',
+      'At the call site, receive every result; discard one with `_` only on purpose.',
+      'When a caller needs to see changes, return the new value or take a pointer.',
+    ],
+    rulesOfThumb: [
+      'Return new values rather than mutating arguments, unless the type is large or naturally shared.',
+      'Two or three results is fine; more usually means a struct.',
+      'Go has no overloading or default parameters; use distinct names, an options struct, or variadic options.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Passing an array or struct lets the callee modify the caller\'s copy.',
+        reality: 'Go passes everything by value; arrays and structs are copied, so changes stay inside the callee.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'errors-are-values'],
+  },
 }

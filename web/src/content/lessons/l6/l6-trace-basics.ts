@@ -365,4 +365,28 @@ func TestReserveOutOfStock(t *testing.T) {
     { title: 'Go Diagnostics: Execution tracer', url: 'https://go.dev/doc/diagnostics#execution-tracer', kind: 'official' },
     { title: 'cmd/trace', url: 'https://pkg.go.dev/cmd/trace', kind: 'package' },
   ],
+  thinking: {
+    model: 'A profile tells you where time is spent in aggregate; an execution trace tells you what happened, in order, to each goroutine. When the question is "why was this request slow while the CPU sat idle?", you need the timeline, not the totals.',
+    questions: [
+      'Is the latency explained by CPU work, or by waiting: on locks, channels, syscalls, the network or the scheduler?',
+      'Which goroutines were runnable but not running, and for how long?',
+      'Can I find one slow request in the trace, and what blocked it?',
+      'Are tasks and regions in place so the trace speaks in terms of requests and steps?',
+    ],
+    approach: [
+      'Add trace tasks around requests and regions around the main steps, so slow ones are easy to locate.',
+      'Record a short trace (seconds) while the problem happens, from a test, trace.Start or the live endpoint.',
+      'Open go tool trace, find a slow task, and read its goroutine\'s timeline for gaps and blocking events.',
+      'Use the blocking and scheduler-latency profiles derived from the trace to see which waits dominate overall.',
+    ],
+    rulesOfThumb: [
+      'Low CPU plus high latency points to a trace, not a CPU profile.',
+      'Keep traces short; a few seconds of a busy service is a lot of data.',
+      'Start and end a region on the same goroutine; tasks are the tool for work that crosses goroutines.',
+    ],
+    misconceptions: [
+      { myth: 'Tracing is too expensive to use outside a lab.', reality: 'Recent Go releases made tracing cheap enough for short production captures, and the flight recorder keeps a rolling window ready.' },
+    ],
+    models: ['follow-one-request', 'everything-is-a-queue', 'find-the-bottleneck'],
+  },
 }

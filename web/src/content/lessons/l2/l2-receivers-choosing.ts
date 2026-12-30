@@ -403,4 +403,35 @@ func TestThermostat(t *testing.T) {
     { title: 'Language spec: Method sets', url: 'https://go.dev/ref/spec#Method_sets', kind: 'spec' },
     { title: 'copylocks analyzer', url: 'https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/copylock', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'Choose the receiver per type, not per method. Ask once "is this type a value you can photocopy freely, or a thing with identity and state?"; the answer fixes every receiver, and the method set and interface behaviour follow from it.',
+    questions: [
+      'Does any method need to change the receiver?',
+      'Does the type contain a lock, an atomic, a `strings.Builder` or anything else that must not be copied?',
+      'Is the struct large enough that copying it on every call is a cost worth noticing?',
+      'Is the type itself a map, func or chan, which already shares its data through a value?',
+      'Which interfaces should this type satisfy, and will callers store `T` or `*T` in them?',
+    ],
+    approach: [
+      'Run the checklist in order: mutation, no-copy fields, size. Any yes means pointer receivers.',
+      'Otherwise, for a small immutable value type (like `time.Time`), use value receivers.',
+      'Apply the one choice to every method on the type, including `String` and `Error`.',
+      'Check the consequences: with pointer receivers, only `*T` satisfies interfaces and `fmt` needs a pointer to use your `String`.',
+      'Run `go vet` so copylocks catches any value receiver that copies a mutex.',
+    ],
+    rulesOfThumb: [
+      'When unsure, use a pointer receiver; it is the safer default for structs with state.',
+      'Mixing receiver kinds on one type is a smell; the only common exception is a type whose methods are all reads on a small value.',
+      'Map, func and chan types get value receivers; a pointer to them adds nothing.',
+      'Size alone rarely decides it: a struct of a few words is fine by value; copying hundreds of bytes in a hot loop is not.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Pointer receivers are an optimization you add for speed.',
+        reality: 'They are mainly about semantics: whether methods can mutate, whether copying is safe, and which interfaces the type satisfies.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'small-interfaces', 'name-the-tradeoff'],
+  },
 }

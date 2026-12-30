@@ -7,6 +7,7 @@ import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from '
 import type { ExecFrame, ExecHeapObject, ExecScopeBlock, ExecVar, ExecVizProps } from '../types/viz.ts'
 import { Legend, StepControls, VizFrame, entityColor, useReducedMotion, useStepper } from './kit.tsx'
 import { CodePanel, InlineMd, NoteBox, OutputConsole, Panel, stepperKeys } from './a/common.tsx'
+import { ease, tween } from './motion.tsx'
 
 type Badge = 'changed' | 'new' | null
 
@@ -35,7 +36,8 @@ function VarBox({ v, badge, srcId }: { v: ExecVar; badge: Badge; srcId?: string 
       data-addr={v.addr}
       className={
         'relative flex min-w-0 items-center gap-2 rounded-lg border bg-surface px-2.5 py-1.5 transition-[box-shadow,background-color] duration-300 ' +
-        (badge ? 'shadow-[0_0_0_2px_var(--accent)]' : '')
+        (badge ? 'shadow-[0_0_0_2px_var(--accent)]' : '') +
+        (badge === 'new' ? ' motion-pop' : '')
       }
       style={{ borderColor: `color-mix(in srgb, ${entityColor.var} 55%, transparent)`, borderLeft: `4px solid ${entityColor.var}` }}
     >
@@ -50,7 +52,8 @@ function VarBox({ v, badge, srcId }: { v: ExecVar; badge: Badge; srcId?: string 
           )}
         </div>
         <div className="flex flex-wrap items-baseline gap-x-2 font-mono text-[13px]">
-          <span className={'break-all ' + (isPtr ? 'text-e-ptr' : 'text-ink')}>{v.value}</span>
+          {/* Re-keyed by value so a change replays the flash. */}
+          <span key={v.value} className={'break-all rounded-sm ' + (isPtr ? 'text-e-ptr' : 'text-ink') + (badge === 'changed' ? ' motion-flash' : '')}>{v.value}</span>
           {v.addr && <span className="text-[10.5px] text-ink-3" title="illustrative address">@{v.addr}</span>}
         </div>
       </div>
@@ -67,14 +70,14 @@ function VarBox({ v, badge, srcId }: { v: ExecVar; badge: Badge; srcId?: string 
   )
 }
 
-function FrameBox({ f, depth, top, prev }: { f: ExecFrame; depth: number; top: boolean; prev: Map<string, string> | null }) {
+function FrameBox({ f, depth, top, prev, pushed }: { f: ExecFrame; depth: number; top: boolean; prev: Map<string, string> | null; pushed?: boolean }) {
   return (
     <div
-      className="overflow-hidden rounded-md border-2 bg-surface"
+      className={'overflow-hidden rounded-md border-2 bg-surface transition-[border-color] duration-300' + (pushed ? ' motion-pop' : '')}
       style={{ borderColor: `color-mix(in srgb, ${entityColor.func} ${top ? 85 : 40}%, transparent)` }}
     >
       <div
-        className="flex items-center gap-2 px-2.5 py-1 font-mono text-[12px] font-semibold text-ink"
+        className="flex items-center gap-2 px-2.5 py-1 font-mono text-[12px] font-semibold text-ink transition-[background-color] duration-300"
         style={{ background: `color-mix(in srgb, ${entityColor.func} ${top ? 22 : 10}%, transparent)` }}
       >
         <span aria-hidden className="text-e-func">▤</span>
@@ -108,12 +111,12 @@ function FrameBox({ f, depth, top, prev }: { f: ExecFrame; depth: number; top: b
   )
 }
 
-function HeapBox({ h, prev }: { h: ExecHeapObject; prev: Map<string, string> | null }) {
+function HeapBox({ h, prev, fresh }: { h: ExecHeapObject; prev: Map<string, string> | null; fresh?: boolean }) {
   const dead = h.reachable === false
   return (
     <div
       data-heap={h.id}
-      className={'rounded-md border-2 border-dashed bg-surface p-2 transition-opacity duration-300 ' + (dead ? 'opacity-50' : '')}
+      className={'rounded-md border-2 border-dashed bg-surface p-2 transition-opacity duration-300 ' + (dead ? 'opacity-50' : '') + (fresh ? ' motion-pop' : '')}
       style={{ borderColor: entityColor.heap }}
     >
       <div className="mb-1 flex flex-wrap items-center gap-2 font-mono text-[12px] text-ink-2">
@@ -204,10 +207,50 @@ function ScopePanel({ scope, prevScope }: { scope: ExecScopeBlock[]; prevScope: 
 }
 
 interface Arrow {
-  d: string
+  sx: number
+  sy: number
   ex: number
   ey: number
+  /** Pointer source id: stable while the pointer re-targets, so the arrow glides. */
   key: string
+}
+
+const arrowD = (a: { sx: number; sy: number; ex: number; ey: number }) => {
+  const bulge = Math.max(a.sx, a.ex - 6) + 26 + Math.min(40, Math.abs(a.ey - a.sy) / 6)
+  return `M ${a.sx} ${a.sy} C ${bulge} ${a.sy}, ${bulge} ${a.ey}, ${a.ex} ${a.ey}`
+}
+
+/** One pointer arrow: draws itself on when it appears and eases to a new target when it re-points. */
+function ArrowPath({ a, markerId, reduced }: { a: Arrow; markerId: string; reduced: boolean }) {
+  const ref = useRef<SVGPathElement>(null)
+  const cur = useRef<{ sx: number; sy: number; ex: number; ey: number } | null>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const from = cur.current
+    const to = { sx: a.sx, sy: a.sy, ex: a.ex, ey: a.ey }
+    if (!from) {
+      cur.current = to
+      if (!reduced && typeof el.animate === 'function') {
+        el.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+      }
+      return
+    }
+    if (reduced || (from.sx === to.sx && from.sy === to.sy && from.ex === to.ex && from.ey === to.ey)) {
+      cur.current = to
+      el.setAttribute('d', arrowD(to))
+      return
+    }
+    const l = (p: number, q: number, k: number) => p + (q - p) * k
+    const apply = (k: number) => {
+      const c = { sx: l(from.sx, to.sx, k), sy: l(from.sy, to.sy, k), ex: l(from.ex, to.ex, k), ey: l(from.ey, to.ey, k) }
+      cur.current = c
+      el.setAttribute('d', arrowD(c))
+    }
+    apply(0)
+    return tween(0, 1, (k) => apply(k), { duration: 420, easing: ease.inOutCubic })
+  }, [a.sx, a.sy, a.ex, a.ey, reduced])
+  return <path ref={ref} d={arrowD(a)} pathLength={1} fill="none" stroke={entityColor.ptr} strokeWidth={1.75} markerEnd={`url(#${markerId})`} />
 }
 
 /** Compute SVG paths from every pointer dot to its target (var by addr, heap object by id). */
@@ -232,9 +275,7 @@ function useArrows(container: React.RefObject<HTMLDivElement | null>, dep: unkno
       const sy = s.top + s.height / 2 - rb.top
       const ex = t.right - rb.left + 2
       const ey = t.top + Math.min(18, t.height / 2) - rb.top
-      const bulge = Math.max(sx, ex) + 26 + Math.min(40, Math.abs(ey - sy) / 6)
-      const d = `M ${sx} ${sy} C ${bulge} ${sy}, ${bulge} ${ey}, ${ex + 6} ${ey}`
-      out.push({ d, ex: ex + 6, ey, key: src.getAttribute('data-ptr-src') + '>' + target })
+      out.push({ sx, sy, ex: ex + 6, ey, key: src.getAttribute('data-ptr-src') ?? target })
     })
     setArrows(out)
     setSize({ w: rb.width, h: rb.height })
@@ -248,7 +289,10 @@ function useArrows(container: React.RefObject<HTMLDivElement | null>, dep: unkno
     const ro = new ResizeObserver(() => compute())
     ro.observe(root)
     window.addEventListener('resize', compute)
+    // Boxes that pop in are briefly scaled: re-measure once their animation ends.
+    root.addEventListener('animationend', compute)
     return () => {
+      root.removeEventListener('animationend', compute)
       ro.disconnect()
       window.removeEventListener('resize', compute)
     }
@@ -275,6 +319,8 @@ export default function ExecViz({ code, steps, title }: ExecVizProps) {
     )
   }
   const frames = [...step.frames].map((f, d) => ({ f, d })).reverse()
+  const prevFrameKeys = prevStep ? new Set(prevStep.frames.map((f, d) => d + f.func)) : null
+  const prevHeapIds = prevStep ? new Set((prevStep.heap ?? []).map((h) => h.id)) : null
   const heap = step.heap ?? []
   const hasPtr = steps.some((x) => x.frames.some((f) => f.vars.some((v) => v.pointsTo)) || x.heap?.some((h) => h.fields.some((v) => v.pointsTo)))
   const hasHeap = steps.some((x) => (x.heap?.length ?? 0) > 0)
@@ -330,7 +376,7 @@ export default function ExecViz({ code, steps, title }: ExecVizProps) {
             <Panel title="Call stack" icon="▤" aside={<span className="text-[10.5px] text-ink-3">top of stack first</span>}>
               <div className="grid gap-2">
                 {frames.map(({ f, d }) => (
-                  <FrameBox key={d + f.func} f={f} depth={d} top={d === step.frames.length - 1} prev={prev} />
+                  <FrameBox key={d + f.func} f={f} depth={d} top={d === step.frames.length - 1} prev={prev} pushed={!!prevFrameKeys && !prevFrameKeys.has(d + f.func)} />
                 ))}
                 {frames.length === 0 && <p className="text-xs text-ink-3 italic">empty — the program has finished</p>}
               </div>
@@ -339,7 +385,7 @@ export default function ExecViz({ code, steps, title }: ExecVizProps) {
               <Panel title="Heap" icon="⬚">
                 <div className="grid gap-2">
                   {heap.map((h) => (
-                    <HeapBox key={h.id} h={h} prev={prev} />
+                    <HeapBox key={h.id} h={h} prev={prev} fresh={!!prevHeapIds && !prevHeapIds.has(h.id)} />
                   ))}
                   {heap.length === 0 && <p className="text-xs text-ink-3 italic">no heap objects in this step</p>}
                 </div>
@@ -358,14 +404,7 @@ export default function ExecViz({ code, steps, title }: ExecVizProps) {
                 </marker>
               </defs>
               {arrows.map((a) => (
-                <path
-                  key={a.key}
-                  d={a.d}
-                  fill="none"
-                  stroke={entityColor.ptr}
-                  strokeWidth={1.75}
-                  markerEnd={`url(#${markerId})`}
-                />
+                <ArrowPath key={a.key} a={a} markerId={markerId} reduced={reduced} />
               ))}
             </svg>
           </div>

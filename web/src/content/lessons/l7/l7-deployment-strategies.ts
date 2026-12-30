@@ -407,4 +407,38 @@ func TestJudge(t *testing.T) {
     { title: 'Google SRE workbook: Canarying releases', url: 'https://sre.google/workbook/canarying-releases/', kind: 'book' },
     { title: 'Argo Rollouts', url: 'https://argoproj.github.io/rollouts/', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'A deploy is a controlled experiment on live users. The strategy decides how many users are in the experiment at once (blast radius), how quickly you can tell it went wrong (detection) and how quickly you can undo it (rollback); each option trades those against cost.',
+    questions: [
+      'If this release is bad, how many users does it hurt, and for how long?',
+      'Can the old and new versions run side by side against the same database, caches and queues?',
+      'Which signal will show it is bad, compared against which baseline?',
+      'Is rollback one practised command, and how long does it take?',
+      'Can we afford double capacity for a blue-green switch?',
+    ],
+    approach: [
+      'Check the service is rollable: honest readiness, graceful SIGTERM handling, compatibility with the previous version.',
+      'Match the strategy to the risk: rolling for routine changes, canary for risky ones, blue-green when you need an instant switch back.',
+      'For a canary, compare against a concurrent baseline with minimum sample sizes and automatic abort rules.',
+      'Advance in steps, and pause long enough at each to catch slow failures.',
+      'Rehearse rollback regularly so it is boring when it is needed.',
+    ],
+    rulesOfThumb: [
+      'Compare a canary with a live baseline, not with last week\'s numbers.',
+      'A rolling update means minutes of version skew; design every change to tolerate it.',
+      'If rolling back needs a meeting, it is too slow.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Blue-green removes the need for backward compatibility.',
+        reality: 'Both versions still share data stores, and switching back after the new version has written data requires the old version to read it.',
+      },
+      {
+        myth: 'A canary at 1% for five minutes proves a release safe.',
+        reality: 'Low traffic gives too few samples to detect small regressions, and slow failures such as leaks show up later. Size steps and pauses for both.',
+      },
+    ],
+    models: ['blast-radius', 'reversible-decisions', 'name-the-tradeoff'],
+  },
 }

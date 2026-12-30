@@ -376,4 +376,37 @@ func TestPagesUnderStripPrefix(t *testing.T) {
     { title: 'net/http: HandlerFunc', url: 'https://pkg.go.dev/net/http#HandlerFunc', kind: 'package' },
     { title: 'Effective Go: Interfaces and methods', url: 'https://go.dev/doc/effective_go#interface_methods', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'net/http has one shape: something that takes a request and writes a response. Muxes, middleware and helpers are Handlers that hold other Handlers, so a whole server is one tree of nested Handlers and you can reason about any part of it with the same single method.',
+    questions: [
+      'What does this Handler wrap, and what wraps it?',
+      'Where do its dependencies come from: struct fields, a closure, or a global?',
+      'Does it hold mutable state, and is that state safe across concurrent requests?',
+      'What happens to the client if this code panics or starts a goroutine that outlives the request?',
+    ],
+    approach: [
+      'Draw the Handler tree from the server down to the leaf for one route.',
+      'For each node, name its dependencies and check they arrive through fields or closures, not package variables.',
+      'Check receivers: stateful handlers need pointer receivers, and the state needs a lock or must be immutable.',
+      'Trace a panic through the tree: who recovers it, what status the client sees, and what gets logged.',
+      'Write the handler test with httptest.NewRecorder, which works because every node is just a Handler.',
+    ],
+    rulesOfThumb: [
+      'Prefer a struct with dependencies and methods for groups of related routes; prefer a closure for one small handler.',
+      'If you need a new kind of cross-cutting behaviour, write a function from Handler to Handler.',
+      'Any goroutine a handler starts must either finish before the handler returns or get its own context and lifetime.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The server crashes when a handler panics.',
+        reality: 'The server recovers the panic for that connection and closes it; the client sees a dropped connection, not a 500, unless you add recover middleware.',
+      },
+      {
+        myth: 'ServeMux is a special router, separate from handlers.',
+        reality: 'It is just another Handler whose ServeHTTP picks a child Handler.',
+      },
+    ],
+    models: ['small-interfaces', 'one-owner-per-resource', 'run-it-in-your-head'],
+  },
 }

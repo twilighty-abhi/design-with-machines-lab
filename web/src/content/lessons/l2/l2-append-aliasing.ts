@@ -345,4 +345,39 @@ func main() {
     { title: 'slices.Clip', url: 'https://pkg.go.dev/slices#Clip', kind: 'package' },
     { title: 'slices.Clone', url: 'https://pkg.go.dev/slices#Clone', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'Treat `append` as a function that may or may not hand you back the same array, and you are not told which. Any code whose correctness depends on that hidden answer is a bug waiting for a different capacity.',
+    questions: [
+      'After this `append`, is anyone still using the input slice?',
+      'Does the base slice have spare capacity (len < cap), so the write lands in a shared array?',
+      'Am I appending to the same base twice, for example in two branches or two recursion levels?',
+      'Am I storing a slice that the loop will keep writing into?',
+      'Would this still be correct if cap were larger, or smaller, than in my test?',
+    ],
+    approach: [
+      'Draw each slice header as (pointer, len, cap) and mark which headers point at the same array.',
+      'For every `append`, check len against cap to see whether it writes in place or reallocates.',
+      'Walk both cases: if the code is only correct in one of them, it is wrong.',
+      'Pick a fix: assign back to the same variable, clip the base with `s[:len(s):len(s)]` or `slices.Clip`, or `slices.Clone` before storing.',
+      'Write a test whose base slice has extra capacity (built with `make`), since literals have cap == len and hide the bug.',
+    ],
+    rulesOfThumb: [
+      'Always write `s = append(s, ...)`; reading the old `s` after appending is a smell.',
+      'If you store a slice into a result, map or channel while still reusing the buffer, store a clone.',
+      'In backtracking code that collects paths, clone the path when you record it.',
+      'Clipping the base is the cheapest fix when many callers append to one shared prefix.',
+    ],
+    misconceptions: [
+      {
+        myth: '`append` always makes a copy, so the original slice is safe.',
+        reality: 'With spare capacity it writes into the existing array, and the old slice and the new one share memory.',
+      },
+      {
+        myth: 'If the tests pass, the aliasing is fine.',
+        reality: 'Whether the bug appears depends on capacity, which differs between literals in tests and slices grown in production.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'where-is-the-state', 'predict-then-check'],
+  },
 }

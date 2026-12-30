@@ -454,4 +454,31 @@ func TestParseRequestLine(t *testing.T) {
 		{ title: 'MDN: An overview of HTTP', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview', kind: 'official' },
 		{ title: 'net/http package', url: 'https://pkg.go.dev/net/http', kind: 'package' },
 	],
+	thinking: {
+		model: 'HTTP is one contract (methods, status codes, headers, caching rules) carried by three different trucks: HTTP/1.1 text, HTTP/2 binary streams over one TCP connection, and HTTP/3 streams over QUIC. Reason about meaning with the contract and about performance with the truck.',
+		questions: [
+			'Is this method safe and idempotent, so a cache, proxy or client may repeat it?',
+			'How does the receiver know where the body ends (Content-Length, chunked, frame boundaries)?',
+			'Which HTTP version runs on each hop, and who terminates it?',
+			'What does the status code promise to intermediaries (cacheable, retryable, redirect)?',
+			'Are connections reused, and are response bodies fully read and closed so they can be?',
+		],
+		approach: [
+			'Start from semantics: pick the method and status code by what they promise (RFC 9110), not by habit.',
+			'Decide caching and retry behaviour from those semantics, adding idempotency keys where POST must be retried.',
+			'Choose the wire version per hop: HTTP/2 or HTTP/3 at the edge for many parallel requests, plain HTTP/1.1 or HTTP/2 inside the datacenter.',
+			'Check connection handling in Go: one shared client, bodies drained and closed, timeouts set.',
+			'Read a raw exchange (curl -v or httptrace) when behaviour surprises you.',
+		],
+		rulesOfThumb: [
+			'GET must not change state; crawlers, prefetchers and retries will call it.',
+			'In a Go handler, set headers, then `WriteHeader`, then the body; anything after the first body byte is too late.',
+			'Always `defer resp.Body.Close()` and drain the body when you want the connection reused.',
+			'HTTP/2 fixes head-of-line blocking between requests but not TCP loss; HTTP/3 helps most on lossy mobile links.',
+		],
+		misconceptions: [
+			{ myth: 'HTTP/2 or HTTP/3 changes how an API should be designed.', reality: 'Methods, status codes and headers mean the same in every version; only framing, multiplexing and connection setup differ.' },
+		],
+		models: ['boundaries-and-contracts', 'assume-it-happens-twice', 'follow-one-request'],
+	},
 }

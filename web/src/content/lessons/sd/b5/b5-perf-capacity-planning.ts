@@ -359,4 +359,39 @@ func TestFleetSize(t *testing.T) {
     { title: "Little's law", url: 'https://en.wikipedia.org/wiki/Little%27s_law', kind: 'tutorial' },
   ],
   glossary: ['sd-capacity-planning', 'sd-headroom', 'sd-littles-law', 'sd-back-of-envelope', 'sd-availability-zone', 'sd-throughput'],
+  thinking: {
+    model:
+      "Capacity planning is arithmetic with a pessimist's inputs: plan for the peak, not the average, with one failure domain gone, at a utilization that still meets the latency target. Every tier is a pipe, and the narrowest one sets the flow.",
+    questions: [
+      'What is the planned peak, including growth and the peak-to-average ratio?',
+      'What throughput can one instance handle while still meeting the latency objective?',
+      'What happens if a whole zone, or the largest instance, is lost at peak?',
+      'Which tier runs out first: app, database, connections, storage, or provider quotas?',
+      'How long does it take to add capacity, and what headroom covers that lead time?',
+    ],
+    approach: [
+      'Estimate average load from users and actions, then multiply by peak factor and growth over the planning horizon.',
+      'Load-test one instance to find the throughput at which latency still meets the objective; that is its capacity.',
+      'Divide peak by capacity at a target utilization, then add instances so the fleet survives losing one zone.',
+      "Use Little's law to size concurrency limits, pools and connections for each tier.",
+      'Repeat for every dependency and quota, then re-check the plan against real traffic each quarter.',
+    ],
+    rulesOfThumb: [
+      'Plan on peaks; averages hide the hour that hurts.',
+      "An instance's capacity is the throughput that meets the SLO, not the maximum it can push.",
+      'With three zones, each zone needs half the total need to survive losing one.',
+      'The tier you forgot (connection limits, quotas, disk) is the one that fails first.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Running at 90% utilization is efficient.',
+        reality: 'Latency rises steeply near saturation and nothing is left for failures or spikes.',
+      },
+      {
+        myth: 'Capacity planning is only about servers.',
+        reality: 'Databases, connection pools, storage IOPS and provider quotas need plans too.',
+      },
+    ],
+    models: ['estimate-first', 'what-if-it-fails', 'find-the-bottleneck'],
+  },
 }

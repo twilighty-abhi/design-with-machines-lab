@@ -745,4 +745,39 @@ readinessProbe:
     { title: 'Pod Quality of Service Classes', url: 'https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/', kind: 'official' },
     { title: 'Configure Liveness, Readiness and Startup Probes', url: 'https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'The pod spec is a contract between your process and the kubelet: here is my config, here is how to tell if I am alive, ready or still starting, and here is how much I need and may use. Most pod trouble is that contract saying something the program does not actually do.',
+    questions: [
+      'How does the program read config: env vars (fixed at start) or files (can change), and does it reload?',
+      'What does each probe check, and could a dependency outage make the liveness probe restart healthy pods?',
+      'How long can startup take in the worst case, and is a startup probe covering it?',
+      'Is GOMEMLIMIT set below the memory limit, with room for non-heap memory?',
+      'Who can read these Secrets, and are they encrypted at rest?',
+    ],
+    approach: [
+      'Split config into non-secret settings (ConfigMap) and credentials (Secret, mounted as files).',
+      "Write the three probes deliberately: startup for slow boots, liveness for 'the process is wedged', readiness for 'can serve now'.",
+      'Keep liveness local to the process; let readiness reflect dependencies only if removing the pod from traffic helps.',
+      'Set requests from measured usage, a memory limit with headroom, and GOMEMLIMIT around 80 to 90% of it.',
+      'Enable encryption at rest, restrict Secret access with RBAC, and keep secret values out of Git and logs.',
+    ],
+    rulesOfThumb: [
+      'Never check a database in a liveness probe.',
+      'Env vars and subPath mounts never see ConfigMap updates; plain volume mounts do, after a delay.',
+      'Memory over the limit is fatal (OOMKilled); CPU over the limit is throttled. Size memory more carefully.',
+      'base64 is encoding, not encryption.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Kubernetes Secrets are encrypted.',
+        reality: 'By default they are base64-encoded in etcd; encryption at rest must be enabled and access restricted.',
+      },
+      {
+        myth: 'A liveness probe should check everything the service depends on.',
+        reality: 'Then a database outage restarts every pod, making recovery slower; liveness should only detect a wedged process.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'what-if-it-fails', 'blast-radius'],
+  },
 }

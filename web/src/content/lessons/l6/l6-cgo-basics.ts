@@ -539,4 +539,29 @@ func TestNoLeak(t *testing.T) {
     { title: 'runtime.Pinner', url: 'https://pkg.go.dev/runtime#Pinner', kind: 'package' },
     { title: 'Go wiki: cgo', url: 'https://go.dev/wiki/cgo', kind: 'official' },
   ],
+  thinking: {
+    model: 'cgo is a border crossing between two memory worlds. C memory is managed by hand and invisible to the Go collector; Go memory may move or be freed by the collector. Every value that crosses needs a rule for who owns it and how long the other side may look at it.',
+    questions: [
+      'Who allocated this memory, Go or C, and who frees it?',
+      'Does the Go memory passed to C contain any Go pointers?',
+      'Does C keep a pointer after the call returns?',
+      'Are C types leaking into my package\'s exported API?',
+    ],
+    approach: [
+      'For each crossing value, write down the allocator, the owner and the lifetime.',
+      'Convert strings with C.CString and pair each call with a deferred C.free; copy back with C.GoString or C.GoBytes.',
+      'Pass Go memory to C only for the duration of the call, and only if it contains no Go pointers (or is pinned as documented).',
+      'Wrap the C API in a small Go package that exposes Go types and handles all conversions and frees inside.',
+      'Keep the runtime\'s default cgo pointer checks on (never set GODEBUG=cgocheck=0) and run the tests under -race.',
+    ],
+    rulesOfThumb: [
+      'Every C.CString needs a C.free; defer it on the next line.',
+      'C may not keep a Go pointer after the call; if it needs a long-lived reference, give it a cgo.Handle instead.',
+      'Keep the cgo surface small and in one package; everything above it should be plain Go.',
+    ],
+    misconceptions: [
+      { myth: 'Memory returned from C is garbage collected like any other.', reality: 'The Go collector does not know about C allocations; anything malloc\'d in C must be freed explicitly.' },
+    ],
+    models: ['one-owner-per-resource', 'boundaries-and-contracts'],
+  },
 }

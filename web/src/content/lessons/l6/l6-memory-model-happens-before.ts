@@ -390,4 +390,31 @@ func TestLazyOnce(t *testing.T) {
     { title: 'Russ Cox: Updating the Go Memory Model', url: 'https://research.swtch.com/gomm', kind: 'blog' },
   ],
   glossary: ['happens-before', 'data-race', 'memory-model', 'sync-once', 'channel', 'waitgroup', 'atomic'],
+  thinking: {
+    model: 'Goroutines do not share a single timeline. A read is only guaranteed to see a write if you can draw an unbroken chain of happens-before arrows from the write to the read, and only synchronizing operations draw arrows between goroutines.',
+    questions: [
+      'Which goroutine writes this variable, and which goroutine reads it?',
+      'What synchronizing operation (channel, mutex, Once, atomic, go statement) connects the write to the read?',
+      'Is the chain unbroken, or does it rely on timing, sleep or "this goroutine has surely finished by now"?',
+      'For a channel, which side is synchronized before which (send before receive completes, close before the zero-value receive)?',
+    ],
+    approach: [
+      'Mark each write and each read of the shared variable, and note which goroutine performs it.',
+      'Within one goroutine, program order gives you arrows for free; between goroutines, find the specific synchronizing pair.',
+      'Follow the arrows from the write to the read; if you cannot reach it, the read may see the old value, the new one, or (for multiword values) garbage.',
+      'Fix a missing link by adding the smallest real synchronization: a channel handoff, a mutex around both sides, sync.Once, or an atomic.',
+      'Confirm with the race detector, remembering it only reports races that actually ran.',
+    ],
+    rulesOfThumb: [
+      'If the argument for correctness contains the word "probably" or a duration, there is no happens-before edge.',
+      'Handing a value through a channel also hands over everything written before the send.',
+      'Lock and unlock the same mutex on both the writing and the reading side; a lock on one side only orders nothing.',
+      'Prefer sync.Once or a channel to hand-written double-checked locking; the clever version is where the arrows go missing.',
+    ],
+    misconceptions: [
+      { myth: 'If the writing goroutine has exited, its writes are visible to everyone.', reality: 'Goroutine exit is not a synchronizing event; you need a WaitGroup, channel or similar to observe that it finished.' },
+      { myth: 'time.Sleep long enough makes the order safe.', reality: 'Sleep creates no happens-before edge; the program is still racy, and the race detector will say so.' },
+    ],
+    models: ['run-it-in-your-head', 'share-by-communicating', 'invariants-first'],
+  },
 }

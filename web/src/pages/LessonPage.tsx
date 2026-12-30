@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { Lesson } from '../types/content.ts'
+import { STATIC_SITE } from '../lib/site.ts'
 import { useProgress } from '../store/progress.ts'
 import { flatById, neighbors, type FlatLesson } from '../lib/course.ts'
 import { completionState } from '../lib/stats.ts'
@@ -15,6 +16,7 @@ import { Eyebrow, Empty, ButtonLink, Callout, Pill, buttonClass } from '../compo
 import { Icon } from '../components/icons.tsx'
 import { LessonSection as Section, LessonToc, StageHeading, StageRail, STAGES, useActiveSection, type SectionDef, type StageId } from '../components/lesson/LessonChrome.tsx'
 import { useGlossary } from '../lib/glossary.ts'
+import { ThinkingGuide } from '../components/ThinkingGuide.tsx'
 
 /** Sections present for a lesson, in teaching order (Go lessons follow spec 01 §7, SD lessons spec 02 §10), each tagged with its stage. */
 function sectionsFor(l: Lesson, sd: boolean): SectionDef[] {
@@ -22,6 +24,7 @@ function sectionsFor(l: Lesson, sd: boolean): SectionDef[] {
   const add = (stage: StageId, id: string, label: string, when: unknown = true) => { if (when) out.push({ id, label, stage }) }
   add('understand', 'intro', sd ? 'Intuition' : 'The concept')
   add('understand', 'analogy', 'An analogy')
+  add('understand', 'thinking', 'How to think about it', !!l.thinking)
   add('understand', 'visual', 'See it')
   add('understand', 'internals', sd ? 'Technical fundamentals' : 'How Go implements it')
   add('understand', 'architecture', 'Architecture', !!l.architecture)
@@ -114,7 +117,7 @@ function CompletionPanel({ lesson }: { lesson: Lesson }) {
       <p className="text-lg font-semibold text-ink">Finish this lesson</p>
       <ul className="mt-2 space-y-1.5 text-[0.9375rem]">
         <li className={c.quizDone ? 'text-ok' : 'text-ink-2'}>{c.quizDone ? '✓' : '○'} Answer every knowledge-check question ({c.quiz.answered}/{c.quiz.total}){!c.quizDone && <a href="#quiz" className="ml-2 text-sm text-accent-ink hover:underline">Go to the quiz ↑</a>}</li>
-        <li className={c.exercisePassed ? 'text-ok' : 'text-ink-2'}>{c.exercisePassed ? '✓' : '○'} Pass at least one exercise with real Go{!c.exercisePassed && <a href="#exercise" className="ml-2 text-sm text-accent-ink hover:underline">Go to the exercise ↑</a>}</li>
+        {!STATIC_SITE && <li className={c.exercisePassed ? 'text-ok' : 'text-ink-2'}>{c.exercisePassed ? '✓' : '○'} Pass at least one exercise with real Go{!c.exercisePassed && <a href="#exercise" className="ml-2 text-sm text-accent-ink hover:underline">Go to the exercise ↑</a>}</li>}
       </ul>
       <div className="mt-3">
         <p className="text-sm text-ink-2">How confident do you feel with this topic?</p>
@@ -220,6 +223,11 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
         <Section id="analogy" title="An analogy" kicker="A picture from everyday life. Analogies are approximate; the next sections are exact.">
           <div className="card border-l-[3px] border-l-e-func px-5 py-3"><Markdown text={lesson.analogy} /></div>
         </Section>
+        {lesson.thinking && (
+          <Section id="thinking" title="How to think about it" kicker="How an experienced engineer reasons about this. Read the questions first and try answering them yourself.">
+            <ThinkingGuide guide={lesson.thinking} />
+          </Section>
+        )}
         <Section id="visual" title="See it" kicker={lesson.visual ? 'Step through it. ← → move one step, Space plays.' : undefined}>
           {lesson.visual ? (<><Viz spec={lesson.visual.spec} /><Markdown text={lesson.visual.caption} className="mt-2 text-sm" /></>) : <p className="text-sm text-ink-3">This concept is best seen in the code example below.</p>}
           {lesson.moreVisuals?.map((v, i) => <div key={i} className="mt-6"><Viz spec={v.spec} /><Markdown text={v.caption} className="mt-2 text-sm" /></div>)}
@@ -289,7 +297,7 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
         <Section id="quiz" title="Knowledge check" kicker="Answer from memory first. Getting it wrong and then seeing why is how it sticks.">
           <Quiz questions={lesson.quiz} statuses={lp?.quiz ?? {}} onAnswer={(i, c) => recordQuiz(lesson.id, i, c)} />
         </Section>
-        <Section id="exercise" title={title('exercise')} kicker="Graded by running real Go. Pass at least one to finish the lesson.">
+        <Section id="exercise" title={title('exercise')} kicker={STATIC_SITE ? 'Graded with real Go when you install the app. On the website you can read them and compare with the solution.' : 'Graded by running real Go. Pass at least one to finish the lesson.'}>
           <div className="space-y-5">{lesson.exercises.map((ex) => <ExerciseCard key={ex.id} ex={ex} lessonId={lesson.id} />)}</div>
         </Section>
         <StageHeading stage="wrap" n={stageNo('wrap')} />

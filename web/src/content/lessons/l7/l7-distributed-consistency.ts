@@ -418,4 +418,39 @@ func TestProjection(t *testing.T) {
     { title: 'Jepsen: Consistency models', url: 'https://jepsen.io/consistency', kind: 'official', note: 'A map of consistency models and what each guarantees.' },
     { title: 'Stripe: Designing robust and predictable APIs with idempotency', url: 'https://stripe.com/blog/idempotency', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'Across services there is no shared "now": each copy of the data catches up on its own schedule, and messages can arrive twice or late. Design for that by writing the change and its message in one local transaction (the outbox) and by making every consumer able to say "seen this already" (dedupe) and "this is older" (versions).',
+    questions: [
+      'Which reads truly need the latest value, and which can be a few seconds stale?',
+      'Does any code commit to the database and then publish separately, a dual write?',
+      'What happens if this message is delivered twice?',
+      'What happens if an older event arrives after a newer one?',
+      'Must users read their own writes immediately after making them?',
+    ],
+    approach: [
+      'Label each read as needing strong, read-your-writes or eventual consistency.',
+      'Replace commit-then-publish with an outbox row written in the same transaction, plus a relay that publishes it.',
+      'Give every event a unique ID and a per-entity version.',
+      'In consumers, record processed IDs in the same transaction as the effect and skip repeats.',
+      'Apply an update only when its version is newer than the one you hold.',
+    ],
+    rulesOfThumb: [
+      'Assume at-least-once delivery from every broker and relay.',
+      'Exactly-once effects come from idempotent consumers, not from the transport.',
+      'Order by entity version, never by arrival time or wall clock.',
+      'Pay for strong consistency only where a stale read costs real money or trust.',
+    ],
+    misconceptions: [
+      {
+        myth: 'If the broker offers exactly-once, consumers do not need dedupe.',
+        reality: "Broker guarantees end at the broker; side effects in your own database still need idempotency.",
+      },
+      {
+        myth: 'Eventual consistency means data may stay wrong forever.',
+        reality: 'It means copies converge once updates stop; the design question is how stale, and for how long.',
+      },
+    ],
+    models: ['assume-it-happens-twice', 'clocks-lie', 'coordination-is-expensive'],
+  },
 }

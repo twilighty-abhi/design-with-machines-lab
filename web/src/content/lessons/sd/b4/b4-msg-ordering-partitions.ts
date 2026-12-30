@@ -407,4 +407,39 @@ func TestSingleWorker(t *testing.T) {
     { title: 'Patterns of Distributed Systems: Fixed Partitions', url: 'https://martinfowler.com/articles/patterns-of-distributed-systems/fixed-partitions.html', kind: 'blog' },
     { title: 'Designing Data-Intensive Applications (Kleppmann), chapter 11', url: 'https://dataintensive.net/', kind: 'book' },
   ],
+  thinking: {
+    model:
+      "Picture each partition as a single-lane road: cars on one lane never overtake, but nothing orders cars on different lanes. Ordering is something you buy for one key by forcing all its messages into one lane, and you pay for it with that lane's speed and its blockages.",
+    questions: [
+      'Which entity actually needs its events in order: the order, the account, the user, or nothing at all?',
+      'Is that entity id the message key, so all its events share one partition?',
+      'What happens to order when a consumer crashes mid-batch and its partition moves to another member?',
+      'If one message for a key fails forever, what happens to every later message for that key?',
+      'Does the consumer process anything concurrently, and if so, is it still sequential per key?',
+    ],
+    approach: [
+      "Write down the ordering requirement as 'events for X must apply in the order they were produced'; if no X exists, you do not need ordering.",
+      'Key every message by X and check that producers cannot reorder (retries with idempotent producers, one in-flight batch where needed).',
+      'Trace a rebalance: which offsets were committed, which records get redelivered, and whether the handler tolerates seeing them again.',
+      'Decide the poison-message policy up front: bounded retries, dead-letter, and whether later messages for that key must wait (park the key) or may skip ahead.',
+      'If you add worker concurrency, route by hash(key) to fixed workers instead of a shared pool, and commit only offsets below the lowest unfinished one.',
+    ],
+    rulesOfThumb: [
+      'Order per entity, never globally; a design that needs global order usually needs one partition and will not scale.',
+      "Partition count caps consumer parallelism inside one group, so choose it for future peak, not today's load.",
+      'Treat every rebalance as a redelivery event; handlers must be idempotent anyway.',
+      'Version or sequence-number your events when consumers can detect gaps or stale updates; it is cheaper than perfect delivery order. This fails when the consumer cannot hold or reorder state per key.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A topic is an ordered queue.',
+        reality: 'Only each partition is ordered; a topic with 12 partitions is 12 independent orders.',
+      },
+      {
+        myth: 'More consumers always means more throughput.',
+        reality: 'Members beyond the partition count sit idle; the partition count is the ceiling.',
+      },
+    ],
+    models: ['invariants-first', 'assume-it-happens-twice', 'name-the-tradeoff'],
+  },
 }

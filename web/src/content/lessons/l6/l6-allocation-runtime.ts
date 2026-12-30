@@ -323,4 +323,28 @@ func TestRoundUp(t *testing.T) {
     { title: 'runtime/malloc.go (source)', url: 'https://go.dev/src/runtime/malloc.go', kind: 'repo' },
   ],
   glossary: ['allocation', 'heap-allocation', 'backing-array', 'garbage-collector', 'mark-assist'],
+  thinking: {
+    model: 'The allocator is a set of per-size bins. Each request is rounded up to a size class and served from a span the current P already holds, so most allocations are a lock-free pointer bump; only refills reach the shared levels below.',
+    questions: [
+      'What size class will this request round up to, and how much is wasted?',
+      'Does the object contain pointers (scanned by the GC) or not (a noscan span)?',
+      'Is it tiny (combined by the tiny allocator), small (size classes) or large (straight from the heap)?',
+      'How many such objects stay live, and what does that mean for GC scan work?',
+    ],
+    approach: [
+      'Estimate object size and count; check the rounding to a size class for sizes you allocate in bulk.',
+      'Think about the path: per-P cache for most small objects, central lists on refill, the page heap for large objects.',
+      'For large long-lived data, prefer layouts with fewer pointers (indexes into slices, byte blobs) to cut scan cost.',
+      'Measure with the allocation profile and runtime/metrics rather than reasoning from internals alone.',
+    ],
+    rulesOfThumb: [
+      'Capacity growth and size-class rounding are implementation details; never let code depend on an exact cap.',
+      'Pointer-free objects are cheaper for the GC than pointer-rich ones of the same size.',
+      'The allocation count usually matters more than the byte count for small objects.',
+    ],
+    misconceptions: [
+      { myth: 'Every allocation takes a global lock.', reality: 'Most small allocations are served from a per-P cache without locking; locks appear only when a cache needs a new span.' },
+    ],
+    models: ['first-principles-physics', 'estimate-first'],
+  },
 }

@@ -476,4 +476,39 @@ func TestVotesZeroValue(t *testing.T) {
     { title: 'Language spec: The zero value', url: 'https://go.dev/ref/spec#The_zero_value', kind: 'spec' },
     { title: 'Uber Go Style Guide', url: 'https://github.com/uber-go/guide/blob/master/style.md', kind: 'repo' },
   ],
+  thinking: {
+    model:
+      'Every Go type is created at least once without your code running, as a zero value (`var x T`, a new field, a missing map entry). So design starts from "what does the zero value mean?", and a constructor is only for what the zero value cannot express: required inputs, validation and defaults that are not zero.',
+    questions: [
+      'If someone writes `var x T` or `T{}`, does it work, fail loudly, or silently misbehave?',
+      'Which fields are required, and which have defaults that are not the zero value?',
+      'Can construction fail? Then the constructor returns an error.',
+      'Should callers share one instance (return `*T`) or get independent copies (return `T`)?',
+      'Can I lazily initialize the missing pieces, such as a map, on first use instead?',
+    ],
+    approach: [
+      'List the fields and write down what the zero value of each means.',
+      'For each field whose zero value is wrong, decide: make zero mean the default (`timeout == 0` means 30s), initialize lazily, or require a constructor.',
+      'If a constructor is needed, name it `NewT` (or `New`), validate inputs, and return `(T, error)` or `(*T, error)`.',
+      'On error, return the zero value or nil, never a half-built object.',
+      'If zero is not usable and the type is exported, document that callers must use `NewT`, and consider unexported fields so a literal cannot bypass it.',
+    ],
+    rulesOfThumb: [
+      'Prefer useful zero values (like `sync.Mutex`, `bytes.Buffer`); add a constructor only when you must.',
+      'A nil map field is the classic zero-value trap: create it in a constructor or lazily in the first write method.',
+      'Return `*T` from constructors of types with identity, locks or large state; return `T` for small value types.',
+      'More than three or four optional parameters usually means an options struct, not more constructor variants.',
+    ],
+    misconceptions: [
+      {
+        myth: '`NewT` is a special constructor the language calls for you.',
+        reality: 'It is an ordinary function and a naming convention. Nothing stops callers writing `T{}` and skipping it.',
+      },
+      {
+        myth: 'A zero value is just an uninitialized object that must be filled in before use.',
+        reality: 'In well-designed Go the zero value is a valid, ready state, and many standard types are built that way.',
+      },
+    ],
+    models: ['zero-value-useful', 'invariants-first'],
+  },
 }

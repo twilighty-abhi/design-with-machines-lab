@@ -442,4 +442,39 @@ func TestSummarizeErrors(t *testing.T) {
     { title: 'Package encoding/csv', url: 'https://pkg.go.dev/encoding/csv', kind: 'package' },
     { title: 'RFC 4180: Common Format and MIME Type for CSV Files', url: 'https://www.rfc-editor.org/rfc/rfc4180', kind: 'spec' },
   ],
+  thinking: {
+    model:
+      'A CSV file is a stream of **records**, not a stream of lines: a quoted field can hold commas and newlines, so only a real parser knows where a record ends. Everything that comes out is a string, and turning strings into typed values is a second, separate step where most bugs live.',
+    questions: [
+      'How big can this input get: can I stream it with `Read`, or is `ReadAll` safe?',
+      'Who produced the file, and which dialect did they use (separator, quoting, header row, BOM)?',
+      'What should happen to a malformed row: stop, skip and report, or count it?',
+      'Do I map columns by position or by header name?',
+      'Will my output be opened in a spreadsheet, so formula injection matters?',
+    ],
+    approach: [
+      'Read the header first, build a name-to-index map, and fail early if a required column is missing.',
+      'Loop on `Read` until `io.EOF`; treat any other error as a real failure and report its line.',
+      'Convert each row in one function per row type, wrapping `strconv` errors with the field position.',
+      'On the write side: `Write` records, then `Flush`, then check `Error()` before reporting success.',
+      'Test with a nasty fixture: embedded commas, doubled quotes, a newline inside a field, an empty file.',
+    ],
+    rulesOfThumb: [
+      'Stream with `Read` by default; `ReadAll` is fine only when the input is known to be small (fixtures, config).',
+      'Never split on commas yourself, even for files you control; someone eventually adds a quoted field.',
+      'Leave `LazyQuotes` off unless you must accept a broken producer: it hides data problems instead of reporting them.',
+      'If `ReuseRecord` is on, copy any field you keep past the next `Read`.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A CSV row is one line of text.',
+        reality: 'A quoted field may contain newlines, so one record can span several lines. Line numbers in errors count physical lines, not records.',
+      },
+      {
+        myth: 'If `Write` returned nil, the data has been written.',
+        reality: '`csv.Writer` buffers. Problems may only show up through `Error()` after `Flush`, and the underlying file still needs its own `Close` check.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'errors-are-values'],
+  },
 }

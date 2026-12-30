@@ -673,4 +673,39 @@ true`,
     { title: 'OWASP Software Supply Chain Security Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Software_Supply_Chain_Security_Cheat_Sheet.html', kind: 'official' },
     { title: 'Go: runtime/debug.ReadBuildInfo', url: 'https://pkg.go.dev/runtime/debug#ReadBuildInfo', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'Picture the path from a maintainer\'s keyboard to your production pod as a **chain of hand-offs**: source, dependency, build, artifact, deploy. Each hand-off needs a seal you can check later; security is being able to say, for the exact bytes running now, what is in them, who built them, and that nothing changed since.',
+    questions: [
+      'For the binary in production right now, can I list every module and version inside it?',
+      'Which hand-offs are verified (go.sum, checksum database, signatures) and which are trusted blindly?',
+      'Who and what can change the build: CI runners, workflow files, third-party actions, base images?',
+      'Is this vulnerability finding reachable from our code, or only present in the module graph?',
+      'Do we deploy by digest and verify signature and provenance at admission, or by a mutable tag?',
+    ],
+    approach: [
+      'Walk the chain link by link and write down the attack on each and the control that stops it.',
+      'Commit go.sum, keep the checksum database on, scope GOPRIVATE narrowly, and review dependency diffs like code.',
+      'Run govulncheck in CI and fix reachable findings first; track the rest with a deadline.',
+      'Build in isolated, ephemeral CI with pinned actions and base images; emit an SBOM and signed provenance.',
+      'Deploy by digest and verify signature and provenance before the workload starts.',
+    ],
+    rulesOfThumb: [
+      'A checksum mismatch is a security event until proven otherwise; never "fix" it by deleting go.sum lines.',
+      'Fewer dependencies is a security control: every module is a maintainer you are trusting.',
+      'Tags move, digests do not; anything that matters is referenced by digest.',
+      'Scanner noise trains people to ignore scanners; triage by reachability so the alerts that remain mean something.',
+    ],
+    misconceptions: [
+      {
+        myth: 'go.sum protects us from malicious dependencies.',
+        reality: 'go.sum and the checksum database prove you got the same bytes as everyone else. They cannot tell you those bytes are benign.',
+      },
+      {
+        myth: 'An SBOM makes us secure.',
+        reality: 'An SBOM is an ingredient list. It only helps when something reads it against advisories and acts on the result.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'boundaries-and-contracts', 'blast-radius'],
+  },
 }

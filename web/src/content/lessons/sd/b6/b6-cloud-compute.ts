@@ -466,4 +466,39 @@ func main() {
     { title: 'Cloud Run: about instance autoscaling', url: 'https://cloud.google.com/run/docs/about-instance-autoscaling', kind: 'official' },
     { title: 'Amazon EC2 Spot Instances', url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'VMs, containers and functions are the same trade at different points: how much of the machine you rent, how long you keep it, and how fast you can get another. Ask what one unit of capacity is, how long it takes to add one, and what you pay while it sits idle.',
+    questions: [
+      'How spiky is the traffic, and how much does idle capacity cost?',
+      'How many requests are in flight at peak (rate times latency), and how many instances does that need?',
+      'Is cold-start latency acceptable for this path?',
+      'Does the work need long runs, special hardware, or local state that a function cannot provide?',
+      'What happens to downstream databases when instances scale to their maximum?',
+    ],
+    approach: [
+      "Estimate in-flight requests with Little's law and convert to instances per compute model.",
+      'Compare monthly cost across models for the real traffic shape, not peak rates alone.',
+      'Pick the simplest model that meets latency and control needs.',
+      'Initialize clients and pools once per instance, and cap max instances to protect dependencies.',
+      'Measure cold starts separately from warm latency and decide whether to keep minimum instances warm.',
+    ],
+    rulesOfThumb: [
+      'Steady, high traffic favours always-on instances; spiky, low traffic favours per-request pricing.',
+      'Slow dependencies multiply the instances you need; fixing latency is a cost lever.',
+      'Function memory and disk are scratch space, not storage.',
+      "Cap concurrency at the database's connection limit, not at the platform's maximum.",
+    ],
+    misconceptions: [
+      {
+        myth: 'Serverless is always cheaper.',
+        reality: 'Per-request pricing grows linearly; at steady high load, always-on instances are often cheaper.',
+      },
+      {
+        myth: 'Functions do not need connection pooling.',
+        reality: 'Each concurrent environment opens its own connections, so a burst can exhaust a database quickly.',
+      },
+    ],
+    models: ['estimate-first', 'name-the-tradeoff', 'simplest-thing-then-evolve'],
+  },
 }

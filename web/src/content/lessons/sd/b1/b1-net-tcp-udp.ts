@@ -512,4 +512,32 @@ func TestOverTCP(t *testing.T) {
 		{ title: 'net package (Dial, Listen, TCPConn, UDPConn)', url: 'https://pkg.go.dev/net', kind: 'package' },
 		{ title: 'tcp(7) — Linux TCP implementation', url: 'https://man7.org/linux/man-pages/man7/tcp.7.html', kind: 'official' },
 	],
+	thinking: {
+		model: 'TCP is a pipe of bytes, not a box of messages: what goes in comes out in order and complete, but in chunks of any size. UDP is a stack of postcards: each arrives whole or not at all, in any order. Every protocol choice is about which of those two promises your data needs.',
+		questions: [
+			'Does the data need every byte in order, or is fresh data better than late data?',
+			'How does the receiver know where one message ends and the next begins?',
+			'What deadline protects every read and write on this connection?',
+			'How many new connections (handshakes, slow start) does each request pay for, and can they be reused?',
+			'What happens to everything behind a lost packet: does it wait (head-of-line blocking)?',
+		],
+		approach: [
+			'Decide the delivery promise: reliable and ordered (TCP or QUIC) or best-effort and latest-wins (UDP).',
+			'Define framing on top of the byte stream: a length prefix or a delimiter, and a maximum message size.',
+			'Count round trips for a cold request (handshake, TLS, request) and decide where connection reuse removes them.',
+			'Set read and write deadlines, and decide how the code reacts to a timeout versus a reset.',
+			'Test with packet loss and slow links, not only on localhost.',
+		],
+		rulesOfThumb: [
+			'Read in a loop until you have a full frame; `io.ReadFull` with a length prefix is the standard Go answer.',
+			'Reuse connections; a fresh TCP plus TLS connection costs about two round trips before the first byte of data.',
+			'Use UDP only when you would rather drop data than wait for it, or when you are building on QUIC.',
+			'Every network read needs a deadline or a context; the default is to wait forever.',
+		],
+		misconceptions: [
+			{ myth: 'One `Write` on the sender becomes one `Read` on the receiver.', reality: 'TCP may split or merge writes. One read can return half a message or three messages; only your framing restores boundaries.' },
+			{ myth: 'TCP guarantees the other side received and processed my data.', reality: 'An ACK means the peer kernel has the bytes, not that the application read or acted on them. Application-level acknowledgements are still needed.' },
+		],
+		models: ['run-it-in-your-head', 'what-if-it-fails', 'name-the-tradeoff'],
+	},
 }

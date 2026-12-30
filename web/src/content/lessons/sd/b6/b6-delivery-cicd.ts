@@ -767,4 +767,39 @@ same build: false`,
     { title: 'DORA: software delivery performance metrics', url: 'https://dora.dev/guides/dora-metrics-four-keys/', kind: 'official' },
     { title: 'SLSA specification', url: 'https://slsa.dev/spec/v1.0/', kind: 'spec' },
   ],
+  thinking: {
+    model:
+      'A pipeline is a factory line that should produce exactly one artifact per change and then move that same sealed box from environment to environment. If what reaches production was built differently from what was tested, the tests were about something else.',
+    questions: [
+      'Is the artifact built once and promoted, or rebuilt per environment?',
+      'How is the artifact identified: an immutable digest or a tag that can move?',
+      'Which jobs really block a deploy if they fail?',
+      'How long from merge to production, and where is the slowest step?',
+      'What credentials does each stage hold, and what can a pull request from a fork do with them?',
+    ],
+    approach: [
+      'Draw the pipeline as a graph and mark which jobs are required gates for each environment.',
+      'Build once, record the digest, and promote that digest; keep environment differences in configuration.',
+      'Run fast checks (lint, unit tests, vet) on every pull request with read-only credentials.',
+      'Gate production with environment protections and least-privilege deploy credentials.',
+      'Track pipeline time and flake rate; quarantine and fix flaky tests instead of retrying them blindly.',
+    ],
+    rulesOfThumb: [
+      'One build, many deploys.',
+      'A gate that can be skipped or ignored is decoration.',
+      'Keep the main feedback loop under ten minutes or people stop waiting for it.',
+      'Flaky tests teach people to ignore red builds; treat them as bugs.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Continuous deployment means no human ever approves anything.',
+        reality: 'It means every passing change ships automatically; approval moves to code review and the quality of the gates.',
+      },
+      {
+        myth: 'Rebuilding for production with the same commit gives the same artifact.',
+        reality: 'Dependencies, base images and build tools can change between builds; only the same digest is the same artifact.',
+      },
+    ],
+    models: ['short-feedback-loops', 'reversible-decisions', 'invariants-first'],
+  },
 }

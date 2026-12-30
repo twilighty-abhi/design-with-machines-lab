@@ -6,6 +6,7 @@
  */
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
+import { renamedKey } from '../lib/storageKeys'
 
 export interface QuizRecord {
   correct: boolean
@@ -62,6 +63,24 @@ export interface ChallengeProgress {
   completedAt?: number
 }
 
+/** A story the learner has opened (Stories). Completed = reached the last step. */
+export interface StoryProgress {
+  visitedAt: number
+  completedAt?: number
+  /** Last step seen (0-based), to resume. */
+  step?: number
+}
+
+/** A practice item the learner has finished (Practice). */
+export interface PracticeRecord {
+  /** When it was last finished. */
+  at: number
+  /** Best score so far, 0–1 (first choice for incidents, right answers for drills and quick checks). */
+  score?: number
+  /** Picked the best option first time (incidents) or found every answer without a miss (spot). */
+  best?: boolean
+}
+
 export type ThemePref = 'light' | 'dark' | 'system'
 
 interface State {
@@ -69,6 +88,8 @@ interface State {
   lessons: Record<string, LessonProgress>
   projects: Record<string, ProjectProgress>
   challenges: Record<string, ChallengeProgress>
+  storiesDone: Record<string, StoryProgress>
+  practiceDone: Record<string, PracticeRecord>
   srs: Record<string, SrsCard>
   /** Active learning ms per local day, key YYYY-MM-DD. */
   activity: Record<string, number>
@@ -99,6 +120,10 @@ interface Actions {
   revealClarification(id: string, index: number): void
   toggleChallengeRubric(id: string, index: number): void
   completeChallenge(id: string, done: boolean): void
+  visitStory(id: string, step: number): void
+  completeStory(id: string): void
+  /** Record a finished practice item; keeps the best score seen. */
+  completePractice(id: string, rec: { score?: number; best?: boolean }): void
   saveDraft(key: string, code: string): void
   clearDraft(key: string): void
   setTheme(t: ThemePref): void
@@ -118,6 +143,8 @@ const initial: State = {
   lessons: {},
   projects: {},
   challenges: {},
+  storiesDone: {},
+  practiceDone: {},
   srs: {},
   activity: {},
   activeDays: {},
@@ -270,6 +297,31 @@ export const useProgress = create<State & Actions>()(
             const c = s.challenges[id] ?? blankChallenge()
             return { challenges: { ...s.challenges, [id]: { ...c, completedAt: done ? (c.completedAt ?? Date.now()) : undefined } }, activeDays: { ...s.activeDays, [dayKey()]: true } }
           }),
+        visitStory: (id, step) =>
+          set((s) => {
+            const prev = s.storiesDone?.[id]
+            if (prev && prev.step === step) return {}
+            return { storiesDone: { ...s.storiesDone, [id]: { ...prev, visitedAt: prev?.visitedAt ?? Date.now(), step } } }
+          }),
+        completeStory: (id) =>
+          set((s) => {
+            const prev = s.storiesDone?.[id]
+            if (prev?.completedAt) return {}
+            return {
+              storiesDone: { ...s.storiesDone, [id]: { ...prev, visitedAt: prev?.visitedAt ?? Date.now(), completedAt: Date.now() } },
+              activeDays: { ...s.activeDays, [dayKey()]: true },
+            }
+          }),
+        completePractice: (id, rec) =>
+          set((s) => {
+            const prev = s.practiceDone?.[id]
+            const score = rec.score === undefined ? prev?.score : Math.max(prev?.score ?? 0, rec.score)
+            const best = !!(prev?.best || rec.best) || undefined
+            return {
+              practiceDone: { ...s.practiceDone, [id]: { at: Date.now(), ...(score !== undefined ? { score } : {}), ...(best ? { best } : {}) } },
+              activeDays: { ...s.activeDays, [dayKey()]: true },
+            }
+          }),
         saveDraft: (key, code) => set((s) => ({ drafts: { ...s.drafts, [key]: code } })),
         clearDraft: (key) =>
           set((s) => {
@@ -281,20 +333,20 @@ export const useProgress = create<State & Actions>()(
         setReduceMotion: (reduceMotion) => set({ reduceMotion }),
         importData: (json) => {
           const data = JSON.parse(json)
-          if (!data || data.version !== 1 || typeof data.lessons !== 'object') throw new Error('Not a Go Academy export (version 1).')
+          if (!data || data.version !== 1 || typeof data.lessons !== 'object') throw new Error('Not a Design with Machines Lab progress export (version 1).')
           set({ ...initial, ...data })
         },
         reset: () => set({ ...initial }),
       }
     },
     {
-      name: 'go-academy:progress',
+      name: renamedKey('go-academy:progress', 'dwm-lab:progress'),
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => {
         // persist data only, not functions
-        const { version, lessons, projects, challenges, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion } = s
-        return { version, lessons, projects, challenges, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion }
+        const { version, lessons, projects, challenges, storiesDone, practiceDone, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion } = s
+        return { version, lessons, projects, challenges, storiesDone, practiceDone, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion }
       },
     },
   ),

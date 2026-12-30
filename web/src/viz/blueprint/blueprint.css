@@ -1,0 +1,48 @@
+/* Blueprints: small additions on top of Tailwind and the scene engine styles. */
+.bp-text code {
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  background: var(--surface-2);
+  padding: 0 0.3em;
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  color: var(--ink);
+  font-variant-ligatures: none;
+}
+.bp-text strong { color: var(--ink); font-weight: 600; }
+
+.bp-track-fill { transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.bp-stop { transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), background-color 0.3s, border-color 0.3s, box-shadow 0.3s; }
+.bp-track:focus-visible { outline-offset: 6px; }
+
+.bp-part { animation: bp-part-in 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes bp-part-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.bp-stage-enter { animation: bp-stage-in 0.32s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes bp-stage-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/*
+ * Clickable parts in the scene. The engine's hit API (setHits / setMarks) adds these classes;
+ * the same look as practice pages, scoped here so blueprints do not depend on practice styles.
+ */
+.bp-scene .sc-hitmode .sc-hit { cursor: pointer; }
+.bp-scene .sc-hitbox { pointer-events: none; }
+.bp-scene .sc-hit > .sc-hitbox { pointer-events: all; }
+.bp-scene .sc-ent-pos.sc-hit > .sc-ent { transition: filter 0.15s; }
+.bp-scene .sc-ent-pos.sc-hit.sc-hover > .sc-ent {
+  filter: drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 7px color-mix(in oklab, var(--accent) 70%, transparent));
+}
+.bp-scene .sc-over-pos.sc-hit.sc-hover .sc-label { fill: var(--accent-ink); text-decoration: underline; }
+.bp-scene .sc-mark .sc-mark-bg { stroke: var(--sc-edge); stroke-width: 1.3; }
+.bp-scene .sc-mark path { fill: none; stroke: #fff; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.bp-scene .sc-mark.m-focus .sc-mark-bg { fill: var(--accent); }
+.bp-scene .sc-mark.m-focus > circle:not(.sc-mark-bg) { fill: #fff; stroke: none; }
+.bp-scene .sc-ent-pos.sc-marked > .sc-ent {
+  filter: drop-shadow(0 0 2.5px var(--accent)) drop-shadow(0 0 9px color-mix(in oklab, var(--accent) 60%, transparent));
+}

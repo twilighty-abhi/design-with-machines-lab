@@ -417,4 +417,35 @@ func TestGbps(t *testing.T) {
     { title: 'Google SRE workbook: Non-Abstract Large System Design', url: 'https://sre.google/workbook/non-abstract-design/', kind: 'book' },
     { title: "Little's law", url: 'https://en.wikipedia.org/wiki/Little%27s_law', kind: 'tutorial', note: 'Relates concurrency, throughput and latency: L = λW' },
   ],
+  thinking: {
+    model:
+      'An estimate is a **chain of multiplications with the units written on every link**. You are not trying to be right; you are trying to find out which side of a decision line (one box or many, RAM or disk, CDN or not) the answer lands on, and which input would move it across.',
+    questions: [
+      'What decision is this number for, and where is the line (one primary, fits in RAM, needs a CDN)?',
+      'What are the inputs: users, actions per user, object size, read-to-write ratio, retention, replication?',
+      'Am I in bytes or bits, per day or per second, average or peak?',
+      'Does the result pass a sanity check against something I know (a disk, a NIC, a known service)?',
+      'Which assumption, if off by 10x, would flip the decision?',
+    ],
+    approach: [
+      'Write assumptions down first with units in their names (`writesPerDay`, `bytesPerObject`).',
+      'Go in a fixed order: writes per day, average QPS, peak, reads, storage per year, bandwidth, memory, servers.',
+      'Round aggressively to powers of ten (a day is about 10^5 seconds) and carry the exponents.',
+      'Multiply storage by replication and retention, and peak by a factor (often 2x to 10x) you can justify.',
+      'Say the decision each number drives, then name the one input you would measure first.',
+    ],
+    rulesOfThumb: [
+      'Network speeds are quoted in bits, storage in bytes: divide or multiply by 8 at that boundary every time.',
+      'One significant figure is usually enough; three is false precision.',
+      'If two estimates differ by less than 3x, they probably lead to the same design.',
+      'Per-server capacity is the weakest input in most estimates; replace it with a load-test number as soon as you have one.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A good estimate is close to the real number.',
+        reality: 'A good estimate lands on the right side of the decision and makes its assumptions checkable; being 2x off is usually fine.',
+      },
+    ],
+    models: ['estimate-first', 'first-principles-physics', 'find-the-bottleneck'],
+  },
 }

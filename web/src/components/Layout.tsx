@@ -4,9 +4,11 @@ import { useProgress } from '../store/progress.ts'
 import { search, useSearchCorpus, type Hit } from '../lib/search.ts'
 import { completion, dueReviews, rankOf, recommendNext, streakOf, xpOf } from '../lib/stats.ts'
 import { flatById, neighbors } from '../lib/course.ts'
+import { INSTALL_URL, STATIC_SITE } from '../lib/site.ts'
 import { Icon, type IconName } from './icons.tsx'
 import { Kbd, ProgressBar } from './ui.tsx'
 import { TEXT_SIZES, usePrefs } from './prefs.ts'
+import { Logo } from './brand/Logo.tsx'
 
 /** Navigation grouped by what the learner wants to do, not by feature name. */
 const NAV: { group: string; items: { to: string; label: string; icon: IconName; end?: boolean; keys?: string }[] }[] = [
@@ -15,12 +17,15 @@ const NAV: { group: string; items: { to: string; label: string; icon: IconName; 
     items: [
       { to: '/', label: 'Home', icon: 'home', end: true, keys: 'g h' },
       { to: '/roadmap', label: 'Roadmap', icon: 'map', keys: 'g r' },
+      { to: '/stories', label: 'Stories', icon: 'stories', keys: 'g s' },
+      { to: '/thinking', label: 'Thinking toolkit', icon: 'brain', keys: 'g t' },
       { to: '/review', label: 'Review', icon: 'review', keys: 'g v' },
     ],
   },
   {
     group: 'Practice',
     items: [
+      { to: '/practice', label: 'Practice', icon: 'target', keys: 'g x' },
       { to: '/playground', label: 'Playground', icon: 'play', keys: 'g p' },
       { to: '/projects', label: 'Projects', icon: 'build' },
       { to: '/challenges', label: 'Design challenges', icon: 'pencil' },
@@ -30,6 +35,8 @@ const NAV: { group: string; items: { to: string; label: string; icon: IconName; 
   {
     group: 'Look up',
     items: [
+      { to: '/blueprints', label: 'Blueprints', icon: 'blueprint', keys: 'g b' },
+      { to: '/cheatsheets', label: 'Cheatsheets', icon: 'sheet', keys: 'g c' },
       { to: '/glossary', label: 'Glossary', icon: 'book', keys: 'g g' },
       { to: '/reference', label: 'Quick reference', icon: 'list' },
       { to: '/lab', label: 'Visual gallery', icon: 'eye' },
@@ -51,7 +58,7 @@ function useThemeEffect() {
   useEffect(() => { document.documentElement.classList.toggle('reduce-motion', reduce) }, [reduce])
 }
 
-const kindLabel: Record<Hit['kind'], string> = { challenge: 'Challenge', lab: 'Lab', lesson: 'Lesson', planned: 'Planned', module: 'Module', level: 'Level', project: 'Project', glossary: 'Term', reference: 'Reference', exercise: 'Exercise' }
+const kindLabel: Record<Hit['kind'], string> = { challenge: 'Challenge', lab: 'Lab', lesson: 'Lesson', planned: 'Planned', module: 'Module', level: 'Level', project: 'Project', glossary: 'Term', reference: 'Reference', exercise: 'Exercise', story: 'Story', practice: 'Practice', blueprint: 'Blueprint', cheatsheet: 'Sheet' }
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [q, setQ] = useState('')
@@ -290,9 +297,9 @@ export function Layout({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-2 px-3 sm:px-4">
           <button type="button" className={iconBtn + ' lg:hidden'} aria-label="Open menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Icon name="menu" size={20} /></button>
-          <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight text-ink lg:w-[13.5rem]">
-            <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-[0.6rem] bg-accent font-mono text-[0.8125rem] font-bold text-on-accent">Go</span>
-            <span className="hidden sm:inline">Go Academy</span>
+          <Link to="/" aria-label="Design with Machines Lab: home" className="flex items-center gap-2 font-semibold tracking-tight text-ink lg:w-[13.5rem]">
+            <Logo size={32} wordmarkClassName="hidden text-sm md:inline" />
+            <span aria-hidden className="hidden sm:inline md:hidden">DwM Lab</span>
           </Link>
           <button type="button" onClick={() => setPalette(true)} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-left text-sm text-ink-3 shadow-card hover:border-ink-3/40 sm:max-w-md" aria-label="Search (Ctrl+K)">
             <Icon name="search" size={16} /><span className="truncate">Search lessons, terms, syntax…</span>
@@ -334,7 +341,14 @@ export function Layout({ children }: { children: ReactNode }) {
             <aside className="h-full w-72 max-w-[85vw] overflow-y-auto border-r border-line bg-bg px-3 py-4 shadow-pop" onClick={(e) => e.stopPropagation()}>{nav}</aside>
           </div>
         )}
-        <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-8">{children}</main>
+        <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-8">
+          {STATIC_SITE && (
+            <p className="mb-6 rounded-lg border border-line bg-surface-2/60 px-3 py-2 text-sm text-ink-2">
+              You're on the web version: lessons, labs and quizzes work, but Go code doesn't run here. <a href={INSTALL_URL} target="_blank" rel="noreferrer" className="font-medium text-accent-ink hover:underline">Install Design with Machines Lab ↗</a> to run code and check exercises.
+            </p>
+          )}
+          {children}
+        </main>
       </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
       <ShortcutsDialog open={help} onClose={() => setHelp(false)} />

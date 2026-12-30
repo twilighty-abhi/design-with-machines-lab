@@ -7,9 +7,11 @@ import { createRoot } from 'react-dom/client'
 import type { ArchDesign } from '../../types/viz.ts'
 import { Diagram, resolveCssVars } from './Diagram.tsx'
 import { bounds, parseDesign } from './model.ts'
+import { renamedKey } from '../../lib/storageKeys.ts'
 
-export const storageKeyFor = (k: string) => `go-academy:arch:${k}`
-const LIB_KEY = 'go-academy:arch-library'
+// Keys moved from the old `go-academy:` prefix; renamedKey copies saved designs over once.
+export const storageKeyFor = (k: string) => renamedKey(`go-academy:arch:${k}`, `dwm-lab:arch:${k}`)
+const LIB_KEY = renamedKey('go-academy:arch-library', 'dwm-lab:arch-library')
 
 export interface LibItem { id: string; name: string; updated: number; design: ArchDesign }
 

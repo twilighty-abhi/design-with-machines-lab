@@ -535,4 +535,31 @@ func TestEffectiveErrors(t *testing.T) {
     { title: 'Lightweight Architecture Decision Records (Thoughtworks Radar)', url: 'https://www.thoughtworks.com/radar/techniques/lightweight-architecture-decision-records', kind: 'blog' },
     { title: 'Architecture decision record examples and templates', url: 'https://github.com/joelparkerhenderson/architecture-decision-record', kind: 'repo' },
   ],
+  thinking: {
+    model: 'An ADR is a letter to a future engineer who will want to undo your decision. Its job is to let them judge whether the reasons still hold, so the context and the costs matter more than the choice itself.',
+    questions: [
+      'Would someone in a year reasonably ask "why did we do it this way?" about this choice?',
+      'Is the decision expensive to reverse, or does it constrain other teams?',
+      'What forces made this the right choice now, and which of them could change?',
+      'What did we give up, and what will hurt because of this decision?',
+      'Which earlier decision does this replace, and is that link recorded both ways?',
+    ],
+    approach: [
+      'Decide whether it deserves an ADR: hard to reverse, cross-cutting, or surprising to a newcomer.',
+      'Write the context as facts and constraints at the time, including the options you rejected and why.',
+      'State the decision in one or two active sentences.',
+      'List consequences honestly, with at least one cost or risk, and what signal would make you revisit it.',
+      'Open it as a pull request so review is the discussion; once accepted, change it only by writing a new ADR that supersedes it.',
+    ],
+    rulesOfThumb: [
+      'If writing the consequences reveals no downside, you have not finished thinking.',
+      'One page is enough; a long ADR usually hides two decisions.',
+      'Write the ADR before or during the change, not after; afterwards it turns into a justification.',
+      'Small, easy-to-reverse choices do not need one; a code comment or commit message is enough.',
+    ],
+    misconceptions: [
+      { myth: 'An ADR must be kept up to date with the current architecture.', reality: 'An accepted ADR is a historical record; when the decision changes, you write a new one and mark the old one superseded.' },
+    ],
+    models: ['reversible-decisions', 'name-the-tradeoff', 'explain-it-simply'],
+  },
 }

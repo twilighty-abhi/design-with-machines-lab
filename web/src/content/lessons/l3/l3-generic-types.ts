@@ -577,4 +577,33 @@ func TestUnion(t *testing.T) {
     { title: 'Go 1.24 release notes (generic type aliases)', url: 'https://go.dev/doc/go1.24', kind: 'official' },
   ],
   glossary: ['type-parameter', 'instantiation', 'zero-value', 'pointer-receiver', 'comparable', 'type-alias', 'type-set'],
+  thinking: {
+    model:
+      'A generic type is a **type factory**: `Stack[T]` is not a type until you feed it a type argument, and `Stack[int]` and `Stack[string]` are then as different as two hand-written types. The constraint belongs to the factory, so every method lives with the same promise about `T`.',
+    questions: [
+      'What is the weakest constraint that every method of this type needs?',
+      'Will callers write the type arguments, or should a generic constructor infer them?',
+      'What does each method return when there is nothing to return: a zero `T` plus a bool or error?',
+      'Is the zero value of the type usable, or does it need a constructor (for example to make a map)?',
+    ],
+    approach: [
+      'Write the concrete type for one element type, then turn the element type into `T`.',
+      'Pick the constraint from the most demanding method (`comparable` for map keys, `cmp.Ordered` for sorting).',
+      'Repeat only the parameter names in receivers: `func (s *Stack[T]) Push(v T)`.',
+      'Return `var zero T` with an `ok` flag for "nothing here" cases.',
+      'Add a `New...` function so type arguments can be inferred, and make the zero value safe where you can.',
+    ],
+    rulesOfThumb: [
+      'If one method needs a stricter constraint than the rest, it probably belongs in a separate generic function.',
+      '`nil` is not a value of an arbitrary `T`; `var zero T` always is.',
+      'Type arguments of generic types are never inferred from a composite literal; constructors fix that.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A `Stack[any]` is as good as a `Stack[T]`.',
+        reality: '`Stack[any]` accepts mixed types and forces assertions on the way out; `Stack[T]` keeps one element type checked by the compiler.',
+      },
+    ],
+    models: ['zero-value-useful', 'invariants-first', 'small-interfaces'],
+  },
 }

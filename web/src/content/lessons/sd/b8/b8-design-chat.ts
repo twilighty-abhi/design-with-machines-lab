@@ -623,4 +623,39 @@ func TestConcurrentSenders(t *testing.T) {
     { title: 'Discord: How Discord Stores Trillions of Messages', url: 'https://discord.com/blog/how-discord-stores-trillions-of-messages', kind: 'blog' },
     { title: 'Slack Engineering: Real-time Messaging', url: 'https://slack.engineering/real-time-messaging/', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'Chat is a **per-conversation append-only log plus a doorbell**. The log (durable, sequence-numbered) is the truth; pushing over a WebSocket is just a doorbell that says "there is more". If a client can always ask "give me everything after N", lost pushes, reconnects and offline weeks all become the same easy case.',
+    questions: [
+      'What are the guarantees: ordering within a conversation, no loss, no duplicates, delivery within how long?',
+      'How many concurrent connections at peak, and how many gateways does that need?',
+      'At what point is a message acknowledged to the sender: before or after it is durable?',
+      'Who assigns the order, and what makes a retried send harmless?',
+      'How does a client that was offline or switched networks catch up?',
+    ],
+    approach: [
+      'Size concurrent connections and messages per second; let connection count size the gateway tier and message rate size storage.',
+      'Keep gateways thin: hold sockets, authenticate, forward; put logic in a chat service behind them.',
+      'In the chat service, assign a per-conversation sequence number, store the message, then acknowledge.',
+      'Make sends idempotent with a client message id, and make clients sync by cursor after every reconnect.',
+      'Route pushes through a registry of user to gateway, and switch very large groups from push to pull.',
+    ],
+    rulesOfThumb: [
+      'Never acknowledge a message the system could still lose.',
+      'Order by a server-assigned sequence per conversation, never by client clocks.',
+      'A slow client must not slow the others: give each connection a bounded outbound buffer and drop or disconnect when it fills.',
+      'Presence is soft state with a TTL; it is fine for it to be a few seconds wrong.',
+    ],
+    misconceptions: [
+      {
+        myth: 'WebSocket delivery is the delivery guarantee.',
+        reality: 'Pushes can be lost at any time. The guarantee comes from the durable log and cursor-based sync.',
+      },
+      {
+        myth: 'Chat needs global ordering of all messages.',
+        reality: 'Users only see order within a conversation, so ordering per conversation is enough and scales far better.',
+      },
+    ],
+    models: ['everything-is-a-queue', 'assume-it-happens-twice', 'where-is-the-state'],
+  },
 }

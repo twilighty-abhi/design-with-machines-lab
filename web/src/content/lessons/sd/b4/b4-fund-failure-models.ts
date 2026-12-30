@@ -454,4 +454,31 @@ func TestInsufficientNotRecorded(t *testing.T) {
     { title: 'Raft paper (stable-storage rules in figure 2)', url: 'https://raft.github.io/raft.pdf', kind: 'spec' },
     { title: 'Designing Data-Intensive Applications (Kleppmann), chapter 8', url: 'https://dataintensive.net/', kind: 'book' },
   ],
+  thinking: {
+    model: 'When you send a request and hear nothing back, you are holding a sealed envelope: inside is "never arrived", "server crashed", "server is slow" or "it worked, the reply got lost", and you cannot open it. Design every action so that guessing wrong is harmless.',
+    questions: [
+      'Which failure model does this design assume: crash-stop, crash-recovery, omission, timing or Byzantine?',
+      'After a timeout, what are all the possible states on the other side?',
+      'If the client retries, does the operation happen twice?',
+      'Is the request id stored in the same transaction as the effect it guards?',
+      'When a node is suspected dead, what stops it doing harm if it is actually alive?',
+    ],
+    approach: [
+      'Name the failure model explicitly; most real services assume crash-recovery with partial synchrony.',
+      'For each remote call, list the outcomes behind a timeout and decide how the caller resolves each.',
+      'Make mutating calls idempotent with a client-generated request id, reused on every retry.',
+      'Store the id and the effect atomically, and return the stored result for a repeated id.',
+      'Treat failure detection as suspicion, and fence a suspected node before acting on it.',
+    ],
+    rulesOfThumb: [
+      'A timeout means unknown, never "it failed".',
+      'Retry only operations that are idempotent or protected by a request id.',
+      'Safety must hold no matter how slow the network is; liveness can wait for it to behave.',
+      'Byzantine tolerance is rarely needed inside one organisation; crash-recovery plus checksums covers most bugs.',
+    ],
+    misconceptions: [
+      { myth: 'If a server stopped sending heartbeats, it is dead.', reality: 'It might be paused, partitioned or overloaded and still acting; another node taking over without fencing gives you two leaders.' },
+    ],
+    models: ['what-if-it-fails', 'assume-it-happens-twice'],
+  },
 }

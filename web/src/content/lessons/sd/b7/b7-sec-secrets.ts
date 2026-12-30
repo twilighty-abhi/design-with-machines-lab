@@ -591,4 +591,35 @@ main.Secret{v:"hunter2"}`,
     { title: 'Go: package crypto/cipher', url: 'https://pkg.go.dev/crypto/cipher', kind: 'package' },
   ],
   glossary: ['sd-secrets-management', 'sd-k8s-secret', 'sd-least-privilege', 'sd-envelope-encryption'],
+  thinking: {
+    model:
+      'Treat every secret as **already leaked, just not yet noticed**. The design goal is not perfect hiding; it is that any one secret is narrow in scope, short in life, logged when used, and cheap to replace. If rotating a secret is scary, it is already a liability.',
+    questions: [
+      'What does this secret unlock, and could it be narrower or replaced by workload identity entirely?',
+      'Every place it has ever been: Git history, images, CI logs, env dumps, crash reports?',
+      'How does it reach the process, and who else on the machine or cluster can read it there?',
+      'How would we rotate it today, and does that need a deploy or downtime?',
+      'Would we know if it were used from somewhere unexpected?',
+    ],
+    approach: [
+      'Inventory secrets with owner, scope, consumers and last rotation date.',
+      'Move each into a secret store with per-secret access control and an audit log; anything that touched Git or an image gets rotated, not just deleted.',
+      'Deliver it by mounted file or store API using the workload\'s identity, and give it a Go type that redacts itself in logs.',
+      'Make rotation routine: support two valid versions at once, reload without restart, prefer short-lived dynamic credentials.',
+      'For bulk data, use envelope encryption so the master key never leaves the KMS and key rotation re-wraps only data keys.',
+    ],
+    rulesOfThumb: [
+      'Deleting a leaked secret from the repo does nothing; history, forks and caches keep it. Rotate.',
+      'base64 is an encoding; a Kubernetes Secret is plaintext to anyone who can read it unless encryption at rest and RBAC say otherwise.',
+      'Environment variables are fine for small setups, but they leak into child processes and debug output and need a restart to change.',
+      'A credential that expires in an hour needs far less protection than one that lives for years.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Encrypting the secret in the repo makes it safe to commit.',
+        reality: 'You have moved the problem to the decryption key. It can work (sealed secrets, SOPS) only if that key is properly managed and rotatable.',
+      },
+    ],
+    models: ['blast-radius', 'think-like-an-attacker', 'what-if-it-fails'],
+  },
 }

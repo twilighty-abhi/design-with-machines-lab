@@ -402,4 +402,32 @@ func TestParallelMapEmpty(t *testing.T) {
     { title: 'Package sync: WaitGroup', url: 'https://pkg.go.dev/sync#WaitGroup', kind: 'package' },
   ],
   glossary: ['worker-pool', 'waitgroup', 'channel-direction', 'close-channel', 'deadlock', 'semaphore', 'buffered-channel'],
+  thinking: {
+    model: 'A worker pool is a fixed crew pulling from one job queue: N goroutines range over `jobs`, send to `results`, and a separate closer waits for the whole crew before closing `results`. N, not the size of the input, sets how much runs at once.',
+    questions: [
+      'Is the work CPU-bound or I/O-bound, and therefore what should N be?',
+      'Who closes `jobs` (the producer) and who closes `results` (after every worker is done)?',
+      'Is someone reading results while workers run, so their sends cannot block?',
+      'Does the caller need results in input order?',
+    ],
+    approach: [
+      'Start N workers that range over jobs and send to results.',
+      'Feed jobs from a producer that closes jobs when it runs out.',
+      'Start a closer goroutine: `wg.Wait()`, then `close(results)`.',
+      'Consume results in the caller; carry the input index if order matters.',
+      "Choose N from the bottleneck: CPU count for CPU work, the downstream's limit for I/O work.",
+    ],
+    rulesOfThumb: [
+      'Never close results from a worker; the one that finishes last cannot know it is last.',
+      'Calling `wg.Wait()` before reading results deadlocks once results fills; wait in a separate goroutine.',
+      'For CPU-bound work, more workers than GOMAXPROCS adds overhead, not speed.',
+    ],
+    misconceptions: [
+      {
+        myth: 'One goroutine per job is always fine because goroutines are cheap.',
+        reality: 'The goroutines are cheap; what they hit (memory, sockets, a database) is not. A pool caps the load on the downstream.',
+      },
+    ],
+    models: ['find-the-bottleneck', 'everything-is-a-queue', 'one-owner-per-resource'],
+  },
 }

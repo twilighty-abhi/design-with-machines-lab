@@ -355,4 +355,29 @@ func TestMidpointAllocs(t *testing.T) {
     { title: 'testing.AllocsPerRun', url: 'https://pkg.go.dev/testing#AllocsPerRun', kind: 'package' },
   ],
   glossary: ['stack-allocation', 'heap-allocation', 'goroutine-stack', 'escape-analysis', 'allocation'],
+  thinking: {
+    model: 'The spec only promises that a variable lives as long as something can reach it. Where it lives is the compiler\'s choice: on the goroutine\'s stack if it provably dies with the call, on the heap otherwise, where the garbage collector must later find and free it.',
+    questions: [
+      'Can anything still reference this variable after the function returns?',
+      'Is this question about language semantics (always safe) or about performance (stack versus heap)?',
+      'Does this function run often enough that its allocations matter?',
+      'How many allocations does it make per call, measured rather than guessed?',
+    ],
+    approach: [
+      'Write the code for clarity first; returning a pointer to a local is always correct in Go.',
+      'If the function is hot, measure allocations per call with testing.AllocsPerRun or -benchmem.',
+      'If the count is higher than expected, ask which values outlive the call and why.',
+      'Try returning values instead of pointers, or letting the caller supply the destination, and measure again.',
+    ],
+    rulesOfThumb: [
+      'Allocation sites, not syntax, decide cost: new(T), &T{} and var x T can each end up on either the stack or the heap.',
+      'Small values returned by value are usually cheaper than pointers to them.',
+      'Heap allocation costs twice: once in the allocator, and again as GC work proportional to what stays live.',
+      'Do not reshape code for the stack until a profile says that function\'s allocations matter.',
+    ],
+    misconceptions: [
+      { myth: 'Returning &local is a dangling pointer bug, as in C.', reality: 'In Go the compiler moves that variable to the heap; it is safe by definition.' },
+    ],
+    models: ['measure-before-optimizing', 'run-it-in-your-head'],
+  },
 }

@@ -140,6 +140,7 @@ export default function Ingress() {
 
   return (
     <Scenario
+      packets
       title="Ingress: host and path routing with TLS"
       intro={<>An <b>Ingress</b> is just a set of routing rules stored in the API. An <b>ingress controller</b> (a reverse proxy running in the cluster) watches those rules and does the work: terminate TLS, match host and path, proxy to a Service. Type or pick a URL.</>}
       toolbar={<Seg hideLabel label="pathType of /api" value={apiType} onChange={(v) => { setApiType(v); st.reset() }} options={[{ value: 'Prefix', label: '/api: Prefix' }, { value: 'Exact', label: '/api: Exact' }]} />}
@@ -166,7 +167,7 @@ export default function Ingress() {
           <div className="grid gap-2 @lg:grid-cols-[9rem_minmax(0,1fr)_9rem] @lg:items-center">
             <NodeBox kind="req" title="client" sub={r ? `${r.https ? 'https' : 'http'} → ${r.host}` : '—'} active={cur.at === 'client'} />
             <Region label="ingress controller (e.g. a Gateway/Ingress implementation)" tone="network">
-              <NodeBox kind="network" title={`LB ${LB} → controller Pods`} sub="watches Ingress objects, proxies traffic" active={cur.at === 'ctrl'} status={r && r.https ? (certOk ? <Tag tone="ok">TLS ok</Tag> : <Tag tone="warn">default cert</Tag>) : <Tag tone="warn" icon="!">no TLS</Tag>}>
+              <NodeBox kind="network" title={`LB ${LB} → controller Pods`} sub="watches Ingress objects, proxies traffic" active={cur.at === 'ctrl'} blocked={cur.at === 'ctrl' && cur.tone === 'err'} status={r && r.https ? (certOk ? <Tag tone="ok">TLS ok</Tag> : <Tag tone="warn">default cert</Tag>) : <Tag tone="warn" icon="!">no TLS</Tag>}>
                 <ul className="space-y-0.5 font-mono text-[11px]" aria-label="Rules">
                   {rules(apiType).map((rl) => {
                     const hit = r?.rule === undefined ? false : r.rule.host === rl.host && r.rule.path === rl.path

@@ -388,4 +388,29 @@ func TestEventFields(t *testing.T) {
     { title: 'fieldalignment analyzer', url: 'https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/fieldalignment', kind: 'package' },
   ],
   glossary: ['struct-padding', 'unsafe', 'struct', 'comparable'],
+  thinking: {
+    model: 'A struct is its fields laid out in declaration order, each placed at the next offset that suits its alignment, with gaps filled by padding. Field order is a size decision you make every time you write a struct, whether you notice or not.',
+    questions: [
+      'What is the size, alignment and offset of each field on the target platform?',
+      'Where is the padding, and would reordering remove it?',
+      'How many of these values exist at once: a few, or millions in a slice?',
+      'Does this layout have to match something external (a file format, C struct, wire protocol)?',
+    ],
+    approach: [
+      'Print unsafe.Sizeof, Alignof and Offsetof for the struct, or run the fieldalignment analyzer.',
+      'Mark the gaps between fields and at the end.',
+      'If the type is numerous or hot, reorder fields from largest to smallest alignment and measure the new size.',
+      'Keep logical grouping for types that are few or that mirror an external layout; document why.',
+    ],
+    rulesOfThumb: [
+      'Ordering fields by decreasing alignment usually gives the smallest struct.',
+      'Shrinking a struct matters when there are many of them; for a config type, readability wins.',
+      'Sizes differ between 32-bit and 64-bit targets because int, uintptr and pointers change width.',
+      'Never reorder a struct used with unsafe, cgo or binary encoding that depends on its layout.',
+    ],
+    misconceptions: [
+      { myth: 'The compiler reorders fields to remove padding.', reality: 'Go keeps fields in declaration order; packing them well is your job.' },
+    ],
+    models: ['first-principles-physics', 'estimate-first'],
+  },
 }

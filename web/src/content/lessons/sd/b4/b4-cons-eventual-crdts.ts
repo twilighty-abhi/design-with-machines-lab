@@ -562,4 +562,31 @@ func TestConvergence(t *testing.T) {
     { title: 'Vogels: Eventually Consistent', url: 'https://www.allthingsdistributed.com/2008/12/eventually_consistent.html', kind: 'blog' },
     { title: 'Patterns of Distributed Systems: Version Vector', url: 'https://martinfowler.com/articles/patterns-of-distributed-systems/version-vector.html', kind: 'blog' },
   ],
+  thinking: {
+    model: 'Replicas that accept writes independently are like several people editing their own copy of a shopping list offline. When they meet, they must merge without asking anyone; a CRDT is a data type whose merge gives the same answer whatever the order or how many times you do it.',
+    questions: [
+      'Can two replicas accept writes to the same item without seeing each other\'s?',
+      'When they conflict, do we pick one (LWW), keep both (siblings), or merge (CRDT)?',
+      'Which write would last-writer-wins silently throw away, and would anyone notice?',
+      'Is my merge commutative, associative and idempotent?',
+      'Is there an invariant (no overselling, balance never below zero) that a merge cannot protect?',
+    ],
+    approach: [
+      'Identify the data that can be written concurrently and how conflicts will be detected (version vectors, not timestamps).',
+      'For each data type, choose a resolution and write down what it loses.',
+      'Where merging fits, pick a CRDT that matches the semantics: counters, sets with add-wins or remove-wins, registers.',
+      'Test convergence: apply the same operations in different orders and with duplicates, and check every replica ends equal.',
+      'Route operations that guard a global invariant through coordination, such as a single owner, a consensus group or escrowed quotas.',
+    ],
+    rulesOfThumb: [
+      'LWW is fine when losing a concurrent update is harmless (a profile photo); it is wrong for counters and carts.',
+      'A replica only ever increments its own entry in a counter; merge takes the maximum per entry.',
+      'Each CRDT has metadata that grows, such as tombstones or per-replica entries; plan for garbage collection.',
+      'If the rule is "never below zero", you need coordination, not a cleverer merge.',
+    ],
+    misconceptions: [
+      { myth: 'Eventual consistency means replicas will agree on the right value.', reality: 'It only promises they converge; with LWW they may converge on a value that lost acknowledged writes.' },
+    ],
+    models: ['coordination-is-expensive', 'invariants-first', 'clocks-lie'],
+  },
 }

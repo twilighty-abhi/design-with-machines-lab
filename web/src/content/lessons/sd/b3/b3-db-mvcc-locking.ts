@@ -650,4 +650,31 @@ func TestHasCycle(t *testing.T) {
     { title: 'PostgreSQL: Routine vacuuming (and wraparound)', url: 'https://www.postgresql.org/docs/current/routine-vacuuming.html', kind: 'official' },
     { title: 'PostgreSQL: Database page and tuple layout (t_xmin, t_xmax)', url: 'https://www.postgresql.org/docs/current/storage-page-layout.html', kind: 'official' },
   ],
+	thinking: {
+		model: 'MVCC never overwrites a row; it writes a new version and stamps each version with who created it and who ended it. Every transaction carries a photo of which transactions had finished when it started, and sees only the versions that photo allows. Old versions pile up until no photo still needs them.',
+		questions: [
+			'Which snapshot is this read using, and when was it taken?',
+			'Is something holding an old snapshot open (a long transaction, an idle-in-transaction session) and blocking cleanup?',
+			'Is this code expecting a plain SELECT to lock rows, when only writes and `FOR UPDATE` do?',
+			'In what order do concurrent transactions take their row locks, and could two orders form a cycle?',
+			'Should a waiting worker block, fail fast (`NOWAIT`) or skip the row (`SKIP LOCKED`)?',
+		],
+		approach: [
+			'For a visibility question, list the row versions with their creating and deleting transaction ids and apply the snapshot rule to each.',
+			'For a blocking question, look at `pg_locks` and `pg_stat_activity` to see who waits on whom.',
+			'For bloat, find the oldest open transaction or replication slot holding back the cleanup horizon.',
+			'For deadlocks, sort the resources each transaction locks into one global order (for example by primary key) and lock in that order.',
+			'Keep slow work (network calls, user waits) outside the transaction.',
+		],
+		rulesOfThumb: [
+			'Readers never block writers and writers never block readers; writers do block other writers on the same row.',
+			'A transaction left open for hours causes table bloat everywhere, not only on the tables it touched.',
+			'Lock rows in a fixed order (such as ascending id) and most deadlocks disappear; retry on 40P01 for the rest.',
+			'`SELECT ... FOR UPDATE SKIP LOCKED` is the standard way to build a job queue on PostgreSQL.',
+		],
+		misconceptions: [
+			{ myth: 'An UPDATE changes the row in place.', reality: 'In PostgreSQL it writes a new row version and marks the old one dead; VACUUM reclaims the space later, once no snapshot needs it.' },
+		],
+		models: ['run-it-in-your-head', 'where-is-the-state', 'coordination-is-expensive'],
+	},
 }

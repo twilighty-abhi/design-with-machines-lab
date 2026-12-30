@@ -433,4 +433,34 @@ func TestBuildPatchEmpty(t *testing.T) {
     { title: 'OWASP SQL Injection Prevention Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html', kind: 'official' },
     { title: 'PostgreSQL docs: Extended query protocol', url: 'https://www.postgresql.org/docs/current/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'A query has two parts that must never mix: the SQL text, which is code you wrote, and the arguments, which are data from strangers. Placeholders keep data in its own channel so the database can never mistake it for code.',
+    questions: [
+      'Which parts of this query are fixed code, and which come from the user?',
+      'Is any user value being glued into the SQL string?',
+      'If a part must vary (a column, a sort direction), is it chosen from a fixed allow-list?',
+      'Should unmatched rows disappear (INNER) or appear with NULLs (LEFT)?',
+      'How many queries does this endpoint run for a page of 50 items?',
+    ],
+    approach: [
+      'Write the query with placeholders first, then pass values as arguments.',
+      'For dynamic parts, map user input to a fixed set of SQL fragments in Go and reject anything else.',
+      'Decide the join type by asking what the result should show for a parent with no children.',
+      'Count queries per request (logs or a test hook); if it grows with the page size, batch with a join or ANY($1).',
+      'Run the query by hand on realistic data and check the row count and plan.',
+    ],
+    rulesOfThumb: [
+      'If you see fmt.Sprintf near SQL, stop and look for user input.',
+      'Placeholders are for values only; identifiers and keywords need an allow-list.',
+      'One query per list, not one per row.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Escaping quotes in user input is enough to prevent injection.',
+        reality: 'Hand escaping misses edge cases (encodings, numeric contexts); placeholders send data separately so there is nothing to escape.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'boundaries-and-contracts', 'measure-before-optimizing'],
+  },
 }

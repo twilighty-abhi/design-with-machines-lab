@@ -191,7 +191,7 @@ export function GoCode({ code, hl = [], label, className }: { code: string; hl?:
         {lines.map((l, i) => {
           const on = hl.includes(i + 1)
           return (
-            <div key={i} className={cx('px-3', on && 'bg-accent-soft shadow-[inset_3px_0_0_var(--accent)]')}>
+            <div key={i} className={cx('px-3 transition-[background-color,box-shadow] duration-300', on && 'bg-accent-soft shadow-[inset_3px_0_0_var(--accent)]')}>
               {on && <span className="sr-only">(current) </span>}
               {l ? highlight(l) : ' '}
             </div>

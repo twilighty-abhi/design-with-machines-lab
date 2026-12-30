@@ -486,4 +486,31 @@ func TestServers(t *testing.T) {
     { title: 'roadmap.sh: System Design', url: 'https://roadmap.sh/system-design', kind: 'tutorial' },
     { title: 'System Design (Karan Pratap Singh)', url: 'https://github.com/karanpratapsingh/system-design', kind: 'repo' },
   ],
+	thinking: {
+		model: 'A system design is a chain of justified decisions: each component exists because a requirement or a number demanded it. Work from the outside in (what users need, how much, how fast) and only then draw boxes, so every box can answer "why are you here?"',
+		questions: [
+			'What must the system do, for whom, and what is explicitly out of scope?',
+			'What are the scale, latency, availability and consistency targets, as numbers?',
+			'What is the read-to-write ratio and the peak load, and what do they rule out?',
+			'Which part is hardest or riskiest, and deserves the deep dive?',
+			'What fails first under load or when a component dies, and what would change my design?',
+		],
+		approach: [
+			'Pin down functional and non-functional requirements, and write the out-of-scope list.',
+			'Estimate QPS (average and peak), storage, bandwidth and cache size, and write the decision each number drives.',
+			'Define the API and the data model, then the simplest high-level design that meets them.',
+			'Deep-dive the hardest parts, then walk through bottlenecks and failure scenarios.',
+			'Close with the trade-offs made and the signals that would make you revisit them.',
+		],
+		rulesOfThumb: [
+			'If a number does not change a decision, you did not need to compute it.',
+			'Start with one database and one service; add a cache, queue or shard only when a number or requirement calls for it.',
+			'Spend the most time on the part that is unique to this problem, not on the load balancer every design has.',
+			'Say your assumptions out loud; a wrong assumption stated is easy to fix, a hidden one is not.',
+		],
+		misconceptions: [
+			{ myth: 'A good design uses the most scalable technology available.', reality: 'A good design is the simplest one that meets stated requirements, with a clear path to grow when the numbers change.' },
+		],
+		models: ['estimate-first', 'name-the-tradeoff', 'simplest-thing-then-evolve'],
+	},
 }

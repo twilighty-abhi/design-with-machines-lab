@@ -435,4 +435,38 @@ func TestStateCounts(t *testing.T) {
     { title: 'runtime/trace: FlightRecorder', url: 'https://pkg.go.dev/runtime/trace#FlightRecorder', kind: 'package' },
     { title: 'Profiling Go Programs', url: 'https://go.dev/blog/pprof', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'A misbehaving process is a crime scene: the evidence (stuck goroutines, a growing heap, the last seconds of scheduling) exists only while it runs. Collect first, restart second, and pick the tool by the question: what is everyone waiting on (goroutine dump), where does time go (CPU profile), where does memory go (heap profile), what just happened (flight recorder).',
+    questions: [
+      'Can I take this instance out of rotation and keep it alive while I collect evidence?',
+      'Is the symptom stuck (goroutines), slow (CPU, block, mutex), growing (heap, goroutine count) or intermittent (execution trace)?',
+      'What are most goroutines waiting on, and for how long?',
+      'Is pprof reachable only on an internal port?',
+      'What should be captured automatically next time, before anyone notices?',
+    ],
+    approach: [
+      'Remove the bad instance from load balancing without killing it.',
+      'Grab a goroutine dump (`debug=2`), a heap profile and a 30-second CPU profile.',
+      'Group goroutines by stack and wait reason, and look for the biggest pile and how long it has waited.',
+      'Compare with a healthy instance or an earlier profile (`pprof -base`).',
+      'Then restart or roll back, and add a trigger that snapshots the flight recorder next time.',
+    ],
+    rulesOfThumb: [
+      'Thousands of goroutines with the same stack, waiting for minutes, means a leak or a stuck dependency.',
+      'A heap profile shows what is live now; compare two snapshots taken over time to find growth.',
+      'Never expose pprof on the public listener; it leaks internals and lets anyone make the process do expensive work.',
+    ],
+    misconceptions: [
+      {
+        myth: 'If the service were deadlocked, Go would crash with "all goroutines are asleep".',
+        reality: 'That fires only when no goroutine can run at all. A server always has an accept loop and timers, so a partial deadlock just hangs silently.',
+      },
+      {
+        myth: 'Profiling in production is too risky.',
+        reality: 'pprof\'s sampling profilers are designed for production use with low overhead; the risk is exposing the endpoint, not using it.',
+      },
+    ],
+    models: ['measure-before-optimizing', 'find-the-bottleneck'],
+  },
 }

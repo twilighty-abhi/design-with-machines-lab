@@ -549,4 +549,31 @@ func TestNoQuorum(t *testing.T) {
     { title: 'Amazon Dynamo paper (SOSP 2007)', url: 'https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf', kind: 'spec' },
     { title: 'PostgreSQL: Log-shipping standby servers (streaming and synchronous replication)', url: 'https://www.postgresql.org/docs/current/warm-standby.html', kind: 'official' },
   ],
+	thinking: {
+		model: 'Replication is about who is allowed to say yes to a write. With one leader, one node decides and others copy; with quorums, enough nodes must agree that any read group and any write group always share at least one member. Every hazard (lost writes, split brain, conflicts) comes from two nodes both believing they may say yes.',
+		questions: [
+			'Who may accept a write: one leader, several leaders, or any replica?',
+			'When the leader looks dead, how do we know it is not just slow, and what stops it from accepting writes after a new leader exists?',
+			'Do W and R overlap (W + R > N), and what happens when fewer than W nodes are reachable?',
+			'When a write times out, did it fail or succeed somewhere? How does the system find out?',
+			'How do stale replicas catch up: read repair, hinted handoff, anti-entropy?',
+		],
+		approach: [
+			'Choose the topology from the write pattern: single leader by default, multi-leader for multi-region writes, leaderless for high write availability.',
+			'For failover, define detection timeout, promotion rule (most up-to-date follower) and fencing (generation numbers checked by storage).',
+			'For quorums, pick N, W and R from the latency and durability you need, and decide how conflicting versions are resolved.',
+			'Treat a timeout as "unknown", make writes idempotent, and let reads pick the newest version they see.',
+			'Test with partitions and paused nodes, not only crashed ones.',
+		],
+		rulesOfThumb: [
+			'A common choice is N = 3 with W = 2 and R = 2: tolerates one slow or dead replica on both reads and writes.',
+			'Without fencing, a paused old leader that wakes up will corrupt data; a generation number on every write stops it.',
+			'Asynchronous followers make failover lossy; synchronous ones make writes wait for the slowest of them.',
+			'A quorum read must return the newest version among the replies, not the first reply.',
+		],
+		misconceptions: [
+			{ myth: 'W + R > N makes a leaderless store linearizable.', reality: 'Overlap guarantees you see the latest successful write, but concurrent writes, partially failed writes and sloppy quorums can still produce anomalies.' },
+		],
+		models: ['what-if-it-fails', 'coordination-is-expensive', 'clocks-lie'],
+	},
 }

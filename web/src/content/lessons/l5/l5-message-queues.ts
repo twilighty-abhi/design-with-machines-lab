@@ -515,4 +515,34 @@ func TestZeroValueConsumerWorks(t *testing.T) {
     { title: 'Amazon SQS: visibility timeout', url: 'https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html', kind: 'official' },
     { title: 'RabbitMQ: Consumer acknowledgements and publisher confirms', url: 'https://www.rabbitmq.com/docs/confirms', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'A broker is a durable buffer between services that do not have to be up at the same time. The guarantee you get depends on one moment: when the consumer says "done". Ack too early and you lose messages; ack after the work and you get duplicates, which you then make harmless.',
+    questions: [
+      'Does the producer need an answer now, or just to know the message is safely stored?',
+      'When does the consumer acknowledge, before or after the effect is durable?',
+      'What happens if the same message is processed twice?',
+      'What happens to a message that fails every time?',
+      'Does order matter, and if so, per what key?',
+    ],
+    approach: [
+      'Pick at-least-once by default: ack only after the work is committed.',
+      'Make the consumer idempotent by recording processed message IDs in the same transaction as the effect.',
+      'Cap retries with backoff and route repeat failures to a dead-letter queue with an alert.',
+      'If order matters, partition by the entity key and process each partition in order.',
+      'Monitor consumer lag; it is the queue telling you consumers cannot keep up.',
+    ],
+    rulesOfThumb: [
+      'Exactly-once delivery is not available end to end; exactly-once effects are, with idempotency.',
+      'A dead-letter queue nobody watches is just a slower way to lose data.',
+      'Global ordering kills throughput; ask for ordering only per key.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The broker guarantees each message is handled exactly once.',
+        reality: 'Brokers redeliver after timeouts or crashes; consumers must handle duplicates.',
+      },
+    ],
+    models: ['assume-it-happens-twice', 'everything-is-a-queue', 'what-if-it-fails'],
+  },
 }

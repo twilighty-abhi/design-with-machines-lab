@@ -535,4 +535,34 @@ func TestRejectsWrongVersion(t *testing.T) {
     { title: 'github.com/gorilla/websocket', url: 'https://pkg.go.dev/github.com/gorilla/websocket', kind: 'package' },
     { title: 'MDN: The WebSocket API', url: 'https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API', kind: 'tutorial' },
   ],
+  thinking: {
+    model:
+      'A WebSocket turns one HTTP request into a long-lived, two-way pipe. Each connection then has two jobs that must run at once, reading and writing, and they share one fate: when either side fails, both must stop and the connection must close.',
+    questions: [
+      'Who is allowed to open this connection (Origin, authentication before the upgrade)?',
+      'Which goroutine reads, which writes, and is there exactly one writer?',
+      'How do I find out a peer has silently vanished?',
+      'What stops a client from sending huge messages or flooding me?',
+      'When one loop fails, how does the other learn to stop?',
+    ],
+    approach: [
+      'Authenticate and check Origin on the HTTP request, before upgrading.',
+      'Start one read loop and one write loop, sharing a cancellable context.',
+      'Send everything through a channel to the single writer.',
+      'Set a read limit, ping on an interval, and close on timeout.',
+      'On any error, cancel the shared context, close the connection, and let both goroutines exit.',
+    ],
+    rulesOfThumb: [
+      'Exactly one goroutine writes to a connection.',
+      'Always read, even if you only write: reading handles control frames and notices closes.',
+      'Consider SSE first if the server only pushes to the client.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A closed browser tab always tells the server the connection is gone.',
+        reality: 'Networks drop silently; without pings and timeouts a dead connection can sit open for a long time.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'share-by-communicating', 'think-like-an-attacker'],
+  },
 }

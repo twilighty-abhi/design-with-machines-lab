@@ -444,4 +444,39 @@ func TestSaltedKey(t *testing.T) {
     { title: 'Citus: Choosing a distribution column', url: 'https://docs.citusdata.com/en/stable/sharding/data_modeling.html', kind: 'official' },
   ],
   glossary: ['sd-partition-key', 'sd-sharding', 'sd-hot-spot', 'sd-hot-key', 'sd-consistent-hashing', 'sd-salting'],
+  thinking: {
+    model:
+      'A partition key is a sorting hat that sends each record to one shelf. A good one spreads the work evenly across shelves and puts things that are read together on the same shelf; you rarely get both for free.',
+    questions: [
+      'What is the most important query, and which key does it filter by?',
+      'How many distinct key values exist, and how skewed is traffic among them?',
+      'Is the key monotonic (timestamps, sequential ids), so range partitioning would send all new writes to one place?',
+      'Which queries do not use the key, and how will they be served?',
+      'Can the key change for a record, forcing a move between partitions?',
+    ],
+    approach: [
+      'List the access patterns and pick the key that the hottest path filters by.',
+      'Check cardinality and skew from real or estimated data; look for a top key carrying a large share.',
+      'Choose hash partitioning for spread, range partitioning for scans, or a compound key (hash prefix plus range suffix) for both.',
+      'Salt only the measured hot keys, and accept fan-out reads for them.',
+      'Serve other queries with a secondary index, a separate read model or scatter-gather, and know which one you chose.',
+    ],
+    rulesOfThumb: [
+      'High cardinality is necessary but not enough; one celebrity key still lands on one partition.',
+      'Do not lead a range key with a timestamp unless you want one hot partition.',
+      'The key you choose is hard to change later; spend time on it.',
+      'Global secondary indexes are usually updated asynchronously; expect them to lag.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A unique id per record always gives even load.',
+        reality: 'Storage spreads evenly, but traffic can still concentrate on a few popular records.',
+      },
+      {
+        myth: 'Salting every key is a safe default.',
+        reality: 'It makes every read a fan-out; salt only keys that are measured hot.',
+      },
+    ],
+    models: ['read-write-ratio', 'find-the-bottleneck', 'name-the-tradeoff'],
+  },
 }

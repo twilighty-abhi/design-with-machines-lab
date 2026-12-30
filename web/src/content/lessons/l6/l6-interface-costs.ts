@@ -376,4 +376,29 @@ func TestRecordDoesNotAllocate(t *testing.T) {
     { title: 'Profile-guided optimization (devirtualization)', url: 'https://go.dev/doc/pgo', kind: 'official' },
     { title: 'Package log/slog (allocation-free attributes)', url: 'https://pkg.go.dev/log/slog', kind: 'package' },
   ],
+  thinking: {
+    model: 'Interfaces buy flexibility with three small taxes: putting a non-pointer value in one may allocate, calling through one is an indirect call the compiler usually cannot inline, and arguments passed to it often escape. Pay them freely at boundaries, and think twice in the innermost loop.',
+    questions: [
+      'Is this conversion to an interface on a hot path, and does it allocate?',
+      'Does this interface have more than one real implementation, or is it there only for a single type?',
+      'Can the compiler see the concrete type here, so it can devirtualize the call?',
+      'Could this function return a typed nil as an error?',
+    ],
+    approach: [
+      'Measure first: AllocsPerRun and a benchmark on the hot path.',
+      'If boxing shows up, store concrete types in hot containers (a []float64 rather than []any) or use generics.',
+      'Keep interfaces at module boundaries (storage, transport, logging) where the flexibility is worth it.',
+      'Check error-returning functions for paths that return a typed nil pointer.',
+    ],
+    rulesOfThumb: [
+      'Accept interfaces, return concrete types: the caller keeps the option to devirtualize.',
+      'Pointer-shaped values go into interfaces without allocation; most other values need one, with small special cases.',
+      'An interface call costs a few nanoseconds; that matters only in loops running millions of times.',
+      'Generics with type parameters avoid boxing for many container uses.',
+    ],
+    misconceptions: [
+      { myth: 'Interfaces are slow, so avoid them.', reality: 'The cost is small and local; it matters only in very hot code, while interfaces at boundaries make code testable and flexible.' },
+    ],
+    models: ['small-interfaces', 'measure-before-optimizing', 'name-the-tradeoff'],
+  },
 }

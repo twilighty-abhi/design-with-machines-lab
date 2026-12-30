@@ -512,4 +512,38 @@ func TestStopsWhenSleepFails(t *testing.T) {
     { title: 'A Critique of ANSI SQL Isolation Levels (Berenson et al., 1995)', url: 'https://arxiv.org/abs/cs/0701157', kind: 'book', note: 'The paper that defined snapshot isolation and write skew.' },
   ],
   glossary: ['errors-as', 'data-race', 'deadlock', 'context', 'sd-isolation-level', 'sd-snapshot-isolation', 'sd-write-skew', 'sd-serialization-failure'],
+  thinking: {
+    model:
+      'Picture two transactions running side by side, each reading and writing the same rows. An isolation level is a promise about which interleavings you can see. Most real bugs are a read in Go followed by a write based on it, while someone else changed the row in between.',
+    questions: [
+      'Does this code read a value, decide in Go, and then write based on it?',
+      'What would happen if another request did the same thing at the same moment?',
+      'Is the invariant about one row (lost update) or across rows (write skew)?',
+      'Which level does the database default to, and what does it allow?',
+      'If the database aborts my transaction, does my code retry the whole thing?',
+    ],
+    approach: [
+      'Find each read-modify-write and play two copies of it interleaved, step by step.',
+      'Prefer making it one atomic statement (UPDATE ... SET n = n - 1 WHERE n > 0).',
+      'If you must read first, lock the row (FOR UPDATE) or use a version column and check it on write.',
+      'For invariants across rows, use Serializable or an explicit lock, and retry on 40001 and 40P01.',
+      'Retry the whole transaction with bounded, jittered backoff, and lock rows in a consistent order.',
+    ],
+    rulesOfThumb: [
+      'An atomic UPDATE beats any locking scheme when it can express the rule.',
+      'Higher isolation is not free: it means more aborts to retry.',
+      'Every place you use Serializable or Repeatable Read needs a retry loop.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Wrapping it in a transaction makes read-then-write safe.',
+        reality: 'At Read Committed, two transactions can read the same value and both write, losing one update.',
+      },
+      {
+        myth: 'Serializable means transactions run one at a time.',
+        reality: 'They run concurrently; the database aborts some so the result equals some serial order.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'invariants-first', 'coordination-is-expensive'],
+  },
 }

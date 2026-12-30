@@ -453,4 +453,39 @@ func TestFuncNamesSyntaxError(t *testing.T) {
     { title: 'Package go/types', url: 'https://pkg.go.dev/go/types', kind: 'package' },
     { title: 'go/types tutorial (golang/example)', url: 'https://github.com/golang/example/tree/master/gotypes', kind: 'tutorial' },
   ],
+  thinking: {
+    model:
+      'Every question a tool asks about code is about either shape or meaning. Shape (is there a call here? a defer inside a loop?) needs only the syntax tree; meaning (is this `time.Now` from package time, or a local variable named time?) needs go/types to resolve each identifier to the object it refers to.',
+    questions: [
+      'Is my question about how the code looks, or about what it refers to?',
+      'Which node types carry the information I need (CallExpr, SelectorExpr, FuncDecl)?',
+      'Do I need comments, and did I parse with parser.ParseComments?',
+      'Do all parsed files share one FileSet, so positions print correctly?',
+      'How will I load packages and their dependencies for type checking?',
+    ],
+    approach: [
+      'Write a tiny sample file with a positive case and tricky negatives (a renamed import, a shadowed name).',
+      'Dump its tree with ast.Print to see the exact node shapes you must match.',
+      'Write an ast.Inspect walk with a type switch over those node types.',
+      'If meaning matters, type-check and use `info.Uses` or `info.ObjectOf` instead of comparing names.',
+      'Report file:line:col through the shared FileSet and test against the sample files.',
+    ],
+    rulesOfThumb: [
+      'Match resolved objects, not identifier text; imports can be renamed and names shadowed.',
+      'Use one token.FileSet per run, shared by every file you parse.',
+      'Print the AST before writing a matcher; node shapes are often not what you guess.',
+      'For real tools, load code with golang.org/x/tools/go/packages; hand-rolled loading misses build tags and modules.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Finding calls to time.Now means searching for the text "time.Now".',
+        reality: 'The package can be imported under another name or shadowed by a local; only type information settles it.',
+      },
+      {
+        myth: 'The parsed tree always includes comments.',
+        reality: 'Comments are kept only when you parse with the parser.ParseComments mode.',
+      },
+    ],
+    models: ['predict-then-check', 'short-feedback-loops'],
+  },
 }

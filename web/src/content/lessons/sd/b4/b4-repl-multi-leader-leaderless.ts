@@ -435,4 +435,31 @@ func TestWrapAndExhaust(t *testing.T) {
     { title: 'Amazon DynamoDB global tables', url: 'https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html', kind: 'official' },
     { title: 'Designing Data-Intensive Applications (Kleppmann), chapter 5', url: 'https://dataintensive.net/', kind: 'book' },
   ],
+  thinking: {
+    model: 'With one leader, there is one place that decides the order of writes. Remove it and every replica can say yes, which buys latency and availability, but now two yeses can contradict each other. Every design in this space is a plan for what to do when they do.',
+    questions: [
+      'Why do we need more than one write path: multi-region latency, offline clients, or availability during failures?',
+      'For each data type, how are conflicting concurrent writes resolved?',
+      'With N, W and R chosen, what overlap do we get, and what does it not guarantee?',
+      'During a failure, are we using sloppy quorums, and what does that do to the overlap?',
+      'How do replicas that missed writes catch up: read repair, anti-entropy, hinted handoff?',
+    ],
+    approach: [
+      'Start from the requirement that rules out a single leader; if there is none, keep one leader.',
+      'Avoid conflicts where possible by giving each record a home leader or region.',
+      'For data that can still conflict, pick a strategy per type: LWW, siblings or a CRDT.',
+      'For leaderless stores, choose N, W and R from the read and write latency you need, and remember R + W > N gives overlap, not linearizability.',
+      'Plan repair: read repair for hot keys, Merkle-tree anti-entropy for cold ones, tombstones for deletes.',
+    ],
+    rulesOfThumb: [
+      'Multi-leader across regions is common; multi-leader inside one data centre rarely pays off.',
+      'A common choice is N = 3, W = 2, R = 2; lower W or R trades consistency for latency.',
+      'Deletes need tombstones, or an out-of-date replica will bring the data back.',
+      'Sloppy quorums keep writes flowing but readers may miss them until hinted handoff finishes.',
+    ],
+    misconceptions: [
+      { myth: 'R + W > N makes a leaderless store strongly consistent.', reality: 'Concurrent writes, sloppy quorums and partial failures still allow stale or out-of-order reads; it is not linearizable.' },
+    ],
+    models: ['coordination-is-expensive', 'name-the-tradeoff', 'what-if-it-fails'],
+  },
 }

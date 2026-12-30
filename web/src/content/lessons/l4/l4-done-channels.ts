@@ -369,4 +369,31 @@ drain:
     { title: 'Go 1.27 release notes (goroutine leak profile)', url: 'https://go.dev/doc/go1.27', kind: 'official' },
   ],
   glossary: ['close-channel', 'goroutine-leak', 'select', 'context', 'sync-once'],
+  thinking: {
+    model: 'A send wakes one receiver; a close wakes every receiver, now and later. That makes `close(done)` a one-shot broadcast any number of goroutines can watch, and it is the idea underneath `ctx.Done()`.',
+    questions: [
+      "How many goroutines need to hear 'stop'? More than one means close, not send.",
+      'Does every operation that can block in those goroutines also select on done?',
+      'Who closes done, and could that happen twice?',
+      'Should this be a `context.Context` rather than a hand-rolled channel?',
+    ],
+    approach: [
+      'Make done a `chan struct{}` owned by whoever decides to stop.',
+      'In each worker, add a `<-done` case to every select that might block, sends included.',
+      "Close it exactly once: guard with `sync.Once` if several paths can stop, or use context's cancel, which is safe to call repeatedly.",
+      'Prove the goroutines exited by checking goroutine counts after stopping.',
+    ],
+    rulesOfThumb: [
+      'Signals use `chan struct{}`: nobody sends on it and it carries no data.',
+      'In application code prefer `context.Context`: the same mechanism plus deadlines, causes and propagation.',
+      'A worker that checks done only between items can still hang on a blocked send.',
+    ],
+    misconceptions: [
+      {
+        myth: 'To stop N goroutines, send N values on a quit channel.',
+        reality: 'That needs an exact N and the sends can block; one close reaches everyone, including goroutines started later.',
+      },
+    ],
+    models: ['share-by-communicating', 'what-if-it-fails'],
+  },
 }

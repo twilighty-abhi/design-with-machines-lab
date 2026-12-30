@@ -921,4 +921,31 @@ func TestMissingKey(t *testing.T) {
     { title: 'gRPC: Introduction', url: 'https://grpc.io/docs/what-is-grpc/introduction/', kind: 'official' },
     { title: 'The Idempotency-Key HTTP Header Field (IETF draft)', url: 'https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/', kind: 'spec', note: 'Internet-Draft, work in progress' },
   ],
+	thinking: {
+		model: 'An API is a promise to strangers that outlives your code. Design it from the client\'s side: what they will call, what they will retry, what they will cache, and what they will break on if you change it. Once published, you can add to it, but you cannot take anything back.',
+		questions: [
+			'Who are the clients (public, partner, internal), and how quickly can they upgrade?',
+			'Is this request-response that needs an answer now, or a fact others react to later (an event)?',
+			'If the client retries this request after a timeout, what happens?',
+			'How does a client page through a list that changes while it reads?',
+			'What does an error look like, and can a program act on it without parsing prose?',
+		],
+		approach: [
+			'Pick the style from the interaction: REST for resource-oriented and public, gRPC for typed internal calls with deadlines, events for facts.',
+			'Model resources and operations first, then map them to methods whose semantics match (safe, idempotent).',
+			'Make unsafe operations retry-safe with idempotency keys; use cursor pagination for lists.',
+			'Define one error format and a small set of meaningful status codes.',
+			'Write down the compatibility rules (additive only, unknown fields ignored) before the first release.',
+		],
+		rulesOfThumb: [
+			'Adding an optional field is safe; removing, renaming or changing the meaning of one is a breaking change.',
+			'Every POST that creates something should accept an idempotency key.',
+			'Offset pagination drifts under concurrent writes and slows at depth; use an opaque cursor.',
+			'Cap page sizes and request sizes on the server, whatever the client asks for.',
+		],
+		misconceptions: [
+			{ myth: 'Versioning the URL (`/v2`) solves API evolution.', reality: 'It is a last resort that doubles maintenance; most change should be additive and compatible within one version.' },
+		],
+		models: ['boundaries-and-contracts', 'assume-it-happens-twice', 'data-outlives-code'],
+	},
 }

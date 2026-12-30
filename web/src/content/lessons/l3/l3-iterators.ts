@@ -553,4 +553,34 @@ func TestTakeBreak(t *testing.T) {
     { title: 'Go 1.23 release notes', url: 'https://go.dev/doc/go1.23', kind: 'official' },
   ],
   glossary: ['iterator', 'range', 'closure', 'type-parameter', 'function-value', 'for-loop'],
+  thinking: {
+    model:
+      'A push iterator inverts the usual loop: instead of the loop asking for the next value, the iterator **pushes** each value into `yield`, and the loop body *is* `yield`. When the body breaks or returns, `yield` returns false, and a correct iterator stops at once and cleans up.',
+    questions: [
+      'Who drives this loop: the iterator (push, `iter.Seq`) or the caller (pull, `iter.Pull`)?',
+      'Does every `yield` call check the result and stop when it is false?',
+      'Can this sequence be ranged over twice, or is it single-use (a stream, a file)?',
+      'Is the order defined (slice) or not (map)?',
+      'Does the iterator hold a resource that must be released when the loop stops early?',
+    ],
+    approach: [
+      'Write the iterator as `func(yield func(V) bool)` and return it from a method like `All()`.',
+      'After every `yield`, `if !yield(v) { return }`, with cleanup in a `defer` so an early exit still releases it.',
+      'Build adapters (Filter, Take) that pass stopping upstream by returning when their own `yield` returns false.',
+      'Connect to slices and maps with `slices.Collect`, `slices.Sorted`, `maps.Keys` rather than hand loops.',
+      'Test with a loop that breaks after the first value to prove early exit works.',
+    ],
+    rulesOfThumb: [
+      'Ignoring `yield`\'s result is a bug that panics at run time; always check it.',
+      'Prefer push iterators; use `iter.Pull` only when you must step two sequences in lockstep, and always call `stop`.',
+      'Sort map keys with `slices.Sorted(maps.Keys(m))` when output order matters.',
+    ],
+    misconceptions: [
+      {
+        myth: 'An iterator function returns a list of values.',
+        reality: 'It returns nothing; it calls `yield` once per value, so nothing is materialised unless you collect it.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'one-owner-per-resource', 'predict-then-check'],
+  },
 }

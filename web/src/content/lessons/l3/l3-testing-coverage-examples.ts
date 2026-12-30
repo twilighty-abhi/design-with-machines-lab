@@ -322,4 +322,33 @@ func TestYourTestsCatchBugs(t *testing.T) {
     { title: 'Coverage profiling support for integration tests', url: 'https://go.dev/doc/build-cover', kind: 'official' },
   ],
   glossary: ['test-coverage', 'example-test', 'go-test', 'mutation-testing', 'go-doc'],
+  thinking: {
+    model:
+      'Coverage is a **map of where tests have walked**, not a grade for what they checked. A covered line ran at least once; it may never have been compared with an expected value. Use the map to find untouched territory, then ask what each uncovered branch would break.',
+    questions: [
+      'Which branches and error paths did no test reach?',
+      'For each covered line, does some test check its result, or merely execute it?',
+      'Which boundaries (zero, one, max, empty, off-by-one) are tested?',
+      'Would a short example in the docs show users how to call this, and keep itself honest?',
+    ],
+    approach: [
+      'Run `go test -coverprofile=c.out` and open `go tool cover -html=c.out` to see red lines.',
+      'For each red branch, decide: write a test, delete dead code, or accept it with a reason.',
+      'For green code, try a mental mutation ("what if `<` were `<=`?") and check a test would fail.',
+      'Add `Example` functions with an `// Output:` comment for the main entry points of the package.',
+    ],
+    rulesOfThumb: [
+      'Treat coverage as a floor and a search tool, never as a target to hit.',
+      'Error-handling paths are where uncovered bugs hide; look there first.',
+      'An example without `// Output:` is compiled but never run, so it can rot silently.',
+      'Examples must print deterministic output: sort map keys before printing.',
+    ],
+    misconceptions: [
+      {
+        myth: '100% coverage means the code is correct.',
+        reality: 'It means every statement ran. A test that calls a function and checks nothing gives full coverage and zero confidence.',
+      },
+    ],
+    models: ['measure-before-optimizing', 'predict-then-check', 'what-if-it-fails'],
+  },
 }

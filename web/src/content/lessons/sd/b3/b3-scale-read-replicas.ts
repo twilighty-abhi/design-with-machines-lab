@@ -606,4 +606,30 @@ func TestSessionsAreIndependent(t *testing.T) {
     { title: 'MySQL 8.4: Replication with global transaction identifiers', url: 'https://dev.mysql.com/doc/refman/8.4/en/replication-gtids.html', kind: 'official' },
     { title: 'MySQL 8.4: SHOW REPLICA STATUS', url: 'https://dev.mysql.com/doc/refman/8.4/en/show-replica-status.html', kind: 'official' },
   ],
+  thinking: {
+    model: 'A replica is a photocopy of the primary taken a moment ago, and the moment keeps changing length. For every read, ask "would a slightly old answer be wrong here?"; if yes, the read goes to the primary or waits until the copy has caught up.',
+    questions: [
+      'Could this read follow a write by the same user, so they expect to see it?',
+      'Is this read used to decide a write (check then act)? If so, it must not come from a replica.',
+      'How stale can the answer be before it is wrong, and how is lag measured?',
+      'Will a user bouncing between replicas see time go backwards?',
+      'Is the bottleneck really reads, or are we hoping replicas will fix writes?',
+    ],
+    approach: [
+      'Classify each query: must be fresh, fresh for its own writer, or can be stale by some bound.',
+      'Route stale-tolerant reads to replicas; send decision reads and their writes to the primary.',
+      'For read-your-writes, pick a mechanism: a short sticky window after a write, a position token (LSN or GTID) checked on the replica, or the primary.',
+      'Monitor lag in bytes and with a heartbeat row, alert on it, and pull a replica out of rotation when it falls too far behind.',
+    ],
+    rulesOfThumb: [
+      'Replicas scale reads and availability, never writes: every replica replays every write.',
+      'A sticky-to-primary window of a few seconds after a write is simple and covers most read-your-writes needs.',
+      'An idle primary makes timestamp-based lag look huge or zero; a heartbeat table gives an honest number.',
+      'Long analytics queries on a hot standby either get cancelled or cause bloat on the primary; give them their own replica.',
+    ],
+    misconceptions: [
+      { myth: 'Replication lag is usually milliseconds, so it can be ignored.', reality: 'It is usually small but spikes during bulk writes, vacuum or network trouble, exactly when users notice.' },
+    ],
+    models: ['read-write-ratio', 'where-is-the-state', 'name-the-tradeoff'],
+  },
 }

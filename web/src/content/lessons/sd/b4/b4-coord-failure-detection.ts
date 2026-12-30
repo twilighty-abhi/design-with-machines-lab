@@ -439,4 +439,31 @@ func TestSuspect(t *testing.T) {
     { title: 'Patterns of Distributed Systems: Heartbeat', url: 'https://martinfowler.com/articles/patterns-of-distributed-systems/heartbeat.html', kind: 'blog' },
     { title: 'Patterns of Distributed Systems: Gossip Dissemination', url: 'https://martinfowler.com/articles/patterns-of-distributed-systems/gossip-dissemination.html', kind: 'blog' },
   ],
+  thinking: {
+    model: 'A failure detector never knows a node is dead; it only grows more suspicious the longer it hears nothing. Tune how fast you become suspicious against how often you are wrong, and make sure acting on a wrong suspicion is safe.',
+    questions: [
+      'How quickly must we notice a dead node, and what does a false alarm cost?',
+      'What normal pauses (GC, deploys, network jitter) must the timeout tolerate?',
+      'Is the silence the node\'s fault or a bad link between two nodes?',
+      'How does membership news reach every node, and how fast?',
+      'What happens to the suspected node: is it fenced, or might it keep acting?',
+    ],
+    approach: [
+      'Measure real heartbeat inter-arrival times, including during deploys and GC.',
+      'Set the timeout above the observed tail, or use phi accrual so the threshold adapts to the distribution.',
+      'Confirm suspicion through other nodes (indirect probes, a suspect state) before declaring death.',
+      'Spread membership with gossip, merging versioned entries by the highest version.',
+      'Connect suspicion to safe actions only: elections with terms, leases with fencing.',
+    ],
+    rulesOfThumb: [
+      'Faster detection always means more false positives; there is no free setting.',
+      'A timeout shorter than a GC pause turns one slow node into a cluster-wide incident.',
+      'Gossip reaches all nodes in about log N rounds; doubling the cluster adds at most about one round.',
+      'A node that is wrongly declared dead must find out and stop acting, or rejoin with a new identity.',
+    ],
+    misconceptions: [
+      { myth: 'A good enough detector can tell crashed from slow.', reality: 'In an asynchronous network no detector can; it can only make mistakes rarer and their effects safe.' },
+    ],
+    models: ['what-if-it-fails', 'tails-not-averages', 'clocks-lie'],
+  },
 }

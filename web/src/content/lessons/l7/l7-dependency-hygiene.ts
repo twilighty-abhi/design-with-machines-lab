@@ -427,4 +427,39 @@ func TestClassifyErrors(t *testing.T) {
     { title: 'GitHub Docs: Dependabot options reference', url: 'https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference', kind: 'official' },
   ],
   glossary: ['mvs', 'go-mod', 'go-sum', 'go-mod-tidy', 'toolchain-directive', 'govulncheck', 'gosumdb'],
+  thinking: {
+    model:
+      'Every dependency is a hire: code you did not write that now ships under your name, brings its own dependencies along, and needs looking after. Go\'s version selection never upgrades anything behind your back, so staying current is a routine you run on purpose, in small steps.',
+    questions: [
+      'Is this dependency worth its weight, or would twenty lines on top of the standard library do?',
+      'What does it pull in transitively, and who maintains it?',
+      'What is outdated, retracted or deprecated right now?',
+      'Is this update a patch, a minor, or a new major version with a new import path?',
+      'Are the Go toolchain and base images on the same update routine?',
+    ],
+    approach: [
+      'Before adding a module, read its `go.mod`, activity, license and transitive graph (`go mod graph`).',
+      'Weekly, or through a bot, list available updates with `go list -m -u all` and apply them in small batches.',
+      'After `go get`, run `go mod tidy`, the tests and govulncheck.',
+      'Read changelogs for minor bumps of v0 modules and for anything that touches security.',
+      'Let Dependabot or Renovate open the pull requests, and keep merging them cheap.',
+    ],
+    rulesOfThumb: [
+      'Small regular updates are cheap; a year of skipped updates is a project.',
+      '`go get -u=patch` for routine updates; minor and major bumps one at a time.',
+      'Prefer the standard library unless the dependency removes real complexity.',
+      'Never hand-edit `go.mod` without running `go mod tidy` afterwards.',
+    ],
+    misconceptions: [
+      {
+        myth: '`go build` picks up the latest compatible versions, like some other package managers.',
+        reality: 'Minimal Version Selection uses the minimum versions the `go.mod` files require; nothing changes until a `go.mod` changes.',
+      },
+      {
+        myth: '`go list -m -u` shows every available upgrade.',
+        reality: 'It does not offer new major versions, because v2 and later are different module paths; you have to look for those yourself.',
+      },
+    ],
+    models: ['name-the-tradeoff', 'short-feedback-loops'],
+  },
 }

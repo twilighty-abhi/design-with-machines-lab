@@ -208,6 +208,28 @@ export interface Lesson {
   realWorld?: Md
   /** Explicit link to the Go track: lessons that teach the Go needed and how this concept maps to Go code. */
   goConnection?: { lessons: string[]; note: Md }
+
+  /** "How to think about it": the mental model and reasoning habits behind this lesson. */
+  thinking?: ThinkingGuide
+}
+
+/**
+ * How an experienced engineer thinks about an idea. Shown as "How to think about it" on lessons
+ * and "Think like an engineer" on stories. Plain words; no repetition of the lesson's own text.
+ */
+export interface ThinkingGuide {
+  /** The one picture or principle to carry around, 1–3 sentences. */
+  model: Md
+  /** Questions to ask, in the order an expert asks them, when meeting this kind of problem. 3–6. */
+  questions: string[]
+  /** A short procedure for reasoning through a new problem of this kind. 3–6 steps. */
+  approach: string[]
+  /** Rules of thumb that are usually right (say when they are not). 2–5. */
+  rulesOfThumb: string[]
+  /** What newcomers tend to believe versus what is true. 1–3. */
+  misconceptions?: { myth: string; reality: string }[]
+  /** Ids from src/content/thinking/models.ts (the Thinking toolkit) this lesson uses. 1–3. */
+  models?: string[]
 }
 
 /** A lesson listed in the roadmap. `ready` lessons have full content in the lesson registry. */

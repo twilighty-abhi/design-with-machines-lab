@@ -404,4 +404,35 @@ func TestGate(t *testing.T) {
     { title: 'Go 1.27 release notes', url: 'https://go.dev/doc/go1.27', kind: 'official' },
   ],
   glossary: ['network-poller', 'scheduler', 'goroutine-leak', 'channel', 'cgo'],
+  thinking: {
+    model: 'Blocking in Go parks the goroutine, not the thread. Channels, locks, timers and network I/O just take the goroutine off its thread so another can run; only syscalls and cgo calls the runtime cannot intercept really tie up an OS thread.',
+    questions: [
+      'What exactly is this goroutine blocked on: a channel, a lock, the network, a file syscall, or cgo?',
+      'Does that kind of wait park the goroutine or hold an OS thread?',
+      'Which event wakes it up, and is that event guaranteed to happen?',
+      'What wait state would a goroutine dump show for it ([chan receive], [IO wait], [syscall], [sync.Mutex.Lock])?',
+    ],
+    approach: [
+      'Write plain blocking code first; do not build callbacks to avoid blocking.',
+      'For each blocking point, name the event that releases it and the code path that guarantees that event.',
+      'If many goroutines will sit in raw syscalls or cgo, cap their number, since each can hold a thread.',
+      'When something hangs, take a goroutine dump and group goroutines by wait state before guessing.',
+    ],
+    rulesOfThumb: [
+      'One goroutine per network connection is fine; the network poller makes it cheap.',
+      'A loop that never blocks (busy-waiting) burns a CPU and a P; block on a channel or condition instead.',
+      'Hundreds of goroutines in [syscall] or cgo point at thread growth; put a semaphore in front of them.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Go needs async/await or callbacks for scalable I/O.',
+        reality: 'Network waits park on the netpoller and the thread moves on, so straightforward blocking code scales.',
+      },
+      {
+        myth: 'Reading a file behaves like reading a socket.',
+        reality: 'Regular file I/O generally uses blocking syscalls; the runtime hands the P to another thread meanwhile, but the blocked thread is real.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'everything-is-a-queue'],
+  },
 }

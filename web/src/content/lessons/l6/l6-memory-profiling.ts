@@ -332,4 +332,29 @@ func TestJoinIDsAllocs(t *testing.T) {
     { title: 'Package runtime/metrics', url: 'https://pkg.go.dev/runtime/metrics', kind: 'package' },
     { title: 'A Guide to the Go Garbage Collector', url: 'https://go.dev/doc/gc-guide', kind: 'official' },
   ],
+  thinking: {
+    model: 'There are two questions about memory: what is alive right now (in-use) and what was ever allocated (alloc). Leaks and high memory are in-use questions; GC pressure and slow allocation-heavy code are alloc questions. Pick the view that matches the question.',
+    questions: [
+      'Is the complaint high memory use (look at in-use) or high GC cost and allocation churn (look at alloc)?',
+      'Is the heap profile recent, given that it reflects the state at the last completed GC?',
+      'Which call sites allocate most per operation, and how many allocations per call?',
+      'Is the growth real over time, or one snapshot of a busy moment?',
+    ],
+    approach: [
+      'Decide the question, then pick -sample_index: inuse_space for retention, alloc_space or alloc_objects for churn.',
+      'For benchmarks use -benchmem and -memprofile; for services fetch heap profiles from the live endpoint at intervals.',
+      'Follow the top allocation sites with list, then reduce or reuse the allocations.',
+      'Lock in the fix with an AllocsPerRun budget test.',
+    ],
+    rulesOfThumb: [
+      'For a leak, compare two in-use snapshots; alloc views include garbage that was long since freed.',
+      'The heap profile is sampled (one sample per about 512 KiB allocated by default), so small totals are estimates.',
+      'Set MemProfileRate once, at the start of the program, if at all.',
+      'Read runtime/metrics or MemStats on a timer, not per request; ReadMemStats briefly stops the world.',
+    ],
+    misconceptions: [
+      { myth: 'The heap profile shows the process\'s total memory use.', reality: 'It shows sampled Go heap allocations; RSS also includes stacks, runtime overhead, cgo memory and freed memory not yet returned to the OS.' },
+    ],
+    models: ['measure-before-optimizing', 'where-is-the-state'],
+  },
 }

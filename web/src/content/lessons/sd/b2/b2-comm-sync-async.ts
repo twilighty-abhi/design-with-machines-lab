@@ -542,4 +542,31 @@ func TestMailboxFIFOAndBackpressure(t *testing.T) {
     { title: 'Enterprise Integration Patterns: Messaging', url: 'https://www.enterpriseintegrationpatterns.com/patterns/messaging/', kind: 'book' },
     { title: 'context package', url: 'https://pkg.go.dev/context', kind: 'package' },
   ],
+	thinking: {
+		model: 'A synchronous call is a phone call: both sides must be there now, and the caller waits on the line. An asynchronous message is a letter: the sender moves on, and the receiver handles it when it can. Put on the phone only what the caller needs to hear before hanging up; send everything else by letter.',
+		questions: [
+			'What does the caller need in the response to continue, and what can happen after it has its answer?',
+			'If the callee is down or slow right now, what should the caller experience?',
+			'How long is the synchronous chain, and what is its combined availability and latency?',
+			'If this becomes a message, who handles duplicates, ordering and a message that always fails?',
+			'Does the user need to see the result of the deferred work, and how will they find out?',
+		],
+		approach: [
+			'Split the use case into what must be true when the response returns and what may follow.',
+			'Keep the first part synchronous, with deadlines on each hop and the shortest possible chain.',
+			'Publish the rest as messages (through an outbox if it must not be lost), handled by idempotent consumers.',
+			'Bound queues, monitor consumer lag and dead-letter poison messages.',
+			'Show deferred work honestly in the product (pending states, notifications) instead of faking a synchronous answer.',
+		],
+		rulesOfThumb: [
+			'Availability multiplies down a synchronous chain: five 99.9 percent hops give about 99.5 percent.',
+			'Emails, analytics, search indexing and thumbnails rarely belong on the request path.',
+			'Async removes the need for both sides to be up at once; it does not remove the need to agree on the message format.',
+			'Wrapping a queue in a request that blocks until the reply arrives brings back all the synchronous coupling, plus a broker.',
+		],
+		misconceptions: [
+			{ myth: 'Making a call asynchronous makes the system faster.', reality: 'It makes the caller\'s response faster; the total work and its completion time stay the same or grow, now with lag to monitor.' },
+		],
+		models: ['boundaries-and-contracts', 'what-if-it-fails', 'everything-is-a-queue'],
+	},
 }

@@ -607,4 +607,32 @@ func TestFirstFailureNone(t *testing.T) {
     { title: 'golang.org/x/sync/errgroup', url: 'https://pkg.go.dev/golang.org/x/sync/errgroup', kind: 'package' },
   ],
   glossary: ['worker-pool', 'waitgroup', 'deadlock', 'goroutine-leak', 'errgroup', 'context'],
+  thinking: {
+    model: 'An error is a result that went wrong, so it travels the same road as results. Then pick one policy up front: collect every failure, or stop at the first and cancel the rest.',
+    questions: [
+      'Does the caller need every error or just the first?',
+      'Can reporting an error ever block a worker (who reads it, how big is the buffer)?',
+      'On the first failure, does cancellation reach the producer and every blocking point in the workers?',
+      'What happens if a worker panics?',
+    ],
+    approach: [
+      'Make each result carry its error, or give each job a slot for value and error.',
+      'Choose collect-all (`errors.Join` in input order) or fail-fast (cancel a context on the first error).',
+      'Make sure reporting cannot block: buffer for every job, or one slot per job.',
+      'For fail-fast, select on `ctx.Done()` in the producer and in the workers.',
+      'Decide whether a worker recovers panics into errors or lets them crash the process.',
+    ],
+    rulesOfThumb: [
+      'Logging an error inside the worker and carrying on is losing it.',
+      'Errors stored by job index give a deterministic `errors.Join` order.',
+      'If you are hand-writing fail-fast plus a concurrency limit, errgroup with SetLimit already does it.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Cancelling the context stops the pool.',
+        reality: 'It only signals; the producer and workers stop only where their blocking operations watch `ctx.Done()`.',
+      },
+    ],
+    models: ['errors-are-values', 'what-if-it-fails'],
+  },
 }

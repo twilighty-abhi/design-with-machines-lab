@@ -32,6 +32,14 @@ const paths = {
   info: <><circle cx="12" cy="12" r="8.500" /><path d="M12 11v5M12 8h.01" /></>,
   keyboard: <><rect x="3" y="6.500" width="18" height="11" rx="2" /><path d="M7 10.500h.01M11 10.500h.01M15 10.500h.01M8 14h8" /></>,
   text: <><path d="M4 18 8.500 6h1L14 18M5.500 14.500h7" /><path d="M16 18l2.500-6.500h.5L21.500 18M16.800 16h3.900" /></>,
+  /** Stories: an isometric block with a play mark (animated system design stories). */
+  stories: <><path d="M12 3.500 4.500 7.750v8.500L12 20.500l7.500-4.250v-8.500L12 3.500Z" /><path d="M4.500 7.750 12 12l7.500-4.250M12 12v8.500" /><path d="m14.600 13.600 2.400 1.300-2.400 1.400v-2.700Z" /></>,
+  pause: <><path d="M9 6v12M15 6v12" /></>,
+  target: <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r="0.8" /></>,
+  blueprint: <><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><path d="M3.5 9.5h17M9 9.5v10M13 13h4M13 16h3" /></>,
+  sheet: <><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5Z" /><path d="M14 3.5V8h4M9 12h6M9 15h6M9 18h4" /></>,
+  brain: <><path d="M9.5 4.5a3 3 0 0 0-3 3 3 3 0 0 0-2 5.200 3 3 0 0 0 2 4.800 3 3 0 0 0 5.500 1.500V6a2.500 2.500 0 0 0-2.500-1.500Z" /><path d="M14.500 4.500a3 3 0 0 1 3 3 3 3 0 0 1 2 5.200 3 3 0 0 1-2 4.800 3 3 0 0 1-5.500 1.500" /></>,
+  layers: <><path d="M12 4 3 9l9 5 9-5-9-5Z" /><path d="m3 14 9 5 9-5" /></>,
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof paths

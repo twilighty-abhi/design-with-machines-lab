@@ -429,4 +429,41 @@ func TestShortB(t *testing.T) {
     { title: 'Go issue 14808: bounds check hint in encoding/binary', url: 'https://go.dev/issue/14808', kind: 'official' },
     { title: 'encoding/binary source (LittleEndian.Uint32)', url: 'https://cs.opensource.google/go/go/+/refs/tags/go1.27.5:src/encoding/binary/binary.go', kind: 'repo' },
   ],
+  thinking: {
+    model:
+      'The compiler is a skeptical guard that skips a bounds check only when facts it has already seen prove the index is in range. Your job is to hand it those facts early, usually one check on the largest index, so every later index is already proven.',
+    questions: [
+      'Does a profile show this loop is hot enough for bounds checks to matter?',
+      'Which checks remain? (`-gcflags=-d=ssa/check_bce` lists them by line.)',
+      'What fact would prove this index safe: a length comparison, a range loop, a mask into a fixed-size array?',
+      'Are two slices indexed by one loop variable when the compiler only knows the length of one?',
+      'If a check stays, would failing earlier, before any partial writes, be better behaviour anyway?',
+    ],
+    approach: [
+      'Profile first and pick the one loop that matters.',
+      'List the remaining checks for that file with check_bce.',
+      'For each, say what the compiler would need to know, then supply it: `_ = b[n-1]` before the loop, re-slice the second slice to the length of the first, or index an array with a masked value.',
+      'Rebuild and confirm the line disappeared from the list.',
+      'Benchmark, and keep the change only if it helped, since hints add noise for readers.',
+    ],
+    rulesOfThumb: [
+      'Range over the slice you index; the index from a range loop is proven in range for free.',
+      'Check the largest index first (`b[3]` before `b[0]`) so one check covers the rest.',
+      'Masking with `&` removes the check only when the length is known, as with a fixed-size array.',
+      'Leave checks alone in code that is not hot; there they cost almost nothing and still protect you.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Bounds checks make Go slow, so production builds should use -B.',
+        reality:
+          'Each check is a well-predicted branch; -B throws away memory safety for a gain that is usually a few percent at most, and only in tight loops.',
+      },
+      {
+        myth: 'Eliminating a bounds check changes what the program does.',
+        reality:
+          'Checks are removed only where they are provably redundant; a hint can make a panic happen earlier but never lets bad code run unchecked.',
+      },
+    ],
+    models: ['measure-before-optimizing', 'invariants-first', 'run-it-in-your-head'],
+  },
 }

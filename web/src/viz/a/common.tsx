@@ -2,9 +2,22 @@
  * Small helpers shared by the "A" visualizations (exec, slice, bits, utf8,
  * toolchain, expr, flow).
  */
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { isValidElement, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { highlightGo } from '../../lib/highlight.tsx'
 import type { Stepper } from '../kit.tsx'
+import { useReplayClass } from '../motion.tsx'
+
+/** Plain-text fingerprint of a node tree (used to replay a "changed" animation when the text changes). */
+export function textKey(n: ReactNode): string {
+  if (n == null || typeof n === 'boolean') return ''
+  if (typeof n === 'string' || typeof n === 'number') return String(n)
+  if (Array.isArray(n)) return n.map(textKey).join('')
+  if (isValidElement(n)) {
+    const pr = n.props as { text?: unknown; value?: unknown; children?: ReactNode }
+    return (typeof pr.text === 'string' ? pr.text : '') + (typeof pr.value === 'number' ? String(pr.value) : '') + textKey(pr.children)
+  }
+  return ''
+}
 
 /** Minimal inline formatter for step notes: `code` and **bold**. */
 export function InlineMd({ text }: { text: string }) {
@@ -145,8 +158,9 @@ export function Panel({
   )
 }
 
-/** Note/explanation box for the current step. */
+/** Note/explanation box for the current step. Fades/slides in again when its text changes. */
 export function NoteBox({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'err' | 'ok' | 'warn' }) {
+  const ref = useReplayClass<HTMLDivElement>(textKey(children) + tone)
   const cls =
     tone === 'err'
       ? 'border-err/50 bg-err/5'
@@ -156,7 +170,7 @@ export function NoteBox({ children, tone = 'info' }: { children: ReactNode; tone
           ? 'border-warn/50 bg-warn/5'
           : 'border-line bg-surface-2/60'
   return (
-    <div aria-live="polite" className={'rounded-lg border px-3 py-2 text-sm leading-relaxed text-ink-2 ' + cls}>
+    <div ref={ref} aria-live="polite" className={'rounded-lg border px-3 py-2 text-sm leading-relaxed text-ink-2 ' + cls}>
       {children}
     </div>
   )

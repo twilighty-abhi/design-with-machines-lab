@@ -741,4 +741,32 @@ func TestTable(t *testing.T) {
     { title: 'Jepsen: Consistency models (serializable, snapshot isolation)', url: 'https://jepsen.io/consistency', kind: 'official' },
     { title: 'Jepsen: PostgreSQL 12.3 analysis', url: 'https://jepsen.io/analyses/postgresql-12.3', kind: 'blog' },
   ],
+	thinking: {
+		model: 'Isolation levels are promises about which other transactions you are allowed to notice. Draw two transactions as two timelines side by side and ask: what did each one read, what did it decide from that read, and is the decision still true when it commits?',
+		questions: [
+			'Does this code read a value, decide in Go, then write based on that decision (read-modify-write)?',
+			'Which invariant spans more than one row, such as "at least one doctor on call"?',
+			'What isolation level is this transaction actually running at (PostgreSQL defaults to READ COMMITTED)?',
+			'If the database aborts this transaction with a serialization error, does the code retry the whole thing?',
+			'Are there side effects (emails, HTTP calls) inside the transaction that a retry would repeat?',
+		],
+		approach: [
+			'Write the invariant in one sentence and list the rows it depends on.',
+			'Interleave two concurrent runs on paper and look for a lost update or write skew.',
+			'Pick the cheapest fix that holds: a single atomic SQL statement, then a row lock (`FOR UPDATE`), then SERIALIZABLE with retries.',
+			'Wrap the transaction in a retry loop for SQLSTATE 40001 and 40P01, with a cap and backoff, and move side effects after commit.',
+			'Prove it with a concurrent test that runs the conflicting operations at the same time.',
+		],
+		rulesOfThumb: [
+			'If you can express the change as one `UPDATE ... SET x = x + 1 WHERE ...`, do that; the database makes it atomic.',
+			'Snapshot isolation (REPEATABLE READ in PostgreSQL) stops lost updates on the same row but not write skew across rows.',
+			'SERIALIZABLE is the simplest correct option when invariants span rows, as long as every caller retries.',
+			'Keep transactions short; long ones hold locks and snapshots and make conflicts more likely.',
+		],
+		misconceptions: [
+			{ myth: 'Wrapping code in a transaction makes it safe under concurrency.', reality: 'At READ COMMITTED a transaction gives atomicity, not isolation from concurrent writers; read-then-write logic can still lose updates.' },
+			{ myth: 'A serialization failure is a bug to be fixed.', reality: 'It is the database doing its job; the correct response is to retry the whole transaction.' },
+		],
+		models: ['invariants-first', 'run-it-in-your-head', 'assume-it-happens-twice'],
+	},
 }

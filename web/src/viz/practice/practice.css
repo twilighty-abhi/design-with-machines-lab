@@ -1,0 +1,34 @@
+/*
+ * Practice styles: clickable scene entities (spot items), entity marks and the gauge strip.
+ * The engine adds .sc-hitmode to the <svg>, .sc-hit / .sc-hover / .sc-marked to entities and
+ * draws .sc-mark badges; only practice pages use them, so the rules live here.
+ */
+@layer components {
+.sc-hitmode .sc-hit { cursor: pointer; }
+.sc-hitbox { pointer-events: none; }
+.sc-hit > .sc-hitbox { pointer-events: all; }
+.sc-ent-pos.sc-hit > .sc-ent { transition: filter 0.15s; }
+.sc-ent-pos.sc-hit.sc-hover > .sc-ent {
+  filter: drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 7px color-mix(in oklab, var(--accent) 70%, transparent));
+}
+.sc-over-pos.sc-hit.sc-hover .sc-label { fill: var(--accent-ink); text-decoration: underline; }
+
+.sc-mark .sc-mark-bg { stroke: var(--sc-edge); stroke-width: 1.3; }
+.sc-mark path { fill: none; stroke: #fff; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.sc-mark.m-right .sc-mark-bg { fill: var(--ok); }
+.sc-mark.m-wrong .sc-mark-bg { fill: var(--err); }
+.sc-mark.m-focus .sc-mark-bg { fill: var(--accent); }
+.sc-mark.m-focus > circle:not(.sc-mark-bg) { fill: #fff; stroke: none; }
+.sc-ent-pos.sc-marked > .sc-ent { filter: drop-shadow(0 0 4px color-mix(in oklab, var(--ink-3) 45%, transparent)); }
+
+/* gauge value change: a short highlight, skipped with reduced motion */
+.pr-gauge-flash { animation: pr-flash 0.9s ease-out; }
+@keyframes pr-flash { from { background: color-mix(in oklab, var(--accent) 18%, var(--surface)); } to { background: var(--surface); } }
+.reduce-motion .pr-gauge-flash { animation: none; }
+@media (prefers-reduced-motion: reduce) { .pr-gauge-flash { animation: none; } }
+
+.pr-enter { animation: pr-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes pr-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+.reduce-motion .pr-enter { animation: none; }
+@media (prefers-reduced-motion: reduce) { .pr-enter { animation: none; } }
+}

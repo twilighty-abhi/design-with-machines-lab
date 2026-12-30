@@ -467,4 +467,39 @@ func TestEmpty(t *testing.T) {
     { title: 'Kubernetes: Configure a security context for a pod or container', url: 'https://kubernetes.io/docs/tasks/configure-pod-container/security-context/', kind: 'official' },
   ],
   glossary: ['gomemlimit', 'gomaxprocs', 'sd-deployment', 'sd-pod', 'sd-configmap', 'sd-k8s-secret', 'sd-resource-requests-limits', 'sd-qos-class'],
+  thinking: {
+    model:
+      'Kubernetes is a thermostat, not a script: you write down the state you want and controllers keep nudging reality toward it. Labels are the wiring between the pieces, so most "it deployed but nothing works" problems are a label that does not match.',
+    questions: [
+      'Do the Deployment\'s selector, the pod template\'s labels and the Service\'s selector all match?',
+      'How does each config value reach the process: an env var (fixed at start) or a mounted file (updated in place)?',
+      'Which values are secret, and do they live only in Secrets, never in the ConfigMap or the image?',
+      'Do requests and limits match the Go runtime settings (`GOMEMLIMIT`, `GOMAXPROCS`)?',
+      'What could this container do if compromised: which user, which filesystem, which capabilities?',
+    ],
+    approach: [
+      'Write the Deployment with a pinned image, replicas, labels, requests and limits, and a security context.',
+      'Add a Service whose selector matches the pod labels, and check that it has endpoints.',
+      'Put non-secret settings in a ConfigMap and credentials in a Secret, mounted as files where possible.',
+      'Derive `GOMEMLIMIT` from the memory limit, for example through the Downward API.',
+      'Apply, then verify with `kubectl rollout status`, `kubectl get endpoints` and the pod logs.',
+    ],
+    rulesOfThumb: [
+      'If a Service has no endpoints, compare labels before anything else.',
+      'Editing a ConfigMap does not change env vars in running pods; restart the rollout or use mounted files.',
+      'Always set requests and a memory limit; without requests the scheduler is guessing.',
+      'Start every container non-root, read-only, with all capabilities dropped, and add back only what demonstrably fails.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Kubernetes Secrets are encrypted, so they are safe anywhere.',
+        reality: 'By default they are base64-encoded and protected by access control; encryption at rest is a cluster setting. Treat read access to Secrets as access to the credentials.',
+      },
+      {
+        myth: '`kubectl apply` performs the deploy.',
+        reality: 'It records the desired state; controllers do the work afterwards. Success means "accepted", not "running", so check the rollout status.',
+      },
+    ],
+    models: ['where-is-the-state', 'boundaries-and-contracts'],
+  },
 }

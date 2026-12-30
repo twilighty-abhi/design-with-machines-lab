@@ -7,7 +7,8 @@ import { StepControls, useStepper } from '../../viz/kit.tsx'
 import { Button, Segmented, cx, inputCls, noLig } from '../../viz/b/ui.tsx'
 import { Database, fmtValue, planText, resultText, FROZEN_XID, type Entry, type IsoLevel, type PlanNode, type Tuple } from './engine.ts'
 import { startIndex, type Step } from './scenarios.ts'
-import { BTreeSvg, Card, Md } from './ui.tsx'
+import { AnimatedNumber, StepTransition, useStepDirection } from '../../viz/motion.tsx'
+import { BTreeSvg, Card, Flash, Md } from './ui.tsx'
 
 export interface LogEntry extends Entry {
   id: number
@@ -70,6 +71,7 @@ export function SessionsLab({
   const add = (a: Action) => setActions((xs) => [...xs.filter((x) => x.at === a.at), a])
   const runSql = (session: string, sql: string) => add({ kind: 'sql', session, sql, at: s.index })
 
+  const dir = useStepDirection(s.index)
   const cols = sessions.length >= 3 ? 'md:grid-cols-2 xl:grid-cols-3' : sessions.length === 2 ? 'md:grid-cols-2' : ''
 
   return (
@@ -81,7 +83,8 @@ export function SessionsLab({
             <span className="text-xs text-ink-3">Steps run in the session named on each step. Your own statements are kept until you move the stepper.</span>
           </div>
           <div className="mt-2 grid gap-2 md:grid-cols-2">
-            <div className="min-w-0 rounded-md border border-line bg-surface p-2" aria-live="polite">
+            <StepTransition stepKey={s.index} direction={dir} className="min-w-0 rounded-md border border-line bg-surface p-2">
+              <div aria-live="polite">
               <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-3">Just ran {prev ? `(statement ${lastStep + 1})` : ''}</div>
               {prev ? (
                 <>
@@ -98,8 +101,9 @@ export function SessionsLab({
               ) : (
                 <p className="text-sm text-ink-3">Nothing yet. Press ▶| (or → with the controls focused) to run statement 1.</p>
               )}
-            </div>
-            <div className="min-w-0 rounded-md border border-dashed border-line p-2">
+              </div>
+            </StepTransition>
+            <StepTransition stepKey={s.index} direction={dir} className="min-w-0 rounded-md border border-dashed border-line p-2">
               <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-3">Next {next ? `(statement ${s.index + 1} of ${steps.length})` : ''}</div>
               {next ? (
                 <code className="block break-words font-mono text-xs text-ink-2" style={noLig}>
@@ -109,7 +113,7 @@ export function SessionsLab({
               ) : (
                 <p className="text-sm text-ink-3">Scenario complete. Keep experimenting in the consoles, or reset (⟲).</p>
               )}
-            </div>
+            </StepTransition>
           </div>
         </div>
       )}
@@ -193,7 +197,7 @@ function SessionConsole({ name, db, entries, highlightStep, nextHere, onRun, onI
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line px-3 py-2">
         <span className="flex h-6 w-6 items-center justify-center rounded-md bg-e-db/15 font-mono text-sm font-bold text-e-db">{name}</span>
         <span className="font-mono text-[11px] text-ink-3">pid {sess.pid}</span>
-        <span className={cx('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium', badge.cls)}>
+        <span className={cx('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors duration-300', badge.cls, st.state === 'waiting' && 'motion-pulse')}>
           <span aria-hidden>{badge.icon}</span>
           {badge.text}
         </span>
@@ -225,7 +229,7 @@ function SessionConsole({ name, db, entries, highlightStep, nextHere, onRun, onI
         {entries.map((e) => {
           const hot = e.step !== undefined && e.step === highlightStep
           return (
-            <div key={e.id} className={cx('mb-2 rounded px-1', hot && 'bg-accent-soft/70 shadow-[inset_3px_0_0_var(--accent)]')}>
+            <div key={e.id} className={cx('motion-step-in mb-2 rounded px-1 transition-[background-color,box-shadow] duration-300', hot && 'bg-accent-soft/70 shadow-[inset_3px_0_0_var(--accent)]')}>
               {e.resumed ? (
                 <div className="text-ink-3">↳ resumed: <span className="text-ink-2">{e.sql}</span></div>
               ) : (
@@ -286,11 +290,13 @@ function XidCell({ db, xid, lock }: { db: Database; xid: number; lock?: boolean 
   const st = db.status(xid)
   const icon = st === 'committed' ? '✓' : st === 'aborted' ? '✕' : '…'
   return (
-    <span className={cx(st === 'committed' && 'text-ok', st === 'aborted' && 'text-err', st === 'in progress' && 'text-warn')} title={`transaction ${xid}: ${st}`}>
-      {xid} <span aria-hidden>{icon}</span>
-      <span className="sr-only">{st}</span>
-      {lock && <span className="ml-1 rounded border border-e-lock/60 px-1 text-[10px] text-e-lock">lock</span>}
-    </span>
+    <Flash dep={`${st}${lock ? 'L' : ''}`} className={cx('px-0.5 transition-colors duration-300', st === 'committed' && 'text-ok', st === 'aborted' && 'text-err', st === 'in progress' && 'text-warn')}>
+      <span title={`transaction ${xid}: ${st}`}>
+        {xid} <span aria-hidden>{icon}</span>
+        <span className="sr-only">{st}</span>
+        {lock && <span className="motion-pop ml-1 inline-block rounded border border-e-lock/60 px-1 text-[10px] text-e-lock">lock</span>}
+      </span>
+    </Flash>
   )
 }
 
@@ -332,7 +338,7 @@ function HeapView({ db, sessions, initial }: { db: Database; sessions: string[];
           </label>
         )}
         <span>
-          <b className="text-ink">{st.live}</b> live · <b className="text-ink">{st.dead}</b> dead versions · {st.pages} pages ({st.allVisible} all-visible) · oldest xmin {horizon}
+          <b className="text-ink"><AnimatedNumber value={st.live} /></b> live · <b className="text-ink"><AnimatedNumber value={st.dead} /></b> dead versions · {st.pages} pages ({st.allVisible} all-visible) · oldest xmin {horizon}
         </span>
       </div>
       <div className="overflow-x-auto">
@@ -356,7 +362,7 @@ function HeapView({ db, sessions, initial }: { db: Database; sessions: string[];
             {shown.map((x) => {
               const vs = versionState(db, x, horizon)
               return (
-                <tr key={x.tid} className={cx('border-b border-line/60', vs.tone === 'dead' && 'text-ink-3 line-through decoration-ink-3/50', vs.tone === 'pending' && 'bg-warn/5')}>
+                <tr key={x.tid} className={cx('motion-step-in border-b border-line/60 transition-colors duration-300', vs.tone === 'dead' && 'text-ink-3 line-through decoration-ink-3/50', vs.tone === 'pending' && 'bg-warn/5')}>
                   <td className="px-1.5 py-1 no-underline">({x.page},{x.slot})</td>
                   <td className="px-1.5 py-1"><XidCell db={db} xid={x.xmin} /></td>
                   <td className="px-1.5 py-1"><XidCell db={db} xid={x.xmax} lock={x.lockOnly && !!x.xmax} /></td>
@@ -366,12 +372,12 @@ function HeapView({ db, sessions, initial }: { db: Database; sessions: string[];
                   {snaps.map(({ s, snap, xid }) => {
                     const v = db.visible(x, snap, xid)
                     return (
-                      <td key={s} className={cx('px-1.5 py-1 text-center', v ? 'text-ok' : 'text-ink-3')}>
-                        {v ? '✓ yes' : '— no'}
+                      <td key={s} className={cx('px-1.5 py-1 text-center transition-colors duration-300', v ? 'text-ok' : 'text-ink-3')}>
+                        <Flash dep={v} className="px-1">{v ? '✓ yes' : '— no'}</Flash>
                       </td>
                     )
                   })}
-                  <td className="px-1.5 py-1 font-sans text-[11px]">{vs.text}</td>
+                  <td className="px-1.5 py-1 font-sans text-[11px]"><Flash dep={vs.text} className="px-0.5">{vs.text}</Flash></td>
                 </tr>
               )
             })}
@@ -461,7 +467,7 @@ function WaitGraph({ nodes, edges, cycle, label }: { nodes: string[]; edges: { f
           <path d="M0 0L8 4L0 8z" fill={color} />
         </marker>
       </defs>
-      {edges.map((e, i) => {
+      {edges.map((e) => {
         const a = pos.get(e.from)
         const b = pos.get(e.to)
         if (!a || !b) return null
@@ -476,7 +482,7 @@ function WaitGraph({ nodes, edges, cycle, label }: { nodes: string[]; edges: { f
         const x2 = b.x - (dx / d) * off + nx * 7
         const y2 = b.y - (dy / d) * off + ny * 7
         return (
-          <g key={i}>
+          <g key={`${e.from}-${e.to}`} className="motion-pop">
             <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth="2" strokeDasharray={cycle ? undefined : '5 3'} markerEnd={`url(#${cycle ? 'wf-c' : 'wf'})`} />
             <text x={(x1 + x2) / 2 + nx * 16} y={(y1 + y2) / 2 + ny * 16 + 3} fontSize="9" textAnchor="middle" fill="var(--ink-2)">
               {e.label}
@@ -496,7 +502,7 @@ function WaitGraph({ nodes, edges, cycle, label }: { nodes: string[]; edges: { f
         )
       })}
       {cycle && edges.length > 0 && (
-        <text x={6} y={H - 6} fontSize="13" fontWeight="700" fill="var(--err)">
+        <text className="motion-pop" x={6} y={H - 6} fontSize="13" fontWeight="700" fill="var(--err)">
           ✕ cycle
         </text>
       )}
@@ -564,12 +570,12 @@ function PlanNodeView({ n, analyze, max }: { n: PlanNode; analyze: boolean; max:
           <span className="text-ink-3">pages</span>
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="flex items-center gap-1">
-              <span className="h-2 rounded-sm bg-e-db" style={{ width: `${Math.max(2, (n.estPages / max) * 100)}%`, maxWidth: '70%' }} aria-hidden />
+              <span className="motion-bar h-2 rounded-sm bg-e-db" style={{ width: `${Math.max(2, (n.estPages / max) * 100)}%`, maxWidth: '70%' }} aria-hidden />
               <span className="font-mono text-ink-2">≈{n.estPages} (cost {n.estCost})</span>
             </span>
             {analyze && n.actPages !== undefined && (
               <span className="flex items-center gap-1">
-                <span className="h-2 rounded-sm border border-e-db bg-[repeating-linear-gradient(45deg,var(--e-db)_0_2px,transparent_2px_5px)]" style={{ width: `${Math.max(2, (n.actPages / max) * 100)}%`, maxWidth: '70%' }} aria-hidden />
+                <span className="motion-bar h-2 rounded-sm border border-e-db bg-[repeating-linear-gradient(45deg,var(--e-db)_0_2px,transparent_2px_5px)]" style={{ width: `${Math.max(2, (n.actPages / max) * 100)}%`, maxWidth: '70%' }} aria-hidden />
                 <span className="font-mono text-ink-2">{n.actPages} read</span>
               </span>
             )}

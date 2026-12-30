@@ -348,4 +348,28 @@ func TestPhase(t *testing.T) {
     { title: 'Package go/types', url: 'https://pkg.go.dev/go/types', kind: 'package' },
     { title: 'Language spec: Semicolons', url: 'https://go.dev/ref/spec#Semicolons', kind: 'spec' },
   ],
+  thinking: {
+    model: 'go build is a pipeline of separate jobs: the go command plans the work, compile turns each package into an object file plus export data, and link joins them. Fast builds come from compiling each package once and caching it by the hash of its inputs.',
+    questions: [
+      'Which stage reports this error: parsing, type checking, or something later?',
+      'Which packages does this flag or change actually affect?',
+      'Why is this package being rebuilt: did its source, its dependencies\' export data, or the flags change?',
+      'Is this behaviour a language guarantee, or a choice made by the gc compiler?',
+    ],
+    approach: [
+      'Use go build -x or -n to see the actual compile and link commands.',
+      'Locate a problem by phase: syntax errors from the parser, type errors from the type checker, inlining and escape decisions in the middle end.',
+      'Experiment with go/parser and go/types to see the front end\'s view of the code.',
+      'Trust the build cache; investigate why a cache entry changed before wiping it.',
+    ],
+    rulesOfThumb: [
+      '-gcflags=X applies to the packages named on the command line; use -gcflags=all=X for everything.',
+      'Clearing the build cache almost never fixes a correct build; it only makes the next one slower.',
+      'The spec defines what a program means; everything about how it is compiled can change between releases.',
+    ],
+    misconceptions: [
+      { myth: 'Go compiles fast mainly because the compiler does fewer optimizations.', reality: 'A large part is the design: no header files, per-package compilation with compact export data, and a content-addressed build cache.' },
+    ],
+    models: ['boundaries-and-contracts', 'run-it-in-your-head'],
+  },
 }

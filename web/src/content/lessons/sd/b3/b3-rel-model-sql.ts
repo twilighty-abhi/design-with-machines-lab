@@ -800,4 +800,31 @@ func TestConstraints(t *testing.T) {
     { title: 'MySQL: FOREIGN KEY constraints', url: 'https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html', kind: 'official' },
     { title: 'MySQL: Working with NULL values', url: 'https://dev.mysql.com/doc/refman/8.4/en/working-with-null.html', kind: 'official' },
   ],
+  thinking: {
+    model: 'A table is a set of facts the database promises are true, and constraints are the rules it checks for every writer, on every commit. SQL lets you say which facts you want, not how to fetch them, and every NULL is an "I don\'t know" that makes any comparison it touches unknown too.',
+    questions: [
+      'What must always be true about this data, and is the database enforcing it or only my code?',
+      'Which columns can be NULL, and what does each predicate do when one of them is?',
+      'Could two concurrent writers both pass my application check?',
+      'Am I depending on an order, a plan or a behaviour the SQL never asked for?',
+      'Does this rule hold the same way in PostgreSQL and MySQL, or am I relying on one engine?',
+    ],
+    approach: [
+      'Write the invariants in plain words ("one account per email", "quantity is positive") and turn each into a key or constraint.',
+      'For every WHERE and JOIN predicate, ask what happens with NULL on either side, and switch to `IS NULL`, `IS DISTINCT FROM` or `NOT EXISTS` where needed.',
+      'Replace check-then-insert code with an insert that relies on the constraint and handle the violation error.',
+      'Add `ORDER BY` wherever order matters, including before `LIMIT`.',
+    ],
+    rulesOfThumb: [
+      'If a rule matters, put it in the schema; application checks are a friendly error message, not a guarantee.',
+      'Make columns `NOT NULL` by default and allow NULL only when "unknown" is a real state.',
+      'Prefer `NOT EXISTS` to `NOT IN` with a subquery; they differ as soon as the subquery yields a NULL.',
+      'Without `ORDER BY`, any order you see is an accident of the current plan.',
+    ],
+    misconceptions: [
+      { myth: '`WHERE col <> 5` returns every row that is not 5.', reality: 'Rows where `col` is NULL evaluate to UNKNOWN and are dropped too.' },
+      { myth: 'A unique check in the service is enough if it runs inside a transaction.', reality: 'Under the default isolation two transactions can both see "no row" and both insert; only a unique constraint closes the race.' },
+    ],
+    models: ['invariants-first', 'run-it-in-your-head'],
+  },
 }

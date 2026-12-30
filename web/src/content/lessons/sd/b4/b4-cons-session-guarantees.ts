@@ -407,4 +407,30 @@ func TestFreshSessionReadsFirst(t *testing.T) {
     { title: 'Azure Cosmos DB consistency levels', url: 'https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels', kind: 'official' },
     { title: 'PostgreSQL: recovery information functions', url: 'https://www.postgresql.org/docs/current/functions-admin.html#FUNCTIONS-RECOVERY-INFO-TABLE', kind: 'official' },
   ],
+  thinking: {
+    model: 'You do not need the whole world to agree; you need each user to see a story that makes sense from where they stand. A session guarantee is a bookmark the client carries: "I have seen up to here", and no server may show it a page before the bookmark.',
+    questions: [
+      'What did the user just do, and what would look broken to them on the next screen?',
+      'Can the next read land on a different replica, device or service than the last one?',
+      'What is the highest version this session has written or read, and does every request carry it?',
+      'When a replica is behind the token, does it wait, forward to another node, or fail?',
+      'Does the guarantee need to cover other users too, or only this one session?',
+    ],
+    approach: [
+      'Turn each user complaint into a named guarantee: "my comment vanished" is read-your-writes, "the count went down" is monotonic reads.',
+      'Pick the mechanism: read from the leader, sticky routing, or a version token carried by the client.',
+      'Update the token on every read and write response, not only on writes.',
+      'Make lagging replicas wait briefly or forward when they are behind the token, with a timeout.',
+      'Pass the token across services and devices if the session spans them, for example in a cookie or header.',
+    ],
+    rulesOfThumb: [
+      'Session guarantees are cheap; reach for them before global strong consistency.',
+      'Sticky routing gives monotonic reads but not read-your-writes when writes go to a different node.',
+      'If a guarantee must hold for other users ("my friend sees my post"), it is not a session guarantee any more.',
+    ],
+    misconceptions: [
+      { myth: 'Pinning a user to one replica gives read-your-writes.', reality: 'Writes go to the leader; the pinned replica may still be behind them, so the user can miss their own change.' },
+    ],
+    models: ['follow-one-request', 'where-is-the-state'],
+  },
 }

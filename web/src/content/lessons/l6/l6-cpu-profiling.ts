@@ -313,4 +313,29 @@ func TestCleanAllocs(t *testing.T) {
     { title: 'Package runtime/pprof', url: 'https://pkg.go.dev/runtime/pprof', kind: 'package' },
     { title: 'pprof documentation (flat, cum, the profile format)', url: 'https://github.com/google/pprof/blob/main/doc/README.md', kind: 'repo' },
   ],
+  thinking: {
+    model: 'A CPU profile is a pile of snapshots: about a hundred times a second, the runtime records which stack each running thread was in. Lines with many samples are where CPU time goes; time spent waiting never shows up, because a waiting goroutine is not running.',
+    questions: [
+      'Is the problem CPU-bound at all, or is the program waiting on locks, I/O or the scheduler?',
+      'Was the profile taken under a workload that resembles production, for long enough to have plenty of samples?',
+      'Which functions have high cumulative time (whole subtrees) versus high flat time (their own code)?',
+      'Which line inside the hot function is responsible?',
+    ],
+    approach: [
+      'Profile a representative benchmark (go test -bench -cpuprofile) or a running program for long enough, say 30 seconds.',
+      'Start with top -cum to find the expensive subtree, then top for the functions doing the work themselves.',
+      'Use list on the hot function to find the line, and ask whether the work is needed at all before making it faster.',
+      'Change one thing, re-run the benchmark several times, and compare with benchstat.',
+    ],
+    rulesOfThumb: [
+      'High cumulative time tells you where to look; high flat time tells you what is burning cycles.',
+      'A profile with only a few hundred samples is noise; run longer or under more load.',
+      'If CPU use is low but latency is high, switch to block, mutex or trace data.',
+      'Runtime functions near the top (mallocgc, GC marking) usually mean the real fix is fewer allocations.',
+    ],
+    misconceptions: [
+      { myth: 'The function with the most flat time is the one to optimize.', reality: 'Often it is a cheap helper called far too often; the fix is in the caller that calls it, visible in cumulative time.' },
+    ],
+    models: ['find-the-bottleneck', 'measure-before-optimizing'],
+  },
 }

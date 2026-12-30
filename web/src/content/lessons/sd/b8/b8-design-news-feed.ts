@@ -612,4 +612,38 @@ func TestMergeManyLists(t *testing.T) {
     { title: 'Go: container/heap', url: 'https://pkg.go.dev/container/heap', kind: 'package' },
     { title: 'Redis lists', url: 'https://redis.io/docs/latest/develop/data-types/lists/', kind: 'official' },
   ],
+  thinking: {
+    model: 'A feed is one expensive join, and the only real choice is *when* you pay for it: at publish time, once per follower, or at read time, once per followed account. Every design decision moves that cost to whichever side is cheaper for this author and this reader.',
+    questions: [
+      'What is the read/write ratio, and how skewed are follower counts?',
+      'When one post is published, how many timelines must change, and how long may that take?',
+      'What may be stale or out of order, and what must the author see immediately?',
+      'What is the source of truth, and how is a lost timeline rebuilt from it?',
+      'Is ranking needed now, or can a chronological feed ship first?',
+    ],
+    approach: [
+      'Estimate feed reads per second and timeline inserts per second, and note the follower-count tail.',
+      'Pick the default side of the join from the ratio; reads usually dominate, so precompute (push).',
+      'Find where the default is absurd (huge authors, dormant readers) and switch those cases to the other side.',
+      'Store post ids, not copies, and handle hydration, deletes and unfollows at read time.',
+      'Walk the failure cases: fan-out backlog, a lost cache node, a viral post read by millions.',
+    ],
+    rulesOfThumb: [
+      'Precompute what is read far more often than it is written; social feeds are the textbook case.',
+      'The worst case is set by the largest account, not the average; design for the tail, then check the average still works.',
+      'A timeline cache is disposable: if you cannot rebuild it from posts and the follow graph, it is not a cache.',
+      'Push work only to people likely to read it; maintaining timelines for dormant users is mostly waste.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Fan-out on write is always better because reads become one lookup.',
+        reality: 'One post from an account with tens of millions of followers becomes tens of millions of writes and minutes of queue lag; pure push breaks on the tail.',
+      },
+      {
+        myth: 'A feed has to be strongly consistent.',
+        reality: 'Other people\'s posts may arrive seconds late or slightly out of order without anyone noticing; the guarantee users do notice is seeing their own post at once.',
+      },
+    ],
+    models: ['read-write-ratio', 'estimate-first', 'name-the-tradeoff'],
+  },
 }

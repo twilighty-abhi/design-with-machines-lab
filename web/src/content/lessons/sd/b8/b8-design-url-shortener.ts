@@ -788,4 +788,35 @@ func TestEpochStart(t *testing.T) {
     { title: 'RFC 9110: HTTP Semantics, redirection 3xx', url: 'https://www.rfc-editor.org/rfc/rfc9110.html#name-redirection-3xx', kind: 'spec' },
     { title: 'System Design Primer: design Pastebin.com (or Bit.ly)', url: 'https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/pastebin/README.md', kind: 'repo' },
   ],
+  thinking: {
+    model:
+      'A shortener is **two systems with opposite shapes glued by one table**: a rare, careful write path that mints a unique code, and a hot, dumb read path that must answer from cache almost every time. Design each path for its own numbers and keep anything slow (analytics, safety scans) off the hot one.',
+    questions: [
+      'What is the read-to-write ratio and peak redirect QPS, and does the hot set fit in memory?',
+      'How long must codes be unique, and how short must they be (code space versus link count)?',
+      'Does it matter if someone can guess the next code?',
+      'Do we need click analytics or takedowns after the fact (which decides 301 versus 302)?',
+      'What on the redirect path could block: database, cache, malware check, click counter?',
+    ],
+    approach: [
+      'Estimate links per year and redirect QPS, then pick a code length whose space is far larger than the links you will ever create.',
+      'Choose a generator from the uniqueness and guessability needs: random code with a unique insert, or counter ranges scrambled before encoding.',
+      'Let the database enforce uniqueness with a unique constraint, and retry on conflict.',
+      'Serve redirects from a cache with long TTLs (links rarely change) and cache misses too, so unknown codes do not hammer the database.',
+      'Emit click events to a queue asynchronously, and run abuse checks at creation time or in the background with timeouts.',
+    ],
+    rulesOfThumb: [
+      'Seven base62 characters give about 3.5 trillion codes; length is rarely the constraint, collisions and guessability are.',
+      'Check-then-insert races; let the unique index decide and handle the conflict.',
+      'Use 301 only if you never need analytics or takedowns; browsers cache it and you lose control.',
+      'Anything not needed to send the Location header does not belong in the redirect handler.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Hashing the long URL is the natural way to get a code.',
+        reality: 'Truncated hashes collide, leak whether a URL was shortened before, and tie one URL to one code; most designs mint codes independently.',
+      },
+    ],
+    models: ['read-write-ratio', 'estimate-first', 'invariants-first'],
+  },
 }

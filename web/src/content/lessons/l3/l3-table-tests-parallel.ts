@@ -325,4 +325,33 @@ func TestMascotsFixed(t *testing.T) {
     { title: 'Go 1.22 release notes: language changes', url: 'https://go.dev/doc/go1.22#language', kind: 'official' },
   ],
   glossary: ['subtest', 'table-driven-test', 'test-helper', 'loop-variable', 'data-race', 'race-detector'],
+  thinking: {
+    model:
+      'Calling `t.Parallel()` in a subtest says "pause me, and run me later alongside the others". The parent function finishes first, then the paused subtests run together. Anything the parent tears down with `defer` is already gone by then; `t.Cleanup` waits for them.',
+    questions: [
+      'Are the rows independent, or do they share mutable state (a map, a file, an env var)?',
+      'When does each parallel subtest actually run relative to the parent\'s `defer` statements?',
+      'Which fixtures must outlive all subtests, and are they released with `t.Cleanup`?',
+      'Does the module\'s `go` line give per-iteration loop variables (1.22+)?',
+      'Is the test slow enough for parallelism to matter at all?',
+    ],
+    approach: [
+      'Make each row self-contained: its own inputs, its own temporary directory via `t.TempDir()`.',
+      'Call `t.Parallel()` as the first line of the subtest.',
+      'Register shared teardown with `t.Cleanup` on the parent, not `defer`.',
+      'Run with `-race` and `-count=10` to shake out hidden sharing.',
+    ],
+    rulesOfThumb: [
+      'Parallelize when rows are slow (I/O, sleeps) and independent; tiny CPU-bound rows gain nothing.',
+      'Tests that call `t.Setenv` or `t.Chdir` cannot be parallel; they change process-wide state.',
+      'In go 1.22+ modules, drop the old `tt := tt` line; it is noise now.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Parallel subtests start running at the `t.Run` call.',
+        reality: 'They pause at `t.Parallel()` and resume only after the parent test function returns, which is why a parent `defer` runs too early.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'one-owner-per-resource'],
+  },
 }

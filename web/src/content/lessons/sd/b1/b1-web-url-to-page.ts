@@ -476,4 +476,31 @@ func TestRoundTrips(t *testing.T) {
 		{ title: 'RFC 9110: HTTP Semantics', url: 'https://www.rfc-editor.org/rfc/rfc9110', kind: 'spec' },
 		{ title: 'System Design Primer', url: 'https://github.com/donnemartin/system-design-primer', kind: 'repo' },
 	],
+	thinking: {
+		model: 'A page load is a relay race with many runners: cache check, DNS, TCP, TLS, request, server work, response, render. The total time is the sum of the legs that run in sequence, and the fastest win is usually removing a whole leg (caching, reuse, CDN), not making one runner faster.',
+		questions: [
+			'Is this a cold load or a warm one: which legs (DNS, TCP, TLS) are skipped thanks to caches and reused connections?',
+			'How many round trips happen before the first byte arrives, and how long is one round trip for this user?',
+			'How much of the total is server time versus network time?',
+			'How many origins and redirects does the page touch, each with its own setup cost?',
+			'Which leg failed or stalled, according to a per-phase trace?',
+		],
+		approach: [
+			'Write out the legs in order for a cold load, then cross out those a warm load skips.',
+			'Multiply the round trips by the user RTT to get the network floor before any server work.',
+			'Measure each phase (browser devtools waterfall, or `httptrace` in Go) instead of guessing.',
+			'Attack the biggest leg: CDN for distance, connection reuse for handshakes, caching for whole requests, then server time.',
+			'Use the same list as a debugging map when a request fails: find the last leg that succeeded.',
+		],
+		rulesOfThumb: [
+			'Create one `http.Client` and reuse it; a client per request throws away the pool and pays every handshake again.',
+			'Each redirect and each new origin costs at least one more round trip, often three on a cold connection.',
+			'If the server log says 20 ms and the user sees 800 ms, the time is in the network or the browser, not your handler.',
+			'A CDN helps by being close: it shortens every round trip, not only the download.',
+		],
+		misconceptions: [
+			{ myth: 'Page speed is mostly about how fast the server responds.', reality: 'On a cold mobile load, DNS, TCP, TLS and subresource round trips often take longer than the server work itself.' },
+		],
+		models: ['follow-one-request', 'measure-before-optimizing', 'first-principles-physics'],
+	},
 }

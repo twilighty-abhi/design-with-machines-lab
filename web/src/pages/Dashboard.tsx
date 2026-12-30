@@ -9,6 +9,10 @@ import { flatById, flatLessons } from '../lib/course.ts'
 import { useLessonState } from '../lib/useLesson.ts'
 import { ButtonLink, Card, Eyebrow, ProgressBar, StatusDot, fmtDuration } from '../components/ui.tsx'
 import { Icon } from '../components/icons.tsx'
+import { storyEntries, storyParts } from '../content/stories/catalog.ts'
+import { availableStories } from '../content/stories/load.ts'
+import { StoryThumb } from '../viz/scene/Thumb.tsx'
+import { Mascot } from '../components/brand/Mascot.tsx'
 
 /** The first objectives of a lesson. They live in the lesson body, so this loads that lesson's chunk (the one the learner opens next). */
 function LessonObjectives({ id }: { id: string }) {
@@ -105,6 +109,39 @@ function TrackCard({ track }: { track: TrackId }) {
   )
 }
 
+/** Stories: the next unfinished story, with a picture of its first scene. */
+function StoriesCard() {
+  const done = useProgress((s) => s.storiesDone)
+  const list = storyEntries.filter((e) => availableStories.has(e.id))
+  if (!list.length) return null
+  const finished = list.filter((e) => done?.[e.id]?.completedAt).length
+  const next = list.find((e) => !done?.[e.id]?.completedAt)
+  const started = next && done?.[next.id]
+  const part = next && storyParts.find((p) => p.id === next.part)
+  return (
+    <section className="card grid overflow-hidden md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      {next && <Link to={`/stories/${next.id}${started?.step ? `?step=${started.step + 1}` : ''}`} aria-label={`Open story: ${next.title}`}><StoryThumb id={next.id} className="h-full min-h-40 border-b border-line md:border-b-0 md:border-r" /></Link>}
+      <div className={'flex flex-col p-5 ' + (next ? '' : 'md:col-span-2')}>
+        <Eyebrow>Stories · animated system design</Eyebrow>
+        {next ? (
+          <>
+            <h3 className="text-lg font-semibold leading-snug text-ink">{next.title}</h3>
+            <p className="mt-0.5 text-xs text-ink-3">{started ? `Continue at step ${(started.step ?? 0) + 1}` : finished ? 'Next story' : 'Start here'} · {part?.title} · {next.minutes} min</p>
+            <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-2">{next.summary}</p>
+          </>
+        ) : <p className="flex-1 text-sm text-ink-2">Every written story is finished. New ones appear here as they are added.</p>}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          {next && <ButtonLink to={`/stories/${next.id}${started?.step ? `?step=${started.step + 1}` : ''}`}>{started ? 'Continue' : 'Watch'} →</ButtonLink>}
+          <Link to="/stories" className="text-sm text-accent-ink hover:underline">All stories</Link>
+          <span className="ml-auto flex items-center gap-2 text-xs tabular-nums text-ink-3">
+            <ProgressBar value={finished / list.length} label="Stories finished" tone="ok" className="w-24" />{finished}/{list.length}
+          </span>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export default function Dashboard() {
   const s = useProgress()
   const comp = completion(s)
@@ -130,7 +167,9 @@ export default function Dashboard() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="flex items-end gap-4">
+          <Mascot pose="hello" size={88} className="-mb-1 hidden shrink-0 sm:block" />
+          <div>
           <Eyebrow>{isNew ? 'Welcome' : 'Your learning'}</Eyebrow>
           <h1 className="text-3xl font-semibold tracking-tight text-ink">{isNew ? 'Learn Go and system design by seeing them run.' : 'Pick up where you left off.'}</h1>
           <p className="mt-1 max-w-2xl text-ink-2">
@@ -138,6 +177,7 @@ export default function Dashboard() {
               ? 'Two tracks — Go engineering and system design — joined by production projects. Go examples run on the real toolchain; simulations are always labeled as simulations.'
               : `${comp.done} of ${comp.ready} written lessons complete across both tracks.`}
           </p>
+          </div>
         </div>
         <div className="text-right">
           <p className="text-xs text-ink-3">Rank {rank.level}</p>
@@ -187,6 +227,8 @@ export default function Dashboard() {
         <TrackCard track="sd" />
         <TrackCard track="prod" />
       </div>
+
+      <StoriesCard />
 
       <Card>
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-7">

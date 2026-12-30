@@ -477,4 +477,38 @@ func TestErrorCommand(t *testing.T) {
     { title: 'Go Toolchains (GOTOOLCHAIN)', url: 'https://go.dev/doc/toolchain', kind: 'official' },
   ],
   glossary: ['toolchain-directive', 'race-detector', 'go-test', 'sd-ci', 'go-vet', 'gofmt', 'module-cache'],
+  thinking: {
+    model:
+      'Each job is a brand-new, empty machine that runs your steps from top to bottom and is then thrown away. Anything a step needs (Go, caches, a database, permissions) must be asked for explicitly, and anything the job is given, an attacker who compromises that job is given too.',
+    questions: [
+      'Which events trigger this workflow, and whose code does it run (pull requests from forks)?',
+      'What does the `GITHUB_TOKEN` allow here, and is that the least this job needs?',
+      'Which Go version actually ran, and could `GOTOOLCHAIN` have switched it?',
+      'From a step on the runner, how do I reach a service container: `localhost` and a mapped port, or its name?',
+      'When the job fails, can I see why without opening the raw log?',
+    ],
+    approach: [
+      'Set top-level `permissions: contents: read` and grant more per job only where needed.',
+      'Install Go with `actions/setup-go` and `go-version-file`, relying on its built-in caching.',
+      'Split lint, unit tests, integration tests and the vulnerability scan into parallel jobs.',
+      'Declare service containers with health checks and connect through `localhost` and the mapped port.',
+      'In version matrices set `GOTOOLCHAIN: local` and print `go version` to prove which version ran.',
+    ],
+    rulesOfThumb: [
+      'Pin third-party actions to a full commit SHA; first-party actions at least to a major version.',
+      'Do not add `actions/cache` for Go on top of `setup-go`; it already caches modules and build outputs.',
+      'Keep the logic in a repo script and the workflow thin, so a local run matches CI.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A Go version matrix tests each listed version.',
+        reality: 'With `GOTOOLCHAIN=auto`, a `go.mod` that requires a newer Go makes every job download and use that version, so the matrix silently tests one.',
+      },
+      {
+        myth: 'Secrets are safe in workflows because they are masked in logs.',
+        reality: 'Masking only hides exact matches in output; a compromised step can still read and send them elsewhere. Give secrets and token scopes only to jobs that need them.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'short-feedback-loops'],
+  },
 }

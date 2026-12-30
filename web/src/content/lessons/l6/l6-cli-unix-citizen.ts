@@ -452,4 +452,39 @@ func TestUsageErrors(t *testing.T) {
     { title: 'Package os: UserConfigDir', url: 'https://pkg.go.dev/os#UserConfigDir', kind: 'package' },
     { title: 'Command Line Interface Guidelines', url: 'https://clig.dev/', kind: 'tutorial', note: 'Community guide to CLI design (not Go-specific).' },
   ],
+  thinking: {
+    model:
+      "A CLI is one stage in a pipeline it cannot see. Its contract with that pipeline is narrow and strict: data on stdout, everything else on stderr, a truthful exit status, a prompt and clean stop on signals, and configuration from predictable places.",
+    questions: [
+      'If my output is piped into another program, does anything besides data land on stdout?',
+      'Can I start producing output before all the input has arrived?',
+      'Does a calling script learn about failure from the exit status alone?',
+      'When Ctrl-C or SIGTERM arrives, does the work actually stop, flush and clean up?',
+      'Where does each setting come from, and can a user tell which source won?',
+    ],
+    approach: [
+      'Route bytes deliberately: results to a buffered stdout, diagnostics to stderr.',
+      'Stream input with bufio.Scanner or a Reader and process it piece by piece.',
+      'Create the context with signal.NotifyContext in run, pass it to the work, and check it inside loops.',
+      'Flush buffered output on every exit path and fold the flush error into the exit code.',
+      'Load config as defaults, then file, then environment, then flags; test the precedence and document exit codes.',
+    ],
+    rulesOfThumb: [
+      'If it is not the answer, it goes to stderr.',
+      'Exit non-zero for any failure, even a partial one; scripts trust the status.',
+      'Check the error from Flush; a full disk or closed pipe shows up there.',
+      'Call stop() once the first signal has been handled, so a second Ctrl-C kills the program immediately.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Logging to stdout is fine for a command-line tool.',
+        reality: 'Everything on stdout becomes input to the next program in a pipe; logs belong on stderr.',
+      },
+      {
+        myth: 'Catching SIGINT is enough for a clean shutdown.',
+        reality: 'The signal only cancels the context; the work has to check the context and stop for it to matter.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'what-if-it-fails', 'errors-are-values'],
+  },
 }

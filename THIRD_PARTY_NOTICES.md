@@ -1,6 +1,6 @@
 # Third-party notices
 
-Go Academy's own code and course content are under the [MIT License](LICENSE).
+Design with Machines Lab's own code and course content are under the [MIT License](LICENSE).
 The material below belongs to others and keeps its own license.
 
 ## Included in this repository
@@ -21,4 +21,4 @@ The material below belongs to others and keeps its own license.
   - Some build-only tools use Apache-2.0, MPL-2.0, BSD-3-Clause, ISC, 0BSD or BlueOak-1.0.0.
 - **bubblewrap**: a system package that the server runs as a separate program. LGPL-2.0-or-later.
 
-Go Academy is an independent project. It is not affiliated with or endorsed by Google or the Go project.
+Design with Machines Lab is an independent project. It is not affiliated with or endorsed by Google or the Go project.

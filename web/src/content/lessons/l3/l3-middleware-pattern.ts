@@ -486,4 +486,34 @@ func TestStatusRecorder(t *testing.T) {
     { title: 'net/http: StripPrefix', url: 'https://pkg.go.dev/net/http#StripPrefix', kind: 'package', note: 'A standard-library middleware with the same shape.' },
   ],
   glossary: ['middleware', 'http-handler', 'closure', 'net-http', 'response-controller'],
+  thinking: {
+    model:
+      'Middleware is an onion: each layer wraps the next, does something on the way in, passes the request inward, and does something on the way out. A layer may also refuse to pass the request on and answer from where it stands.',
+    questions: [
+      'Does this concern apply to every request, or only to some routes?',
+      'Does it need to act before the handler, after it, or both?',
+      'Which layers must sit outside this one so it can see what it needs?',
+      'When it short-circuits, does it write a response and return?',
+      'If it wraps the `ResponseWriter`, does it keep optional behaviour working (`Unwrap`, flushing)?',
+    ],
+    approach: [
+      'Write the layer as `func(next http.Handler) http.Handler` returning an `http.HandlerFunc` closure.',
+      'Put setup before `next.ServeHTTP` and observation (timing, status) after it.',
+      'Draw the chain from outermost to innermost and trace one request in and back out.',
+      'Wrap the writer only when you need the status or byte count; default the status to 200 and add `Unwrap`.',
+      'Test each layer alone with a tiny inner handler and a recorder.',
+    ],
+    rulesOfThumb: [
+      'In `A(B(h))`, the leftmost wrapper runs first on the way in and last on the way out.',
+      'Global concerns wrap the mux; per-route concerns wrap individual handlers at registration.',
+      'A layer that does not call `next` must write a response itself.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Code after `next.ServeHTTP` can still change the response.',
+        reality: 'Once the handler has written, status and headers are on the wire. After-code can observe, not rewrite, unless the layer buffered the whole response.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'follow-one-request', 'small-interfaces'],
+  },
 }

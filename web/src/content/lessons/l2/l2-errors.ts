@@ -471,4 +471,33 @@ func TestParseAge(t *testing.T) {
     { title: 'Language spec: Errors', url: 'https://go.dev/ref/spec#Errors', kind: 'spec' },
     { title: 'Go Code Review Comments: Error strings', url: 'https://go.dev/wiki/CodeReviewComments#error-strings', kind: 'official' },
   ],
+  thinking: {
+    model: 'An error is a value that travels back up the call stack, gaining context at each layer like labels on a parcel. The caller decides what to do by inspecting the chain (which condition? which type?) rather than by matching the message text.',
+    questions: [
+      'Can the caller do something different for this failure, or only report it?',
+      'Does the caller need to detect this case (sentinel), get details (typed error), or just read a message?',
+      'Am I adding useful context when I return it upward?',
+      'Should this error be wrapped (`%w`, part of my API) or flattened (`%v`, an implementation detail)?',
+      'Am I handling this error exactly once: log or return, not both?',
+    ],
+    approach: [
+      'At the failure point, return an error that says what failed with which input.',
+      'At each layer above, wrap with `fmt.Errorf("doing X: %w", err)` only if it adds context.',
+      'Where behaviour branches, use `errors.Is` for conditions and `errors.As` for typed details.',
+      'At the top (handler, main), handle it once: log it, map it to a status code, or exit.',
+    ],
+    rulesOfThumb: [
+      'Never compare a possibly wrapped error with `==`; use `errors.Is`.',
+      'Wrapping with `%w` makes the inner error part of your API; use `%v` when callers should not depend on it.',
+      'Log or return an error, not both, or it shows up many times in the logs.',
+      'Error strings are lowercase with no trailing punctuation because they get concatenated.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Go error handling is just exceptions done by hand.',
+        reality: 'Errors are ordinary values: you can store, wrap, join and inspect them, and every failure path is visible in the code.',
+      },
+    ],
+    models: ['errors-are-values', 'boundaries-and-contracts'],
+  },
 }

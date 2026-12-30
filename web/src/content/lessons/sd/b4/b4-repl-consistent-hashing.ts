@@ -474,4 +474,31 @@ func TestMinimalMovementAndBalance(t *testing.T) {
     { title: 'Patterns of Distributed Systems: Fixed Partitions', url: 'https://martinfowler.com/articles/patterns-of-distributed-systems/fixed-partitions.html', kind: 'blog' },
     { title: 'Apache Cassandra: Dynamo architecture (ring and vnodes)', url: 'https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html', kind: 'official' },
   ],
+  thinking: {
+    model: 'Picture keys and nodes as points on a clock face; each key belongs to the next node clockwise. Adding or removing a node only changes ownership of the arc next to it, so roughly 1/N of keys move instead of nearly all of them.',
+    questions: [
+      'Do queries need ranges of keys (range partitioning) or only single keys (hash partitioning)?',
+      'When a node joins or leaves, how many keys move, and what does moving cost (cache misses, data transfer)?',
+      'How even is the load, and how many virtual nodes per physical node does it take?',
+      'Are replicas placed on distinct physical nodes, ideally in different zones?',
+      'Is any single key hot enough to overload one node whatever the hashing?',
+    ],
+    approach: [
+      'Choose range or hash partitioning from the query shapes.',
+      'If membership changes often, avoid `hash mod N`; use a ring with virtual nodes, rendezvous hashing, or a fixed number of partitions assigned to nodes.',
+      'Measure balance and key movement with a simulation before relying on it.',
+      'Walk the ring to the next N distinct physical nodes, or failure domains, for replicas.',
+      'Find hot keys from metrics and handle them separately: split them, replicate reads, or cache them close to clients.',
+    ],
+    rulesOfThumb: [
+      'A fixed number of partitions, many more than nodes, is simple and makes rebalancing a matter of moving whole partitions.',
+      'Around 100 or more virtual nodes per physical node usually gives reasonable balance; measure for your sizes.',
+      'Jump hash is compact and fast but suits numbered buckets that only grow or shrink at the end.',
+      'No hash function can spread a single hot key; that is an application problem.',
+    ],
+    misconceptions: [
+      { myth: 'Consistent hashing guarantees even load.', reality: 'It limits how many keys move; balance needs virtual nodes, and skewed key popularity still creates hot spots.' },
+    ],
+    models: ['find-the-bottleneck', 'estimate-first', 'blast-radius'],
+  },
 }

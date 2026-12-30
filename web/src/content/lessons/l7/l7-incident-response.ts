@@ -370,4 +370,39 @@ func TestSeverity(t *testing.T) {
     { title: 'Google SRE book: Being On-Call', url: 'https://sre.google/sre-book/being-on-call/', kind: 'book' },
     { title: 'PagerDuty Incident Response documentation', url: 'https://response.pagerduty.com/', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'During an incident you are a firefighter, not a detective. The goal is to stop user harm with whichever lever is fastest and reversible (rollback, flag off, failover, shed load), while one person coordinates and someone keeps the timeline; finding the cause is tomorrow\'s job.',
+    questions: [
+      'What are users experiencing right now, and how many of them?',
+      'Who is incident commander, and who handles operations and communications?',
+      'What changed recently, and can we undo it?',
+      'Which prepared lever stops the harm fastest with the least risk?',
+      'Who needs to hear what, and when is the next update due?',
+    ],
+    approach: [
+      'Declare the incident and its severity early, and name a commander.',
+      'State the impact in user terms and start a timestamped timeline.',
+      'Try the cheapest reversible mitigation first, usually rolling back the latest change.',
+      'Preserve evidence (a held-back instance, logs, profiles) while mitigating.',
+      'Send updates on a fixed cadence until resolved, then hand over to the postmortem.',
+    ],
+    rulesOfThumb: [
+      'If something was deployed in the last few hours, roll it back before debugging.',
+      'Page on symptoms users feel; keep cause metrics for diagnosis.',
+      'Declaring an incident that turns out to be small is cheap; declaring one late is expensive.',
+      'The commander coordinates and decides, and should not be the person typing commands.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Finding the root cause is the fastest way to end an incident.',
+        reality: 'Diagnosis can take hours; a rollback or kill switch can end user impact in minutes, and the cause can be found afterwards.',
+      },
+      {
+        myth: 'The most senior engineer should lead and debug at the same time.',
+        reality: 'Coordination and hands-on work compete for attention; splitting the roles keeps both effective.',
+      },
+    ],
+    models: ['what-if-it-fails', 'reversible-decisions', 'blast-radius'],
+  },
 }

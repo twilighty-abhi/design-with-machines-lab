@@ -691,4 +691,39 @@ func main() {
     { title: 'PostgreSQL: High Availability, Load Balancing, and Replication', url: 'https://www.postgresql.org/docs/current/high-availability.html', kind: 'official' },
     { title: 'Martin Kleppmann: How to do distributed locking', url: 'https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'Redundancy only helps if the copies fail independently, and failover only helps if exactly one copy is in charge afterwards. For every spare, ask what it shares with the primary and who decides when it takes over.',
+    questions: [
+      'What do the primary and replica share: rack, zone, region, power, config, software version?',
+      'How is failure detected, and how many independent signals must agree?',
+      'Who decides to promote, and how is the old primary stopped from accepting writes (fencing)?',
+      'How do clients find the new primary, and how long does that take?',
+      'Does the remaining capacity handle full load after the failure?',
+    ],
+    approach: [
+      'Draw the dependency chain and multiply serial availabilities to find the weakest link.',
+      'Place redundant copies in separate failure domains, at least separate zones for production.',
+      'Detect with several checks over a time window, never a single missed heartbeat.',
+      'Promote through one authority, fence the old primary with an epoch or lease, then redirect clients.',
+      'Size for N plus one failure domain, and rehearse the failover regularly.',
+    ],
+    rulesOfThumb: [
+      'Parallel redundancy assumes independent failures; shared config and shared bugs break that assumption.',
+      'Two primaries are worse than none; fencing is not optional.',
+      'Multi-AZ is the baseline; multi-region is a large step in cost and complexity.',
+      'A failover you have not tested is a hypothesis.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Two replicas make a system twice as available.',
+        reality: 'Only if failures are independent; correlated failures (bad deploy, shared zone) take both down.',
+      },
+      {
+        myth: 'Active-active is always better than active-passive.',
+        reality: 'It uses all capacity, but writable state then needs partitioning or conflict handling.',
+      },
+    ],
+    models: ['what-if-it-fails', 'blast-radius', 'coordination-is-expensive'],
+  },
 }

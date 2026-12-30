@@ -281,4 +281,28 @@ func TestBatches(t *testing.T) {
     { title: 'The Green Tea Garbage Collector (Go blog)', url: 'https://go.dev/blog/greenteagc', kind: 'blog' },
   ],
   glossary: ['green-tea-gc', 'garbage-collector', 'gogc', 'gomemlimit', 'allocation'],
+  thinking: {
+    model: 'Green Tea changes the order of marking, not its meaning: instead of chasing one object at a time across memory, it queues whole spans and scans the objects collected in each span together, so the CPU works on nearby memory. Same reachability, better cache behaviour.',
+    questions: [
+      'Is GC CPU a meaningful share of this program\'s time?',
+      'Does the heap consist of many small objects spread across memory?',
+      'Which Go version and collector was this binary built with?',
+      'What did a before-and-after benchmark on my own workload show?',
+    ],
+    approach: [
+      'Check the Go version and build settings of the binary to know which collector it uses.',
+      'Measure GC CPU fraction and latency on the old and new toolchains with the same workload.',
+      'Attribute any change to the collector only after ruling out other toolchain changes.',
+      'Keep the default unless a measured regression justifies opting out, and record why.',
+    ],
+    rulesOfThumb: [
+      'Programs with small, pointer-rich heaps tend to gain most; programs with large objects or little GC time may see little change.',
+      'GOGC and GOMEMLIMIT mean the same thing under Green Tea; existing tuning stays valid.',
+      'Never quote one speedup figure for every program; measure yours.',
+    ],
+    misconceptions: [
+      { myth: 'A new collector might change when finalizers run or what gets freed.', reality: 'What is garbage is defined by reachability, which is unchanged; only the order and locality of marking differ.' },
+    ],
+    models: ['measure-before-optimizing', 'first-principles-physics'],
+  },
 }

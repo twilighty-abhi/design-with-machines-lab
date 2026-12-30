@@ -656,4 +656,34 @@ func TestOnlyOwnerDeletes(t *testing.T) {
     { title: 'Package net/http: Request.PathValue', url: 'https://pkg.go.dev/net/http#Request.PathValue', kind: 'package' },
   ],
   glossary: ['middleware', 'context', 'http-handler', 'sd-rbac', 'sd-bola', 'path-value'],
+  thinking: {
+    model:
+      'Authorization is a question asked about three things at once: this subject, this action, this specific resource. A role check answers only the first two; the bug class that hurts most (IDOR) lives in forgetting the third.',
+    questions: [
+      'Who is the caller, according to the authenticated identity rather than the request body?',
+      'What action are they attempting, as a named permission?',
+      'Which specific resource, and who owns it or which tenant does it belong to?',
+      'Should a caller who may not see it learn that it exists (404 vs 403)?',
+      'Where is this check enforced, and can any other path reach the data without it?',
+    ],
+    approach: [
+      'Define permissions as verbs on resource types and map roles to sets of them in one place.',
+      'Check coarse permissions at the route; check ownership in the service, where the resource is loaded.',
+      'Scope queries by owner or tenant (WHERE owner_id = $1) so other people\'s rows are never fetched.',
+      'Take owner, tenant and role only from the authenticated identity, never from input.',
+      'Write tests where user A tries to read, change and delete user B\'s resources by ID.',
+    ],
+    rulesOfThumb: [
+      'Check permissions, not role names; roles change, permissions are what code needs.',
+      'Deny by default: a missing rule should mean no access.',
+      'Prefer 404 for resources the caller should not know about; 403 when existence is not secret.',
+    ],
+    misconceptions: [
+      {
+        myth: 'If the route requires login, the data behind it is protected.',
+        reality: 'Any logged-in user can change an ID in the URL; without an ownership check they read other users\' data.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'invariants-first', 'boundaries-and-contracts'],
+  },
 }

@@ -486,4 +486,33 @@ func TestDSNIPv6(t *testing.T) {
     { title: 'Go docs: Opening a database handle', url: 'https://go.dev/doc/database/open-handle', kind: 'official' },
   ],
   glossary: ['init-function', 'blank-identifier', 'interface', 'import-path', 'sd-adapter'],
+  thinking: {
+    model:
+      'database/sql is a socket and drivers are plugs. The standard library owns the API and the pool; a driver plugs in by registering a name, and whether you go through the socket (portable) or talk to the driver directly (more features) is the main choice.',
+    questions: [
+      'Which database and which driver, and is that driver maintained?',
+      'Do I need database-specific features (COPY, LISTEN/NOTIFY, batch) or portability?',
+      'Does the driver name in sql.Open match the package I imported?',
+      'Is the connection string built safely from config, including special characters in passwords?',
+      'Do my tests run against the same engine as production?',
+    ],
+    approach: [
+      'Start with the community default for the database (pgx for PostgreSQL).',
+      'Use it through database/sql unless you need native features, then use the native pool in that package only.',
+      'Build the DSN with net/url so passwords with @ or / are escaped.',
+      'Run repository tests against a real instance of the production engine (for example a container).',
+    ],
+    rulesOfThumb: [
+      'One driver per database per service; mixing two pools to one database doubles connections.',
+      'A blank import exists only for side effects; keep it in main or a single db package.',
+      'Testing on SQLite when production runs PostgreSQL tests a different database.',
+    ],
+    misconceptions: [
+      {
+        myth: 'database/sql talks to PostgreSQL itself.',
+        reality: 'It only defines interfaces and the pool; without a registered driver, sql.Open fails with an unknown-driver error.',
+      },
+    ],
+    models: ['small-interfaces', 'boundaries-and-contracts', 'name-the-tradeoff'],
+  },
 }

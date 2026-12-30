@@ -291,4 +291,31 @@ func TestHeapGoal(t *testing.T) {
     { title: 'Package runtime/metrics', url: 'https://pkg.go.dev/runtime/metrics', kind: 'package' },
   ],
   glossary: ['gogc', 'gomemlimit', 'garbage-collector', 'sd-resource-requests-limits', 'sd-cgroup'],
+  thinking: {
+    model: 'GOGC trades memory for CPU: a higher value lets the heap grow further past the live data before collecting, so the GC runs less often. GOMEMLIMIT is a ceiling that makes the GC work harder as total memory nears it. Neither knob changes how much your program allocates.',
+    questions: [
+      'What is the live heap at steady state, and what heap goal does the current GOGC give?',
+      'What memory does the container actually have, and how close does the process get to it?',
+      'What fraction of CPU does the GC use today (gctrace or runtime/metrics)?',
+      'If the live heap grows past GOMEMLIMIT, what will the process do?',
+      'Have the allocation hot spots been reduced first?',
+    ],
+    approach: [
+      'Measure live heap, peak RSS and GC CPU fraction under realistic load.',
+      'Reduce allocations in the top profile entries before touching knobs.',
+      'If memory is plentiful and GC CPU is high, raise GOGC; if memory is tight, set GOMEMLIMIT a margin below the container limit.',
+      'Consider GOGC=off with GOMEMLIMIT only when the live heap is well below the limit and stable.',
+      'Roll out one change at a time and compare GC CPU, latency percentiles and memory.',
+    ],
+    rulesOfThumb: [
+      'Heap goal is roughly live heap plus (live heap plus GC roots) times GOGC/100; doubling GOGC roughly halves GC frequency for the same live heap.',
+      'Leave headroom (often 5 to 10 percent or more) between GOMEMLIMIT and the container limit for non-heap memory.',
+      'GOGC=off without a memory limit means the heap grows until the process is killed.',
+      'If the live heap itself is near the limit, tuning cannot help; you need less live data or more memory.',
+    ],
+    misconceptions: [
+      { myth: 'GOMEMLIMIT is a hard cap that prevents out-of-memory kills.', reality: 'It is a soft target; if live data exceeds it, the GC runs constantly (bounded to protect progress) and the process can still be killed.' },
+    ],
+    models: ['name-the-tradeoff', 'measure-before-optimizing', 'estimate-first'],
+  },
 }

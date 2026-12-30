@@ -365,4 +365,29 @@ func TestCountersWork(t *testing.T) {
     { title: 'testing: Benchmarks', url: 'https://pkg.go.dev/testing#hdr-Benchmarks', kind: 'package' },
   ],
   glossary: ['struct-padding', 'atomic', 'benchmark', 'false-sharing', 'lock-sharding'],
+  thinking: {
+    model: 'CPUs move memory between cores in whole cache lines, commonly 64 bytes. Two goroutines writing different variables that happen to share a line fight over that line as if they shared one variable, and the code never shows it.',
+    questions: [
+      'Which variables are written frequently, and by which goroutines on which cores?',
+      'Do any of those independently written variables sit within the same cache line?',
+      'Is the contention really on one shared variable (true sharing), which padding cannot fix?',
+      'Does a benchmark with -cpu at several values show scaling stop as cores are added?',
+    ],
+    approach: [
+      'Benchmark the hot path at increasing parallelism and look for poor or negative scaling.',
+      'List the hot written fields and their offsets to see which share a line.',
+      'Separate them: pad per-worker slots to a cache line, or give each worker its own local variable and merge at the end.',
+      'Re-run the scaling benchmark and keep the padding only if it helps.',
+    ],
+    rulesOfThumb: [
+      'False sharing needs frequent writes from several cores; read-only data shares lines happily.',
+      'Accumulate in a local variable and publish once, which beats padding and needs no magic numbers.',
+      'Padding costs memory per element; apply it to a handful of hot counters, not to every struct.',
+      'Cache line size varies by CPU; treat 64 bytes as a common value, not a constant of nature.',
+    ],
+    misconceptions: [
+      { myth: 'Padding a single heavily contended counter will speed it up.', reality: 'That is true sharing; only splitting the counter (sharding per worker) reduces the contention.' },
+    ],
+    models: ['first-principles-physics', 'find-the-bottleneck', 'measure-before-optimizing'],
+  },
 }

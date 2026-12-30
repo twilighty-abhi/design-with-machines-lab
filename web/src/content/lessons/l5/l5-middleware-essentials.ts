@@ -471,4 +471,34 @@ func TestChainOrder(t *testing.T) {
     { title: 'net/http: TimeoutHandler', url: 'https://pkg.go.dev/net/http#TimeoutHandler', kind: 'package' },
     { title: 'Go Concurrency Patterns: Context (Go blog)', url: 'https://go.dev/blog/context', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'Middleware is an onion: each layer runs code on the way in, hands the request to the next layer, and runs code on the way out. Order is behaviour, so decide the layer order the way you would decide statement order in a function.',
+    questions: [
+      'Does this concern apply to every request, to a group, or to one route?',
+      'Must this layer see the request before others (request ID, recover) or after them?',
+      'Does it need to run after the handler (logging status, timing)?',
+      'Can it stop the request early, and what does the client see if it does?',
+      'What does it add to the context, and who reads it?',
+    ],
+    approach: [
+      'List the cross-cutting concerns you need: ID, recover, logging, timeout, auth, CSRF.',
+      'Order them by dependency: anything others rely on (request ID) goes outside; recover must sit inside the logger so the 500 is logged.',
+      'Write each one as func(http.Handler) http.Handler and compose them with one explicit chain helper.',
+      'For each layer, check every path calls next exactly once or writes a response and returns.',
+      'Test the whole chain with a handler that panics and one that is slow.',
+    ],
+    rulesOfThumb: [
+      'One structured access-log line per request, with the request ID, beats scattered prints.',
+      'Derive a new request with r.WithContext; never mutate the one you were given.',
+      'Use middleware for concerns that are truly cross-cutting; business rules belong in handlers or services.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Middleware runs in the order I list it in the chain, top to bottom, and that is it.',
+        reality: 'The outermost runs first on the way in and last on the way out, so its after-code sees everything the inner layers did.',
+      },
+    ],
+    models: ['follow-one-request', 'run-it-in-your-head', 'boundaries-and-contracts'],
+  },
 }

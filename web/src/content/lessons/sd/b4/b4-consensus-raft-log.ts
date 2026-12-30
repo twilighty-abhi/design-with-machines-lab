@@ -482,4 +482,31 @@ func TestCommitIndex(t *testing.T) {
     { title: 'etcd-io/raft (Go Raft library)', url: 'https://github.com/etcd-io/raft', kind: 'repo' },
     { title: 'Patterns of Distributed Systems: Replicated Log', url: 'https://martinfowler.com/articles/patterns-of-distributed-systems/replicated-log.html', kind: 'blog' },
   ],
+  thinking: {
+    model: 'Raft makes a group of servers act like one by agreeing on a single, numbered list of commands. Each entry is stamped with the term of the leader that created it, and the pair (index, term) is a fingerprint: if two logs share one fingerprint, everything before it is identical too.',
+    questions: [
+      'What do `prevLogIndex` and `prevLogTerm` prove when a follower accepts an entry?',
+      'When is an entry committed, and why can a new leader not commit old-term entries by counting copies?',
+      'Why is a newly elected leader guaranteed to hold every committed entry?',
+      'Where can a follower\'s log disagree with the leader\'s, and what gets overwritten?',
+      'How does a read know it is not being served by a leader that has already been replaced?',
+    ],
+    approach: [
+      'Draw the logs of every server as rows of (index, term) boxes.',
+      'Apply AppendEntries step by step: run the consistency check, back off `nextIndex` on failure, and truncate only from the first conflict.',
+      'Mark an entry committed only when an entry from the current term at or after it is on a majority.',
+      'For an election, check the voting rule: grant a vote only to a candidate whose last log term, then length, is at least as up to date.',
+      'For reads, confirm leadership first with ReadIndex or by going through the log, unless clock-bounded leases are acceptable.',
+    ],
+    rulesOfThumb: [
+      'Leaders never rewrite their own logs; followers rewrite only conflicting suffixes.',
+      'Use a well-tested library (such as etcd\'s raft package) instead of writing Raft for production.',
+      'Run 3 or 5 voters; more voters means slower commits without much more safety.',
+      'Snapshots and log compaction are part of running Raft, not an optional extra.',
+    ],
+    misconceptions: [
+      { myth: 'An entry stored on a majority of servers is committed.', reality: 'Only for entries from the current leader\'s term; an old-term entry on a majority can still be overwritten after another election.' },
+    ],
+    models: ['invariants-first', 'run-it-in-your-head', 'what-if-it-fails'],
+  },
 }

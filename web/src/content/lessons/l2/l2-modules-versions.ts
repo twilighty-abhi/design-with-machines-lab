@@ -379,4 +379,38 @@ func TestBuildList(t *testing.T) {
     { title: 'Go blog: Go Modules: v2 and Beyond', url: 'https://go.dev/blog/v2-go-modules', kind: 'blog' },
     { title: 'Russ Cox: Minimal Version Selection', url: 'https://research.swtch.com/vgo-mvs', kind: 'blog', note: 'The 2018 design article; the core algorithm is unchanged.' },
   ],
+  thinking: {
+    model:
+      'Each `require` line is a floor, not a wish: "at least this version". The build uses the highest floor anyone in the graph set, and nothing newer, so builds only change when somebody edits a `go.mod`. A new major version is a different module altogether, with its own path.',
+    questions: [
+      'What is the highest version of this module required anywhere in the graph?',
+      'Is the change I am making breaking? Then it needs a new major version and a `/vN` path.',
+      'Is this a release, a pre-release or a pseudo-version pointing at a commit?',
+      'Can v1 and v2 of this module end up in the same build, and is that acceptable?',
+      'Do my `go` and `toolchain` lines match the features I use and the toolchain CI runs?',
+    ],
+    approach: [
+      'To predict a selected version, collect every requirement for the module across reachable `go.mod` files and take the highest.',
+      'Compare versions numerically by major, minor and patch; a pre-release sorts before its release.',
+      'For a breaking change to a v1+ library, change the module path to `/v2`, update imports, and tag `v2.0.0`.',
+      'Keep the `go` line at the minimum version you truly need; bump it deliberately when you adopt a newer feature.',
+    ],
+    rulesOfThumb: [
+      'MVS means you never get a version newer than someone asked for; upgrades happen only through `go get`.',
+      'Avoid depending on pseudo-versions in released libraries; ask upstream for a tag.',
+      'Raising the `go` line in a library forces that minimum on every consumer; do it only with reason.',
+      'v0 promises nothing: minor bumps may break you, so read changelogs before upgrading.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Go picks the newest available version of each dependency.',
+        reality: 'MVS picks the highest version that some `go.mod` in the graph requires, which is usually older than the newest release.',
+      },
+      {
+        myth: 'Tagging `v2.0.0` is enough to release version 2.',
+        reality: 'A v2+ module must also change its module path to end in `/v2`, or the go command will not treat it as v2.',
+      },
+    ],
+    models: ['reversible-decisions', 'boundaries-and-contracts', 'data-outlives-code'],
+  },
 }

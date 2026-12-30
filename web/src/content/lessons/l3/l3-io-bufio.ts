@@ -538,4 +538,35 @@ func TestWriteReportError(t *testing.T) {
     { title: 'Go by Example: Line Filters', url: 'https://gobyexample.com/line-filters', kind: 'tutorial' },
     { title: 'Go by Example: Reading Files', url: 'https://gobyexample.com/reading-files', kind: 'tutorial' },
   ],
+  thinking: {
+    model: md(
+      'A buffer trades a little memory and delay for far fewer system calls, and the delay is the whole story: a `bufio.Reader` may hold bytes you have not consumed yet, and a `bufio.Writer` holds bytes the world has not seen yet. Nearly every bufio bug is forgetting what is still sitting in the buffer.',
+    ),
+    questions: [
+      'How many system calls does this loop make per line or per byte?',
+      'If this is a writer, where is Flush called, and is its error returned?',
+      'Can one token (line) be longer than 64 KiB in real data?',
+      'Am I keeping `sc.Bytes()` past the next Scan?',
+      'After the loop, did I check `sc.Err()` to tell end-of-input from failure?',
+    ],
+    approach: [
+      'Wrap the raw file or connection once, close to where it is opened, and pass the buffered value down.',
+      'For line-oriented input use a Scanner; call `sc.Buffer` before the first Scan if lines can be long, or use `bufio.Reader.ReadString` for unbounded lines.',
+      'After the loop, check `sc.Err()`.',
+      'For output, call `bw.Flush()` at the end and return its error (or merge it into a named error result).',
+      'Measure on a large input before and after: the win is big for many small writes and near zero for a few large ones.',
+    ],
+    rulesOfThumb: [
+      'Many small writes to a file or socket? Buffer them. One big `[]byte`? Buffering adds nothing.',
+      'Do not mix reads from a `bufio.Reader` and from the reader underneath it: the buffer has already taken bytes ahead of you.',
+      'In a request-and-reply protocol, Flush before waiting for the reply, or both sides wait forever.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Closing the file flushes the `bufio.Writer` on top of it.',
+        reality: '`bufio.Writer` knows nothing about the file being closed; bytes still in its buffer are lost unless you call Flush first.',
+      },
+    ],
+    models: ['measure-before-optimizing', 'run-it-in-your-head'],
+  },
 }

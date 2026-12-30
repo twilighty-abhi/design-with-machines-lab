@@ -438,4 +438,39 @@ func TestTransportError(t *testing.T) {
     { title: 'Go by Example: HTTP Client', url: 'https://gobyexample.com/http-client', kind: 'tutorial' },
   ],
   glossary: ['net-http', 'httptest', 'io-reader', 'defer', 'sd-timeout'],
+  thinking: {
+    model:
+      'A response has three layers, each with its own check: did the transport work (`err`), did the server succeed (`StatusCode`), and did the body decode. Holding a response body means holding a connection, so the body is a resource **you** own until you close it.',
+    questions: [
+      'Did I get a response at all, or a transport error?',
+      'Is the status the one I expect, and what do I do with every other class?',
+      'Who closes the body, and is it closed on every path, including errors?',
+      'Which client sends this, and does it have a timeout?',
+      'How big could the body be, especially an error body from a misbehaving server?',
+    ],
+    approach: [
+      'Build the request with `http.NewRequestWithContext` so the caller\'s deadline applies.',
+      'Send it with a shared client; if `err != nil`, wrap it and return.',
+      'Write `defer resp.Body.Close()` on the very next line.',
+      'Check `StatusCode`; on an unexpected status, read a limited snippet of the body into the error message.',
+      'Decode the success body straight from the stream into a typed value.',
+    ],
+    rulesOfThumb: [
+      'Error check, deferred Close, status check, decode: always in that order.',
+      'A nil error from `Do` says nothing about success; only the status does.',
+      'Create one client per dependency and reuse it; never build a client per request.',
+      'Keep `http.Get` for scripts and examples; it uses the default client with no timeout.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A 404 or 500 makes `client.Do` return an error.',
+        reality: 'Any response the server sent comes back with `err == nil`. Errors mean no usable response: network, TLS, timeout or redirect-policy failures.',
+      },
+      {
+        myth: 'If I never read the body, I do not need to close it.',
+        reality: 'An unread, unclosed body pins the connection and its goroutines. Close it whether or not you read it.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'errors-are-values', 'what-if-it-fails'],
+  },
 }

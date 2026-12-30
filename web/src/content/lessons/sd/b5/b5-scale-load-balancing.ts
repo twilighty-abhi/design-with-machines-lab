@@ -493,4 +493,31 @@ func TestPickLeastConn(t *testing.T) {
     { title: 'System Design Primer: Load balancer', url: 'https://github.com/donnemartin/system-design-primer#load-balancer', kind: 'repo' },
     { title: 'The Twelve-Factor App: Processes (stateless)', url: 'https://12factor.net/processes', kind: 'official' },
   ],
+	thinking: {
+		model: 'A load balancer is a host seating guests at tables: it can only spread guests over the tables that exist, it must notice when a table is closed, and the seating rule matters most when some tables eat much slower than others. Balancing adds no capacity; it decides who waits where.',
+		questions: [
+			'Are the backends stateless, so any of them can serve any request?',
+			'Does the balancer see connections (L4) or individual requests (L7), and does that match the protocol (HTTP/2 and gRPC multiplex)?',
+			'What happens when one backend becomes slow but not dead?',
+			'How does the balancer learn a backend is unhealthy or shutting down, and how long does that take?',
+			'Where should balancing live: DNS, a dedicated balancer, or the client?',
+		],
+		approach: [
+			'Make backends stateless by moving sessions to a shared store or a signed token.',
+			'Choose the layer: L7 for HTTP routing, retries and multiplexed protocols, L4 for raw TCP and very high throughput.',
+			'Start with round robin; switch to least-requests or power-of-two-choices when backend speed varies.',
+			'Add health checks, readiness that fails during shutdown, and connection draining on deploy.',
+			'Simulate or load test with one slow backend and watch tail latency, not only the average.',
+		],
+		rulesOfThumb: [
+			'Power of two random choices (pick two, send to the less busy) gets most of the benefit of least-connections with little coordination.',
+			'With gRPC or HTTP/2 behind an L4 balancer, one long-lived connection pins all requests to one backend.',
+			'Sticky sessions are a workaround for state in memory; prefer removing the state.',
+			'Health checks should test what the backend needs to serve (dependencies within reason), but not fail everything when one shared dependency blips.',
+		],
+		misconceptions: [
+			{ myth: 'Round robin spreads load evenly.', reality: 'It spreads requests evenly. If requests or backends differ in cost, the slow backend builds a queue while the others idle.' },
+		],
+		models: ['everything-is-a-queue', 'tails-not-averages', 'where-is-the-state'],
+	},
 }

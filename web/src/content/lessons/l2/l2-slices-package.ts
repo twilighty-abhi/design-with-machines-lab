@@ -433,4 +433,31 @@ func TestTopNames(t *testing.T) {
     { title: 'Go 1.21 release notes', url: 'https://go.dev/doc/go1.21', kind: 'official' },
     { title: 'Robust generic functions on slices', url: 'https://go.dev/blog/generic-slice-functions', kind: 'blog' },
   ],
+  thinking: {
+    model: 'The `slices` functions fall into two piles: readers (Contains, Index, Equal, Min, Max) that never touch your data, and rearrangers (Sort, Reverse, Compact, Delete) that change the backing array in place. Before calling one, know which pile it is in and who else shares that array.',
+    questions: [
+      'Does this function only read, or does it rearrange in place?',
+      'Does anyone else still need the original order or contents?',
+      'Does the function have a precondition, such as sorted input for BinarySearch or adjacent duplicates for Compact?',
+      'Is a plain loop clearer for this particular case?',
+    ],
+    approach: [
+      'Classify the call as a reader or a rearranger.',
+      'For rearrangers, clone first if the caller must keep the original.',
+      'Write comparators that return an int with `cmp.Compare`, and chain tie-breakers with `cmp.Or`.',
+      'Check preconditions: sort before BinarySearch, sort before Compact if you want all duplicates gone.',
+    ],
+    rulesOfThumb: [
+      'Use the returned slice from Compact, Delete and Insert; the length changes.',
+      'Use SortStableFunc when equal elements must keep their order.',
+      'A loop is fine when it is clearer; the package is a convenience, not a rule.',
+    ],
+    misconceptions: [
+      {
+        myth: '`slices.Compact` removes all duplicates.',
+        reality: 'It removes only consecutive duplicates; sort first to remove all of them.',
+      },
+    ],
+    models: ['where-is-the-state', 'boundaries-and-contracts'],
+  },
 }

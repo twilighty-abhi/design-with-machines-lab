@@ -476,4 +476,39 @@ func TestCandidates(t *testing.T) {
     { title: 'internal/runtime/maps/map.go (design comment)', url: 'https://cs.opensource.google/go/go/+/refs/tags/go1.27.5:src/internal/runtime/maps/map.go', kind: 'repo' },
     { title: 'Abseil: Swiss Tables design notes', url: 'https://abseil.io/about/design/swisstables', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'A Go map is a small promise sitting on a busy machine. The spec promises lookup, insert, delete and an unspecified order; underneath, a Swiss table moves entries between groups and splits tables as it grows. Every rule that looks arbitrary (no `&m[k]`, changing order, a crash on concurrent writes) exists because the machine must stay free to move entries.',
+    questions: [
+      "Am I relying on something the spec guarantees, or on what today's runtime happens to do?",
+      'How many entries will this map hold at peak, and do I know that early enough to pass a size hint?',
+      'Will the map empty out after a burst, leaving its memory at the high-water mark?',
+      'Which goroutines write this map, and what keeps them from writing at the same time?',
+      'Would a slice, an array or a switch serve a small fixed key set better than a map?',
+    ],
+    approach: [
+      'Separate spec guarantees from implementation details before reasoning about any behaviour.',
+      'Estimate peak entries and the size of each key and value, then allow for the table staying below 7/8 full.',
+      'Pass the count to `make` when you know it, so the map skips repeated growth.',
+      'If a map grows large and then empties, plan to replace it with a fresh map instead of deleting keys.',
+      'Decide the concurrency story (one owning goroutine, a mutex, or sync.Map) before the first concurrent write.',
+    ],
+    rulesOfThumb: [
+      'Sort the keys whenever output order matters, including in tests.',
+      'To update a struct value in place, store a pointer in the map; `m[k].f = x` does not compile.',
+      'Deletes never shrink a map; rebuild it after a large burst if memory matters.',
+      'For large values, `map[K]*V` keeps slots small, unless the extra pointers add GC work you care about more.',
+    ],
+    misconceptions: [
+      {
+        myth: '`delete` frees the memory.',
+        reality: 'Delete only clears slots; the table keeps its size until the whole map becomes unreachable.',
+      },
+      {
+        myth: 'Map iteration order is random, so it is a fine source of randomness.',
+        reality: 'Order is unspecified, not uniformly random; never use it for shuffling or sampling.',
+      },
+    ],
+    models: ['where-is-the-state', 'estimate-first', 'one-owner-per-resource'],
+  },
 }

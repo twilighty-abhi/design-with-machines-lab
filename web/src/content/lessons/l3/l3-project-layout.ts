@@ -362,4 +362,38 @@ func TestCanImport(t *testing.T) {
     { title: 'How to Write Go Code', url: 'https://go.dev/doc/code', kind: 'official' },
     { title: 'Go 1.4 release notes: internal packages', url: 'https://go.dev/doc/go1.4#internalpackages', kind: 'official' },
   ],
+  thinking: {
+    model: 'In Go the directory tree is the build graph and part of the public API: each directory is a package, its path is its import path, and `internal/` is a wall the go command enforces. Every directory you add is a promise about who may import what.',
+    questions: [
+      'Who will import this code: only this module, or other modules too?',
+      'How many binaries does this module produce?',
+      'Is there a real boundary here, or am I splitting for tidiness?',
+      'Under which parent does this internal directory sit, and so who may import it?',
+      'Does this need its own module, with its own versions and release cycle?',
+    ],
+    approach: [
+      'Start with one package at the module root.',
+      'Add cmd/NAME/ when a second binary appears, naming the directory after the binary.',
+      'Move code other modules must not depend on under internal/.',
+      'Split a package only where its parts meet through a small, clear interface, not by layer names.',
+      'Keep fixtures in testdata/, and split into multiple modules only when release cycles truly differ.',
+    ],
+    rulesOfThumb: [
+      'Stay flat until it hurts; every package split creates an API boundary to maintain.',
+      'When unsure, put it under internal/: making code public later is easy, taking it back is a breaking change.',
+      'One directory holds one package (plus its external _test package).',
+      'Avoid deep layouts copied from other ecosystems (pkg/, models/, utils/) unless a real need appears.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Go projects need src/ and pkg/ directories.',
+        reality: 'Neither is required, and the official layout guide does not ask for them; cmd/ is a convention, and internal/ is the only layout rule the go command enforces.',
+      },
+      {
+        myth: 'internal/ hides code from everything outside that directory.',
+        reality: 'Any package in the tree rooted at the parent of internal/ may import it, including sibling directories of internal/.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'simplest-thing-then-evolve', 'reversible-decisions'],
+  },
 }

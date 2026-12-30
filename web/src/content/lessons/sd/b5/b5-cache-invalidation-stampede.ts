@@ -523,4 +523,39 @@ func TestSequentialCallsReload(t *testing.T) {
     { title: 'testing/synctest', url: 'https://pkg.go.dev/testing/synctest', kind: 'package' },
   ],
   glossary: ['sd-cache-stampede', 'sd-hot-key', 'sd-cache-aside', 'sd-ttl', 'sd-cdc', 'singleflight', 'sd-negative-caching'],
+  thinking: {
+    model:
+      'A cache is a copy that drifts, and the drift has two shapes: a value that is wrong (invalidation) and a value that is missing at the worst moment (stampede, hot key, cold start). Always ask what the slowest possible reader can put back into the cache, and what happens when a thousand readers miss at once.',
+    questions: [
+      'What is the order of the database write and the cache delete, and can a slow reader race in between?',
+      'If invalidation fails silently, what bounds how long the stale value lives?',
+      'How many requests would miss at once if this key expired right now, and what does each miss cost the database?',
+      'Were many keys written at the same moment, so they will expire together?',
+      'Is one key so popular that a single cache node cannot serve it?',
+    ],
+    approach: [
+      'Write the database first, then delete the cache key; never set the cache before or instead of the write.',
+      'Add a TTL to every key as a safety net, with jitter so keys written together do not expire together.',
+      'Put request coalescing (singleflight) in front of the loader so concurrent misses for one key trigger one load per process.',
+      'For expensive keys, refresh early or serve stale while one caller reloads in the background.',
+      'For hot keys, add a short-lived in-process cache or replicate the key; after restarts, warm up and ramp traffic gradually.',
+    ],
+    rulesOfThumb: [
+      'Delete on write is the default; update-in-cache on write invites races between writers.',
+      'Every key gets a TTL, even when you invalidate on write; the TTL is your bound on bugs.',
+      'Cache negative results briefly, but never cache errors as if they were answers.',
+      'If one key carries a large share of traffic, treat it as a design problem, not a tuning problem.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Invalidating on write makes the cache always correct.',
+        reality: 'A reader that loaded the old value before the write can store it after the delete; only TTLs, versions or leases bound that.',
+      },
+      {
+        myth: 'A high hit ratio means the database is safe.',
+        reality: 'One popular key expiring can still send a burst of misses that overloads the database.',
+      },
+    ],
+    models: ['what-if-it-fails', 'everything-is-a-queue', 'clocks-lie'],
+  },
 }

@@ -32,7 +32,7 @@ const get = (u: string) => {
   if (!pageCache.has(u))
     pageCache.set(u, (async () => {
       // Some sites (e.g. Wikipedia) reject unknown bot user agents; retry with a curl-style one.
-      for (const ua of ['go-academy-linkcheck', 'curl/8.5.0']) {
+      for (const ua of ['design-with-machines-lab-linkcheck', 'curl/8.5.0']) {
         try {
           let r = await fetch(u, { redirect: 'follow', headers: { 'User-Agent': ua }, signal: AbortSignal.timeout(20000) })
           // Rate limited (Wikipedia, pkg.go.dev): back off and retry a few times.

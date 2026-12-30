@@ -544,4 +544,38 @@ func TestParseTimeout(t *testing.T) {
     { title: 'gRPC over HTTP/2 protocol (grpc-timeout, trailers)', url: 'https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md', kind: 'spec' },
     { title: 'Package google.golang.org/grpc', url: 'https://pkg.go.dev/google.golang.org/grpc', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'gRPC is a contract-first phone line. The .proto is the contract both sides compile against, the ClientConn is the long-lived line, and the context deadline is a timer that travels with each call so every server down the chain knows when to stop working.',
+    questions: [
+      "What deadline does this call carry, and does the server's work respect ctx?",
+      'Is the ClientConn created once and shared, or created per request?',
+      'Which status code should each failure return, and does the client branch on it?',
+      'Is the .proto the source of truth, with Go code regenerated from it?',
+    ],
+    approach: [
+      'Write the .proto service and messages first, then generate code with protoc-gen-go and protoc-gen-go-grpc.',
+      'Implement the server by embedding the generated Unimplemented server type and filling in the methods.',
+      'In each handler, pass ctx to every downstream call and return status errors with deliberate codes.',
+      'On the client, create one ClientConn per target at startup and reuse it everywhere.',
+      'Call with `context.WithTimeout` and inspect `status.Code(err)` on failure.',
+    ],
+    rulesOfThumb: [
+      'Every call gets a deadline; without one, a stuck server can hold the client indefinitely.',
+      'Share one ClientConn per target across goroutines; it multiplexes calls over HTTP/2.',
+      'Return `status.Error` with a specific code; a plain error arrives as Unknown.',
+      'Embedding the Unimplemented type keeps the build working when RPCs are added to the .proto.',
+    ],
+    misconceptions: [
+      {
+        myth: 'gRPC calls have a sensible default timeout.',
+        reality: 'Without a deadline on the context, a call can wait forever.',
+      },
+      {
+        myth: 'A ClientConn is a single connection to open for each request.',
+        reality: 'It is a long-lived, concurrency-safe handle that manages connections and should be reused.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'follow-one-request', 'what-if-it-fails'],
+  },
 }

@@ -424,4 +424,39 @@ func TestBus(t *testing.T) {
     { title: 'Google SRE book: Addressing Cascading Failures', url: 'https://sre.google/sre-book/addressing-cascading-failures/', kind: 'book' },
     { title: 'microservices.io: Transactional outbox', url: 'https://microservices.io/patterns/data/transactional-outbox.html', kind: 'tutorial' },
   ],
+  thinking: {
+    model:
+      'Every call between services is a decision about who has to be awake at the same time. A synchronous call says "I cannot finish until you answer", which chains your availability to theirs; an event says "this happened, react when you can", which trades that chain for delay and duplicates.',
+    questions: [
+      'Is the user waiting for this answer, or only for confirmation that the request was accepted?',
+      'Is this a command (do this, tell me whether it worked) or a fact (this happened)?',
+      'How many synchronous hops sit on the request path, and what are their combined availability and tail latency?',
+      'If the receiver is down for ten minutes, what should happen to the work?',
+      'Can every consumer cope with the same message twice, or out of order?',
+    ],
+    approach: [
+      'Draw the request path and mark which steps the user actually waits for.',
+      'Keep those on request/response; move everything else behind an event or a queue.',
+      'Multiply the availabilities of the remaining synchronous hops and add up their p99s to see what the chain costs.',
+      'For each event, decide the delivery guarantee, the idempotency key and how a lagging consumer catches up.',
+      'Bound every queue between producer and consumer, and decide what happens when one fills.',
+    ],
+    rulesOfThumb: [
+      'Synchronous for what the user waits on; asynchronous for side effects such as email, analytics and search indexing.',
+      'If the publisher needs to know whether the consumer succeeded, it is a command, not an event; do not disguise it.',
+      'Each synchronous hop costs availability multiplicatively: three hops at 99.9% leave about 99.7%.',
+      'gRPC inside the cluster and HTTP/JSON at public edges, unless a client constraint says otherwise.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Moving to events makes a system more reliable for free.',
+        reality: 'It removes temporal coupling but adds eventual consistency, duplicates, ordering questions and harder debugging. The reliability is real only once those are handled.',
+      },
+      {
+        myth: 'With a message broker, the publisher never waits.',
+        reality: 'A synchronous publish to a slow broker, or a full in-process buffer, still blocks the caller. Isolation needs bounded, non-blocking queues.',
+      },
+    ],
+    models: ['coordination-is-expensive', 'name-the-tradeoff', 'what-if-it-fails'],
+  },
 }

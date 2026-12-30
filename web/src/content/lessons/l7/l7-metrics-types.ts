@@ -406,4 +406,39 @@ func TestHistogramConcurrent(t *testing.T) {
     { title: 'Google SRE book: Monitoring Distributed Systems (four golden signals)', url: 'https://sre.google/sre-book/monitoring-distributed-systems/', kind: 'book' },
     { title: 'Brendan Gregg: The USE Method', url: 'https://www.brendangregg.com/usemethod.html', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'A metric is a question you have decided to ask every few seconds, forever. Each distinct label value creates another copy of that question, so the cost is not how many events happen but how many label combinations you ask about.',
+    questions: [
+      'What decision or alert will this metric drive?',
+      'Is the thing a count of events, a current level, or a distribution?',
+      'How many distinct values can each label take, and what is the product across all labels?',
+      'For a service: rate, errors, duration (RED)? For a resource: utilisation, saturation, errors (USE)?',
+      'Will the alert need a percentile, and do the histogram buckets bracket its threshold?',
+    ],
+    approach: [
+      'Write the dashboard question first, for example "are more than 1% of checkouts slower than 300 ms?".',
+      'Pick the type: counter for events, gauge for levels, histogram for latencies and sizes.',
+      'Choose labels from small fixed sets (route pattern, method, status class) and multiply them out.',
+      'Name the metric with its unit and the conventional suffix (`_seconds`, `_bytes`, `_total`).',
+      'Push anything per-user or per-request into logs or traces instead.',
+    ],
+    rulesOfThumb: [
+      'If a label value comes from user input, an ID or a raw URL, it does not belong in a label.',
+      'Graph counters as rates; their raw value only means "since this process started".',
+      'Use a histogram for anything you will want a percentile of; percentiles cannot be recovered from averages.',
+      'Keep each metric to hundreds of series, not millions; a few thousand is fine when it is deliberate.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A metric that sees more traffic costs more.',
+        reality: 'Cost scales with the number of series (unique label combinations), not with the number of events counted.',
+      },
+      {
+        myth: 'Average latency is a fine summary if traffic is steady.',
+        reality: 'The mean blends the fast majority with the slow tail; p99 can double while the average barely moves.',
+      },
+    ],
+    models: ['tails-not-averages', 'estimate-first'],
+  },
 }

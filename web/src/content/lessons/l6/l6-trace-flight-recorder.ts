@@ -363,4 +363,28 @@ func TestObserve(t *testing.T) {
     { title: 'Go blog: More powerful Go execution traces', url: 'https://go.dev/blog/execution-traces-2024', kind: 'blog' },
     { title: 'Go 1.25 release notes', url: 'https://go.dev/doc/go1.25', kind: 'official' },
   ],
+  thinking: {
+    model: 'A flight recorder is a trace that is always running into a ring buffer and throws away its oldest data. When something goes wrong you save the last few seconds, so you capture the moment before the problem instead of starting to record after it.',
+    questions: [
+      'What event should trigger a snapshot: a slow request, an error spike, a stuck queue?',
+      'How far back does the window need to reach to include the cause, not just the symptom?',
+      'How many snapshots do I want, given that each costs time, disk and possibly sensitive data?',
+      'Who else in this process might start a recorder or trace?',
+    ],
+    approach: [
+      'Start one trace.FlightRecorder at process start with MinAge and MaxBytes sized to cover the problem\'s lead-up.',
+      'Define a precise trigger, such as a request slower than a threshold, and detect it where the request completes.',
+      'Snapshot exactly once per incident (sync.Once or a rate limit) and write it to storage you control.',
+      'Open the snapshot in go tool trace and work backwards from the trigger moment.',
+    ],
+    rulesOfThumb: [
+      'Make the window comfortably longer than the slowest event you want to explain.',
+      'Rate-limit snapshots; the first one is the valuable one.',
+      'Treat trace files like logs: they can contain names and data, so control access and retention.',
+    ],
+    misconceptions: [
+      { myth: 'Starting a trace when an alert fires captures the cause.', reality: 'By then the cause has passed; only a recorder that was already running holds the seconds before the alert.' },
+    ],
+    models: ['what-if-it-fails', 'short-feedback-loops'],
+  },
 }

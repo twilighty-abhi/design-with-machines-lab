@@ -518,4 +518,31 @@ func TestSingleProblems(t *testing.T) {
     { title: 'Kubernetes: ConfigMaps', url: 'https://kubernetes.io/docs/concepts/configuration/configmap/', kind: 'official' },
     { title: 'log/slog', url: 'https://pkg.go.dev/log/slog', kind: 'package' },
   ],
+  thinking: {
+    model: 'One immutable build artifact runs everywhere; everything that differs between environments is injected from outside at start-up, and everything that must survive lives outside the process. Each factor is a way of keeping that line clean.',
+    questions: [
+      'Could I promote this exact binary or image from staging to production without rebuilding it?',
+      'What is different between environments, and is every difference coming from injected config?',
+      'If this process vanished right now, what would be lost?',
+      'Where do logs, metrics and traces go, and does the process care?',
+      'How are migrations and one-off admin tasks run, and do they use the same release as the app?',
+    ],
+    approach: [
+      'Diff two environments and list every difference; each one should be a config value, not a code path or a separate file.',
+      'Check the build: one command, pinned dependencies, no environment name compiled in.',
+      'Kill a running instance and see what breaks; anything lost is state that belongs in a backing service.',
+      'Load and validate all config at start-up, report every problem at once, and refuse to start on any error.',
+      'Run admin tasks as one-off processes from the same image with the same config.',
+    ],
+    rulesOfThumb: [
+      'If you are tempted to write `if env == "production"`, you are missing a config value.',
+      'Environment variables are fine for ordinary config; for secrets, prefer mounted files or a secrets manager where available.',
+      'Fail fast at start-up on bad config: a crash-looping deploy is far easier to diagnose than a bad request at 3 a.m.',
+      'Treat the factors as goals, not a checklist; a factor that does not fit your platform needs a written reason.',
+    ],
+    misconceptions: [
+      { myth: 'Twelve-factor is a Heroku-specific relic.', reality: 'Container platforms assume the same contract: immutable images, injected config, stdout logs and disposable processes.' },
+    ],
+    models: ['where-is-the-state', 'boundaries-and-contracts', 'short-feedback-loops'],
+  },
 }

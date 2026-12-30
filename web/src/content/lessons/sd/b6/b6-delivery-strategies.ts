@@ -617,4 +617,39 @@ func main() {
     { title: 'Google SRE Workbook: Canarying Releases', url: 'https://sre.google/workbook/canarying-releases/', kind: 'book' },
     { title: 'Feature Toggles (aka Feature Flags)', url: 'https://martinfowler.com/articles/feature-toggles.html', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'Every release is a bet, and the strategy decides how much you stake and how fast you can take it back. Rolling stakes everyone gradually, blue-green stakes everyone at once with a fast undo, and canary stakes a few users and watches them.',
+    questions: [
+      'If this version is broken, how many users see it, and for how long?',
+      'How fast can we go back, and does the database still work with the old code?',
+      'Do we have enough traffic and per-version metrics to judge a canary?',
+      'Will each user stay on one version, or flip between versions per request?',
+      'What is the decision rule (metric, threshold, sample size, bake time), written before the release?',
+    ],
+    approach: [
+      'Pick the strategy from risk and rollback need: rolling for routine changes, blue-green for fast all-or-nothing switches, canary for risky ones.',
+      'Make every schema change backward compatible with expand and contract, so old and new code can run side by side.',
+      'Route canaries by a stable hash of user id, so users stick to one version and widening only adds users.',
+      'Compare the canary against a baseline in the same time window, with a minimum sample and an agreed threshold.',
+      'Keep the old version ready until the bake time passes, then retire it.',
+    ],
+    rulesOfThumb: [
+      'Code rollback is only possible if the data still fits the old code.',
+      'Compare canary to baseline, not to last week.',
+      'Small blast radius first, then widen; automate the abort.',
+      'Keep blue around until you are sure green is good.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A canary at 1% catches every problem.',
+        reality: 'Low-traffic paths and slow-building issues may not show at 1% within the bake time.',
+      },
+      {
+        myth: 'Blue-green makes rollback free.',
+        reality: 'If the new version changed data or schema in a breaking way, switching back does not undo that.',
+      },
+    ],
+    models: ['blast-radius', 'reversible-decisions', 'data-outlives-code'],
+  },
 }

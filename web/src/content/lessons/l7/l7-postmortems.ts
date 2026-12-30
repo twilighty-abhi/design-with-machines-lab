@@ -411,4 +411,39 @@ func TestValidateEmpty(t *testing.T) {
     { title: 'Google SRE workbook: Postmortem Culture', url: 'https://sre.google/workbook/postmortem-culture/', kind: 'book' },
     { title: 'PagerDuty Postmortem Documentation', url: 'https://postmortems.pagerduty.com/', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'An incident is the system showing you a path from an ordinary human action to user harm. The postmortem maps that path and adds guard rails along it; blaming the person who walked it only teaches the next person to hide where they stepped.',
+    questions: [
+      'What exactly happened to users, in numbers: who, how many, for how long?',
+      'What did people know and see at each decision point, and why did their actions make sense at the time?',
+      'Which factors had to line up for this to happen, and which can we remove cheaply?',
+      'How was it detected, and what would have detected it sooner?',
+      'Where did we get lucky?',
+      'Has this pattern shown up in earlier incidents?',
+    ],
+    approach: [
+      'Build the factual timeline from logs, chat and alerts within a few days.',
+      'Quantify the impact and the time to detect, mitigate and resolve.',
+      'Ask "why was this possible?" repeatedly until you have several contributing factors.',
+      'Write action items that prevent, detect or mitigate, each with an owner, a date and a ticket.',
+      'Review together, publish, and track the items until they are closed.',
+    ],
+    rulesOfThumb: [
+      'If the conclusion is "be more careful", the analysis is not finished.',
+      'Prefer action items that change the system (a guard, an alert, a safer default) over ones that ask people to behave differently.',
+      'Write it within about a week, while memories and logs are fresh.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Blameless means nobody is accountable.',
+        reality: 'People are accountable for honest reporting and for following through; blameless means not punishing reasonable actions, so the facts come out.',
+      },
+      {
+        myth: 'Every incident has one root cause.',
+        reality: 'Incidents in complex systems usually need several factors at once; fixing only one leaves the rest ready for next time.',
+      },
+    ],
+    models: ['what-if-it-fails', 'short-feedback-loops'],
+  },
 }

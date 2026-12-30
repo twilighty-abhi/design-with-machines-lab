@@ -578,4 +578,39 @@ false
     { title: 'nftables wiki: Netfilter hooks', url: 'https://wiki.nftables.org/wiki-nftables/index.php/Netfilter_hooks', kind: 'official' },
     { title: 'net/netip package documentation', url: 'https://pkg.go.dev/net/netip', kind: 'package' },
   ],
+  thinking: {
+    model:
+      "A packet's journey is a series of lookups: which interface, which route, which firewall rule, which listening socket. When something 'cannot connect', find the lookup that gave the wrong answer instead of guessing at the application.",
+    questions: [
+      'Is anything listening on that address and port, and on which interface (127.0.0.1 or all)?',
+      'Did the client get a refusal (RST) or a timeout (silence)?',
+      'Which route will the kernel pick for this destination?',
+      "Is a firewall or NAT rule earlier in the chain deciding the packet's fate?",
+      'Is the accept queue overflowing under load, making connects slow rather than failed?',
+    ],
+    approach: [
+      'Confirm the listener with ss -ltnp: correct port, correct bind address, correct network namespace.',
+      'Classify the failure: refused points at no listener; timeout points at routing, filtering or overload.',
+      'Ask the kernel directly with ip route get DEST to see the chosen route and source address.',
+      'Read the relevant firewall chains in order; the first matching verdict wins.',
+      'Under load, check listen queue overflow counters and the backlog and somaxconn settings.',
+    ],
+    rulesOfThumb: [
+      'Inside a container, listen on all interfaces (:8080), not 127.0.0.1.',
+      'Refused is usually a configuration problem; timeouts are usually a path problem.',
+      'Longest prefix match wins; a more specific route beats the default route.',
+      'Put narrow rules before broad ones; order matters more than intent.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Connection refused means the server is overloaded.',
+        reality: 'It means nothing accepted on that port; overload usually shows as slow connects or timeouts.',
+      },
+      {
+        myth: 'Listening on localhost is a safe default everywhere.',
+        reality: "In a container, localhost is the container's own namespace, so nothing outside can reach it.",
+      },
+    ],
+    models: ['follow-one-request', 'boundaries-and-contracts', 'change-one-thing'],
+  },
 }

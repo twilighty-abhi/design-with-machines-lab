@@ -1,5 +1,8 @@
 # Spec 02 — Extension: System Design and Software Architecture Academy
 
+> Note (2026-12-30): the product is now called **Design with Machines Lab** (DECISIONS.md D-021). This spec keeps
+> its original wording and file name.
+
 > Received 2026-12-23, verbatim below. Status: **queued — starts after Spec 01 (Go academy) milestone is finished.**
 > Note: the spec mentions "the eight-level curriculum described in the accompanying course specification";
 > no such document was provided. Track B's eight levels are therefore designed by us (see DECISIONS.md D-012)

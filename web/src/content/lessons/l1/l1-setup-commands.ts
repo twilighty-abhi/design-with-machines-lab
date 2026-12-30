@@ -271,4 +271,31 @@ func TestGreeting(t *testing.T) {
     { title: 'Command go', url: 'https://pkg.go.dev/cmd/go', kind: 'package', note: 'Full reference for every subcommand and flag.' },
     { title: 'Go Modules Reference: go install', url: 'https://go.dev/ref/mod#go-install', kind: 'official' },
   ],
+  thinking: {
+    model: 'Picture one pipeline (load packages, compile in dependency order, link) with three exits: `go run` executes the binary and throws it away, `go build` drops it here, `go install` drops it in GOBIN. The build cache sits in the middle, so only changed packages are recompiled.',
+    questions: [
+      'Do I want to execute once, ship a file, or put a tool on my PATH?',
+      'Am I naming a package (`.`, `./cmd/app`) or a single file?',
+      'Is the target package `main`?',
+      'Should this change my `go.mod` (`go get`) or not (`go install pkg@version`)?',
+    ],
+    approach: [
+      'Decide where the binary should end up; that picks the command.',
+      'Name packages, not files, so every file in the package is compiled.',
+      'Pass program arguments after the package path, and build flags before it.',
+      'Check what you built with `go version -m <binary>`.',
+    ],
+    rulesOfThumb: [
+      'Use `go run .`, not `go run main.go`; the file form silently ignores the package\'s other files.',
+      'Install tools with `go install pkg@version`; `go get` is only for editing dependencies.',
+      'Stamp release builds with `-ldflags "-X main.version=..."` so a running binary can report what it is.',
+    ],
+    misconceptions: [
+      {
+        myth: '`go run` is an interpreter.',
+        reality: 'It compiles and links a real binary in a temporary location, runs it, and then removes it.',
+      },
+    ],
+    models: ['short-feedback-loops', 'follow-one-request'],
+  },
 }

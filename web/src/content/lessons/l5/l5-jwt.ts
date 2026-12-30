@@ -591,4 +591,39 @@ func TestRejects(t *testing.T) {
     { title: 'OWASP JSON Web Token Cheat Sheet (Java examples, general guidance)', url: 'https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html', kind: 'official' },
     { title: 'crypto/hmac package documentation', url: 'https://pkg.go.dev/crypto/hmac', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'A JWT is a signed statement the server made earlier and handed to the client: "this is user 42, valid until 10:15". It saves a lookup on every request, but you cannot take the statement back, so its lifetime is the length of your exposure.',
+    questions: [
+      'Do I actually need stateless tokens, or would a session lookup be fine?',
+      'Which algorithm do I accept, and is it pinned on the server side?',
+      'Which claims must be present and checked: exp, iss, aud?',
+      'If this token leaks, how long can someone use it, and how do I stop them?',
+      'Is anything in the claims something a stranger should not read?',
+    ],
+    approach: [
+      'Decide whether JWTs earn their place: many services, third-party verification, or no shared session store.',
+      'Pin the algorithm and key on the server; ignore what the header asks for.',
+      'Verify the signature first, then require exp and check iss and aud, in that order.',
+      'Keep access tokens short-lived and pair them with rotating, revocable refresh tokens stored server-side.',
+      'Use a maintained library in production and test it with expired, wrong-audience and tampered tokens.',
+    ],
+    rulesOfThumb: [
+      'Never trust the token\'s own alg header.',
+      'Claims are public; base64url is encoding, not encryption.',
+      'Minutes for access tokens, longer for refresh tokens that the server can revoke.',
+      'For a single browser app with one backend, server-side sessions are usually simpler and safer.',
+    ],
+    misconceptions: [
+      {
+        myth: 'JWTs are encrypted, so claims are private.',
+        reality: 'Standard signed JWTs (JWS) are only signed; anyone can decode the claims.',
+      },
+      {
+        myth: 'Logging out deletes the JWT.',
+        reality: 'Deleting it on the client does not invalidate copies; the token stays valid until exp unless you keep a server-side denylist.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'name-the-tradeoff', 'where-is-the-state'],
+  },
 }

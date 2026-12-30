@@ -704,4 +704,30 @@ func TestTopNPerGroup(t *testing.T) {
     { title: 'MySQL: Window functions', url: 'https://dev.mysql.com/doc/refman/8.4/en/window-functions.html', kind: 'official' },
     { title: 'MySQL: Handling of GROUP BY', url: 'https://dev.mysql.com/doc/refman/8.4/en/group-by-handling.html', kind: 'official' },
   ],
+  thinking: {
+    model: 'A join multiplies: each row on the left meets every matching row on the right, and an outer join pads the missing side with NULLs. Most wrong reports come from a count or sum taken after rows were multiplied, or from a filter that quietly undid the padding.',
+    questions: [
+      'For each join, how many matches can one left row have: zero, one or many?',
+      'Which side is optional, and is my condition on it in `ON` or in `WHERE`?',
+      'What is the grain of the result: one row per what?',
+      'Am I aggregating after joining two one-to-many children?',
+      'Do I need to keep every row (window function) or collapse them (GROUP BY)?',
+    ],
+    approach: [
+      'State the grain you want in words, such as "one row per customer per month".',
+      'Write the logical order out (FROM, WHERE, GROUP BY, HAVING, windows, SELECT, ORDER BY, LIMIT) and place each clause where it runs.',
+      'For every one-to-many join, aggregate that child in a subquery or CTE first, then join the totals.',
+      'Check the result on a tiny hand-built dataset that includes a customer with no orders and one with many.',
+    ],
+    rulesOfThumb: [
+      'After a LEFT JOIN, count a non-null column from the right side, not `*`.',
+      'Conditions about the optional table go in `ON`; conditions about the whole result go in `WHERE`.',
+      'Two one-to-many joins in the same query with a SUM is almost always a fan-out bug.',
+      'Say `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` when you mean a per-row running total.',
+    ],
+    misconceptions: [
+      { myth: 'A LEFT JOIN always keeps every left row.', reality: 'A WHERE condition on the right table discards the NULL-padded rows, turning it into an inner join.' },
+    ],
+    models: ['run-it-in-your-head', 'predict-then-check'],
+  },
 }

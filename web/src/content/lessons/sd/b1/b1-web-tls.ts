@@ -487,4 +487,32 @@ func TestHandshake(t *testing.T) {
 		{ title: 'MDN: Transport Layer Security', url: 'https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security', kind: 'official' },
 		{ title: 'Let\'s Encrypt: How It Works', url: 'https://letsencrypt.org/how-it-works/', kind: 'official' },
 	],
+	thinking: {
+		model: 'TLS gives you a sealed, tamper-evident envelope addressed to someone whose ID card (the certificate chain) you checked against a short list of issuers you trust. The envelope is worthless if you skip the ID check, because then you may be sealing it for an attacker.',
+		questions: [
+			'Who is authenticated here: only the server, or the client too (mTLS)?',
+			'Does the client verify the chain to a trusted root and check the hostname?',
+			'Where is TLS terminated, and is the hop behind the terminator trusted or encrypted again?',
+			'When does each certificate expire, and what renews it automatically?',
+			'What is still visible to an observer: IPs, timing, sizes, and the SNI name?',
+		],
+		approach: [
+			'Draw every hop and mark which ones are encrypted and where keys live.',
+			'For each TLS endpoint, name its certificate source, renewal method and expiry alert.',
+			'Use the Go defaults: no `InsecureSkipVerify`, minimum TLS 1.2 or 1.3, a custom `RootCAs` pool for private CAs.',
+			'Count handshake round trips and remove them with connection reuse and session resumption.',
+			'Test failure: expired certificate, wrong hostname, unknown CA. Each must fail loudly.',
+		],
+		rulesOfThumb: [
+			'Never ship `InsecureSkipVerify: true`; for an internal CA, add that CA to `RootCAs` instead.',
+			'Every certificate needs automated renewal and an alert well before expiry; expiry outages are among the most common and most avoidable.',
+			'Terminate at the edge for simplicity, re-encrypt inside when the network is shared or compliance demands it.',
+			'TLS hides content, not the fact you connected or roughly how much you sent.',
+		],
+		misconceptions: [
+			{ myth: 'Encrypted means secure.', reality: 'Encryption without authentication protects you only from passive eavesdroppers; an active man in the middle can still read everything if the client does not verify the certificate.' },
+			{ myth: 'HTTPS is slow.', reality: 'TLS 1.3 adds one round trip on a new connection and almost nothing on a reused one; symmetric encryption is cheap on modern CPUs.' },
+		],
+		models: ['think-like-an-attacker', 'boundaries-and-contracts', 'what-if-it-fails'],
+	},
 }

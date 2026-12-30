@@ -741,4 +741,31 @@ func TestSubmitFreezesOrder(t *testing.T) {
     { title: 'Effective Aggregate Design, part I (Vaughn Vernon)', url: 'https://www.dddcommunity.org/library/vernon_2011/', kind: 'blog' },
     { title: 'Domain-Driven Design Reference (Eric Evans)', url: 'https://www.domainlanguage.com/ddd/reference/', kind: 'book' },
   ],
+	thinking: {
+		model: 'An aggregate is a cluster of objects with one front door (the root) and a promise: whatever happens through that door, the rules inside always hold. Draw the boundary around the smallest set of data that one rule needs to check in one transaction; everything outside it is reached by id and kept in step later.',
+		questions: [
+			'Which rule must always be true, immediately, not just eventually?',
+			'What is the smallest set of data that rule needs to check?',
+			'Can any code change the state without going through the root\'s methods (exported fields, direct SQL)?',
+			'Does this operation try to change two aggregates in one transaction, and could the second one be updated by an event instead?',
+			'What happens when two users change the same aggregate at once?',
+		],
+		approach: [
+			'Write the invariants down, then draw the aggregate boundary around exactly the data each invariant touches.',
+			'Model identity-bearing things as entities and descriptive things (money, address) as immutable value objects.',
+			'Expose behaviour through root methods that check invariants; keep fields unexported in Go.',
+			'Reference other aggregates by id, and propagate cross-aggregate rules with domain events and idempotent handlers.',
+			'Store a version number and reject saves whose version has moved (optimistic concurrency).',
+		],
+		rulesOfThumb: [
+			'Small aggregates: if loading one pulls in hundreds of rows, the boundary is too wide.',
+			'One aggregate per transaction; a rule spanning two aggregates is a sign of either a wrong boundary or an eventual rule.',
+			'In Go, unexported fields plus constructor and methods are what make an aggregate a real boundary.',
+			'Plain CRUD data with no invariants does not need aggregates.',
+		],
+		misconceptions: [
+			{ myth: 'An aggregate should contain everything related to the concept, so you have it all in one place.', reality: 'Large aggregates cause lock contention and slow loads; the boundary should be set by invariants, not by relationships.' },
+		],
+		models: ['invariants-first', 'boundaries-and-contracts', 'coordination-is-expensive'],
+	},
 }

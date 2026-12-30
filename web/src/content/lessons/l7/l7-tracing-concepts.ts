@@ -465,4 +465,38 @@ func TestParseInvalid(t *testing.T) {
     { title: 'OpenTelemetry: Context propagation', url: 'https://opentelemetry.io/docs/concepts/context-propagation/', kind: 'official' },
     { title: 'Dapper, a Large-Scale Distributed Systems Tracing Infrastructure', url: 'https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/', kind: 'book', note: 'The 2010 Google paper behind modern tracing.' },
   ],
+  thinking: {
+    model:
+      'A trace is a relay baton passed from hand to hand: each unit of work receives the baton (trace ID plus parent span ID), records its own leg, and hands it on. Any code that does work without taking the baton, or starts a fresh one, breaks the race into pieces nobody can join afterwards.',
+    questions: [
+      'Where does trace context enter this process, and where does it leave?',
+      'Is the `ctx` that carries the span passed all the way down, including into goroutines and outbound clients?',
+      'Which spans are children of which, and does the tree match the real call structure?',
+      'Is each span name a low-cardinality operation, with the variable parts in attributes?',
+      'Can I jump from a log line to its trace and back?',
+    ],
+    approach: [
+      'Follow one request through the code and mark every boundary: incoming handler, outgoing HTTP or gRPC call, queue publish, goroutine spawn.',
+      'At each inbound boundary check that context is extracted; at each outbound one, that it is injected.',
+      'Search request paths for `context.Background()` and `context.TODO()`; each one is a likely break.',
+      'Send one test request and inspect the resulting tree for orphan roots or suspiciously flat spans.',
+      'Add the trace ID to the request logger so logs and spans share a key.',
+    ],
+    rulesOfThumb: [
+      'Name spans after the operation (`GET /orders/{id}`), never after the data (`GET /orders/123`).',
+      'A goroutine doing request work should receive the request `ctx`; work that outlives the request gets its own trace with a span link.',
+      'An orphan root span in the middle of a request almost always means a dropped `ctx` or a missing propagator.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Tracing works once each service has an SDK installed.',
+        reality: 'Spans from different services join into one trace only if context is propagated across every hop, in a header format both sides agree on.',
+      },
+      {
+        myth: 'A trace ID is just a request ID that each service can generate.',
+        reality: 'It must come from the incoming `traceparent` when one is present; generating a fresh one per service splits the trace.',
+      },
+    ],
+    models: ['follow-one-request', 'boundaries-and-contracts'],
+  },
 }

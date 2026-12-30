@@ -565,4 +565,34 @@ func TestBeginError(t *testing.T) {
     { title: 'PostgreSQL tutorial: Transactions', url: 'https://www.postgresql.org/docs/current/tutorial-transactions.html', kind: 'official' },
   ],
   glossary: ['defer', 'panic', 'recover', 'interface', 'sql-tx', 'sd-acid', 'sd-isolation-level', 'sd-serialization-failure'],
+  thinking: {
+    model:
+      'A transaction is a reserved connection plus a promise: everything done through it lands together or not at all. In Go that promise only covers statements sent through the *sql.Tx, and it lasts only as long as you hold that connection.',
+    questions: [
+      'Which statements must succeed or fail together?',
+      'Is every one of them running on the tx, not the db?',
+      'Does every exit path (error, panic, early return) end the transaction?',
+      'Is anything slow or external (HTTP calls, emails) happening while the transaction is open?',
+      'Am I checking the error from Commit?',
+    ],
+    approach: [
+      'Write down the group of changes that must be atomic.',
+      'Begin with BeginTx(ctx), defer Rollback immediately, and pass the tx to every statement.',
+      'Move external calls before or after the transaction; use an outbox if they must follow the commit.',
+      'Return tx.Commit() so its error reaches the caller.',
+      'Wrap the pattern in a withTx helper so each call site cannot get it wrong.',
+    ],
+    rulesOfThumb: [
+      'Transactions should be short: milliseconds, not seconds.',
+      'A deferred Rollback after a successful Commit is harmless; skipping it on an error path leaks a connection.',
+      'Atomicity is not isolation: concurrent transactions can still interfere, depending on the isolation level.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Once I call BeginTx, every query in the function is in the transaction.',
+        reality: 'Only statements run on the *sql.Tx are; a call on db uses another connection and commits on its own.',
+      },
+    ],
+    models: ['invariants-first', 'one-owner-per-resource', 'what-if-it-fails'],
+  },
 }

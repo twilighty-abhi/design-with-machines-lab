@@ -242,4 +242,32 @@ func TestTarget(t *testing.T) {
     { title: 'Go Modules Reference: environment variables', url: 'https://go.dev/ref/mod#environment-variables', kind: 'official' },
     { title: 'gopls, the Go language server', url: 'https://go.dev/gopls/', kind: 'official' },
   ],
+  thinking: {
+    model: 'A Go install is one self-contained folder plus a few caches in your home directory. When something "cannot be found", the question is always which of three places is involved: the toolchain (`GOROOT`), the module and build caches (`GOMODCACHE`, `GOCACHE`), or where installed binaries land (`GOBIN`) and whether that is on `PATH`.',
+    questions: [
+      'Which `go` binary is my shell actually running (`which go`, `go version`)?',
+      'What does `go env` say for GOROOT, GOPATH, GOBIN and GOTOOLCHAIN?',
+      'Is the missing thing a toolchain, a dependency, or an installed command?',
+      'Did a `go.mod` line ask for a newer toolchain and trigger a download?',
+    ],
+    approach: [
+      'Run `go version` and `go env` before changing anything.',
+      'Classify the symptom: wrong version, missing package, or command not found.',
+      'Fix the one variable that controls it (PATH for commands, GOTOOLCHAIN for versions) instead of setting everything.',
+      'Open a new shell and re-run `go env` to confirm the change stuck.',
+    ],
+    rulesOfThumb: [
+      'Never set GOROOT by hand unless you have several installs and know why; the `go` command finds its own root.',
+      'Put `$(go env GOBIN)` or `$(go env GOPATH)/bin` on PATH once, and installed tools just work.',
+      'Install a new Go by removing the old tree first; untarring over it leaves stale files.',
+      'Let `GOTOOLCHAIN=auto` handle per-project versions; pin with a `toolchain` line only when the project needs it.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Your code must live inside GOPATH/src.',
+        reality: 'Since module mode became the default (Go 1.16), code can live anywhere; GOPATH now mainly holds the module cache and default bin directory.',
+      },
+    ],
+    models: ['change-one-thing', 'short-feedback-loops'],
+  },
 }

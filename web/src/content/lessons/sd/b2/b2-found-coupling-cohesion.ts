@@ -586,4 +586,31 @@ func TestDependencyOnlyPackagesAppear(t *testing.T) {
     { title: 'go list (cmd/go)', url: 'https://pkg.go.dev/cmd/go#hdr-List_packages_or_modules', kind: 'official' },
     { title: 'Pattern: Database per service', url: 'https://microservices.io/patterns/data/database-per-service.html', kind: 'blog', note: "Chris Richardson's pattern catalog" },
   ],
+	thinking: {
+		model: 'Coupling is how far a change ripples; cohesion is whether the things that change together live together. The test is simple and empirical: pick a likely change and count how many places you must touch. One place means good boundaries; five places across three teams means the boundary is drawn in the wrong spot.',
+		questions: [
+			'When this feature changes, how many packages, services or teams must change with it?',
+			'What does the caller need to know about the callee: just data, a whole struct, or how it works inside?',
+			'Must both sides be running at the same time (temporal coupling), deployed together, or share a schema?',
+			'Do files that always change together in git history live in different modules?',
+			'Which coupling here is actually causing pain, and what would removing it cost?',
+		],
+		approach: [
+			'List the changes you expect in the next year and trace each one through the code to see what it touches.',
+			'Use git history to find files and services that change together across boundaries (hidden coupling).',
+			'Check the package import graph: what depends on what, and which packages everything imports.',
+			'Move code so that things changing together sit together; replace control flags and shared tables with narrower contracts.',
+			'Stop when the remaining coupling is cheap; some coupling is the point of a system.',
+		],
+		rulesOfThumb: [
+			'Pass the data a function needs, not a whole struct or a flag telling it how to behave.',
+			'A `util` or `common` package imported everywhere couples everything to everything; split it by purpose.',
+			'Two services that share a table are coupled at the schema even if they never call each other.',
+			'Switching from calls to events removes temporal coupling but keeps schema and semantic coupling.',
+		],
+		misconceptions: [
+			{ myth: 'Event-driven systems are decoupled.', reality: 'Consumers still depend on the event format and meaning; changing them can break consumers you cannot even see.' },
+		],
+		models: ['boundaries-and-contracts', 'change-one-thing', 'name-the-tradeoff'],
+	},
 }

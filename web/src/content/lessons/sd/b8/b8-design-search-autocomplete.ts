@@ -546,4 +546,38 @@ func TestInsertAccumulates(t *testing.T) {
     { title: 'Redis: ZRANGEBYLEX', url: 'https://redis.io/docs/latest/commands/zrangebylex/', kind: 'official' },
     { title: 'slices package', url: 'https://pkg.go.dev/slices', kind: 'package' },
   ],
+  thinking: {
+    model: 'Every keystroke is a request with a budget of a few tens of milliseconds, so the online path may only look things up, never compute. Rank offline, pin each prefix\'s best answers right next to it, and handle freshness with a small overlay.',
+    questions: [
+      'What is the end-to-end latency budget per keystroke, network included?',
+      'What can be precomputed, and how stale may it be?',
+      'How large is the prefix index, and does it fit in one server\'s memory?',
+      'Is the query normalised by exactly the same rules at build time and query time?',
+      'How does a trending query get in, or an offensive one get out, quickly?',
+    ],
+    approach: [
+      'Turn the budget into a rule: online work must be proportional to prefix length and served from memory.',
+      'Aggregate query logs offline and store the top k completions at every prefix node.',
+      'Ship the built index to stateless replicas and swap versions atomically.',
+      'Add a small real-time overlay for trending queries and a blocklist applied at serve time.',
+      'Cut load on the client: debounce, reuse results for earlier prefixes, and cancel stale requests.',
+    ],
+    rulesOfThumb: [
+      'If an answer depends only on the prefix, cache it; short prefixes are extremely hot and cache well.',
+      'Use one shared normalisation function in both the builder and the server.',
+      'Rebuild on a schedule and patch with an overlay rather than mutating a live index.',
+      'A search engine\'s built-in suggester is fine until latency or cost per keystroke says otherwise.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A trie is fast simply because lookup is O(prefix length).',
+        reality: 'Reaching the prefix node is cheap, but ranking by scanning its subtree is not; storing the top k at each node is what makes it fast.',
+      },
+      {
+        myth: 'Fresh suggestions need real-time index updates.',
+        reality: 'Most suggestions change slowly; a periodic rebuild plus a small trending overlay covers freshness at a fraction of the cost.',
+      },
+    ],
+    models: ['tails-not-averages', 'read-write-ratio', 'estimate-first'],
+  },
 }

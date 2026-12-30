@@ -565,4 +565,39 @@ prune ConfigMap/old`,
     { title: 'Kubernetes docs: Controllers', url: 'https://kubernetes.io/docs/concepts/architecture/controller/', kind: 'official' },
     { title: 'Martin Fowler: ImmutableServer', url: 'https://martinfowler.com/bliki/ImmutableServer.html', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'In GitOps, Git is the only steering wheel: an agent inside the cluster keeps turning reality toward whatever the repository says. Any change made around the wheel, by hand, is either reverted or causes a tug-of-war.',
+    questions: [
+      'Is every field we put in Git owned only by Git, or does another controller (like an autoscaler) also write it?',
+      'Is self-heal enabled, and what will it do to a manual hotfix?',
+      'What will prune delete if a file is removed from the repository?',
+      'How does a new image digest get into the config repository?',
+      'Where do secrets come from, given that plain values must not be in Git?',
+    ],
+    approach: [
+      'Separate the app repository (code, CI) from the config repository (desired state).',
+      'Have CI build the image and open a commit or pull request that bumps the digest in config.',
+      'Leave fields owned by other controllers, such as replicas under an autoscaler, out of the manifests or ignore their differences.',
+      'Turn on prune and self-heal deliberately, knowing what they will delete or revert.',
+      'Roll back with git revert, and manage secrets with sealed or externally referenced secrets.',
+    ],
+    rulesOfThumb: [
+      'If it is not in Git, it will not survive the next sync.',
+      'One owner per field: Git or a controller, never both.',
+      'Production credentials stay inside the cluster; CI only writes to Git.',
+      'Replace instances instead of patching them; keep state outside the instances.',
+    ],
+    misconceptions: [
+      {
+        myth: 'GitOps is just running kubectl apply from CI.',
+        reality: 'GitOps pulls from inside the cluster and keeps reconciling, so it also corrects drift between deploys.',
+      },
+      {
+        myth: 'A quick kubectl edit in production is fine during an incident.',
+        reality: 'Self-heal will revert it, and without self-heal the cluster no longer matches Git.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'reversible-decisions', 'where-is-the-state'],
+  },
 }

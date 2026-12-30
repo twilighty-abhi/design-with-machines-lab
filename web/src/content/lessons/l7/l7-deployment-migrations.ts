@@ -436,4 +436,39 @@ func TestAllowAndKill(t *testing.T) {
     { title: 'PostgreSQL: ALTER TABLE', url: 'https://www.postgresql.org/docs/current/sql-altertable.html', kind: 'official' },
     { title: 'OpenFeature', url: 'https://openfeature.dev/', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'During a rollout two versions of your code share one database, and a rollback means the older version must cope with whatever the newer one left behind. So a schema change is a sequence of small steps, each compatible with the code on both sides of it, never one big switch.',
+    questions: [
+      'Which code versions will run against this schema during the rollout, and during a rollback?',
+      'Does this DDL take a lock that blocks reads or writes, and for how long on a table this size?',
+      'Is the backfill batched and resumable, and does it compete with live traffic?',
+      'Is the new behaviour released by the deploy itself, or by a flag?',
+      'When is it finally safe to drop the old column, flag or code path?',
+    ],
+    approach: [
+      'Write the change as expand, migrate, contract, and list which code version runs at each step.',
+      'Expand first (add a nullable column or a new table), then deploy code that writes to both shapes.',
+      'Backfill in batches under a lock timeout, then switch reads over, ideally behind a flag.',
+      'Contract only once no rollback target needs the old shape.',
+      'Remove the flag and the dual-write code when the rollout is complete.',
+    ],
+    rulesOfThumb: [
+      'One migration, one purpose; never rename a column or change its type in place.',
+      'Set a lock timeout on DDL so a blocked migration fails fast instead of queueing every query behind it.',
+      'Bucket users by hashing a stable key together with the flag name, so rollouts are sticky and independent of each other.',
+      'Every release flag gets an owner and a removal date.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Migrations run before the deploy, so the code only has to match the new schema.',
+        reality: 'Old pods keep running during and after the migration, so the schema must also work for the old code.',
+      },
+      {
+        myth: 'Adding a column is always instant.',
+        reality: 'In PostgreSQL, adding a nullable column without a volatile default is usually a quick metadata change, but it still needs a brief exclusive lock that can queue behind a long transaction, and other engines and defaults behave differently.',
+      },
+    ],
+    models: ['data-outlives-code', 'reversible-decisions', 'invariants-first'],
+  },
 }

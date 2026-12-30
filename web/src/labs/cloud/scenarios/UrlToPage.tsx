@@ -6,7 +6,7 @@
  */
 import { useMemo, useState } from 'react'
 import { StepControls, useStepper } from '../../../viz/kit.tsx'
-import { Bar, ConfigPanel, ControlBar, KindLegend, Narration, NodeBox, Scenario, Seg, Slider, Tag, Toggle, cx, type Kind } from '../ui.tsx'
+import { Bar, ConfigPanel, ControlBar, KindLegend, Narration, NodeBox, Num, Scenario, Seg, Slider, Tag, Toggle, cx, type Kind } from '../ui.tsx'
 
 const GO_HANDLER =
   "package main\n\nimport (\n\t\"context\"\n\t\"database/sql\"\n\t\"encoding/json\"\n\t\"errors\"\n\t\"log\"\n\t\"net/http\"\n\t\"time\"\n)\n\ntype product struct {\n\tID         int64  `json:\"id\"`\n\tName       string `json:\"name\"`\n\tPriceCents int64  `json:\"price_cents\"`\n}\n\ntype server struct{ db *sql.DB }\n\n// GET /products/{id}: one indexed lookup, bounded by a deadline.\nfunc (s *server) getProduct(w http.ResponseWriter, r *http.Request) {\n\tctx, cancel := context.WithTimeout(r.Context(), 200*time.Millisecond)\n\tdefer cancel()\n\n\tvar p product\n\terr := s.db.QueryRowContext(ctx,\n\t\t\"SELECT id, name, price_cents FROM products WHERE id = $1\", r.PathValue(\"id\"),\n\t).Scan(&p.ID, &p.Name, &p.PriceCents)\n\tswitch {\n\tcase errors.Is(err, sql.ErrNoRows):\n\t\thttp.NotFound(w, r)\n\t\treturn\n\tcase err != nil:\n\t\thttp.Error(w, \"temporarily unavailable\", http.StatusServiceUnavailable)\n\t\treturn\n\t}\n\tw.Header().Set(\"Content-Type\", \"application/json\")\n\tw.Header().Set(\"Cache-Control\", \"public, max-age=60\")\n\tjson.NewEncoder(w).Encode(p)\n}\n\nfunc main() {\n\t// Needs a driver import, e.g. _ \"github.com/jackc/pgx/v5/stdlib\" (registers \"pgx\").\n\tdb, err := sql.Open(\"pgx\", \"postgres://app@db:5432/shop\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tdb.SetMaxOpenConns(20) // pooled: no TCP/TLS handshake to the DB per request\n\n\ts := &server{db: db}\n\tmux := http.NewServeMux()\n\tmux.HandleFunc(\"GET /products/{id}\", s.getProduct)\n\tlog.Fatal(http.ListenAndServe(\":8080\", mux))\n}\n"
@@ -76,6 +76,7 @@ total: ${sec(end('xfer'))}s
 
   return (
     <Scenario
+      packets
       title="From URL to page: an end-to-end latency budget"
       intro={<>You type <code>https://shop.example.com/products/42</code>. Step through every hop, then change the toggles and watch the waterfall: most of the time is spent on <b>round trips</b>, not on your Go code, until the database gets slow.</>}
       controls={
@@ -108,8 +109,8 @@ total: ${sec(end('xfer'))}s
             ))}
           </div>
           <div className="grid grid-cols-3 gap-2 text-xs">
-            <div className="rounded-md border border-line p-2"><div className="text-ink-3">Time to first byte</div><div className="font-mono text-sm text-ink">{fmt(ttfb)} ms</div></div>
-            <div className="rounded-md border border-line p-2"><div className="text-ink-3">First paint</div><div className="font-mono text-sm text-ink">{fmt(total)} ms</div></div>
+            <div className="rounded-md border border-line p-2"><div className="text-ink-3">Time to first byte</div><div className="font-mono text-sm text-ink"><Num value={ttfb} format={(n) => String(fmt(n))} /> ms</div></div>
+            <div className="rounded-md border border-line p-2"><div className="text-ink-3">First paint</div><div className="font-mono text-sm text-ink"><Num value={total} format={(n) => String(fmt(n))} /> ms</div></div>
             <div className="rounded-md border border-line p-2"><div className="text-ink-3">Network vs everything else</div><div className="font-mono text-sm text-ink">{Math.round((netMs / total) * 100)}% network</div></div>
           </div>
           {db === 'noindex' && <p className="text-xs text-ink-2"><Tag tone="warn">slow query</Tag> The server-side share jumped: fix the query (add an index) before adding servers.</p>}

@@ -439,4 +439,28 @@ func exportedFields(t reflect.Type) []int {
     { title: 'Package sync (Map)', url: 'https://pkg.go.dev/sync#Map', kind: 'package' },
     { title: 'Go blog: Generating code', url: 'https://go.dev/blog/generate', kind: 'blog' },
   ],
+  thinking: {
+    model: 'Reflection is slow when it rediscovers the same facts on every call. Split the work: inspect each type once, build a plan (field indexes, parsed tags, setters), cache it by reflect.Type, and make each call just follow the plan.',
+    questions: [
+      'Which reflective work depends only on the type, and which on the value?',
+      'How many distinct types will flow through here, and is the cache keyed safely by reflect.Type?',
+      'Is the cache safe for concurrent use, and can callers mutate what it returns?',
+      'Is the hot path stable enough that generated code would be simpler and faster?',
+    ],
+    approach: [
+      'Profile to confirm reflection is the cost, then separate type-level work (tag parsing, field lookup) from value-level work.',
+      'Build a per-type plan once and store it in a sync.Map keyed by reflect.Type.',
+      'Use field access by index from the plan on each call, avoiding name lookups and repeated tag parsing.',
+      'If it is still hot and the types are known at build time, generate code with go generate instead.',
+    ],
+    rulesOfThumb: [
+      'Key caches by reflect.Type, never by type name: different packages can have types with the same name.',
+      'sync.Map suits write-once, read-many caches like this; a plain map needs a lock.',
+      'Return copies or read-only views of cached plans so callers cannot corrupt shared state.',
+    ],
+    misconceptions: [
+      { myth: 'Reflection is always too slow for production.', reality: 'encoding/json and database drivers rely on it; with per-type caching the remaining cost is often acceptable.' },
+    ],
+    models: ['measure-before-optimizing', 'name-the-tradeoff'],
+  },
 }

@@ -1,7 +1,7 @@
-# Contributing to Go Academy
+# Contributing to Design with Machines Lab
 
 Thanks for helping. Corrections to lessons are as welcome as code: if something is wrong, outdated or confusing,
-[open an issue](https://github.com/twilighty-abhi/go-academy/issues/new/choose).
+[open an issue](https://github.com/twilighty-abhi/design-with-machines-lab/issues/new/choose).
 
 For a large change, such as a new lab, lesson or visualization type, please open an issue first so we can agree on
 the scope. Report security problems privately, as described in [SECURITY.md](SECURITY.md).
@@ -11,8 +11,8 @@ the scope. Report security problems privately, as described in [SECURITY.md](SEC
 You need x86-64 Linux and the tools listed in the [README](README.md#requirements).
 
 ```bash
-git clone https://github.com/<you>/go-academy.git    # your fork
-cd go-academy
+git clone https://github.com/<you>/design-with-machines-lab.git    # your fork
+cd design-with-machines-lab
 scripts/setup.sh
 scripts/dev.sh      # UI with hot reload on :5190, API on :8790
 ```

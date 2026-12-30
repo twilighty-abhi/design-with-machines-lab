@@ -256,4 +256,35 @@ Java        bytecode + JIT  static   true` },
     { title: 'cmd/compile: the Go compiler', url: 'https://pkg.go.dev/cmd/compile', kind: 'package' },
     { title: 'A Guide to the Go Garbage Collector', url: 'https://go.dev/doc/gc-guide', kind: 'official', note: 'What the runtime\'s GC does and how to tune it.' },
   ],
+  thinking: {
+    model: 'Every language picks *when* the hard work happens: before the program runs (compile), while it warms up (JIT), or on every line (interpreter). Go pays at build time so run time is fast and predictable, and the runtime it ships is a helper inside the binary, not a VM around it.',
+    questions: [
+      'When does this language turn source into machine code: before shipping, at start-up, or line by line?',
+      'Which mistakes does that let it catch before the program ever runs?',
+      'Which OS and CPU will the binary run on, and did I build for that target?',
+      'Does my workload care most about start-up, steady-state speed, memory, or developer speed?',
+    ],
+    approach: [
+      'List the constraints that actually matter for the project: latency, memory, deploy target, team skills, libraries.',
+      'Place each candidate language on the timeline of when work happens (AOT, JIT, interpreted).',
+      'Compare on those constraints only, not on headline benchmarks.',
+      'Check the deployment story: one static binary per GOOS/GOARCH versus a runtime to install.',
+    ],
+    rulesOfThumb: [
+      'A Go binary is built for one OS/CPU pair; cross-compile with `GOOS` and `GOARCH` rather than expecting portability.',
+      'Pick a language for the team and the ecosystem first, raw speed second; the exception is a proven hot path.',
+      'Compiled does not mean runtime-free: Go still has a GC and a scheduler, and their behaviour shows up under load.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Compiled languages have no runtime.',
+        reality: 'Go links its runtime (GC, goroutine scheduler, maps) into every binary; it just has no interpreter or JIT.',
+      },
+      {
+        myth: 'The fastest language in a benchmark is the right choice.',
+        reality: 'Benchmarks measure one workload; build time, safety, hiring and libraries usually matter more for a service.',
+      },
+    ],
+    models: ['name-the-tradeoff', 'first-principles-physics'],
+  },
 }

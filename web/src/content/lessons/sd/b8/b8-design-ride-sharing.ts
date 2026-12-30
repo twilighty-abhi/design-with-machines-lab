@@ -689,4 +689,38 @@ func TestNeighborsWrapAntimeridian(t *testing.T) {
     { title: 'S2 Geometry', url: 'http://s2geometry.io/', kind: 'official' },
     { title: 'Pattern: Transactional outbox', url: 'https://microservices.io/patterns/data/transactional-outbox.html', kind: 'tutorial' },
   ],
+  thinking: {
+    model: 'Three systems with different physics share one app: a firehose of positions where only the latest matters, a nearest-neighbour query that must answer in milliseconds, and a trip record that must never be lost or double-booked. Store each one like what it is.',
+    questions: [
+      'Which data is ephemeral and overwritable, and which is durable and billed?',
+      'How many location updates arrive per second, and per city?',
+      'How do I find nearby drivers, including those just across a cell border?',
+      'What stops two matchers from assigning the same driver at the same moment?',
+      'What happens to an offer the driver never answers?',
+    ],
+    approach: [
+      'Classify data by lifetime and correctness: positions in memory, trips in a durable database.',
+      'Estimate update rate (online drivers divided by the ping interval) to size the location store.',
+      'Index positions by geohash cell; search the rider\'s cell and its neighbours, widening rings until there are enough candidates.',
+      'Claim a driver with an atomic compare-and-set that expires; create the trip only after the claim succeeds.',
+      'Model the trip as a state machine with idempotent transitions, partitioned by city.',
+    ],
+    rulesOfThumb: [
+      'If only the latest value matters, overwrite it in memory; do not log every ping to the primary database.',
+      'Always search neighbouring cells; a driver 50 m away can sit in the next cell.',
+      'Partition by geography so a surge or outage in one city stays in that city.',
+      'Every claim and offer needs an expiry, or one lost message freezes a driver indefinitely.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The nearest drivers are in the rider\'s geohash cell.',
+        reality: 'Cells have edges; the nearest driver may be just across one, so neighbouring cells must always be searched.',
+      },
+      {
+        myth: 'Checking that a driver is free and then assigning them is safe.',
+        reality: 'Two matchers can both read free before either writes; only an atomic claim prevents double-booking.',
+      },
+    ],
+    models: ['where-is-the-state', 'invariants-first', 'blast-radius'],
+  },
 }

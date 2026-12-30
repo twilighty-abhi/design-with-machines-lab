@@ -386,4 +386,30 @@ func TestEncodeAllocs(t *testing.T) {
     { title: 'testing: Benchmarks (ReportAllocs, -benchmem)', url: 'https://pkg.go.dev/testing#hdr-Benchmarks', kind: 'package' },
   ],
   glossary: ['allocation', 'sync-pool', 'strings-builder', 'benchmark', 'sync-pool-victim-cache', 'heap-allocation'],
+  thinking: {
+    model: 'Every allocation you avoid is work removed twice: from the allocator now and from the garbage collector later. The big wins come from sizing things once, writing into buffers the caller owns, and reusing memory that a hot path keeps asking for.',
+    questions: [
+      'How many allocations does one call make, and which line makes each?',
+      'Is the final size known or estimable, so the slice or map can be sized once?',
+      'Is a string or byte slice being built piece by piece with + or Sprintf?',
+      'Is the same temporary buffer allocated on every request, so it could be reused?',
+      'How will I prove the improvement and stop it regressing?',
+    ],
+    approach: [
+      'Write a benchmark with b.ReportAllocs and an AllocsPerRun test that states the budget.',
+      'Preallocate with make(T, 0, n) where n is known, and build output with strings.Builder, bytes.Buffer or append-style functions.',
+      'For buffers reused across goroutines, use a sync.Pool of pointers, reset objects on Get or Put, and drop oversized ones.',
+      'Re-run the benchmark, compare with benchstat, and keep the allocation test as a guard.',
+    ],
+    rulesOfThumb: [
+      'make([]T, n) followed by append doubles the length you wanted; use make([]T, 0, n) when appending.',
+      'Put pointers into a sync.Pool; putting a slice or struct value boxes it and allocates.',
+      'A pool is a cache the GC may empty at any cycle, not a guaranteed free list.',
+      'Do not pool small, cheap objects; the pool\'s own overhead can exceed the saving.',
+    ],
+    misconceptions: [
+      { myth: 'sync.Pool always makes code faster.', reality: 'It helps only for objects that are expensive to allocate and frequently reused; for small objects or rare use it adds cost and risk of stale data.' },
+    ],
+    models: ['measure-before-optimizing', 'change-one-thing'],
+  },
 }

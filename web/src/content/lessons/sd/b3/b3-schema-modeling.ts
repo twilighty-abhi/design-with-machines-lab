@@ -652,4 +652,31 @@ func TestDeleteRules(t *testing.T) {
     { title: 'MySQL 8.4: FOREIGN KEY constraints', url: 'https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html', kind: 'official' },
     { title: 'RFC 9562: Universally Unique IDentifiers (UUIDs)', url: 'https://www.rfc-editor.org/rfc/rfc9562', kind: 'spec' },
   ],
+  thinking: {
+    model: 'A schema is a contract that outlives every service that uses it. Each foreign key, unique constraint and ON DELETE rule is a sentence about the business ("an order belongs to exactly one customer") that the database will enforce for every writer, forever.',
+    questions: [
+      'What is the cardinality of each relationship, and which side holds the foreign key?',
+      'What uniqueness rules does the business have, including conditional ones such as "one active subscription"?',
+      'When a parent is deleted, should children go with it, block the delete, or be orphaned?',
+      'Are the foreign key columns indexed so parent deletes and joins do not scan?',
+      'Am I using a pattern (polymorphic ids, soft deletes) that the database cannot protect?',
+    ],
+    approach: [
+      'Sketch entities and relationships, writing each relationship as a sentence with its cardinality.',
+      'Translate: foreign key on the many side, junction table with a composite primary key for many-to-many.',
+      'Encode every rule you can as NOT NULL, UNIQUE, CHECK, foreign key or exclusion constraint.',
+      'Choose ON DELETE per relationship by asking whether the child has value without the parent.',
+      'Index referencing columns (PostgreSQL does not do it for you) and pick key types (sequential or UUID) for your insert pattern.',
+    ],
+    rulesOfThumb: [
+      'Use surrogate keys for identity and add UNIQUE constraints on natural keys.',
+      'CASCADE for parts of a whole (order lines); RESTRICT for anything with independent value (invoices, payments).',
+      'Prefer one foreign key column per parent type to a polymorphic (type, id) pair.',
+      'With soft deletes, make uniqueness a partial index over non-deleted rows.',
+    ],
+    misconceptions: [
+      { myth: 'Foreign keys are slow, so serious systems skip them.', reality: 'The check is usually a cheap index lookup; the bigger risk is the orphaned and inconsistent data you get without them.' },
+    ],
+    models: ['invariants-first', 'data-outlives-code', 'boundaries-and-contracts'],
+  },
 }

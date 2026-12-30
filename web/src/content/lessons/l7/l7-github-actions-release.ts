@@ -437,4 +437,38 @@ func TestImageTagsInvalid(t *testing.T) {
     { title: 'actions/attest', url: 'https://github.com/actions/attest', kind: 'repo' },
     { title: 'GitHub Docs: Using artifact attestations to establish provenance for builds', url: 'https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'A release is the one moment a commit becomes something other people will trust and run. Treat the release job like a notary: it builds once from the tagged commit, stamps every artifact with the version, signs a record of how and where it was made, and holds publishing rights only for the minutes it needs them.',
+    questions: [
+      'What exactly triggers a release, and can someone without release rights cause one?',
+      'Which jobs need `packages`, `contents`, `id-token` or `attestations` write access, and do only those jobs have it?',
+      'Which tags will this version receive, and is a pre-release kept away from `latest`?',
+      'How will a consumer check that an artifact came from this repository and commit?',
+      'Is any later job rebuilding instead of reusing the digest that was published?',
+    ],
+    approach: [
+      'Trigger on pushes of semver tags, and restrict who can create them.',
+      'Derive image tags from the Git tag with `metadata-action` and build the multi-platform image once.',
+      'Push with a `GITHUB_TOKEN` scoped to that job, not a personal access token.',
+      'Publish checksums, and generate build-provenance attestations for images and binaries.',
+      'As a final step, verify the published artifacts with `sha256sum` and `gh attestation verify`.',
+    ],
+    rulesOfThumb: [
+      'Permissions are set per job; no workflow-wide write scopes.',
+      'Pre-releases get only their exact tag; never move `latest` or a major alias to a release candidate.',
+      'Deploy jobs reference the digest the build job produced; they never rebuild.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Signing or attesting an artifact proves it is safe.',
+        reality: 'It proves where and how it was built. That defends against tampering and impostor artifacts, not against bugs or a malicious commit.',
+      },
+      {
+        myth: 'A personal access token is the simplest way to push images.',
+        reality: 'It carries a person\'s broad, long-lived permissions. `GITHUB_TOKEN` is scoped to the repository and expires when the job ends.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'blast-radius', 'reversible-decisions'],
+  },
 }

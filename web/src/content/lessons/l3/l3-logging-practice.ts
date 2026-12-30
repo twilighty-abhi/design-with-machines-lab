@@ -375,4 +375,35 @@ func TestLoginSuccess(t *testing.T) {
     { title: 'Package fmt: printing verbs', url: 'https://pkg.go.dev/fmt', kind: 'package', note: 'How %v, %+v and %#v use String and GoString.' },
     { title: 'OWASP Logging Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html', kind: 'official', note: 'What not to log.' },
   ],
+  thinking: {
+    model:
+      'Logs are a diary written for a stranger at 3 a.m. Lower layers **add context** to errors and pass them up; the boundary that owns the unit of work (handler, job loop, `main`) writes **one** entry saying what happened, to what, and how it ended. Anything in that diary may be read by many people, so secrets never go in.',
+    questions: [
+      'Which layer owns this unit of work, and so should write the log line?',
+      'Am I about to log an error and also return it?',
+      'Would someone reading only this line know the event, the identifiers and the outcome?',
+      'Could any value here be a secret or personal data, directly or inside a struct?',
+      'Who reads these logs, and how long are they kept?',
+    ],
+    approach: [
+      'In lower layers, wrap errors with `fmt.Errorf("doing x: %w", err)` and return them without logging.',
+      'At the boundary, log once with the event name, request or job ID, key identifiers, outcome and duration.',
+      'Choose the level by who must act: errors for operators, info for normal milestones, debug for development.',
+      'Pass only safe fields to the logger; refer to people and secrets by opaque IDs.',
+      'Search a day of logs for duplicates and noise, and delete lines nobody would miss.',
+    ],
+    rulesOfThumb: [
+      'Handle an error exactly once: return it with context, or log it, never both.',
+      'Never log passwords, tokens, session cookies or full card numbers, even "temporarily".',
+      'Log identifiers, not payloads; payloads are large and often personal.',
+      'A log line nobody acts on or searches for is cost without value.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A `String` method that redacts makes it safe to pass a secret to a logger.',
+        reality: 'Verbs like `%#v`, type conversions and handlers that inspect fields can bypass `String`. The safe rule is not to pass the secret at all.',
+      },
+    ],
+    models: ['follow-one-request', 'think-like-an-attacker', 'errors-are-values'],
+  },
 }

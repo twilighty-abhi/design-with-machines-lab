@@ -489,6 +489,7 @@ export type VizSpec =
   | { kind: 'visibility'; props: VisibilityVizProps }
   | { kind: 'structjson'; props: StructJsonVizProps }
   | { kind: 'ifacelayout'; props: IfaceLayoutVizProps }
+  | { kind: 'scene'; props: SceneVizProps }
 
 export type VizKind = VizSpec['kind']
 
@@ -573,4 +574,11 @@ export interface StructJsonVizProps {
 export type IfaceLayoutPreset = 'eface-iface' | 'nil-pointer'
 export interface IfaceLayoutVizProps {
   preset?: IfaceLayoutPreset
+}
+
+// scene — embeds a story's animated isometric scene (src/content/stories/<storyId>.ts) with its
+// step player. `steps` picks which steps to show (0-based, in order); default: all of them.
+export interface SceneVizProps {
+  storyId: string
+  steps?: number[]
 }

@@ -6,6 +6,7 @@
 import { useMemo, useState } from 'react'
 import type { LatencyHistogramVizProps, LatencyPreset } from '../../types/viz.ts'
 import { StepControls, VizFrame, useStepper } from '../kit.tsx'
+import { AnimatedNumber, MotionSvg } from '../motion.tsx'
 import { DEFAULT_BUCKETS, PRESET_TEXT, samplesFor, stats } from './histogram.ts'
 import { Assumptions, Note, Range, Seg, Stat, cx } from './ui.tsx'
 
@@ -62,11 +63,11 @@ export default function HistogramViz(props: LatencyHistogramVizProps) {
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           <Stat label="requests" value={st.n} />
-          <Stat label="mean" value={`${f(st.mean)} ms`} tone={st.mean > 1.3 * st.p50 ? 'warn' : undefined} hint="Arithmetic mean: sensitive to the tail, describes no real request in a bimodal workload" />
-          <Stat label="p50 (median)" value={`${f(st.p50)} ms`} />
-          <Stat label="p90" value={`${f(st.p90)} ms`} />
-          <Stat label="p99" value={`${f(st.p99)} ms`} tone={st.p99 > slo ? 'err' : 'ok'} />
-          <Stat label="max" value={`${f(st.max)} ms`} />
+          <Stat label="mean" value={<><AnimatedNumber value={st.mean} format={f} /> ms</>} tone={st.mean > 1.3 * st.p50 ? 'warn' : undefined} hint="Arithmetic mean: sensitive to the tail, describes no real request in a bimodal workload" />
+          <Stat label="p50 (median)" value={<><AnimatedNumber value={st.p50} format={f} /> ms</>} />
+          <Stat label="p90" value={<><AnimatedNumber value={st.p90} format={f} /> ms</>} />
+          <Stat label="p99" value={<><AnimatedNumber value={st.p99} format={f} /> ms</>} tone={st.p99 > slo ? 'err' : 'ok'} />
+          <Stat label="max" value={<><AnimatedNumber value={st.max} format={f} /> ms</>} />
         </div>
 
         <Note>{note}</Note>
@@ -148,7 +149,7 @@ function Density({ samples, st, slo }: { samples: number[]; st: ReturnType<typeo
   return (
     <svg viewBox={`0 0 ${W} ${H + 46}`} className="w-full" role="img" aria-label={`Latency distribution of ${samples.length} requests on a log scale. p50 ${f(st.p50)} ms, mean ${f(st.mean)} ms, p99 ${f(st.p99)} ms, SLO ${slo} ms.`}>
       {counts.map((c, i) => (
-        <rect key={i} x={L + i * bw + 0.5} y={H - (c / max) * (H - 24)} width={Math.max(0.5, bw - 1)} height={(c / max) * (H - 24)} fill="var(--e-req)" opacity="0.55" />
+        <MotionSvg as="rect" key={i} x={L + i * bw + 0.5} y={H - (c / max) * (H - 24)} width={Math.max(0.5, bw - 1)} height={(c / max) * (H - 24)} fill="var(--e-req)" opacity="0.55" />
       ))}
       <line x1={L} x2={W - R} y1={H} y2={H} stroke="var(--ink-3)" />
       {[1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].map((t) => (
@@ -165,10 +166,10 @@ function Density({ samples, st, slo }: { samples: number[]; st: ReturnType<typeo
       {marks.map((m, i) =>
         Number.isFinite(m.v) ? (
           <g key={m.label}>
-            <line x1={x(m.v)} x2={x(m.v)} y1={10} y2={H} stroke={m.color} strokeWidth="1.8" strokeDasharray={m.dash} />
-            <text x={x(m.v)} y={H + 28 + (i % 2) * 11} fontSize="10" textAnchor="middle" fontWeight="600" fill={m.color}>
+            <MotionSvg as="line" x1={x(m.v)} x2={x(m.v)} y1={10} y2={H} stroke={m.color} strokeWidth="1.8" strokeDasharray={m.dash} />
+            <MotionSvg as="text" x={x(m.v)} y={H + 28 + (i % 2) * 11} fontSize="10" textAnchor="middle" fontWeight="600" fill={m.color}>
               {m.label}
-            </text>
+            </MotionSvg>
           </g>
         ) : null,
       )}
@@ -197,15 +198,15 @@ function BucketTable({ st, slo }: { st: ReturnType<typeof stats>; slo: number })
           const lo = i === 0 ? 0 : st.buckets[i - 1].le
           const hasP99 = st.p99 > lo && st.p99 <= b.le
           return (
-            <tr key={String(b.le)} className={cx('border-t border-line', hasP99 && 'bg-accent-soft')}>
+            <tr key={String(b.le)} className={cx('border-t border-line transition-colors duration-300', hasP99 && 'bg-accent-soft')}>
               <td className="px-2 py-0.5">
                 {b.le === Infinity ? '+Inf' : b.le}
                 {b.le === slo && <span className="text-ok"> ← SLO</span>}
               </td>
-              <td className="px-2 py-0.5">{b.count}</td>
-              <td className="px-2 py-0.5">{b.cum}</td>
+              <td className="px-2 py-0.5"><AnimatedNumber value={b.count} /></td>
+              <td className="px-2 py-0.5"><AnimatedNumber value={b.cum} /></td>
               <td className="px-2 py-0.5">
-                <span className="block h-2.5 rounded-sm bg-e-db/70" style={{ width: `${(b.count / max) * 100}%` }} aria-hidden />
+                <span className="motion-bar block h-2.5 rounded-sm bg-e-db/70" style={{ width: `${(b.count / max) * 100}%` }} aria-hidden />
                 {hasP99 && <span className="text-[10px] text-ink-2"> p99 is in here</span>}
               </td>
             </tr>

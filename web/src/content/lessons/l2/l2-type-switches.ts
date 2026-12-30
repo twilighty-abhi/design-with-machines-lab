@@ -456,4 +456,33 @@ func TestSum(t *testing.T) {
     { title: 'A Tour of Go: Type switches', url: 'https://go.dev/tour/methods/16', kind: 'tutorial' },
     { title: 'Effective Go: Type switch', url: 'https://go.dev/doc/effective_go#type_switch', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'A type switch is a closed list of cases checked in order. That is its strength and its limit: perfect when you know every type that can arrive (JSON values, AST nodes), wrong when new types keep appearing, which is the job of an interface method.',
+    questions: [
+      'Is the set of possible types closed and known, or will new ones keep being added?',
+      'In each case, what is the static type of the bound variable?',
+      'Do interface cases come before concrete cases that would also match them?',
+      'What should happen in `default`, and do I need a separate `case nil`?',
+    ],
+    approach: [
+      'List every type that can reach the switch, plus nil.',
+      'Order cases from most specific to most general, since the first match wins and interface cases match many types.',
+      'Use one type per case when you need the bound variable as that type; multi-type cases give you the original interface type.',
+      'Make `default` either handle the unknown safely or return an error naming the type (`%T`).',
+      'If several cases do the same thing, ask whether an interface method would replace the switch.',
+    ],
+    rulesOfThumb: [
+      'Closed set and behaviour lives outside the types: type switch. Open set and behaviour belongs to each type: interface method.',
+      'Always include `default` when the input comes from outside your code.',
+      '`case nil` matches only a nil interface; a typed nil pointer matches its pointer type case.',
+    ],
+    misconceptions: [
+      {
+        myth: 'In `case int, string:`, the variable is an `int` or a `string`.',
+        reality: 'In multi-type cases the variable keeps the static type of the switched expression, so you must assert again.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'small-interfaces'],
+  },
 }

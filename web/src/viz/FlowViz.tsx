@@ -3,9 +3,10 @@
  * continue) as a flowchart next to the code. Pick an input and step through
  * the exact path the real program takes.
  */
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { FlowVizProps } from '../types/viz.ts'
 import { Legend, StepControls, VizFrame, useReducedMotion, useStepper } from './kit.tsx'
+import { PacketLayer, type PacketLayerHandle } from './motion.tsx'
 import { CodePanel, InlineMd, NoteBox, OutputConsole, Panel, btnCls, stepperKeys } from './a/common.tsx'
 import { PROGRAMS, type FEdge, type FNode } from './a/flowPrograms.ts'
 
@@ -37,7 +38,7 @@ function NodeShape({ n, state }: { n: FNode; state: 'cur' | 'seen' | 'idle' }) {
   const stroke = state === 'cur' ? 'var(--accent)' : state === 'seen' ? 'var(--ink-2)' : 'var(--ink-3)'
   const sw = state === 'cur' ? 3 : state === 'seen' ? 1.75 : 1.25
   const fill = state === 'cur' ? 'var(--accent-soft)' : n.kind === 'dec' ? 'var(--surface-2)' : 'var(--surface)'
-  const common = { fill, stroke, strokeWidth: sw }
+  const common = { fill, stroke, strokeWidth: sw, className: 'motion-paint' }
   let shape
   if (n.kind === 'dec')
     shape = <polygon points={`${n.x},${n.y - hh} ${n.x + hw},${n.y} ${n.x},${n.y + hh} ${n.x - hw},${n.y}`} {...common} />
@@ -87,6 +88,12 @@ export default function FlowViz({ program }: FlowVizProps) {
   const taken = new Set<string>()
   for (let i = 1; i <= s.index; i++) taken.add(steps[i - 1].node + '>' + steps[i].node)
   const curEdge = prev ? prev.node + '>' + step.node : ''
+  // Control moves: a token runs along the arrow just taken.
+  const pk = useRef<PacketLayerHandle>(null)
+  useEffect(() => {
+    const e = curEdge ? p.edges.find((x) => x.from + '>' + x.to === curEdge) : undefined
+    if (e) pk.current?.send({ points: edgePoints(e, nodes).map(([x, y]) => ({ x, y })), duration: 420, color: 'var(--accent)', size: 5 })
+  }, [s.index, curEdge, p, nodes])
   const visitedLines = new Set(steps.slice(0, s.index).map((x) => nodes.get(x.node)?.line).filter((l): l is number => !!l))
   const curLine = nodes.get(step.node)?.line
   const prevVars = new Map(prev?.vars ?? [])
@@ -247,6 +254,7 @@ export default function FlowViz({ program }: FlowVizProps) {
               {p.nodes.map((n) => (
                 <NodeShape key={n.id} n={n} state={n.id === step.node ? 'cur' : seenNodes.has(n.id) ? 'seen' : 'idle'} />
               ))}
+              <PacketLayer ref={pk} routes={[]} />
             </svg>
           </div>
         </div>

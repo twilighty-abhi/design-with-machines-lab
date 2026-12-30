@@ -388,4 +388,33 @@ func TestNewTestStore(t *testing.T) {
     { title: 'Go 1.14 release notes: testing (Cleanup)', url: 'https://go.dev/doc/go1.14#testingpkgtesting', kind: 'official' },
   ],
   glossary: ['go-test', 'test-helper', 'defer', 'context', 'testdata'],
+  thinking: {
+    model:
+      'Every test should leave the world exactly as it found it. Think of each test as renting a clean room: it gets its own temporary directory, environment and context, and `t.Cleanup` hands the keys back when the test **and all its subtests** are done, last borrowed first returned.',
+    questions: [
+      'What state does this test create or change: files, env vars, working directory, goroutines, servers?',
+      'Who undoes each change, and when does that run relative to subtests?',
+      'Could two tests running at once collide on this state?',
+      'Is this setup cheap enough to repeat per test, or truly package-wide?',
+      'What stops background work started by the test when it ends?',
+    ],
+    approach: [
+      'Wrap setup in a helper `newTestX(t)` that calls `t.Helper()`, builds the state and registers `t.Cleanup` for it.',
+      'Use `t.TempDir()` for files, `t.Setenv` and `t.Chdir` for process state, and `t.Context()` for goroutines.',
+      'Return the ready-to-use value so each test reads as one line of setup.',
+      'Reach for `TestMain` only for expensive shared resources such as a database container, and still isolate data per test.',
+    ],
+    rulesOfThumb: [
+      'Use `t.Cleanup`, not `defer`, inside fixture helpers; a `defer` fires when the helper returns, before the test uses the value.',
+      'Never write to fixed paths like `/tmp/test.db`; parallel runs and leftovers will collide.',
+      'Tests that change process-wide state (`Setenv`, `Chdir`) cannot be parallel.',
+    ],
+    misconceptions: [
+      {
+        myth: '`defer` in a helper keeps the resource alive for the test.',
+        reality: 'It runs as soon as the helper returns, so the test receives an already-closed resource. `t.Cleanup` ties the lifetime to the test instead.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'blast-radius', 'run-it-in-your-head'],
+  },
 }

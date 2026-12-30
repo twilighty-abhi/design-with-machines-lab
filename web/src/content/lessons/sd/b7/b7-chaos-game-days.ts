@@ -459,4 +459,39 @@ detect target met: false`,
     { title: 'AWS Well-Architected REL12-BP05: Conduct game days regularly', url: 'https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_testing_resiliency_game_days_resiliency.html', kind: 'official' },
     { title: 'Principles of Chaos Engineering', url: 'https://principlesofchaos.org/', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'A game day is a fire drill for a sociotechnical system: the software, the alerts, the runbooks, the access and the people. The goal is to find the gaps while the fire is fake and the stakes are low.',
+    questions: [
+      'What scenario are we rehearsing, and what should happen at each step?',
+      'Will the alert fire, and will it reach the right person?',
+      'Do responders have the access and runbooks they need, right now?',
+      'Who can stop the exercise, and what is the rollback plan?',
+      'How will we measure time to detect, acknowledge and mitigate?',
+    ],
+    approach: [
+      'Pick a realistic scenario and write expected detection and response times.',
+      'Choose the format: a tabletop to test judgment, or a live exercise to test tooling and access.',
+      'Assign a facilitator with authority to stop, real on-call responders, and a scribe.',
+      'Run it, keeping a timestamped timeline and noting every surprise.',
+      'Debrief blamelessly the same day, assign owners to follow-ups, and schedule a re-run.',
+    ],
+    rulesOfThumb: [
+      'The people who built the system should not be the responders.',
+      'An undetected fault is the most important finding.',
+      'Findings without owners and dates do not get fixed.',
+      'Slow responses point at missing tools or docs, not at slow people.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Game days test the software.',
+        reality: 'They test the whole response: detection, paging, runbooks, access and communication.',
+      },
+      {
+        myth: 'A game day that goes smoothly was a waste.',
+        reality: 'It confirms the response works and builds confidence; then increase the difficulty.',
+      },
+    ],
+    models: ['predict-then-check', 'short-feedback-loops', 'what-if-it-fails'],
+  },
 }

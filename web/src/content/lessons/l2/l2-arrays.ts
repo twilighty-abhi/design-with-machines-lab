@@ -407,4 +407,31 @@ func TestReverse(t *testing.T) {
     { title: 'Effective Go: Arrays', url: 'https://go.dev/doc/effective_go#arrays', kind: 'official' },
     { title: 'Go by Example: Arrays', url: 'https://gobyexample.com/arrays', kind: 'tutorial' },
   ],
+  thinking: {
+    model: 'An array is a value with its size stamped into its type: `[3]int` is as different from `[4]int` as `int` is from `string`. Like an int, it is copied whole on every assignment, call and range, so nobody else can change your array unless you hand them a pointer or a slice of it.',
+    questions: [
+      'Is the length truly fixed by the problem, or does it depend on data?',
+      'Will this assignment, call or range copy the whole array?',
+      'Does the callee need to modify it, so it should take `*[N]T` or a slice?',
+      'Is the array big enough that copying it is costly?',
+    ],
+    approach: [
+      'Read `[N]T` as one value, not as a reference to storage.',
+      'Trace each assignment and call as a full copy.',
+      'Pass `*[N]T` or `a[:]` when the callee should write into the caller\'s array.',
+      'Compare whole arrays with `==` when the element type is comparable.',
+    ],
+    rulesOfThumb: [
+      'Small fixed arrays are cheap and safe to copy; large ones should be passed by pointer or slice.',
+      'The length must be a constant expression; use a slice when the size comes from input.',
+      'Range by index (`for i := range a`) to modify elements or avoid copying large ones.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Arrays behave like slices, so a function can modify an array argument.',
+        reality: 'Arrays are copied on calls; the function modifies its own copy.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'where-is-the-state'],
+  },
 }

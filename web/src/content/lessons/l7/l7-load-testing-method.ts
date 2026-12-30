@@ -343,4 +343,40 @@ func TestCapacity(t *testing.T) {
     { title: 'Vegeta (HTTP load testing tool, written in Go)', url: 'https://github.com/tsenart/vegeta', kind: 'repo' },
     { title: 'HdrHistogram: coordinated omission notes', url: 'https://github.com/HdrHistogram/HdrHistogram', kind: 'repo' },
   ],
+  thinking: {
+    model:
+      'A load test is an experiment that predicts production, so it is only as good as its resemblance to real traffic. Real users do not wait for the server before arriving, so the generator must not either; otherwise the server\'s slowness quietly slows the test down and the stall disappears from the results.',
+    questions: [
+      'Do real clients arrive independently (open model) or wait for each response (closed model)?',
+      'Is latency measured from when each request should have been sent?',
+      'Is the environment production-like: data volume, request mix, payload sizes, limits, dependencies?',
+      'Which pass criteria (p99, error rate) define capacity, decided before the test starts?',
+      'Which test answers my question: stepped ramp, soak, spike or stress?',
+    ],
+    approach: [
+      'Write down the question and the SLO-based pass criteria first.',
+      'Choose the workload model and a request mix taken from production data.',
+      'Run a stepped ramp, holding each step long enough to reach a steady state.',
+      'Find the highest step that meets the criteria, and subtract headroom from it.',
+      'Watch the server\'s saturation signals during the run to learn what actually limits it.',
+      'After a change, rerun the same test and compare like with like.',
+    ],
+    rulesOfThumb: [
+      'Public APIs get open-model tests; closed models suit fixed worker pools and batch clients.',
+      'Capacity is where the SLO breaks, not where throughput peaks; latency explodes well before throughput tops out.',
+      'Soak for hours to find leaks and slow growth; five-minute runs will not show them.',
+      'If the generator\'s own CPU is high, the generator may be the bottleneck, not the server.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The tool\'s latency numbers are what users would see.',
+        reality: 'Closed-loop tools that time from the actual send hide queueing during stalls (coordinated omission), so the reported tail can be far better than reality.',
+      },
+      {
+        myth: 'Peak throughput is the capacity number.',
+        reality: 'At peak throughput, latency is usually far beyond any SLO. Capacity is the highest load that still meets it, with headroom.',
+      },
+    ],
+    models: ['everything-is-a-queue', 'tails-not-averages', 'estimate-first'],
+  },
 }

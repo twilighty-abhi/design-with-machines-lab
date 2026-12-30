@@ -658,4 +658,39 @@ func main() {
     { title: 'Amazon EBS volumes', url: 'https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html', kind: 'official' },
     { title: 'What is Amazon EFS?', url: 'https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'Block storage is a disk for one machine, file storage is a shared drive, and object storage is a giant key-value store of whole files spoken to over HTTP. Choose by who needs to read it, whether it changes in place, and what happens when the machine dies.',
+    questions: [
+      'Does one machine, several machines, or the whole world need to read this data?',
+      'Is data updated in place, or written once and read many times?',
+      "Can two writers update the same object, and what stops one from losing the other's write?",
+      'If a volume, zone or account is lost, where is the other copy?',
+      'When did we last restore from backup and time it?',
+    ],
+    approach: [
+      'Put metadata in a database, blobs in object storage, and only scratch or database files on block volumes.',
+      'Design object keys for listing by prefix, and avoid workflows that depend on renames.',
+      'Use conditional writes (If-Match with an ETag, or If-None-Match) for read-modify-write on objects.',
+      'Enable versioning, lifecycle rules and snapshots, and copy backups to another account or region.',
+      'Use presigned URLs for uploads and downloads, so files bypass your Go service.',
+    ],
+    rulesOfThumb: [
+      'Object storage is not a filesystem; there are no real folders, appends or atomic renames.',
+      'Durability protects against hardware loss, not against your own delete.',
+      'A block volume lives in one zone; snapshot it elsewhere.',
+      'Untested backups are hopes.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Strong read-after-write consistency prevents lost updates.',
+        reality: 'It means reads see the latest write; two concurrent read-modify-write cycles still overwrite each other without conditional writes.',
+      },
+      {
+        myth: 'Eleven nines of durability means no backups are needed.',
+        reality: 'Durability covers hardware failure; deletes, bugs and attackers still destroy data.',
+      },
+    ],
+    models: ['where-is-the-state', 'data-outlives-code', 'what-if-it-fails'],
+  },
 }

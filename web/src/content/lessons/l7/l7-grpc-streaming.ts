@@ -508,4 +508,39 @@ func TestRecordRouteError(t *testing.T) {
     { title: 'gRPC: Flow control', url: 'https://grpc.io/docs/guides/flow-control/', kind: 'official' },
     { title: 'gRPC on HTTP/2: Engineering a robust, high-performance protocol', url: 'https://grpc.io/blog/grpc-on-http2/', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      "A stream is a long-lived pipe with a valve. Send blocks when the receiver falls behind (HTTP/2 flow control), Recv returns io.EOF when the other side finishes cleanly, and the stream's context is the off switch both sides must watch.",
+    questions: [
+      'Does this data need a stream at all, or would a unary call with paging be simpler?',
+      'Which side sends, which side receives, and who ends the stream?',
+      'What happens to the producer when the client is slow or disconnects?',
+      'Which goroutine calls Send, and which calls Recv?',
+      'Does the deadline make sense for a call that may live for minutes or hours?',
+    ],
+    approach: [
+      'Pick the RPC kind from the shape of the data: one-to-many, many-to-one, or both ways.',
+      'Write the loops: Recv until io.EOF (clean end) or another error (the final status), and check every Send error.',
+      'Select on `stream.Context().Done()` in producers so cancelled calls stop work.',
+      'Use one goroutine for sending and at most one for receiving on each stream.',
+      'Give long-lived streams cancellation and keepalives instead of a short timeout.',
+    ],
+    rulesOfThumb: [
+      'io.EOF from Recv is success; any other error is the call ending with a status.',
+      'A failed Send means the stream is finished; stop producing.',
+      'Let flow control provide backpressure instead of putting an unbounded buffer in front of Send.',
+      'For long-lived streams, plan reconnection with a resume point.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Calling Send from several goroutines is fine.',
+        reality: 'gRPC-Go allows one sender and one receiver at a time per stream; anything more needs your own locking or a single sending goroutine.',
+      },
+      {
+        myth: 'Streaming is always faster than unary calls.',
+        reality: 'Streams avoid buffering and deliver early items sooner, but they complicate load balancing, retries and error handling.',
+      },
+    ],
+    models: ['everything-is-a-queue', 'one-owner-per-resource', 'what-if-it-fails'],
+  },
 }

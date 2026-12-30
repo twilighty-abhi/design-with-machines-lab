@@ -367,4 +367,29 @@ func main() {
     { title: 'cmd/compile documentation (compiler flags)', url: 'https://pkg.go.dev/cmd/compile', kind: 'official' },
   ],
   glossary: ['escape-analysis', 'inlining', 'heap-allocation', 'boxing'],
+  thinking: {
+    model: 'The -m output is the compiler explaining, line by line, which values it could prove die with their function. Treat it as evidence about one build of one compiler, and confirm the verdict with an allocation count.',
+    questions: [
+      'Which exact line and variable does this message refer to?',
+      'Is the value "moved to heap" (a variable) or does it "escape to heap" (a value flowing somewhere), and on which path?',
+      'Was the function inlined, so the verdict at the call site differs from the verdict in the callee?',
+      'Does an allocation test agree with what the compiler printed?',
+    ],
+    approach: [
+      'Build only the package you care about with -gcflags=-m and filter the output to the file and lines under study.',
+      'Look for "moved to heap" and "escapes to heap" in hot functions; ignore the rest.',
+      'Use -m=2 to see the chain of reasons, and -l to switch off inlining if you need to see the callee alone.',
+      'Write a testing.AllocsPerRun check to confirm the real count, and keep it as a regression test.',
+    ],
+    rulesOfThumb: [
+      '"Leaking param" means the parameter flows out of the function; it only allocates if the caller\'s value had to move to the heap because of it.',
+      'An escape inside a function that gets inlined may disappear at the call site; read verdicts where the code actually runs.',
+      'Escape messages change between Go releases; never write tooling that depends on their wording.',
+      'An allocation in a cold path is fine; only chase escapes the profile points at.',
+    ],
+    misconceptions: [
+      { myth: '"escapes to heap" means the line allocates on every call.', reality: 'It may sit on a rare branch, or vanish after inlining; the allocation count is the ground truth.' },
+    ],
+    models: ['predict-then-check', 'measure-before-optimizing'],
+  },
 }

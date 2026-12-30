@@ -566,4 +566,39 @@ func TestUnknownSession(t *testing.T) {
     { title: 'net/http: Server.Shutdown', url: 'https://pkg.go.dev/net/http#Server.Shutdown', kind: 'package' },
   ],
   glossary: ['sd-stateless-service', 'sd-autoscaling', 'sd-horizontal-scaling', 'sd-backing-service', 'sd-disposability', 'sd-connection-draining', 'sd-probe', 'sd-cold-start'],
+  thinking: {
+    model:
+      'A stateless instance is cattle: any one can serve any request and be killed at any moment without anyone noticing. Autoscaling is a thermostat on that herd, and it only works if the thing it measures is something more instances actually fix.',
+    questions: [
+      'What state lives in this process (sessions, caches, files, in-flight jobs), and what happens to it on kill?',
+      'Which metric rises with demand and falls when replicas are added?',
+      'How long does a new instance take to become ready and warm?',
+      'What happens to requests in flight when an instance is scaled in?',
+      'Can the shared dependencies (database, quotas) survive the maximum replica count?',
+    ],
+    approach: [
+      'Move durable and shared state out of process: sessions to a store, files to object storage, jobs to a queue.',
+      'Choose the scaling metric: requests per instance, in-flight work or queue lag when available; CPU only if it really tracks load.',
+      'Set the target below saturation to leave headroom for the warm-up time.',
+      'Wire readiness probes and graceful shutdown (stop accepting, drain, then exit) so scaling is invisible to users.',
+      'Set min and max replicas from dependency limits, and test a spike to see how long it hurts.',
+    ],
+    rulesOfThumb: [
+      'If killing a random instance loses user data, the service is not stateless.',
+      'Scale on the queue or the request rate, not on symptoms more replicas cannot change.',
+      'Headroom must cover demand growth during the time it takes to add capacity.',
+      'A max replica count protects the database from your autoscaler.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Autoscaling handles any traffic spike.',
+        reality: 'It reacts over tens of seconds to minutes; the spike before new instances are ready must be absorbed by headroom or shedding.',
+      },
+      {
+        myth: 'In-memory caches make a service stateful.',
+        reality: 'A cache that can be lost without losing correctness is fine; only authoritative state must move out.',
+      },
+    ],
+    models: ['where-is-the-state', 'everything-is-a-queue', 'what-if-it-fails'],
+  },
 }

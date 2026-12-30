@@ -701,4 +701,31 @@ func TestPlaceCompensatesOnDecline(t *testing.T) {
     { title: 'Pattern: Database per service', url: 'https://microservices.io/patterns/data/database-per-service.html', kind: 'official', note: 'Chris Richardson\'s pattern catalog' },
     { title: 'Organizing a Go module', url: 'https://go.dev/doc/modules/layout', kind: 'official' },
   ],
+	thinking: {
+		model: 'A service boundary is a wall with a network cable through it. It lets teams deploy and scale their side alone, but every call through the wall can now be slow, fail halfway or be retried, and data on both sides can disagree. Draw module walls early; turn a wall into a network only when something forces you.',
+		questions: [
+			'What concrete problem would a separate service solve: team independence, a different scaling need, fault isolation, a different runtime?',
+			'Who owns this data, and does any other module read or write its tables directly?',
+			'If this in-process call became a network call, what new failures and latency appear, and who handles them?',
+			'Can the parts deploy independently today, or must they release together?',
+			'Do we have the operational base (CI/CD, tracing, on-call) that many services require?',
+		],
+		approach: [
+			'Start with a modular monolith: one deployable, packages per business capability, each owning its data.',
+			'Enforce boundaries in code (`internal/`, consumer-owned interfaces, no shared tables).',
+			'Watch for signals that justify extraction: deploy contention between teams, very different scaling or reliability needs.',
+			'Extract one module at a time behind its existing interface, adding timeouts, retries and idempotency for the new network hop.',
+			'Check after each extraction that the parts deploy and fail independently; if not, you built a distributed monolith.',
+		],
+		rulesOfThumb: [
+			'Service count should follow team count and real boundaries, not ambition.',
+			'Two services sharing one database are one service with extra network hops.',
+			'If every feature needs coordinated changes in several services, the boundaries are in the wrong place.',
+			'A remote call has the same signature as a local one but different semantics: it needs a deadline and a plan for failure.',
+		],
+		misconceptions: [
+			{ myth: 'Microservices are needed to scale.', reality: 'A monolith scales horizontally behind a load balancer just fine; microservices mainly scale the number of teams that can ship independently.' },
+		],
+		models: ['boundaries-and-contracts', 'simplest-thing-then-evolve', 'reversible-decisions'],
+	},
 }

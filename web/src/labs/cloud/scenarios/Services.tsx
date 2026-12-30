@@ -142,6 +142,7 @@ export default function Services() {
 
   return (
     <Scenario
+      packets
       title="Services: stable address, changing Pods"
       intro={<>Pods come and go with new IPs. A Service gives them one stable name and virtual IP. Its <b>label selector</b> decides which Pods are endpoints; kube-proxy on every node turns that list into kernel forwarding rules.</>}
       toolbar={<Seg hideLabel label="Service type" value={type} onChange={(v) => { setType(v); st.reset() }} options={[{ value: 'ClusterIP', label: 'ClusterIP' }, { value: 'NodePort', label: 'NodePort' }, { value: 'LoadBalancer', label: 'LoadBalancer' }]} />}

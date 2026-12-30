@@ -1,6 +1,7 @@
 /** Shared presentation pieces for the database lab. */
-import { Fragment, useMemo, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject, type SVGProps } from 'react'
 import { GoCode, ModelNote, PanelTitle, cx } from '../../viz/b/ui.tsx'
+import { AnimatedNumber, Glide, MotionSvg, ease, tween, useReducedMotion, useReplayClass } from '../../viz/motion.tsx'
 import type { SnapNode } from './btree.ts'
 import type { Scenario } from './scenarios.ts'
 
@@ -33,11 +34,46 @@ export function Card({ title, right, children, className }: { title?: ReactNode;
   )
 }
 
-export function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'ok' | 'warn' | 'err' }) {
+/**
+ * A value that counts to its new number when it changes. Numbers animate directly; strings
+ * animate their first number and keep the surrounding text ("1,234 q/s", "≥ 4", "12%").
+ * Anything else renders as is.
+ */
+export function AnimatedValue({ value }: { value: ReactNode }) {
+  if (typeof value === 'number') return Number.isInteger(value) ? <AnimatedNumber value={value} /> : <AnimatedNumber value={value} format={(n) => n.toFixed(decimalsOf(String(value)))} />
+  if (typeof value !== 'string') return <>{value}</>
+  const m = /^(.*?)(-?\d[\d,]*(?:\.\d+)?)(.*)$/s.exec(value)
+  if (!m) return <>{value}</>
+  const [, pre, num, post] = m
+  const n = Number(num.replace(/,/g, ''))
+  if (!Number.isFinite(n)) return <>{value}</>
+  const dec = decimalsOf(num)
+  const grouped = num.includes(',')
+  const fmt = (x: number) => (grouped ? x.toLocaleString(undefined, { minimumFractionDigits: dec, maximumFractionDigits: dec }) : x.toFixed(dec))
   return (
-    <div className="min-w-0 rounded-md border border-line bg-surface-2/40 px-2.5 py-1.5">
+    <>
+      {pre}
+      <AnimatedNumber value={n} format={fmt} />
+      {post}
+    </>
+  )
+}
+const decimalsOf = (s: string) => (s.includes('.') ? s.split('.')[1].replace(/\D.*$/, '').length : 0)
+
+/** Briefly highlights its content whenever `dep` changes (CSS motion-flash; instant under reduced motion). */
+export function Flash({ dep, children, className }: { dep: unknown; children: ReactNode; className?: string }) {
+  const ref = useReplayClass<HTMLSpanElement>(dep, 'motion-flash')
+  return <span ref={ref} className={cx('rounded', className)}>{children}</span>
+}
+
+export function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'ok' | 'warn' | 'err' }) {
+  const ref = useReplayClass<HTMLDivElement>(typeof value === 'string' || typeof value === 'number' ? value : null, 'motion-flash')
+  return (
+    <div ref={ref} className="min-w-0 rounded-md border border-line bg-surface-2/40 px-2.5 py-1.5">
       <div className="text-[11px] leading-tight text-ink-3">{label}</div>
-      <div className={cx('font-mono text-base font-semibold', tone === 'ok' && 'text-ok', tone === 'warn' && 'text-warn', tone === 'err' && 'text-err', !tone && 'text-ink')}>{value}</div>
+      <div className={cx('font-mono text-base font-semibold transition-colors duration-300', tone === 'ok' && 'text-ok', tone === 'warn' && 'text-warn', tone === 'err' && 'text-err', !tone && 'text-ink')}>
+        <AnimatedValue value={value} />
+      </div>
       {sub && <div className="text-[11px] text-ink-3">{sub}</div>}
     </div>
   )
@@ -50,9 +86,9 @@ export function Cylinder({ label, sub, tone = 'normal', size = 44, children }: {
   return (
     <div className="flex min-w-[5.5rem] flex-col items-center text-center">
       <svg width={size} height={h} viewBox="0 0 44 50" aria-hidden>
-        <path d="M3 9v32c0 4.4 8.5 7 19 7s19-2.6 19-7V9" fill={tone === 'primary' ? 'var(--e-db)' : 'var(--surface)'} fillOpacity={tone === 'primary' ? 0.22 : 1} stroke={stroke} strokeWidth={tone === 'primary' ? 3 : 2} strokeDasharray={tone === 'down' ? '4 3' : undefined} />
-        <ellipse cx="22" cy="9" rx="19" ry="7" fill="var(--surface)" stroke={stroke} strokeWidth={tone === 'primary' ? 3 : 2} strokeDasharray={tone === 'down' ? '4 3' : undefined} />
-        {tone === 'down' && <path d="M12 20l20 20M32 20L12 40" stroke="var(--err)" strokeWidth="2.5" />}
+        <path className="motion-paint" d="M3 9v32c0 4.4 8.5 7 19 7s19-2.6 19-7V9" fill={tone === 'primary' ? 'var(--e-db)' : 'var(--surface)'} fillOpacity={tone === 'primary' ? 0.22 : 1} stroke={stroke} strokeWidth={tone === 'primary' ? 3 : 2} strokeDasharray={tone === 'down' ? '4 3' : undefined} />
+        <ellipse className="motion-paint" cx="22" cy="9" rx="19" ry="7" fill="var(--surface)" stroke={stroke} strokeWidth={tone === 'primary' ? 3 : 2} strokeDasharray={tone === 'down' ? '4 3' : undefined} />
+        {tone === 'down' && <path className="motion-pop" d="M12 20l20 20M32 20L12 40" stroke="var(--err)" strokeWidth="2.5" />}
       </svg>
       <span className="font-mono text-xs font-semibold text-ink">{label}</span>
       {sub && <span className="text-[11px] leading-tight text-ink-3">{sub}</span>}
@@ -156,19 +192,26 @@ export function BTreeSvg<K>({ tree, hl = [], fmt, label, cell = CELL }: { tree: 
   const byId = new Map(layout.placed.map((p) => [p.n.id, p]))
   const leaves = layout.placed.filter((p) => p.n.leaf).sort((a, b) => a.x - b.x)
   const hlSet = new Set(hl)
+  // Nodes keep their ids across operations, so on a split they glide to their new place and
+  // the new node pops in. Nothing pops on the first render.
+  const ready = useRef(false)
+  useEffect(() => { ready.current = true }, [])
+  const svgRef = useRef<SVGSVGElement>(null)
+  useSizeTween(svgRef, layout.width, layout.height)
   return (
     <div className="overflow-x-auto">
-      <svg role="img" aria-label={label} viewBox={`0 0 ${layout.width} ${layout.height}`} width={layout.width} height={layout.height} className="mx-auto block max-w-none font-mono" style={{ fontVariantLigatures: 'none' }}>
+      <svg ref={svgRef} role="img" aria-label={label} viewBox={`0 0 ${layout.width} ${layout.height}`} width={layout.width} height={layout.height} className="mx-auto block max-w-none font-mono" style={{ fontVariantLigatures: 'none' }}>
         {layout.placed.map((p) =>
           p.n.children?.map((c, i) => {
             const cp = byId.get(c.id)!
             const x1 = p.x + 3 + i * cell
-            return <line key={`${p.n.id}-${c.id}`} x1={x1} y1={p.y + NODE_H} x2={cp.x + cp.w / 2} y2={cp.y} stroke={hlSet.has(p.n.id) && hlSet.has(c.id) ? 'var(--accent)' : 'var(--line)'} strokeWidth={hlSet.has(p.n.id) && hlSet.has(c.id) ? 2.5 : 1.2} />
+            const on = hlSet.has(p.n.id) && hlSet.has(c.id)
+            return <MotionSvg as="line" className="motion-paint" key={`${p.n.id}-${c.id}`} x1={x1} y1={p.y + NODE_H} x2={cp.x + cp.w / 2} y2={cp.y} stroke={on ? 'var(--accent)' : 'var(--line)'} strokeWidth={on ? 2.5 : 1.2} />
           }),
         )}
         {leaves.slice(0, -1).map((a, i) => {
           const b = leaves[i + 1]
-          return <path key={'lk' + a.n.id} d={`M${a.x + a.w} ${a.y + NODE_H / 2}H${b.x}`} stroke="var(--e-ptr)" strokeWidth="1" strokeDasharray="3 2" markerEnd="url(#bt-arrow)" fill="none" />
+          return <MotionSvg as="line" key={'lk' + a.n.id} x1={a.x + a.w} y1={a.y + NODE_H / 2} x2={b.x} y2={a.y + NODE_H / 2} stroke="var(--e-ptr)" strokeWidth="1" strokeDasharray="3 2" markerEnd="url(#bt-arrow)" fill="none" />
         })}
         <defs>
           <marker id="bt-arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
@@ -178,8 +221,8 @@ export function BTreeSvg<K>({ tree, hl = [], fmt, label, cell = CELL }: { tree: 
         {layout.placed.map((p) => {
           const on = hlSet.has(p.n.id)
           return (
-            <g key={p.n.id} transform={`translate(${p.x},${p.y})`}>
-              <rect width={p.w} height={NODE_H} rx={p.n.leaf ? 4 : 2} fill={on ? 'var(--accent-soft)' : 'var(--surface)'} stroke={on ? 'var(--accent)' : p.n.leaf ? 'var(--e-var)' : 'var(--ink-3)'} strokeWidth={on ? 2.5 : 1.2} />
+            <Glide key={p.n.id} x={p.x} y={p.y} enterFrom={ready.current ? 0.6 : undefined}>
+              <MotionSvg as="rect" className="motion-paint" width={p.w} height={NODE_H} rx={p.n.leaf ? 4 : 2} fill={on ? 'var(--accent-soft)' : 'var(--surface)'} stroke={on ? 'var(--accent)' : p.n.leaf ? 'var(--e-var)' : 'var(--ink-3)'} strokeWidth={on ? 2.5 : 1.2} />
               {p.n.keys.map((k, i) => (
                 <g key={i}>
                   {i > 0 && <line x1={3 + i * cell} x2={3 + i * cell} y1={3} y2={NODE_H - 3} stroke="var(--line)" />}
@@ -194,16 +237,59 @@ export function BTreeSvg<K>({ tree, hl = [], fmt, label, cell = CELL }: { tree: 
                 </text>
               )}
               {on && (
-                <text x={p.w / 2} y={-4} textAnchor="middle" fontSize="9" fill="var(--accent)">
+                <text className="motion-pop" x={p.w / 2} y={-4} textAnchor="middle" fontSize="9" fill="var(--accent)">
                   ▼
                 </text>
               )}
-            </g>
+            </Glide>
           )
         })}
       </svg>
     </div>
   )
+}
+
+/** Ease an svg's width/height/viewBox when the drawing grows or shrinks (e.g. the tree gains a level). */
+function useSizeTween(ref: RefObject<SVGSVGElement | null>, w: number, h: number) {
+  const reduced = useReducedMotion()
+  const cur = useRef<{ w: number; h: number } | null>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const from = cur.current
+    if (!from || reduced || (from.w === w && from.h === h)) { cur.current = { w, h }; return }
+    const apply = (k: number) => {
+      const c = { w: from.w + (w - from.w) * k, h: from.h + (h - from.h) * k }
+      cur.current = c
+      el.setAttribute('viewBox', `0 0 ${c.w} ${c.h}`)
+      el.setAttribute('width', String(c.w))
+      el.setAttribute('height', String(c.h))
+    }
+    apply(0)
+    return tween(0, 1, apply, { duration: 380, easing: ease.inOutCubic })
+  }, [w, h, reduced]) // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** A polyline whose points morph to new values (same point count) instead of jumping. */
+function MorphPolyline({ pts, ...rest }: { pts: number[] } & Omit<SVGProps<SVGPolylineElement>, 'points' | 'ref'>) {
+  const ref = useRef<SVGPolylineElement>(null)
+  const reduced = useReducedMotion()
+  const cur = useRef<number[] | null>(null)
+  const key = pts.join(',')
+  const str = (a: number[]) => a.reduce((acc, v, i) => acc + (i % 2 ? ',' : i ? ' ' : '') + v, '')
+  useLayoutEffect(() => {
+    const el = ref.current
+    const from = cur.current
+    if (!el || !from || reduced || from.length !== pts.length) { cur.current = pts; return }
+    const apply = (k: number) => {
+      const c = from.map((v, i) => v + (pts[i] - v) * k)
+      cur.current = c
+      el.setAttribute('points', str(c))
+    }
+    apply(0)
+    return tween(0, 1, apply, { duration: 420, easing: ease.inOutCubic })
+  }, [key, reduced]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <polyline ref={ref} points={str(pts)} {...rest} />
 }
 
 /** Tiny log-scale line chart. */
@@ -261,12 +347,12 @@ export function LineChart({
           {yLabel}
         </text>
       )}
-      {marker !== undefined && <line x1={X(marker)} x2={X(marker)} y1={P.t} y2={H - P.b} stroke="var(--accent)" strokeDasharray="3 2" />}
+      {marker !== undefined && <MotionSvg as="line" x1={X(marker)} x2={X(marker)} y1={P.t} y2={H - P.b} stroke="var(--accent)" strokeDasharray="3 2" />}
       {series.map((s) => (
         <g key={s.name}>
-          <polyline fill="none" stroke={s.color} strokeWidth="2" strokeDasharray={s.dash} points={s.points.map((p, i) => `${X(xs[i])},${Y(p)}`).join(' ')} />
+          <MorphPolyline fill="none" stroke={s.color} strokeWidth="2" strokeDasharray={s.dash} pts={s.points.flatMap((p, i) => [X(xs[i]), Y(p)])} />
           {s.points.map((p, i) => (
-            <circle key={i} cx={X(xs[i])} cy={Y(p)} r="2.5" fill={s.color} />
+            <MotionSvg as="circle" key={i} cx={X(xs[i])} cy={Y(p)} r="2.5" fill={s.color} />
           ))}
         </g>
       ))}
@@ -300,12 +386,12 @@ export function GuidePanel<S>({ steps, done, onRun, onReset }: { steps: GuideSte
     <Card title={`Guided experiment · ${Math.min(done, steps.length)}/${steps.length}`}>
       <ol className="space-y-1.5 text-sm">
         {steps.map((s, i) => (
-          <li key={i} className={cx('flex gap-2 rounded px-1.5 py-1', i === done && 'bg-accent-soft', i < done ? 'text-ink-2' : 'text-ink-3')} aria-current={i === done ? 'step' : undefined}>
+          <li key={i} className={cx('flex gap-2 rounded px-1.5 py-1 transition-colors duration-300', i === done && 'bg-accent-soft', i < done ? 'text-ink-2' : 'text-ink-3')} aria-current={i === done ? 'step' : undefined}>
             <span aria-hidden className="w-4 shrink-0 font-mono text-xs leading-5">{i < done ? '✓' : i === done ? '▶' : i + 1}</span>
             <span>
               <span className={cx('font-medium', i <= done ? 'text-ink' : 'text-ink-3')}>{s.label}</span>
               {i < done && s.note && (
-                <span className="block text-xs text-ink-2">
+                <span className="motion-step-in block text-xs text-ink-2">
                   <Md text={s.note} />
                 </span>
               )}

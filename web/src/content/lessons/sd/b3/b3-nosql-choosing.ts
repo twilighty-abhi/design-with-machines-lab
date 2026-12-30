@@ -613,4 +613,31 @@ func TestChooseNoCandidate(t *testing.T) {
     { title: 'PostgreSQL: LISTEN', url: 'https://www.postgresql.org/docs/current/sql-listen.html', kind: 'official' },
     { title: 'MongoDB: Transactions', url: 'https://www.mongodb.com/docs/manual/core/transactions/', kind: 'official' },
   ],
+  thinking: {
+    model: 'Choosing a store is elimination, not shopping: write down the queries and the numbers, strike out every option that fails a hard requirement, and keep the smallest set left with one clear system of record. Product reputation enters last, if at all.',
+    questions: [
+      'What are the access patterns, with rates, latency targets, tolerated staleness and data size?',
+      'Which requirements are hard (multi-row invariants, ad hoc queries, global writes, relevance search)?',
+      'What do back-of-the-envelope numbers say: can one relational primary with replicas carry this for years?',
+      'Who will run this store at 3 a.m., and do we have that skill?',
+      'If we add a second store, which one is the source of truth and how does the other get fed?',
+    ],
+    approach: [
+      'List access patterns as concrete queries with numbers.',
+      'Mark the hard requirements and eliminate stores that cannot meet them.',
+      'Estimate peak request rate, write rate and data size in a year, and compare with what one well-tuned node handles.',
+      'Pick the smallest covering set, name the system of record, and feed derived stores via outbox or CDC.',
+      'Record the decision with the numbers and the signal that would make you revisit it.',
+    ],
+    rulesOfThumb: [
+      'Default to PostgreSQL; it covers JSON, full-text search, queues and partitioning for most products.',
+      'Add a specialised store when a measured pattern needs it, not when the roadmap might.',
+      'Retention and data size often decide more than request rate.',
+      'A cache or search index that cannot be rebuilt from the system of record has become a system of record.',
+    ],
+    misconceptions: [
+      { myth: 'Picking a distributed database early saves a painful migration later.', reality: 'It costs you transactions, query flexibility and operational simplicity now, for a scale you may never reach.' },
+    ],
+    models: ['estimate-first', 'simplest-thing-then-evolve', 'name-the-tradeoff'],
+  },
 }

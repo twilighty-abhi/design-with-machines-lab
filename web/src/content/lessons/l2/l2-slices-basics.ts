@@ -296,4 +296,31 @@ func TestChunk(t *testing.T) {
     { title: 'Effective Go: Slices', url: 'https://go.dev/doc/effective_go#slices', kind: 'official' },
     { title: 'Package slices', url: 'https://pkg.go.dev/slices', kind: 'package' },
   ],
+  thinking: {
+    model: 'A slice is a small window (pointer, length, capacity) onto an array that may be shared. Every question about slices is a question about who else is looking through a window onto the same array.',
+    questions: [
+      'Is this a fixed-size array (`[N]T`) or a slice (`[]T`)?',
+      'Where did this slice come from: a literal, `make`, or slicing something else?',
+      'Who else holds a window onto the same backing array?',
+      'Am I indexing within `len`, or confusing length with capacity?',
+    ],
+    approach: [
+      'Draw the backing array as boxes and each slice as a bracket over some of them.',
+      'For each slicing expression, move the bracket; nothing is copied.',
+      'For each write, ask which brackets cover that box; all of them see the change.',
+      'Check emptiness with `len(s) == 0`, which works for nil and empty slices alike.',
+    ],
+    rulesOfThumb: [
+      'Use slices for almost everything; arrays are for sizes that are part of the meaning.',
+      '`make([]T, 0, n)` plus append, or `make([]T, n)` plus index writes; mixing the two leaves zeros at the front.',
+      'Compare contents with `slices.Equal`; `==` works only against nil.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Slicing creates a new copy of the data.',
+        reality: 'Slicing creates a new header over the same array; writes through one slice show up in the other.',
+      },
+    ],
+    models: ['where-is-the-state', 'run-it-in-your-head'],
+  },
 }

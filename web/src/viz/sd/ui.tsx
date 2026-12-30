@@ -1,5 +1,7 @@
 /** Small shared pieces for the system design visualizations. */
 import type { ReactNode } from 'react'
+import { textKey } from '../a/common.tsx'
+import { AnimatedNumber, useReplayClass } from '../motion.tsx'
 
 export const cx = (...xs: (string | false | null | undefined)[]) => xs.filter(Boolean).join(' ')
 
@@ -65,18 +67,23 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
 }
 
 export function Stat({ label, value, tone, hint }: { label: string; value: ReactNode; tone?: 'ok' | 'warn' | 'err'; hint?: string }) {
+  // A value that changes flashes once, so the eye finds what moved.
+  const ref = useReplayClass<HTMLDivElement>(textKey(value), 'motion-flash')
   return (
-    <div className="rounded-lg border border-line bg-surface-2/50 px-2.5 py-1.5" title={hint}>
+    <div ref={ref} className="rounded-lg border border-line bg-surface-2/50 px-2.5 py-1.5" title={hint}>
       <div className="text-[11px] text-ink-3">{label}</div>
-      <div className={cx('font-mono text-sm', tone === 'ok' ? 'text-ok' : tone === 'warn' ? 'text-warn' : tone === 'err' ? 'text-err' : 'text-ink')}>{value}</div>
+      <div className={cx('font-mono text-sm motion-paint', tone === 'ok' ? 'text-ok' : tone === 'warn' ? 'text-warn' : tone === 'err' ? 'text-err' : 'text-ink')}>
+        {typeof value === 'number' ? <AnimatedNumber value={value} /> : value}
+      </div>
     </div>
   )
 }
 
 /** The step's explanation, announced to screen readers. */
 export function Note({ children }: { children: ReactNode }) {
+  const ref = useReplayClass<HTMLParagraphElement>(textKey(children))
   return (
-    <p className="min-h-10 rounded-lg border border-line bg-surface-2/50 px-3 py-2 text-sm text-ink-2" aria-live="polite">
+    <p ref={ref} className="min-h-10 rounded-lg border border-line bg-surface-2/50 px-3 py-2 text-sm text-ink-2" aria-live="polite">
       {children}
     </p>
   )

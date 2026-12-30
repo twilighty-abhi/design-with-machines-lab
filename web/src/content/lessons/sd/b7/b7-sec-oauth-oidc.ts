@@ -758,4 +758,39 @@ true`,
     { title: 'The OAuth 2.1 Authorization Framework (IETF Internet-Draft)', url: 'https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/', kind: 'spec', note: 'Work in progress, not yet an RFC.' },
   ],
   glossary: ['sd-oauth2', 'sd-pkce', 'sd-oidc', 'sd-jwt', 'sd-id-token', 'sd-refresh-token-rotation'],
+  thinking: {
+    model:
+      'OAuth is a **delegation receipt**: it lets an app act for a user on one API, within a scope, without ever seeing the password. It never says who the user is. Every OAuth bug is a confusion about **which party a token is addressed to** and **which party could have injected a message** on the redirect.',
+    questions: [
+      'Do I need to call an API on the user\'s behalf (OAuth), to know who logged in (OIDC), or both?',
+      'Which messages travel through the browser, where an attacker can see or forge them, and which go back-channel?',
+      'Who is the audience of this token: my app (ID token) or a resource server (access token)?',
+      'What ties this callback to the login attempt this browser started (state, nonce, PKCE verifier)?',
+      'What is the stable identity key for this user, and could a different issuer produce the same value?',
+    ],
+    approach: [
+      'Draw the four roles and label each arrow front-channel (browser redirect) or back-channel (server to server).',
+      'Use the authorization-code flow with PKCE (S256) for every user-facing client; client credentials for service-to-service.',
+      'On the callback, check state before anything else, then exchange the code back-channel with the verifier and an exact redirect URI.',
+      'Validate the ID token: signature with the issuer\'s keys, exact iss, aud contains your client ID, exp, and the nonce you sent.',
+      'Key the local account on (iss, sub), request the narrowest scopes, and keep tokens on the server where you can.',
+    ],
+    rulesOfThumb: [
+      'If a value came back through the browser, assume an attacker could have chosen it until a check proves otherwise.',
+      'An access token is opaque to the client by contract; reading it to log a user in is a bug even when it happens to be a JWT.',
+      'Implicit and password grants are legacy; any new design that needs them is solving the wrong problem.',
+      'Email is a contact detail, not an identity: it can change, be reused, or be unverified at some providers.',
+    ],
+    misconceptions: [
+      {
+        myth: 'OAuth is a login protocol.',
+        reality: 'OAuth delegates API access. Login is OpenID Connect, which adds an ID token addressed to the client.',
+      },
+      {
+        myth: 'PKCE is only for mobile apps without a client secret.',
+        reality: 'Current guidance applies PKCE to every client, including confidential web apps, because it also stops authorization-code injection.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'think-like-an-attacker', 'follow-one-request'],
+  },
 }

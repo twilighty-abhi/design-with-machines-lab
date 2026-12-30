@@ -1,4 +1,4 @@
-# Go Academy server
+# Design with Machines Lab server
 
 Stdlib-only Go server (`module golearn`, `go 1.27`). It serves the built SPA (`web/dist`) and runs user Go
 code with the pinned toolchain (`toolchain/go`, go1.27.5) inside a bubblewrap sandbox. See DECISIONS.md D-001/D-002.

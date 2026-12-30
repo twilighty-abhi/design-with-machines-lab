@@ -698,4 +698,31 @@ func TestMaintain(t *testing.T) {
     { title: 'MySQL 8.4: Partitioning', url: 'https://dev.mysql.com/doc/refman/8.4/en/partitioning.html', kind: 'official' },
     { title: 'pg_partman: partition management extension', url: 'https://github.com/pgpartman/pg_partman', kind: 'repo' },
   ],
+  thinking: {
+    model: 'Partitioning cuts one big table into labelled drawers on the same server, sorted by a key. It pays off when queries name the drawer (pruning) and when you can throw a whole drawer away (retention); a query that does not mention the key opens every drawer.',
+    questions: [
+      'What do almost all queries filter on, and is that the partition key?',
+      'Is the goal faster pruned scans, cheap retention, or smaller indexes, rather than raw capacity?',
+      'Do I need a unique constraint that does not include the partition key?',
+      'Who creates future partitions, and what happens to a row that has no partition to land in?',
+      'What locks do ATTACH, DETACH and DROP take on a busy table?',
+    ],
+    approach: [
+      'List the hot queries and the retention policy; the key appears in nearly every WHERE clause, and retention follows it.',
+      'Choose RANGE for time or ordered ids, LIST for a small known set, HASH to spread evenly with no natural range.',
+      'Pick a partition size that keeps the count manageable, often per day, week or month for time data.',
+      'Check with EXPLAIN that hot queries prune, and that predicates use the raw key, not a function of it.',
+      'Automate creating partitions ahead of time, alert if the default partition gains rows, and retire old data with DETACH then DROP.',
+    ],
+    rulesOfThumb: [
+      'Partition for manageability and pruning, not because a table feels big; a well-indexed large table is often fine.',
+      'Thousands of partitions slow planning; keep the count sensible.',
+      'Unique constraints must include the partition key; plan identity around that.',
+      'Dropping a partition is near-instant; deleting millions of rows is not.',
+    ],
+    misconceptions: [
+      { myth: 'Partitioning a table is the same as sharding it.', reality: 'Partitions live on one server; it helps manageability and scans but not CPU, memory or write capacity beyond that server.' },
+    ],
+    models: ['read-write-ratio', 'data-outlives-code', 'simplest-thing-then-evolve'],
+  },
 }

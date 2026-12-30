@@ -498,4 +498,33 @@ func TestProduceAll(t *testing.T) {
     { title: 'cmd/vet', url: 'https://pkg.go.dev/cmd/vet', kind: 'official' },
     { title: 'Effective Go: Concurrency', url: 'https://go.dev/doc/effective_go#concurrency', kind: 'official' },
   ],
+	thinking: {
+		model: 'Every concurrency bug in the catalogue breaks one of three rules: each sync value has one identity (never copy it), each channel has one closer, and each goroutine is accounted for before anyone waits. The other useful question is *which tool would catch this bug*: compiler, vet, runtime panic, race detector, or nothing.',
+		questions: [
+			'Is any sync value (Mutex, WaitGroup, Once, atomic) copied: passed by value, held in a value receiver, or stored in a copied struct?',
+			'Who closes this channel, is it exactly one party, and does it close only after every send is done?',
+			'Is `wg.Add` called before the goroutine starts, so `Wait` cannot return early?',
+			'Could this channel be nil here, and is that intended (a disabled select case) or a missing `make`?',
+			'What does the `go` directive in go.mod say, and does this closure capture a loop variable?',
+			'Which layer catches this class of bug, and if the answer is "nothing", what test would?',
+		],
+		approach: [
+			'Run `go vet` and the tests with `-race` first; let tools remove the bugs they can see.',
+			'For each channel, write down its senders, its closer and its receivers; flag any channel with more than one possible closer.',
+			'For each WaitGroup, check that the counter goes up before the goroutine exists and down in a `defer`, or use `wg.Go`.',
+			'Search for value receivers and struct copies on types that embed sync values.',
+			'For what is left (leaks, logic races), reason about interleavings by hand and add a test that forces the bad order.',
+		],
+		rulesOfThumb: [
+			'The sender closes, never the receiver; with many senders, a coordinator closes after a WaitGroup says they are all done.',
+			'Types holding a Mutex get pointer receivers everywhere, and are passed by pointer.',
+			'A clean `-race` run proves only that no race happened in the paths that ran; it cannot prove none exist.',
+			'A panic is the good outcome: deadlocks of some goroutines, leaks and logic races are silent.',
+		],
+		misconceptions: [
+			{ myth: 'If the program does not crash and `-race` is clean, the concurrency is correct.', reality: 'Leaks, partial deadlocks and higher-level races (check-then-act across two locked calls) pass both silently.' },
+			{ myth: 'Closing a channel is how you free it.', reality: 'Closing is a signal to receivers that no more values will come. Unclosed channels are collected like any other value once unreachable.' },
+		],
+		models: ['one-owner-per-resource', 'run-it-in-your-head', 'predict-then-check'],
+	},
 }

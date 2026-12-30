@@ -561,4 +561,39 @@ level: 3 -> create 0`,
     { title: 'Kubernetes API Concepts (watch, resourceVersion)', url: 'https://kubernetes.io/docs/reference/using-api/api-concepts/', kind: 'official' },
     { title: 'Large-scale cluster management at Google with Borg', url: 'https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/', kind: 'book', note: 'EuroSys 2015 paper' },
   ],
+  thinking: {
+    model:
+      "Kubernetes is a database of wishes plus a crowd of robots that keep comparing wishes to reality and nudging reality closer. Nothing talks to anything directly; everything reads and writes the API, so 'applied' only means the wish was written down.",
+    questions: [
+      'Which object holds the desired state, and which controller is responsible for making it true?',
+      "Has that controller acted yet: what do the object's status and events say?",
+      'If a pod is Pending, which scheduler filter failed: resources requested, taints, affinity, or node readiness?',
+      'What happens if this controller misses an event or restarts?',
+      'If a node disappears, how long until its pods are replaced?',
+    ],
+    approach: [
+      'Start from the object you applied and follow ownership down: Deployment to ReplicaSet to Pods to node.',
+      'Read status and events at each level to find the first one that is not converging.',
+      'For scheduling issues, compare pod requests with node allocatable capacity, and check taints and affinity rules.',
+      'When writing automation, make it level-triggered: read current state, compute the difference, act, and repeat.',
+      'Use resourceVersion (optimistic concurrency) for writes so concurrent controllers do not overwrite each other.',
+    ],
+    rulesOfThumb: [
+      'Wait for status, not for kubectl apply to return.',
+      'The scheduler counts requests, not actual usage; set requests honestly.',
+      'Design controllers to be safe to rerun from scratch at any time.',
+      'Expect several minutes before pods from a lost node are rescheduled, unless you tune tolerations.',
+    ],
+    misconceptions: [
+      {
+        myth: 'kubectl apply succeeded, so the change is live.',
+        reality: 'It only stored the desired state; controllers and the kubelet still have to make it true.',
+      },
+      {
+        myth: 'The scheduler avoids busy nodes.',
+        reality: 'It packs by requested resources, so a node with low requests but high real usage still receives pods.',
+      },
+    ],
+    models: ['where-is-the-state', 'invariants-first', 'boundaries-and-contracts'],
+  },
 }

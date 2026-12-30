@@ -393,4 +393,33 @@ func TestAsInt(t *testing.T) {
     { title: 'Effective Go: Interface conversions and type assertions', url: 'https://go.dev/doc/effective_go#interface_conversions', kind: 'official' },
     { title: 'Package io: Copy', url: 'https://pkg.go.dev/io#Copy', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'A type assertion is a run-time question with an exact answer: "is the thing in this box precisely type T?" or, for an interface T, "can it also do these methods?". Use the comma-ok form whenever "no" is possible, and the bare form only when "no" means a bug that should crash.',
+    questions: [
+      'Is the operand an interface value? Assertions only work on interfaces.',
+      'Am I certain of the dynamic type, or should I use comma-ok?',
+      'Am I asking for an exact concrete type, or for an extra capability (an interface)?',
+      'If the concrete type has pointer-receiver methods, am I asserting to `*T` rather than `T`?',
+    ],
+    approach: [
+      'Decide what the assertion is for: unwrapping a known concrete type, or probing for an optional method.',
+      'Write `v, ok := x.(T)` and handle `!ok` explicitly.',
+      'For optional capabilities, assert to a one-method interface and fall back to the slower general path when it fails.',
+      'If you find yourself chaining several assertions, switch to a type switch.',
+    ],
+    rulesOfThumb: [
+      'Assertions match identical types only; they never convert numbers or strings.',
+      'Asserting on a nil interface always fails, so comma-ok also handles "nothing there".',
+      'The optional-interface pattern (like checking for `io.WriterTo`) is the main legitimate use in library code.',
+      'Frequent assertions on your own types often mean the interface is missing a method.',
+    ],
+    misconceptions: [
+      {
+        myth: '`x.(int64)` converts an `int` stored in `x` to `int64`.',
+        reality: 'It fails, because the dynamic type is `int`. Assert to `int`, then convert.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'small-interfaces'],
+  },
 }

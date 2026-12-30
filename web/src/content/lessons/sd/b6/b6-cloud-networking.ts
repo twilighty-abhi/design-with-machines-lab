@@ -670,4 +670,39 @@ true`,
     { title: 'AWS Fault Isolation Boundaries (whitepaper)', url: 'https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/abstract-and-introduction.html', kind: 'official' },
     { title: 'net/netip package', url: 'https://pkg.go.dev/net/netip', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'A cloud network is a floor plan you draw yourself: address ranges are rooms, subnets decide which rooms have doors to the street, and security groups are the locks on each door. Draw it so that every tier survives losing a zone and only the lobby faces the internet.',
+    questions: [
+      'Which components must be reachable from the internet, and can it be only the load balancer?',
+      'Does every tier run in at least two zones?',
+      'Do our address ranges overlap with any network we might peer or connect to later?',
+      'How do private instances reach the internet and provider APIs?',
+      'If a packet is dropped, which rule dropped it: security group, network ACL, or route table?',
+    ],
+    approach: [
+      'Pick a non-overlapping CIDR for the VPC with room to grow, and plan peering and on-premise ranges now.',
+      'Create public, private and data subnets in each zone; only load balancers and NAT go in public.',
+      'Write security groups that reference each other (app allows from load balancer, database allows from app).',
+      'Give each zone its own NAT gateway and use VPC endpoints for provider services.',
+      'When debugging a timeout, check routes, security groups and network ACLs in order, including return traffic.',
+    ],
+    rulesOfThumb: [
+      'Never open 0.0.0.0/0 to a database or admin port to make something work.',
+      'Security groups are stateful; network ACLs are not, so ACLs need rules for return traffic.',
+      'A dropped packet looks like a timeout, not an error.',
+      'Overlapping CIDRs are nearly impossible to fix later; plan addresses early.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A private subnet means instances have no internet access at all.',
+        reality: 'They have no inbound path; outbound still works through a NAT gateway if routed.',
+      },
+      {
+        myth: 'One availability zone is fine because the cloud is reliable.',
+        reality: 'Zones do fail; production tiers need at least two.',
+      },
+    ],
+    models: ['blast-radius', 'think-like-an-attacker', 'boundaries-and-contracts'],
+  },
 }

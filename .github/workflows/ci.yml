@@ -1,4 +1,4 @@
-# Continuous integration for Go Academy.
+# Continuous integration for Design with Machines Lab.
 #
 # Toolchain: scripts/setup.sh downloads the pinned Go (go1.27.5), checks its sha256
 # against go.dev, and runs `npm ci` in web/. The toolchain directory is cached by version.
@@ -58,6 +58,9 @@ jobs:
       - name: Generated lesson index is up to date
         working-directory: web
         run: node scripts/gen-lesson-index.ts --check
+      - name: Stories are valid
+        working-directory: web
+        run: node scripts/check-stories.ts
       - name: Lab engine tests
         run: for t in web/src/labs/*/*.test.ts web/src/viz/c/sim.test.ts web/src/viz/sd/models.test.ts; do echo "==> $t"; node "$t"; done
 

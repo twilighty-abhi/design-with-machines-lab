@@ -412,4 +412,32 @@ func TestMerge(t *testing.T) {
     { title: 'Effective Go: Allocation with new', url: 'https://go.dev/doc/effective_go#allocation_new', kind: 'official', note: 'Why zero values make types easy to use.' },
     { title: 'A Tour of Go: Zero values', url: 'https://go.dev/tour/basics/12', kind: 'tutorial' },
   ],
+  thinking: {
+    model: 'In Go, memory is never blank or random; every variable starts at a known "nothing yet" value. Good Go types make that nothing-yet state a working state, so callers can declare and use them without a constructor.',
+    questions: [
+      'What is the zero value of this type, field by field?',
+      'Is the zero value usable as-is, or does it need setup (a map, a channel)?',
+      'Can a zero value be confused with a real value (0 seconds, empty name)?',
+      'Which nil operations are safe here (read, len, range, append) and which panic (map write, pointer dereference)?',
+    ],
+    approach: [
+      'Write the zero value of each field explicitly in your head.',
+      'Walk through the first operation a caller would do on `var x T`.',
+      'If it panics or misbehaves, either make the type lazy-initialise or provide a constructor.',
+      'If 0 or "" is a valid real value, use a separate flag, a pointer, or an `ok` result to mean "not set".',
+    ],
+    rulesOfThumb: [
+      'A nil slice is a fine empty slice; do not allocate `[]T{}` just in case.',
+      'A nil map reads as empty but panics on write; make it before writing.',
+      'Design for `var x T` working, like `sync.Mutex` and `bytes.Buffer`; reach for `NewT` only when setup is unavoidable.',
+      'Encoders can tell nil from empty (`null` versus `[]` in JSON), so choose deliberately at API edges.',
+    ],
+    misconceptions: [
+      {
+        myth: 'nil means the same thing for every type.',
+        reality: 'A nil slice is usable, a nil map is read-only, a nil pointer cannot be dereferenced and a nil channel blocks forever.',
+      },
+    ],
+    models: ['zero-value-useful', 'run-it-in-your-head'],
+  },
 }

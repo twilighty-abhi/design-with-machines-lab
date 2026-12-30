@@ -606,4 +606,39 @@ func main() {
     { title: 'Kubernetes docs: Pod lifecycle (termination)', url: 'https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/', kind: 'official' },
     { title: 'tini: a tiny but valid init for containers', url: 'https://github.com/krallin/tini', kind: 'repo' },
   ],
+  thinking: {
+    model:
+      "A process is a numbered account the kernel keeps: an id, a parent, a table of open descriptors and a set of signal rules. Most production puzzles (zombies, hung shutdowns, 'too many open files', exit code 137) are about one of those four records not being cleaned up by whoever owns it.",
+    questions: [
+      "Who is this process's parent, and will that parent reap it when it exits?",
+      'What happens when the platform sends SIGTERM: does the program catch it, and does it finish within the grace period?',
+      'Is the program running as PID 1, where default signal actions do not apply and orphans are reparented to it?',
+      'What does the exit code say: a normal status, or 128 plus a signal number?',
+      'How many descriptors is it holding, and is that number growing with traffic?',
+    ],
+    approach: [
+      'Read the exit status first: 137 means SIGKILL (often the OOM killer or a grace period that ran out), 143 means SIGTERM.',
+      'Check the signal path end to end: what the orchestrator sends, how long it waits, and what the Go program does in its signal.Notify handler.',
+      'For subprocesses, make sure every Start has a matching Wait, and run an init such as tini if the container spawns process trees.',
+      'Watch open descriptor counts (ls /proc/PID/fd or a metric) under steady load; a rising line is a leak.',
+      'Close every body, file and connection on every path, including errors, and bound shutdown with a context deadline.',
+    ],
+    rulesOfThumb: [
+      'Pass a buffered channel to signal.Notify; an unbuffered one can miss the signal.',
+      "Shutdown must finish well inside the platform's grace period, or SIGKILL finishes it for you.",
+      'Every Start needs a Wait; every Open needs a Close.',
+      'A single Go binary as PID 1 is fine for SIGTERM; a shell script or process tree as PID 1 usually needs an init.',
+    ],
+    misconceptions: [
+      {
+        myth: 'SIGKILL can be caught to clean up.',
+        reality: 'SIGKILL and SIGSTOP cannot be caught, blocked or ignored; cleanup must happen on SIGTERM.',
+      },
+      {
+        myth: 'Exit code 137 always means out of memory.',
+        reality: 'It means the process was killed by SIGKILL; the OOM killer is one cause, a grace period running out is another.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'what-if-it-fails', 'run-it-in-your-head'],
+  },
 }

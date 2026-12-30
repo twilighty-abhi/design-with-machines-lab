@@ -536,4 +536,36 @@ func TestParseError(t *testing.T) {
     { title: 'Package modernize (analyzer docs)', url: 'https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/modernize', kind: 'package' },
     { title: 'Package inline (//go:fix inline)', url: 'https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/inline', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'go fix is a codemod that may change how code reads but never what it does, and only within the Go version each file is allowed to use. Treat its output like any reviewed refactor: its own commit, tests green, nothing else mixed in.',
+    questions: [
+      'Which Go version does go.mod declare, and so which features may the fixes use?',
+      'Is this change only modernization, so a reviewer can skim it quickly?',
+      'Would the tests catch a behavior change if a fix turned out wrong?',
+      'For my own deprecated API, is the old function a pure forwarder that `//go:fix inline` can safely expand?',
+    ],
+    approach: [
+      'Start from a clean working tree and preview with `go fix -diff`.',
+      'Apply the fixes in a separate commit, or one commit per analyzer in a large repository.',
+      'Run the full test suite and vet, and skim the diff for anything surprising.',
+      'For a library API, reduce the deprecated function to one call to its replacement, add `//go:fix inline`, and release.',
+    ],
+    rulesOfThumb: [
+      'Never mix modernization with feature work in one change.',
+      'Mark a function `//go:fix inline` only when its body is a single forwarding call or expression.',
+      'Raising the go directive in go.mod unlocks more modernizers; do the bump and the fixes as separate steps.',
+    ],
+    misconceptions: [
+      {
+        myth: 'go fix is risky because it rewrites your code.',
+        reality: 'Modernizers rewrite only where behavior is preserved; run the tests anyway, as with any refactor.',
+      },
+      {
+        myth: 'go fix upgrades code to the newest Go features.',
+        reality: "It respects each file's Go version from go.mod and build constraints and never uses newer features.",
+      },
+    ],
+    models: ['change-one-thing', 'reversible-decisions', 'short-feedback-loops'],
+  },
 }

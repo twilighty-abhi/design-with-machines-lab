@@ -408,4 +408,39 @@ func TestClientGone(t *testing.T) {
     { title: 'Go blog: Go Concurrency Patterns: Context', url: 'https://go.dev/blog/context', kind: 'blog' },
   ],
   glossary: ['context', 'net-http', 'httptest', 'request-context', 'middleware'],
+  thinking: {
+    model:
+      'A request arrives with a **time budget** attached to `r.Context()`. Every downstream call spends from that same budget, can only make it smaller, and must give up when it runs out or when the client walks away. Work that must outlive the request needs a different budget.',
+    questions: [
+      'How long is this endpoint allowed to take in total, end to end?',
+      'Does each outbound call (HTTP, SQL, RPC) receive the request\'s context or a child of it?',
+      'If the budget runs out, what does the client get, and is that different from the client leaving?',
+      'Is any work started here meant to continue after the response is sent?',
+      'Which values in the context are truly request-scoped, and which belong in parameters?',
+    ],
+    approach: [
+      'Derive the endpoint budget once: `ctx, cancel := context.WithTimeout(r.Context(), d)` with `defer cancel()`.',
+      'Pass ctx to every I/O call: `NewRequestWithContext`, `QueryContext`, and your own functions.',
+      'When an error comes back, check `errors.Is(err, context.DeadlineExceeded)` for 504 and `context.Canceled` with `r.Context().Err() != nil` for a client that left.',
+      'Hand background work a context from `context.WithoutCancel(r.Context())` plus its own timeout, or send it to a worker queue.',
+      'Load-test with a slow dependency and confirm requests fail at the budget, not at the client\'s patience.',
+    ],
+    rulesOfThumb: [
+      'Never write `context.Background()` inside a handler.',
+      'Give each downstream call less than the remaining budget, leaving time to write an error response.',
+      'When the client is gone, log at a low level and write nothing; it is not a server error.',
+      'Context values carry request metadata (IDs, auth principal); business inputs go in parameters.',
+    ],
+    misconceptions: [
+      {
+        myth: '`Client.Timeout` alone is enough for outbound calls from a handler.',
+        reality: 'A fixed client timeout ignores how much of the request\'s budget is left; passing the request context makes the call stop when the caller stops caring.',
+      },
+      {
+        myth: 'A goroutine started with `r.Context()` will finish its job.',
+        reality: 'That context is cancelled when the handler returns, so the background work is cancelled too, often silently.',
+      },
+    ],
+    models: ['follow-one-request', 'tails-not-averages', 'what-if-it-fails'],
+  },
 }

@@ -845,4 +845,32 @@ true`,
     { title: 'Martin Fowler: CircuitBreaker', url: 'https://martinfowler.com/bliki/CircuitBreaker.html', kind: 'blog' },
     { title: 'Go: package context', url: 'https://pkg.go.dev/context', kind: 'package' },
   ],
+	thinking: {
+		model: 'Every remote call is a bet that the other side will answer soon. Timeouts cap what you lose on the bet, retries place it again, and circuit breakers stop betting on a side that keeps losing. The danger is that each layer makes these bets independently, so well-meant retries multiply into a flood that keeps a struggling service down.',
+		questions: [
+			'What is the deadline for this call, and is it derived from the caller\'s remaining time?',
+			'Is this failure transient, and is the operation idempotent, so a retry is safe?',
+			'How many layers above and below also retry, and what is the worst-case multiplication?',
+			'When the dependency is down, do we fail fast or pile up waiting goroutines?',
+			'What do we return when the dependency fails: an error, a cached value, a degraded response?',
+		],
+		approach: [
+			'Put a deadline on every outbound call using `context.WithTimeout` from the request context.',
+			'Choose one layer to retry, usually the one closest to the failure, and retry only transient errors on idempotent operations.',
+			'Use capped exponential backoff with full jitter, a small attempt limit, and a retry budget across all requests.',
+			'Add a circuit breaker for dependencies that fail hard, and bounded concurrency or load shedding to protect yourself.',
+			'Test with fault injection (latency, errors, dead dependency) and watch the retry rate and the downstream load.',
+		],
+		rulesOfThumb: [
+			'The default `http.Client` has no timeout; always set one, or use a context deadline per request.',
+			'Two or three attempts is usually enough; beyond that you mostly add load to something already failing.',
+			'Retrying at every layer multiplies: 3 attempts at each of 4 layers is 81 calls for one user request.',
+			'A fallback that is never exercised will fail when you need it; test it like a feature.',
+		],
+		misconceptions: [
+			{ myth: 'More retries make a system more reliable.', reality: 'During an outage, retries multiply load on the failing service and can turn a short blip into a long cascading failure.' },
+			{ myth: 'A circuit breaker fixes a failing dependency.', reality: 'It only stops you waiting on it and gives it room to recover; you still need a fallback or a clear error.' },
+		],
+		models: ['what-if-it-fails', 'blast-radius', 'assume-it-happens-twice'],
+	},
 }

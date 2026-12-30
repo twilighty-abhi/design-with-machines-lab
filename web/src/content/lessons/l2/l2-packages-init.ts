@@ -398,4 +398,38 @@ func TestFormat(t *testing.T) {
     { title: 'Language spec: Program initialization and execution', url: 'https://go.dev/ref/spec#Program_initialization_and_execution', kind: 'spec' },
     { title: 'Effective Go: The init function', url: 'https://go.dev/doc/effective_go#init', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'Program start-up is a topological sort: packages initialize leaves-first along the import graph, and inside a package each variable waits for the variables it reads. Order in the file is only a tie-breaker, which is exactly why the graph must have no cycles.',
+    questions: [
+      'What does this package-level variable read, and is that ready before it?',
+      'Does any variable initializer depend on state that an `init` function sets? (It runs too early.)',
+      'Does this `init` do anything that can fail, block or touch the network?',
+      'Which packages import which, and is there a cycle?',
+      'Could this setup be an explicit function called from `main` instead?',
+    ],
+    approach: [
+      'Draw the dependencies among package-level variables and initialize them in that order, using source order only for ties.',
+      'Remember all variables of a package are set before any of its `init` functions run.',
+      'Order packages by the import graph: every import finishes initializing before the importer starts.',
+      'For an import cycle, find the shared piece and move it into a lower package, or have one side depend on an interface.',
+    ],
+    rulesOfThumb: [
+      'Keep `init` for cheap, infallible registration (codecs, drivers); put anything that can fail in an explicit setup function that returns an error.',
+      'Never rely on initialization order across sibling packages that do not import each other.',
+      'Package-level variables computed from flags or environment at init time are hard to test; read config in `main`.',
+      'An import cycle is a design signal: two packages that need each other are usually one package or are missing a third.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Package-level variables are initialized top to bottom in the file.',
+        reality: 'They are initialized in dependency order; declaration order is only used between variables that do not depend on each other.',
+      },
+      {
+        myth: '`init` can be called like a normal function to reset state.',
+        reality: 'It cannot be referenced from code at all, and a package may declare several of them.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'boundaries-and-contracts'],
+  },
 }

@@ -97,15 +97,15 @@ function Tree({ root, vals, step, errNode }: { root: ENode; vals: Map<number, Va
           return (
             <g key={n.id} style={{ opacity: skipped ? 0.4 : 1, transition: tr }}>
               {isOp ? (
-                <circle cx={l.x} cy={l.y} r={R} fill="var(--surface)" stroke={stroke} strokeWidth={cur || err ? 3 : 2} strokeDasharray={skipped ? '4 3' : undefined} />
+                <circle className="motion-paint" cx={l.x} cy={l.y} r={R} fill="var(--surface)" stroke={stroke} strokeWidth={cur || err ? 3 : 2} strokeDasharray={skipped ? '4 3' : undefined} />
               ) : (
-                <rect x={l.x - lw / 2} y={l.y - 15} width={lw} height={30} rx={8} fill="var(--surface)" stroke={stroke} strokeWidth={cur || err ? 3 : 2} strokeDasharray={skipped ? '4 3' : undefined} />
+                <rect className="motion-paint" x={l.x - lw / 2} y={l.y - 15} width={lw} height={30} rx={8} fill="var(--surface)" stroke={stroke} strokeWidth={cur || err ? 3 : 2} strokeDasharray={skipped ? '4 3' : undefined} />
               )}
               <text x={l.x} y={l.y + 4.5} textAnchor="middle" className="fill-ink font-mono text-[13px] font-semibold">
                 {label}
               </text>
               {done && !skipped && v && (
-                <g>
+                <g className="motion-pop">
                   <rect
                     x={l.x - Math.max(22, String(v.v).length * 7.4 + 10) / 2}
                     y={l.y + 21}

@@ -2,6 +2,8 @@
 
 _Last updated: 2026-12-25_
 
+_2026-12-30: the project was renamed from Go Academy to Design with Machines Lab (DECISIONS.md D-021)._
+
 ## Content coverage (lessons written / outlined)
 
 | Track | Level | Written |
@@ -22,6 +24,11 @@ _Last updated: 2026-12-25_
 | B · System design | B7 Reliability & security | **19/19** |
 | B · System design | B8 Real-world system design | **17/17** |
 | C · Production | path | 6 stages, 11 projects |
+| Stories | 12 parts | **88/88** step-through animated stories (`/stories`), each with a thinking guide and predict prompts |
+| Practice | 4 kinds | **38** items: 12 incidents, 4 spot puzzles, 4 drills, 18 quick checks (`/practice`) |
+| Blueprints | — | **6** architectures grown stage by stage (`/blueprints`) |
+| Cheatsheets | 12 parts | **12** printable sheets (`/cheatsheets`) |
+| Thinking toolkit | 6 groups | **31** mental models (`/thinking`); every one of the 487 lessons has a How to think about it guide |
 
 All 487 outlined lessons are written: 614 exercises graded by real Go, 1,876 quiz questions, 474 runnable examples,
 422 lessons with an interactive visual, 47 projects, 10 design challenges, 675 glossary terms (every lesson linked).

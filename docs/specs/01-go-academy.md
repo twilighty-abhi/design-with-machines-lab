@@ -1,5 +1,8 @@
 # Spec 01 — Interactive Go Learning Academy
 
+> Note (2026-12-30): the product is now called **Design with Machines Lab** (DECISIONS.md D-021). This spec keeps
+> its original wording and file name.
+
 > Received 2026-12-23. This is a faithful, condensed restatement of the original request. Every requirement
 > and every curriculum item is preserved; only the explanatory prose is shortened.
 > Follow-up instruction from the user: "implement all the phases in parallel."

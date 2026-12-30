@@ -581,4 +581,31 @@ func TestTranslateRejects(t *testing.T) {
     { title: 'Context Mapping (DDD Crew)', url: 'https://github.com/ddd-crew/context-mapping', kind: 'repo' },
     { title: 'Anti-corruption Layer pattern (Azure Architecture Center)', url: 'https://learn.microsoft.com/en-us/azure/architecture/patterns/anti-corruption-layer', kind: 'official' },
   ],
+	thinking: {
+		model: 'Words mean different things in different rooms of a business: a "customer" in billing is an account with a payment method; in support it is a person with tickets. A bounded context is one room where every word has one meaning, and a context map is the floor plan showing which rooms talk and who translates.',
+		questions: [
+			'When different teams use this word, do they mean the same thing, with the same rules?',
+			'Who owns this model and decides when it changes?',
+			'Where does this team\'s language stop and another\'s begin?',
+			'When we take data from another context, do we adopt their model (conformist) or translate it (anti-corruption layer)?',
+			'Which side changes first when the contract changes: who is upstream, who is downstream?',
+		],
+		approach: [
+			'Listen for words that mean different things to different people; each split meaning hints at a context boundary.',
+			'Group rules, language and ownership together, ignoring how the database tables are laid out.',
+			'Draw the context map: name each relationship and who adapts to whom.',
+			'At each boundary with a foreign model, add a translation layer so foreign types stop there.',
+			'Map contexts to modules first; make a context a separate service only when ownership or scaling calls for it.',
+		],
+		rulesOfThumb: [
+			'A company-wide canonical model of "Customer" pleases nobody and changes slowly; let each context have its own.',
+			'Contexts follow language and team ownership more than data.',
+			'Translate at the edge: foreign DTOs should never appear in your domain code.',
+			'One bounded context per microservice is a possible outcome, not a rule.',
+		],
+		misconceptions: [
+			{ myth: 'Bounded contexts are the same as microservices.', reality: 'A context is a model boundary. Several contexts can live in one deployable as modules, and one context can span several services.' },
+		],
+		models: ['boundaries-and-contracts', 'explain-it-simply', 'data-outlives-code'],
+	},
 }

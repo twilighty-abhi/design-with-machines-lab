@@ -474,4 +474,39 @@ func TestSurvivesWithGroup(t *testing.T) {
     { title: 'OpenTelemetry: Go', url: 'https://opentelemetry.io/docs/languages/go/', kind: 'official' },
   ],
   glossary: ['slog', 'context', 'middleware', 'httptest', 'log-valuer', 'request-context', 'sd-trace'],
+  thinking: {
+    model:
+      'In production nobody reads logs; they query them. Write every line as a database row that a stranger will search at 3 a.m.: a fixed message, consistent keys, the IDs that join it to a request and a trace, and nothing that should never sit in a database.',
+    questions: [
+      'What query will someone run to find this line, and are the keys they will filter on present?',
+      'Does every line from this request carry its request and trace IDs without anyone passing them by hand?',
+      'Could any value here be a secret or personal data?',
+      'Is the variable data in attributes, with a constant message?',
+      'What does this line cost at peak traffic, and is it at the right level?',
+    ],
+    approach: [
+      'Configure one JSON handler on stdout in `main`, with service-wide fields attached via `With`.',
+      'In middleware, derive a request-scoped logger (or the IDs) and carry it in the context.',
+      'Make types that hold secrets implement `LogValuer`, and add a `ReplaceAttr` safety net for known sensitive keys.',
+      'Expose a `LevelVar` so verbosity can change at run time without a deploy.',
+      'Test the output by logging into a buffer and asserting on the parsed JSON.',
+    ],
+    rulesOfThumb: [
+      'Constant message, variable attributes: "payment failed" plus `order_id`, not a formatted sentence.',
+      'Log an error once, where it is handled, not at every layer it passes through.',
+      'Info for events a human cares about; Debug for detail you switch on during an incident.',
+      'A wrapper that embeds `slog.Handler` must override `WithAttrs` and `WithGroup`, or it silently falls away after `Logger.With`.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Logging more is always safer.',
+        reality: 'Volume costs money, buries the signal and raises the chance of leaking secrets. Log what someone will query, and sample the rest.',
+      },
+      {
+        myth: 'Keeping secrets out of logs is a code-review habit.',
+        reality: 'Reviews miss things. Make types redact themselves (`LogValuer`) so the safe output is the default.',
+      },
+    ],
+    models: ['follow-one-request', 'think-like-an-attacker'],
+  },
 }

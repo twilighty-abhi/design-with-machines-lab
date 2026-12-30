@@ -380,4 +380,32 @@ golang 6` },
     { title: 'Go Code Review Comments', url: 'https://go.dev/wiki/CodeReviewComments', kind: 'official', note: 'Initialisms, receiver names, package names and more.' },
     { title: 'Uber Go Style Guide', url: 'https://github.com/uber-go/guide', kind: 'repo' },
   ],
+  thinking: {
+    model: 'Scopes are nested boxes drawn by the source text. To find what a name means, start in the innermost box at that line and walk outwards until you hit a declaration. Shadowing is just a closer box holding the same name.',
+    questions: [
+      'Which block am I in, including the hidden block of an `if`, `for` or `switch` header?',
+      'Walking outwards, which declaration of this name do I hit first?',
+      'Did a `:=` in a nested block create a new variable instead of assigning the outer one?',
+      'Does the name follow Go conventions for its scope length and visibility?',
+    ],
+    approach: [
+      'Mark each `{` and each `if`/`for`/`switch` header as the start of a block.',
+      'For every `:=` inside a nested block, ask whether you meant to assign an outer variable.',
+      'Trace the outer variable after the block: does it hold what you expected?',
+      'Rename or use `=` to remove accidental shadowing; run `go vet` with a shadow checker if the code is large.',
+    ],
+    rulesOfThumb: [
+      'Short names for short scopes (`i`, `r`), descriptive names for wide ones.',
+      'Watch `err` inside `if` and `for` bodies; a fresh `err :=` there often hides the one you return.',
+      'Never shadow predeclared names like `len`, `error`, `new` or `string`.',
+      'Deliberate shadowing (`x := x` in a loop, `if v, ok := m[k]; ok`) is fine when the scope is tiny.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Scope follows the call stack, so a called function can see the caller\'s locals.',
+        reality: 'Go scope is lexical: only the source text nesting matters, not who called whom.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'predict-then-check'],
+  },
 }

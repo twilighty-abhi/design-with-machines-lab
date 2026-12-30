@@ -447,4 +447,38 @@ func TestGapsFindsEverything(t *testing.T) {
     { title: 'Amazon Builders\' Library', url: 'https://aws.amazon.com/builders-library/', kind: 'blog' },
     { title: 'Google SRE book: Postmortem Culture', url: 'https://sre.google/sre-book/postmortem-culture/', kind: 'book' },
   ],
+  thinking: {
+    model: 'A case study is a travel diary written after the trip, by the travellers, about the parts that went well. Take home the constraints and the reasoning rather than the architecture, and keep what they stated apart from what you are inferring.',
+    questions: [
+      'What constraints forced their hand: scale, team, era, existing systems?',
+      'What did they reject, and what did their choice cost them?',
+      'What did they actually measure, and which numbers can I check?',
+      'Which claims are theirs, and which are my inferences?',
+      'When was it written, and is it still true?',
+      'Are my constraints close enough to theirs for the lesson to transfer?',
+    ],
+    approach: [
+      'Note the date, the authors and their context before looking at the diagram.',
+      'Extract constraints, decisions, rejected alternatives, trade-offs and results onto a card.',
+      'Mark every line as stated or inferred, and check numbers against the source.',
+      'Compare your scale, team and requirements with theirs.',
+      'Keep only the reasoning that survives that comparison.',
+    ],
+    rulesOfThumb: [
+      'If you cannot name their constraint, you are not ready to copy their solution.',
+      'Write-ups describe successes; assume failed attempts and rejected options were left out.',
+      'The older the post, the more its why still applies and the less its what does.',
+    ],
+    misconceptions: [
+      {
+        myth: 'If a large company uses an architecture, it is best practice.',
+        reality: 'It solved their constraints at their scale with their team; at a smaller scale the same design is often pure cost.',
+      },
+      {
+        myth: 'Numbers in a well-known post are safe to quote.',
+        reality: 'They are often approximate, specific to one context or out of date; quote them with source and date, or not at all.',
+      },
+    ],
+    models: ['name-the-tradeoff', 'simplest-thing-then-evolve'],
+  },
 }

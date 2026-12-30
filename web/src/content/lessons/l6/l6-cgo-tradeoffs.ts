@@ -492,4 +492,31 @@ func TestBatched(t *testing.T) {
     { title: 'runtime/debug.SetMaxThreads', url: 'https://pkg.go.dev/runtime/debug#SetMaxThreads', kind: 'package' },
     { title: 'modernc.org/sqlite (pure-Go SQLite)', url: 'https://pkg.go.dev/modernc.org/sqlite', kind: 'package' },
   ],
+  thinking: {
+    model: 'Each cgo call is a toll booth: crossing costs far more than a Go call, and a blocking C call parks an OS thread. Beyond runtime cost, cgo charges you in builds, deployment, tooling and memory safety, every day the dependency exists.',
+    questions: [
+      'How many boundary crossings happen per unit of work, and can they be batched?',
+      'Can these C calls block, and how many could run at once?',
+      'How will C hold references to Go values: handles, or something unsafe?',
+      'Is there a pure-Go alternative good enough to drop cgo entirely?',
+      'What does cgo cost the build: cross-compilation, static binaries, container images, CI time?',
+    ],
+    approach: [
+      'Count crossings per request and estimate their cost against the work done on the C side.',
+      'Batch: pass a slice of inputs in one call instead of one call per element.',
+      'Bound concurrency for blocking C calls with a semaphore so they cannot consume unlimited threads.',
+      'Give C long-lived references with runtime/cgo.Handle and delete each handle when done.',
+      'Weigh the whole cost list against a pure-Go library before committing to cgo.',
+    ],
+    rulesOfThumb: [
+      'Make the work on the C side large compared with the crossing; tiny functions are the worst case.',
+      'A blocking C call holds an OS thread for its whole duration; ten thousand of them means ten thousand threads.',
+      'Prefer a pure-Go implementation when one exists and is fast enough; the build simplicity pays back for years.',
+      'Memory bugs in C crash the whole Go process and bypass recover.',
+    ],
+    misconceptions: [
+      { myth: 'Calling C is always faster because C is faster.', reality: 'For small operations the crossing cost dominates, and many pure-Go libraries match C closely enough for most services.' },
+    ],
+    models: ['name-the-tradeoff', 'estimate-first', 'blast-radius'],
+  },
 }

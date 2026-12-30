@@ -648,4 +648,39 @@ errors: 7289 of a 43200-error monthly budget (16.9% spent)`,
     { title: 'Prometheus: Alerting rules', url: 'https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/', kind: 'official' },
     { title: 'Prometheus: Recording rules', url: 'https://prometheus.io/docs/prometheus/latest/configuration/recording_rules/', kind: 'official' },
   ],
+  thinking: {
+    model:
+      "A page is a promise that a human must act now because users are hurting. Alert on how fast you are spending the error budget, so the page means 'at this rate we break our promise soon', not 'a number looks odd'.",
+    questions: [
+      'Does this alert measure something users feel, or an internal cause?',
+      'If it fires, what should the on-call person do, and is that written down?',
+      'How much of the error budget will be gone by the time this fires?',
+      'How quickly does it stop firing once the problem is fixed?',
+      'Would it fire on a quiet night with very little traffic for meaningless reasons?',
+    ],
+    approach: [
+      'Start from the SLO and its error budget, not from available metrics.',
+      'Define multi-window burn-rate alerts: a fast burn pages, a slow burn opens a ticket.',
+      'Pair each long window with a short window so alerts reset quickly after recovery.',
+      'Send cause metrics (CPU, queue depth) to dashboards and tickets, not pages.',
+      'Give every page an owner and a runbook, and review noisy alerts after each on-call week.',
+    ],
+    rulesOfThumb: [
+      'Page on symptoms; investigate causes.',
+      'If an alert fires and nobody needs to act, delete it or downgrade it.',
+      "A long 'for' duration mostly delays detection; multi-window burn rates buy precision without that cost.",
+      'Low-traffic services need synthetic checks or combined SLOs, or every single error looks like an outage.',
+    ],
+    misconceptions: [
+      {
+        myth: 'More alerts means better coverage.',
+        reality: 'Noisy alerts train people to ignore pages; a few precise symptom alerts catch more real problems.',
+      },
+      {
+        myth: 'High CPU is a good paging condition.',
+        reality: 'High CPU with healthy latency is efficiency; page on what users experience.',
+      },
+    ],
+    models: ['tails-not-averages', 'estimate-first', 'short-feedback-loops'],
+  },
 }

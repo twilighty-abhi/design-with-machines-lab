@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { renamedKey } from '../lib/storageKeys'
 
 export const TEXT_SIZES = ['s', 'm', 'l', 'xl'] as const
 export type TextSize = (typeof TEXT_SIZES)[number]
@@ -30,6 +31,6 @@ export const usePrefs = create<Prefs>()(
       setFocus: (focus) => set({ focus }),
       setWrapCode: (wrapCode) => set({ wrapCode }),
     }),
-    { name: 'go-academy:ui-prefs', version: 1 },
+    { name: renamedKey('go-academy:ui-prefs', 'dwm-lab:ui-prefs'), version: 1 },
   ),
 )

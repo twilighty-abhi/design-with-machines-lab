@@ -493,4 +493,34 @@ func TestSteadyRate(t *testing.T) {
     { title: 'RFC 9110: Retry-After', url: 'https://www.rfc-editor.org/rfc/rfc9110#field.retry-after', kind: 'spec' },
     { title: 'Go wiki: Rate Limiting', url: 'https://go.dev/wiki/RateLimiting', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'A rate limiter is a bucket of tokens per client: it refills at a steady rate (the allowed average) and holds a fixed number (the allowed burst). Rate limiting answers "is this client using more than its share?", which is a different question from "is the server overloaded?".',
+    questions: [
+      'What am I protecting: the server, a downstream dependency, or fairness between clients?',
+      'Who is "a client" here, and can that key be spoofed or shared (proxies, NAT)?',
+      'What average rate and burst does a legitimate client need?',
+      'Does the limit need to hold across all replicas, or per instance is fine?',
+      'What does a limited client see, and does it know when to retry?',
+    ],
+    approach: [
+      'Pick the key: authenticated user or API key first, IP only for anonymous traffic, read from a trusted proxy header.',
+      'Set rate and burst from real traffic, with headroom for legitimate spikes.',
+      'Answer 429 with Retry-After, and return immediately.',
+      'Keep one limiter per key, evicting idle ones, so memory stays bounded.',
+      'Use a shared store when exact global limits matter, and add load shedding separately for overload.',
+    ],
+    rulesOfThumb: [
+      'Behind a load balancer, RemoteAddr is the balancer; trust forwarded headers only from your own proxies.',
+      'Per-instance limits multiply by the number of replicas; account for that or share state.',
+      'Rate limits protect fairness; load shedding (503) protects survival. You usually need both.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A rate limiter keeps the server from being overloaded.',
+        reality: 'It caps each client, but many clients each under their limit can still overload you; that is load shedding\'s job.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'everything-is-a-queue', 'name-the-tradeoff'],
+  },
 }

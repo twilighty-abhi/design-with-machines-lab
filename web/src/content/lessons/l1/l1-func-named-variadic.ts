@@ -441,4 +441,31 @@ func TestBounds(t *testing.T) {
 		{ title: 'Effective Go: Named result parameters', url: 'https://go.dev/doc/effective_go#named-results', kind: 'official' },
 		{ title: 'Go by Example: Variadic Functions', url: 'https://gobyexample.com/variadic-functions', kind: 'tutorial' },
 	],
+  thinking: {
+    model: 'Named results are local variables that already exist when the function starts and that a deferred closure can still change after `return`. A variadic parameter is a slice in disguise, and passing `s...` hands over your slice itself, not a copy.',
+    questions: [
+      'Do the result names document something the types alone do not?',
+      'Does a deferred function need to read or adjust a result (wrapping an error)?',
+      'Is the function long enough that a naked `return` would hide what is returned?',
+      'When I call with `s...`, can the callee modify or keep my slice?',
+    ],
+    approach: [
+      'Name results when the types are ambiguous, such as two strings or several ints.',
+      'Use named results with `defer` to annotate or replace the returned error.',
+      'Write explicit `return x, y` in anything longer than a few lines.',
+      'For variadic functions, decide what zero arguments means and handle it.',
+    ],
+    rulesOfThumb: [
+      'Avoid naked returns except in very short functions.',
+      'Watch for `err :=` inside a block shadowing a named `err` result.',
+      'If a variadic function must have at least one value, take it as a separate first parameter.',
+    ],
+    misconceptions: [
+      {
+        myth: '`f(s...)` copies the slice into the variadic parameter.',
+        reality: 'The parameter is the same slice header, so the callee can modify your elements.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'errors-are-values'],
+  },
 }

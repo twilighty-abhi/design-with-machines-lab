@@ -476,4 +476,39 @@ func TestRuleContract(t *testing.T) {
     { title: 'Effective Go: Embedding', url: 'https://go.dev/doc/effective_go#embedding', kind: 'official' },
     { title: 'Package net/http: HandlerFunc', url: 'https://pkg.go.dev/net/http#HandlerFunc', kind: 'package' },
   ],
+  thinking: {
+    model:
+      "SOLID's goals survive the move to Go; its class mechanics do not. Turn each principle into a question about packages, small interfaces and composition: one reason to change per package, extension by adding types, contracts that hold for every implementation, and interfaces owned by whoever calls them.",
+    questions: [
+      'How many unrelated reasons would make this package change?',
+      'Does adding a new case mean editing a switch, or adding a type?',
+      "Does every implementation honour the interface's documented behaviour, not just its signatures?",
+      'Does this consumer depend on methods it never calls?',
+      'Does high-level code name a concrete low-level type it could take as an interface?',
+    ],
+    approach: [
+      'Name the reasons each package changes, and split it when two unrelated reasons keep colliding.',
+      'Replace a growing type switch with an interface or function type that new cases implement.',
+      'Write the behavioural contract in the doc comment and back it with a shared contract test.',
+      'Shrink interfaces to what each consumer calls, composing larger ones from small ones if needed.',
+      'Add cross-cutting behaviour (logging, retries) with decorators that wrap an interface in the same interface.',
+    ],
+    rulesOfThumb: [
+      'One to three methods is the default size for an interface; io.Reader is the model.',
+      'Embedding is composition, not inheritance; the embedded type never calls back into the outer type.',
+      'A switch over a closed set you own is fine; open/closed matters when other people add cases.',
+      'Apply a principle to remove a real pain, not as a checklist.',
+    ],
+    misconceptions: [
+      {
+        myth: 'SOLID does not apply to Go because Go has no classes.',
+        reality: 'The goals apply fully; Go reaches them with packages, implicit interfaces and composition.',
+      },
+      {
+        myth: 'Embedding a struct gives you overridable methods, like subclassing.',
+        reality: 'Methods of the embedded type call its own methods; there is no virtual dispatch back to the outer type.',
+      },
+    ],
+    models: ['small-interfaces', 'boundaries-and-contracts', 'name-the-tradeoff'],
+  },
 }

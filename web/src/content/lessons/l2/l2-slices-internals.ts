@@ -304,4 +304,33 @@ func TestRemove(t *testing.T) {
     { title: 'Language spec: Slice expressions (incl. full slice expressions)', url: 'https://go.dev/ref/spec#Slice_expressions', kind: 'spec' },
     { title: 'Package slices', url: 'https://pkg.go.dev/slices', kind: 'package' },
   ],
+  thinking: {
+    model: 'Every `append` makes one decision: is there room to the right inside the current array? If yes, it writes in place and anyone sharing that array sees it. If no, it moves to a new, bigger array and the old sharers are left behind. Most slice bugs come from not knowing which branch ran.',
+    questions: [
+      'What are `len` and `cap` right before this append?',
+      'Will this append fit in place or reallocate?',
+      'Does another slice share the region this append will write into?',
+      'Am I keeping the slice that `append` returned?',
+      'Does a small sub-slice keep a large array alive?',
+    ],
+    approach: [
+      'Write down (pointer, len, cap) for each slice involved.',
+      'For each append, compare the new length with cap to decide in place or move.',
+      'If in place, list every other slice whose window covers the written boxes.',
+      'Break unwanted sharing with `s[lo:hi:hi]`, `slices.Clone` or `copy` into a new slice.',
+    ],
+    rulesOfThumb: [
+      'Always assign the result: `s = append(s, x)`.',
+      'Two appends to the same base slice can overwrite each other; clone or cap the base first.',
+      'Copy out small pieces of big buffers so the big array can be garbage-collected.',
+      'Never depend on a specific growth factor; it is a runtime detail that has changed between releases.',
+    ],
+    misconceptions: [
+      {
+        myth: '`append` always returns a new, independent slice.',
+        reality: 'With spare capacity it writes into the same backing array and returns a header over it.',
+      },
+    ],
+    models: ['where-is-the-state', 'run-it-in-your-head', 'predict-then-check'],
+  },
 }

@@ -422,4 +422,39 @@ func TestPickRegion(t *testing.T) {
     { title: 'RFC 7871: Client Subnet in DNS Queries', url: 'https://www.rfc-editor.org/rfc/rfc7871', kind: 'spec' },
   ],
   glossary: ['sd-sticky-session', 'sd-load-balancer', 'sd-consistent-hashing', 'sd-dns', 'sd-health-check', 'sd-l4-vs-l7', 'sd-rendezvous-hashing'],
+  thinking: {
+    model:
+      "Affinity is a convenience, not a contract: it is a hint that the same replica probably has warm state for you. Global balancing is the same choice one level up, picking a region before picking a replica, and every region must be able to take its neighbour's users when the hint stops working.",
+    questions: [
+      "What would break if this user's next request landed on a different replica?",
+      'Where does the authoritative session live, and is replica memory only a cache of it?',
+      'When a replica or region is added or removed, how many users get remapped?',
+      'How long does failover actually take: DNS TTLs and client caches, or routing convergence?',
+      'If the nearest region fails, can the next one absorb its traffic on top of its own?',
+    ],
+    approach: [
+      'List the state a request touches and move anything authoritative to a shared store, so affinity becomes optional.',
+      'If you still want affinity (warm caches, websockets), use consistent or rendezvous hashing or a cookie, not hash % N or source IP.',
+      'Pick the global mechanism by failover need: GeoDNS for simplicity with TTL-bound failover, anycast or a global load balancer for fast failover.',
+      'Route to the nearest healthy region that has headroom, with explicit spillover rules.',
+      'Size each region for its own peak plus the share it inherits when a neighbour fails, and test that failover path.',
+    ],
+    rulesOfThumb: [
+      'If losing a replica logs users out, the session is in the wrong place.',
+      'Source-IP stickiness breaks behind NAT and mobile networks; prefer a cookie or user id.',
+      'Assume DNS failover takes minutes, not seconds, because resolvers and clients ignore low TTLs.',
+      'Cross-region failover is only real if the receiving region has the capacity; measure it in a drill.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Sticky sessions are needed to keep users logged in.',
+        reality: 'Shared session storage or signed tokens remove the need; stickiness then only saves cache warm-up.',
+      },
+      {
+        myth: 'Setting a 30-second DNS TTL gives 30-second failover.',
+        reality: 'Many resolvers and clients cache longer; anycast or a global load balancer is needed for fast failover.',
+      },
+    ],
+    models: ['where-is-the-state', 'what-if-it-fails', 'blast-radius'],
+  },
 }

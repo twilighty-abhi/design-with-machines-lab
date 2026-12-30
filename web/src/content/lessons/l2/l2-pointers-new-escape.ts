@@ -412,4 +412,39 @@ func TestMerge(t *testing.T) {
     { title: 'A Guide to the Go Garbage Collector: Escape analysis', url: 'https://go.dev/doc/gc-guide#Escape_analysis', kind: 'official' },
     { title: 'Go FAQ: Stack or heap?', url: 'https://go.dev/doc/faq#stack_or_heap', kind: 'official' },
   ],
+  thinking: {
+    model:
+      "Syntax decides that you get a pointer; the compiler decides where the variable lives. Escape analysis asks one question per variable, \"can anything still reach this after the function returns?\", and only a yes sends it to the heap.",
+    questions: [
+      'Is the thing I want to point at addressable (a variable, field, slice element or composite literal)?',
+      'Does the pointer outlive the function: returned, stored in a field, global, interface or channel, or captured by a goroutine?',
+      'Is this a hot path where an extra allocation per call matters?',
+      'What does `go build -gcflags=-m` actually say about this line?',
+      'Do I need a pointer for sharing or mutation, or am I using one out of habit?',
+    ],
+    approach: [
+      'Choose the form: `&x` for an existing variable, `&T{...}` for a new struct, `new(T)` for a zeroed value.',
+      'If `&` is rejected, copy the value into a local variable first (map elements, call results and constants are not addressable).',
+      'Ask whether the pointer escapes: returned, stored somewhere long-lived, converted to an interface, or captured by a goroutine.',
+      'Confirm with `-gcflags=-m` and count allocations with `testing.AllocsPerRun` or `go test -benchmem`.',
+      'Only restructure (return values, pass buffers in) if the measurement shows the allocation matters.',
+    ],
+    rulesOfThumb: [
+      'Returning a small struct by value is usually as fast as, or faster than, returning a pointer to it.',
+      'Converting a value to an interface (including passing it to `fmt.Println`) often makes it escape.',
+      'Escape decisions can change between compiler versions; never build correctness on them, only performance.',
+      'Taking `&local` and returning it is safe in Go; the compiler moves the variable to the heap.',
+    ],
+    misconceptions: [
+      {
+        myth: '`new` and `&` put things on the heap; plain variables live on the stack.',
+        reality: 'The spec has no stack or heap. The compiler decides from how the variable is used, not from how it was created.',
+      },
+      {
+        myth: 'Returning a pointer to a local variable is a dangling-pointer bug, as in C.',
+        reality: 'It is safe. The variable escapes to the heap and lives as long as something references it.',
+      },
+    ],
+    models: ['measure-before-optimizing', 'run-it-in-your-head'],
+  },
 }

@@ -429,4 +429,38 @@ func TestSecretNeverLeaks(t *testing.T) {
     { title: 'OWASP Secrets Management Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html', kind: 'official' },
     { title: 'The Twelve-Factor App: Config', url: 'https://12factor.net/config', kind: 'tutorial' },
   ],
+  thinking: {
+    model:
+      'Assume every secret will leak eventually, and design so the leak is small, short-lived and noticed. Keep it in as few places as possible (the issuer and the running process), make your types refuse to print it, give each service its own narrow credential, and make rotation routine.',
+    questions: [
+      'Where does this secret exist right now: git history, image layers, CI logs, env dumps, error messages?',
+      'If it leaked today, what could someone do with it, and how fast could we rotate it?',
+      'Does every printing path (`%v`, `%#v`, JSON, slog) go through a redacting type?',
+      'Can the service pick up a new value without a restart?',
+      'Does each service have its own credential with only the permissions it needs?',
+    ],
+    approach: [
+      'Load secrets at run time from mounted files or a secret manager, never at build time.',
+      'Wrap them in a `Secret` type that implements `String`, `GoString`, `MarshalJSON` and `LogValue`.',
+      'Hold the current value in an `atomic.Pointer` and reload it on file change or on a timer.',
+      'Rotate with an overlap window: issue the new value, make readers accept it, switch, then revoke the old one.',
+      'Add secret scanning to CI and to pre-commit hooks.',
+    ],
+    rulesOfThumb: [
+      'If a secret was ever committed, rotate it; rewriting the history is not enough.',
+      'Prefer files over env vars: env vars are inherited by child processes and often appear in crash reports and debug pages.',
+      'One credential per service per environment, so a leak points to its source and its blast radius is one service.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Environment variables are a secure place for secrets.',
+        reality: 'They are convenient but static, inherited by child processes and easy to dump. Acceptable, but not secure by themselves.',
+      },
+      {
+        myth: 'Implementing `String()` keeps a secret out of all output.',
+        reality: '`%#v` uses `GoString`, `encoding/json` ignores `String`, and slog has its own `LogValue` hook; each output path needs its own method.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'blast-radius'],
+  },
 }

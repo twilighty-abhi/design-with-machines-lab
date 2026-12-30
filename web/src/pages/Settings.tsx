@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useProgress } from '../store/progress.ts'
 import { badges } from '../lib/stats.ts'
 import { flatById, readyLessons } from '../lib/course.ts'
+import { INSTALL_URL, STATIC_SITE } from '../lib/site.ts'
 import { runnerHealth, type Health } from '../lib/runner.ts'
 import { Button, Card, Eyebrow, PageHeader, Pill, buttonClass, cx } from '../components/ui.tsx'
 import { Icon } from '../components/icons.tsx'
@@ -20,7 +21,7 @@ export default function Settings() {
     const blob = new Blob([JSON.stringify({ version, lessons, projects, challenges, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion }, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `go-academy-progress-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `design-with-machines-lab-progress-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(a.href)
   }
@@ -66,7 +67,7 @@ export default function Settings() {
       <Card>
         <Eyebrow>Go runner</Eyebrow>
         <p className="mb-2 text-sm text-ink-3">The local service that compiles and runs your Go code for the playground and exercises.</p>
-        {health === undefined ? <p className="text-sm text-ink-3">Checking…</p> : health?.ok ? <p className="flex flex-wrap items-center gap-2 text-sm text-ink-2"><Pill tone="ok"><Icon name="check" size={13} />Connected</Pill>{health.go} · sandbox: {health.sandbox}</p> : <div className="text-sm leading-relaxed text-ink-2"><Pill tone="err"><Icon name="x" size={13} />Not reachable</Pill><p className="mt-2">Start it with <code className="font-mono">scripts/start.sh</code> (or <code className="font-mono">scripts/dev.sh</code> while developing). Lessons still work; running code and checking exercises need the runner.</p></div>}
+        {STATIC_SITE ? <p className="text-sm text-ink-2">Not available on the website. <a href={INSTALL_URL} target="_blank" rel="noreferrer" className="text-accent-ink hover:underline">Install Design with Machines Lab ↗</a> to run code and check exercises.</p> : health === undefined ? <p className="text-sm text-ink-3">Checking…</p> : health?.ok ? <p className="flex flex-wrap items-center gap-2 text-sm text-ink-2"><Pill tone="ok"><Icon name="check" size={13} />Connected</Pill>{health.go} · sandbox: {health.sandbox}</p> : <div className="text-sm leading-relaxed text-ink-2"><Pill tone="err"><Icon name="x" size={13} />Not reachable</Pill><p className="mt-2">Start it with <code className="font-mono">scripts/start.sh</code> (or <code className="font-mono">scripts/dev.sh</code> while developing). Lessons still work; running code and checking exercises need the runner.</p></div>}
       </Card>
       <Card>
         <Eyebrow>Bookmarks</Eyebrow>

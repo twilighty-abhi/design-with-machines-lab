@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react'
 import type { DbVizProps } from '../types/viz.ts'
 import { Legend, StepControls, VizFrame, useStepper } from './kit.tsx'
+import { AnimatedNumber, MotionSvg } from './motion.tsx'
 import { Button, GoCode, ModelNote, PanelTitle, Segmented, Status, cx, inputCls, rng, noLig } from './b/ui.tsx'
 
 // ---------------------------------------------------------------------------
@@ -118,7 +119,7 @@ function Cylinder({ label, sub, state }: { label: string; sub: string; state: 'b
   return (
     <div className="flex w-[68px] flex-col items-center text-center" aria-label={`${label}: ${sub}`}>
       <svg width="44" height="50" viewBox="0 0 44 50" aria-hidden>
-        <path d="M3 9v32c0 4.4 8.5 7 19 7s19-2.6 19-7V9" fill={fill} fillOpacity={state === 'busy' || state === 'pinned' ? 0.25 : 1} stroke={stroke} strokeWidth="2" strokeDasharray={state === 'closed' ? '4 3' : undefined} />
+        <path className="motion-paint" d="M3 9v32c0 4.4 8.5 7 19 7s19-2.6 19-7V9" fill={fill} fillOpacity={state === 'busy' || state === 'pinned' ? 0.25 : 1} stroke={stroke} strokeWidth="2" strokeDasharray={state === 'closed' ? '4 3' : undefined} />
         <ellipse cx="22" cy="9" rx="19" ry="7" fill="var(--surface)" stroke={stroke} strokeWidth="2" strokeDasharray={state === 'closed' ? '4 3' : undefined} />
         {state === 'pinned' && <path d="M15 26h14v12H15z M18 26v-4a4 4 0 0 1 8 0v4" fill="none" stroke="var(--e-lock)" strokeWidth="2" />}
       </svg>
@@ -228,7 +229,7 @@ s := db.Stats() // OpenConnections, InUse, Idle, WaitCount, WaitDuration, MaxIdl
             <div className="flex min-h-8 flex-wrap gap-1.5 rounded-md border border-dashed border-line p-1.5">
               {cur.queue.length === 0 && <span className="text-xs text-ink-3">nobody waiting</span>}
               {cur.queue.map((id, i) => (
-                <span key={id} className="rounded-full border border-warn/60 bg-warn/10 px-2 font-mono text-xs text-ink">
+                <span key={id} className="motion-pop rounded-full border border-warn/60 bg-warn/10 px-2 font-mono text-xs text-ink">
                   {i + 1}. g{id}
                 </span>
               ))}
@@ -257,7 +258,7 @@ s := db.Stats() // OpenConnections, InUse, Idle, WaitCount, WaitDuration, MaxIdl
             ].map(([k, v]) => (
               <div key={k as string} className="min-w-0">
                 <dt className="truncate text-[10px] text-ink-3">{k}</dt>
-                <dd className="text-ink">{v}</dd>
+                <dd className="text-ink">{typeof v === 'number' ? <AnimatedNumber value={v} duration={200} /> : v}</dd>
               </div>
             ))}
           </dl>
@@ -268,13 +269,13 @@ s := db.Stats() // OpenConnections, InUse, Idle, WaitCount, WaitDuration, MaxIdl
                 const u = (x.stats.inUse / maxBar) * 38
                 const w = (x.queue.length / maxBar) * 38
                 return (
-                  <g key={i} opacity={i <= s.index ? 1 : 0.2}>
+                  <g key={i} opacity={i <= s.index ? 1 : 0.2} className="motion-paint">
                     <rect x={i * 5} y={40 - u} width="4" height={u} fill="var(--e-db)" />
                     <rect x={i * 5} y={40 - u - w} width="4" height={w} fill="var(--warn)" fillOpacity="0.55" />
                   </g>
                 )
               })}
-              <rect x={s.index * 5} y="0" width="4.5" height="40" fill="none" stroke="var(--accent)" strokeWidth="1" />
+              <MotionSvg as="rect" duration={200} x={s.index * 5} y="0" width="4.5" height="40" fill="none" stroke="var(--accent)" strokeWidth="1" />
             </svg>
           </div>
           {cur.events.length > 0 && (

@@ -373,4 +373,29 @@ func TestSumLongWithSmallStack(t *testing.T) {
     { title: 'runtime/metrics: supported metrics', url: 'https://pkg.go.dev/runtime/metrics#hdr-Supported_metrics', kind: 'package' },
   ],
   glossary: ['goroutine-stack', 'call-stack', 'recursion', 'preemption'],
+  thinking: {
+    model: 'Each goroutine starts with a small stack that the runtime grows by copying it to a bigger block and fixing up every pointer into it. Stacks are cheap to start and can grow very large, but not without limit, and every byte of address on a stack can move.',
+    questions: [
+      'How deep can this recursion go, and is the depth controlled by me or by the input?',
+      'How much stack does each frame use (large local arrays make frames big)?',
+      'Does any code hold a stack address somewhere the runtime cannot see and fix up, such as a uintptr?',
+      'What happens to the process if the stack limit is hit?',
+    ],
+    approach: [
+      'Estimate maximum depth times frame size for the worst input you accept.',
+      'If depth depends on untrusted or unbounded data (a long list, a deep tree, nested JSON), replace recursion with a loop and an explicit slice-based stack.',
+      'Keep large buffers out of frames on deep paths; allocate them once and pass them down.',
+      'Test with a pathological input (a million-node list) to confirm there is no overflow.',
+    ],
+    rulesOfThumb: [
+      'Recursion is fine when depth is logarithmic or small by construction; it is a risk when depth equals input size.',
+      'A stack overflow is a fatal error, not a panic: recover cannot catch it, so prevention is the only defence.',
+      'Never keep a stack address in a uintptr; after the stack moves it points at freed memory.',
+      'Lots of goroutines are cheap because stacks start small; the cost appears when each one grows big.',
+    ],
+    misconceptions: [
+      { myth: 'Big local arrays are a free way to avoid heap allocation.', reality: 'They make the stack grow and get copied, and very large ones are moved to the heap anyway.' },
+    ],
+    models: ['what-if-it-fails', 'run-it-in-your-head'],
+  },
 }

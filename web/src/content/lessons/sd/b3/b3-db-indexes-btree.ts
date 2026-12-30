@@ -669,4 +669,32 @@ func TestRange(t *testing.T) {
     { title: 'PostgreSQL: Heap-only tuples (HOT)', url: 'https://www.postgresql.org/docs/current/storage-hot.html', kind: 'official' },
     { title: 'Use The Index, Luke: SQL indexing for developers', url: 'https://use-the-index-luke.com/', kind: 'book' },
   ],
+	thinking: {
+		model: 'An index is a second, sorted copy of a few columns that the database must keep in step with every write. A B-tree index is a phone book sorted by last name, then first name: it is fast when you know the leading letters, useless for "everyone whose first name is Ana", and every new entry means rewriting a page of the book.',
+		questions: [
+			'What exactly does the slow query filter, join and sort on, in what order?',
+			'How selective is the condition: does it pick a handful of rows or a third of the table?',
+			'Can the planner use the index as written, or is the column wrapped in a function, cast or leading wildcard?',
+			'How write-heavy is this table, and what will one more index cost on every insert and update?',
+			'What does `EXPLAIN (ANALYZE, BUFFERS)` say actually happened, versus what I expect?',
+		],
+		approach: [
+			'Capture the real query and its plan with `EXPLAIN (ANALYZE, BUFFERS)` on production-like data.',
+			'Design the index from the query: equality columns first, then the range or sort column, then any columns needed for an index-only scan.',
+			'Check that existing indexes do not already cover it (a prefix of another index often does).',
+			'Weigh the write cost and size, then build with `CREATE INDEX CONCURRENTLY` on a live table.',
+			'Re-run the plan, and later check `pg_stat_user_indexes` to drop indexes nobody uses.',
+		],
+		rulesOfThumb: [
+			'Equality before range: an index on `(tenant_id, created_at)` serves "this tenant, newest first"; reversed, it mostly does not.',
+			'If a query returns a large share of the table, a sequential scan is often correct and the planner is right to ignore the index.',
+			'Every index slows every write to that table and takes cache memory; an unused index is pure cost.',
+			'Rewrite `WHERE lower(email) = $1` against an expression index on `lower(email)`, or store the normalised value.',
+		],
+		misconceptions: [
+			{ myth: 'Indexing every column you filter on makes queries fast.', reality: 'Separate single-column indexes rarely combine as well as one well-ordered multicolumn index, and each one adds write and storage cost.' },
+			{ myth: 'If an index exists, the database will use it.', reality: 'The planner picks by estimated cost; low selectivity, stale statistics or a non-matching expression make it choose a scan.' },
+		],
+		models: ['read-write-ratio', 'measure-before-optimizing', 'name-the-tradeoff'],
+	},
 }

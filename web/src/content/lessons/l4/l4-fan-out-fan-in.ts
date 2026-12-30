@@ -447,4 +447,31 @@ func TestMergeManyAndNoLeak(t *testing.T) {
     { title: 'Fixing For Loops in Go 1.22', url: 'https://go.dev/blog/loopvar-preview', kind: 'blog' },
   ],
   glossary: ['fan-out-fan-in', 'waitgroup', 'channel', 'close-channel', 'worker-pool', 'sd-head-of-line-blocking'],
+  thinking: {
+    model: 'Fan-out is many readers on one channel, so the runtime spreads values among them; fan-in is one forwarding goroutine per input, all writing to one shared output. That shared output needs exactly one close, after the last forwarder finishes.',
+    questions: [
+      'Is the work independent per item, so it can be spread across goroutines?',
+      'Does anything downstream depend on order?',
+      'Who closes the merged output, and does it wait for every forwarder?',
+      'Could one slow input hold up the others in the merge?',
+    ],
+    approach: [
+      'Fan out by starting several goroutines that read the same input channel.',
+      'Fan in with one forwarder per input, all sending to one output.',
+      'Track forwarders with a WaitGroup and close the output once, in a goroutine after `wg.Wait()`.',
+      'If order matters, tag items with a sequence number and reorder at the end.',
+    ],
+    rulesOfThumb: [
+      "Ranging over input A and then input B is sequential, not fan-in, and waits on A's slowest item first.",
+      'Fan-in yields completion order; restore input order yourself if you need it.',
+      'Each forwarder should also watch cancellation, or a consumer that stops leaks every one of them.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Values from a fan-out come back in the order they went in.',
+        reality: 'Workers finish at different speeds; the merged stream is in completion order.',
+      },
+    ],
+    models: ['everything-is-a-queue', 'one-owner-per-resource'],
+  },
 }

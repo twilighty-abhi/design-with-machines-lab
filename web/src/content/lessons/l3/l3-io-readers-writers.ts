@@ -416,4 +416,39 @@ func TestCountingReaderContract(t *testing.T) {
     { title: 'A Tour of Go: Readers', url: 'https://go.dev/tour/methods/21', kind: 'tutorial' },
     { title: 'Effective Go: Interfaces and other types', url: 'https://go.dev/doc/effective_go#interfaces_and_types', kind: 'official' },
   ],
+  thinking: {
+    model: md(
+      'The Reader contract is about one call, not the whole stream: each Read hands you some bytes, possibly fewer than you asked for, possibly together with an error. Code that keeps that in mind (use `p[:n]`, then look at `err`) works on every stream in the language.',
+    ),
+    questions: [
+      'Am I using only `p[:n]`, never the rest of the buffer?',
+      'Do I process the `n` bytes before deciding what `err` means?',
+      'Is `io.EOF` here the normal end, or did the data stop too early (`io.ErrUnexpectedEOF`)?',
+      'Does a helper already write this loop: `io.Copy`, `io.ReadFull`, `io.ReadAll`?',
+      'How much memory does this hold at once: one buffer, or the whole stream?',
+    ],
+    approach: [
+      'Decide what you need: the whole thing (`io.ReadAll`, with a limit in front), an exact count (`io.ReadFull`), or a stream (`io.Copy`).',
+      'If you must write the loop: Read, use `p[:n]`, then handle `err`, with `io.EOF` ending the loop.',
+      'Build pipelines by wrapping: limit, decompress, tee into a hash, then copy to the destination.',
+      'In a wrapping Reader, transform `p[:n]` and pass the inner `n` and `err` through unchanged.',
+      'Test with `testing/iotest` (`OneByteReader`, `HalfReader`, `DataErrReader`) to prove short reads and n-with-error are handled.',
+    ],
+    rulesOfThumb: [
+      'If your tests never produce a short read, they are too kind: network and pipe reads are short all the time.',
+      'Put `io.LimitReader` (or `http.MaxBytesReader`) in front of anything that reads untrusted input to the end.',
+      'Write must return a non-nil error whenever `n < len(p)`, so a nil error means everything was written; Read makes no promise to fill `p`.',
+    ],
+    misconceptions: [
+      {
+        myth: 'If `err != nil`, the bytes from that call can be ignored.',
+        reality: 'A Read may return `n > 0` together with `io.EOF` or another error; drop those bytes and you lose the end of the data.',
+      },
+      {
+        myth: '`io.Copy` returns `io.EOF` when it reaches the end.',
+        reality: '`io.Copy` treats EOF as success and returns nil, so any non-nil error from it is a real failure.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'small-interfaces'],
+  },
 }

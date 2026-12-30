@@ -501,4 +501,35 @@ func TestRecovererAbort(t *testing.T) {
     { title: 'crypto/rand.Text', url: 'https://pkg.go.dev/crypto/rand#Text', kind: 'package' },
   ],
   glossary: ['middleware', 'context', 'slog', 'request-context', 'recover', 'panic'],
+  thinking: {
+    model:
+      'Three layers, three jobs: the request ID labels the request so every log line can be joined up, the logger measures it on the way out, and the recoverer catches it if it falls. Order matters because each layer can only use what the layers outside it have already set up.',
+    questions: [
+      'Does every log line for this request carry the same ID?',
+      'Does the logger see the final status, including the 500 written after a recovered panic?',
+      'What should a client see when a handler panics, and what should operators see?',
+      'Could a panic happen in a goroutine the recoverer does not cover?',
+      'Is an incoming ID header trusted, and is its length bounded?',
+    ],
+    approach: [
+      'Accept or generate an ID, store it in the context under an unexported key type, and echo it in a response header.',
+      'Wrap the writer in the logging layer to capture status and duration; log one structured line per request.',
+      'Inside the logger, recover panics, log the stack with the request ID, and write a 500 if nothing was written yet.',
+      'Re-panic `http.ErrAbortHandler` so deliberate aborts still abort.',
+      'Test with three handlers: one that panics, one that writes 404, one that writes nothing.',
+    ],
+    rulesOfThumb: [
+      'Order: request ID, then logging, then recovery, then routes.',
+      'Context keys are unexported types with a typed accessor, never a bare string.',
+      'Validate incoming request IDs (length, allowed characters) before logging or echoing them.',
+      'Every goroutine a handler starts needs its own `recover` if it can panic.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A recovery middleware protects the whole process.',
+        reality: '`recover` only works in the goroutine that panicked. A panic in a goroutine the handler started still crashes the program.',
+      },
+    ],
+    models: ['follow-one-request', 'what-if-it-fails', 'one-owner-per-resource'],
+  },
 }

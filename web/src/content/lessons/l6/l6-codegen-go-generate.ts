@@ -435,4 +435,39 @@ func TestUnterminatedQuote(t *testing.T) {
     { title: 'stringer command', url: 'https://pkg.go.dev/golang.org/x/tools/cmd/stringer', kind: 'package' },
     { title: 'Package go/ast: IsGenerated', url: 'https://pkg.go.dev/go/ast#IsGenerated', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'Generated code is a cached build result that you choose to commit. The real source is the generator plus its input; the DO NOT EDIT header, a pinned generator version and a CI diff check all exist to stop the cache drifting from its source.',
+    questions: [
+      'Could generics or a small hand-written function do this before I reach for a generator?',
+      'What is the input of truth (Go types, a schema, SQL), and who edits it?',
+      'Is the generator version pinned so every machine produces identical output?',
+      'Does CI fail when the committed output is stale?',
+      'Is each directive well formed (`//go:generate` at column 1, no space), since malformed ones are silently ignored?',
+    ],
+    approach: [
+      'Choose between generating, generics and reflection by asking whether the code is per-type and driven by a schema.',
+      'Pin the tool with `go run` at a fixed module version or a go.mod tool directive.',
+      'Put the `//go:generate` line in the file next to the input it depends on.',
+      'Run `go generate ./...`, commit the output with its header, and review the diff like code.',
+      'In CI, run go generate again and fail if `git diff` is not empty.',
+    ],
+    rulesOfThumb: [
+      'Commit generated files so that go build and go install work without extra tools.',
+      'Never hand-edit a generated file; change the input or the generator.',
+      'Unpinned generators produce churn between machines; always pin.',
+      'If generics express it clearly, use generics; generate when you would otherwise need reflection on a hot path.',
+    ],
+    misconceptions: [
+      {
+        myth: 'go build runs go generate.',
+        reality: 'go generate runs only when invoked explicitly; builds compile whatever is committed.',
+      },
+      {
+        myth: 'Generated code does not need review.',
+        reality: 'It ships in the binary like any other code; review its diffs and test its behavior.',
+      },
+    ],
+    models: ['simplest-thing-then-evolve', 'short-feedback-loops'],
+  },
 }

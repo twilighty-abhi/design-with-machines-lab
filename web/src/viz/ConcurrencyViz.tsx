@@ -3,12 +3,14 @@
  * plus a conceptual G-M-P scheduler view. Programs run in a deterministic
  * discrete-event simulator (c/sim.ts); a seed picks one interleaving.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ConcurrencyVizProps } from '../types/viz.ts'
 import { Legend, StepControls, VizFrame, useReducedMotion, useStepper } from './kit.tsx'
 import { simulate } from './c/sim.ts'
 import { SCENARIOS, defaultParams, type Params } from './c/scenarios.ts'
 import SchedView from './c/SchedView.tsx'
+import { useFlip } from './c/flip.ts'
+import { AnimatedNumber } from './motion.tsx'
 import {
   CELL_LEGEND,
   CellSwatch,
@@ -52,6 +54,20 @@ function ProgramViz(props: ConcurrencyVizProps) {
   const final = snaps[snaps.length - 1]
   const verdict = atEnd && built.check ? built.check(final) : undefined
   const madeChans = snap.chans.filter((c) => c.made)
+  // Values taken out of each channel's buffer up to this step (stable identity for gliding values).
+  const deqAt = useMemo(() => {
+    const out: Record<string, number>[] = []
+    const n: Record<string, number> = {}
+    for (const sn of snaps) {
+      if (sn.transfer && sn.transfer.from === -1) n[sn.transfer.ch] = (n[sn.transfer.ch] ?? 0) + 1
+      out.push({ ...n })
+    }
+    return out
+  }, [snaps])
+  const deq = deqAt[Math.min(s.index, snaps.length - 1)] ?? {}
+  // Lock owners / wait queues: a goroutine glides from the queue to the owner slot.
+  const syncRef = useRef<HTMLDivElement>(null)
+  useFlip(syncRef, snap)
   const set = (p: Partial<Params>) => setParams((x) => ({ ...x, ...p }))
 
   return (
@@ -109,8 +125,9 @@ function ProgramViz(props: ConcurrencyVizProps) {
               <Panel title="Shared state">
                 <div className="space-y-3">
                   {madeChans.map((c) => (
-                    <ChannelPipe key={c.name} c={c} snap={snap} reduced={reduced} />
+                    <ChannelPipe key={c.name} c={c} snap={snap} reduced={reduced} deq={deq[c.name] ?? 0} />
                   ))}
+                  <div ref={syncRef} className="space-y-3 empty:hidden">
                   {snap.mutexes.map((m) => (
                     <div key={m.name} className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="flex items-center gap-1 rounded-md border-2 border-e-lock px-1.5 py-0.5">
@@ -120,14 +137,14 @@ function ProgramViz(props: ConcurrencyVizProps) {
                       <span className="text-ink-2">
                         {m.owner !== null ? (
                           <>
-                            locked by <GChip id={m.owner} strong />
+                            locked by <GChip id={m.owner} flip={`${m.name}:g${m.owner}`} strong />
                           </>
                         ) : (
                           'unlocked'
                         )}
                       </span>
                       <span className="text-ink-3">wait queue:</span>
-                      {m.waitq.length ? m.waitq.map((id) => <GChip key={id} id={id} suffix={<span aria-hidden>⏸</span>} />) : <span className="text-ink-3">empty</span>}
+                      {m.waitq.length ? m.waitq.map((id) => <GChip key={id} id={id} flip={`${m.name}:g${id}`} suffix={<span aria-hidden>⏸</span>} />) : <span className="text-ink-3">empty</span>}
                     </div>
                   ))}
                   {snap.rwmutexes.map((m) => (
@@ -141,7 +158,7 @@ function ProgramViz(props: ConcurrencyVizProps) {
                         <span className="text-ink-2">
                           {m.writer !== null ? (
                             <>
-                              write-locked by <GChip id={m.writer} strong /> (alone)
+                              write-locked by <GChip id={m.writer} flip={`${m.name}:g${m.writer}`} strong /> (alone)
                             </>
                           ) : m.readers.length ? (
                             `read-locked by ${m.readers.length} reader${m.readers.length > 1 ? 's' : ''}`
@@ -152,12 +169,12 @@ function ProgramViz(props: ConcurrencyVizProps) {
                       </div>
                       <div className="flex flex-wrap items-center gap-2 pl-1">
                         <span className="text-ink-3">readers holding (RLock):</span>
-                        {m.readers.length ? m.readers.map((id) => <GChip key={id} id={id} strong />) : <span className="text-ink-3">none</span>}
+                        {m.readers.length ? m.readers.map((id) => <GChip key={id} id={id} flip={`${m.name}:g${id}`} strong />) : <span className="text-ink-3">none</span>}
                       </div>
                       <div className="flex flex-wrap items-center gap-2 pl-1">
                         <span className="text-ink-3">waiting in Lock (writers):</span>
                         {m.waitW.length ? (
-                          m.waitW.map((id) => <GChip key={id} id={id} suffix={<span aria-hidden>⏸</span>} title={`G${id} blocked in Lock`} />)
+                          m.waitW.map((id) => <GChip key={id} id={id} flip={`${m.name}:g${id}`} suffix={<span aria-hidden>⏸</span>} title={`G${id} blocked in Lock`} />)
                         ) : (
                           <span className="text-ink-3">none</span>
                         )}
@@ -165,7 +182,7 @@ function ProgramViz(props: ConcurrencyVizProps) {
                       <div className="flex flex-wrap items-center gap-2 pl-1">
                         <span className="text-ink-3">waiting in RLock (readers):</span>
                         {m.waitR.length ? (
-                          m.waitR.map((id) => <GChip key={id} id={id} suffix={<span aria-hidden>⏸</span>} title={`G${id} blocked in RLock`} />)
+                          m.waitR.map((id) => <GChip key={id} id={id} flip={`${m.name}:g${id}`} suffix={<span aria-hidden>⏸</span>} title={`G${id} blocked in RLock`} />)
                         ) : (
                           <span className="text-ink-3">none</span>
                         )}
@@ -179,16 +196,22 @@ function ProgramViz(props: ConcurrencyVizProps) {
                     <div key={w.name} className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="rounded-md border-2 border-e-lock px-1.5 py-0.5 font-mono text-e-lock">
                         <span className="font-semibold">{w.name}</span> counter{' '}
-                        <span className="text-sm font-bold text-ink">{w.n}</span>
+                        <AnimatedNumber value={w.n} className="text-sm font-bold text-ink" />
                       </span>
                       <span className="text-ink-3">Wait()-ing:</span>
-                      {w.waiters.length ? w.waiters.map((id) => <GChip key={id} id={id} suffix={<span aria-hidden>⏸</span>} />) : <span className="text-ink-3">none</span>}
+                      {w.waiters.length ? w.waiters.map((id) => <GChip key={id} id={id} flip={`${w.name}:g${id}`} suffix={<span aria-hidden>⏸</span>} />) : <span className="text-ink-3">none</span>}
                     </div>
                   ))}
+                  </div>
                   {snap.vars.map((v) => (
                     <div key={v.name} className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="font-mono text-ink-2">var {v.name}</span>
-                      <ValChip v={v.val} />
+                      <span
+                        key={String(v.val)}
+                        className={cx('inline-flex rounded-md', prev && prev.vars.find((x) => x.name === v.name)?.val !== v.val && 'motion-flash')}
+                      >
+                        <ValChip v={v.val} />
+                      </span>
                       {v.lastBy && <span className="text-ink-3">last written by G{v.lastBy}</span>}
                       {snap.gs
                         .filter((g) => g.env.tmp !== undefined && g.status !== 'done')

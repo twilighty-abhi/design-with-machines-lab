@@ -725,4 +725,31 @@ func TestPoolSize(t *testing.T) {
     { title: 'pgxpool package', url: 'https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool', kind: 'package' },
     { title: 'HikariCP: About Pool Sizing', url: 'https://github.com/brettwooldridge/HikariCP/wiki/About-Pool-Sizing', kind: 'blog' },
   ],
+  thinking: {
+    model: 'Database connections are a few checkout lanes, and the pool is the queue in front of them. More lanes than the database has cores does not ring people up faster; it just makes the cashiers fight. Size the lanes by rate times hold time, and let the rest wait in line with a deadline.',
+    questions: [
+      'How many queries per second, and how long does each hold a connection?',
+      'How many instances run, and does the sum of their pools fit under `max_connections` with room for admin and migrations?',
+      'What is each request doing while it holds a connection: only SQL, or HTTP calls too?',
+      'How long do requests wait for a connection, and does the wait respect the request context?',
+      'Is there a pooler (PgBouncer) in between, and which session features does it break?',
+    ],
+    approach: [
+      'Apply Little\'s law: connections needed is roughly queries per second times average hold time, plus headroom.',
+      'Cap active connections near what the database can run in parallel, and divide that budget across instances.',
+      'Set `SetMaxOpenConns`, `SetMaxIdleConns`, `SetConnMaxLifetime` and `SetConnMaxIdleTime` explicitly on one shared `*sql.DB`.',
+      'Export `DB.Stats()` and alert on `WaitCount` and `WaitDuration` growing.',
+      'Shorten hold time first: no network calls inside transactions, always close rows.',
+    ],
+    rulesOfThumb: [
+      'A small pool with a short wait often beats a large pool that overloads the database.',
+      'Create one `*sql.DB` per database for the life of the process; it is the pool.',
+      'Always pass the request context to queries so waiting for a connection respects the deadline.',
+      'Behind PgBouncer in transaction mode, avoid session state such as `SET`, `LISTEN` and session advisory locks.',
+    ],
+    misconceptions: [
+      { myth: 'If requests are waiting for connections, raise the pool size.', reality: 'If the database is the bottleneck, more connections add contention and make every query slower; shorten hold times or reduce load.' },
+    ],
+    models: ['everything-is-a-queue', 'estimate-first', 'one-owner-per-resource'],
+  },
 }

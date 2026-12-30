@@ -7,6 +7,7 @@
 import { useMemo, useState } from 'react'
 import type { StreamWindowsVizProps } from '../../types/viz.ts'
 import { StepControls, VizFrame, useReducedMotion, useStepper } from '../kit.tsx'
+import { MotionSvg } from '../motion.tsx'
 import { DEFAULT_EVENTS, simulateWindows, winLabel, type EventFate, type WinState } from './windows.ts'
 import { Assumptions, Note, Range, Seg, cx } from './ui.tsx'
 
@@ -94,7 +95,7 @@ export default function WindowsViz(props: StreamWindowsVizProps) {
   )
 }
 
-function Axis({ cur, order, span, size, reduced }: { cur: ReturnType<typeof simulateWindows>[number]; order: { id: string; eventTime: number; arrival: number; i: number }[]; span: number; size: number; reduced: boolean }) {
+function Axis({ cur, order, span, size }: { cur: ReturnType<typeof simulateWindows>[number]; order: { id: string; eventTime: number; arrival: number; i: number }[]; span: number; size: number; reduced: boolean }) {
   const W = 640
   const L = 20
   const x = (t: number) => L + (t / span) * (W - 2 * L)
@@ -122,6 +123,7 @@ function Axis({ cur, order, span, size, reduced }: { cur: ReturnType<typeof simu
         return (
           <g key={w.start}>
             <rect
+              className="motion-paint"
               x={x(w.start) + 1}
               y={y}
               width={Math.max(2, x(w.end) - x(w.start) - 2)}
@@ -156,7 +158,7 @@ function Axis({ cur, order, span, size, reduced }: { cur: ReturnType<typeof simu
         const now = cur.ev === e.i
         return (
           <g key={e.id}>
-            <circle cx={x(e.eventTime)} cy={cy} r={now ? 6 : 4.5} fill={fate ? FATE_COLOR[fate] : 'none'} stroke={fate ? 'var(--surface)' : 'var(--ink-3)'} strokeDasharray={fate ? undefined : '2 2'} strokeWidth={now ? 2 : 1} />
+            <MotionSvg as="circle" className={now ? 'motion-paint motion-pop' : 'motion-paint'} duration={220} cx={x(e.eventTime)} cy={cy} r={now ? 6 : 4.5} fill={fate ? FATE_COLOR[fate] : 'none'} stroke={fate ? 'var(--surface)' : 'var(--ink-3)'} strokeDasharray={fate ? undefined : '2 2'} strokeWidth={now ? 2 : 1} />
             {fate === 'dropped' && (
               <text x={x(e.eventTime)} y={cy + 3.5} textAnchor="middle" fontSize="9" fill="var(--surface)" fontWeight="700">
                 ✕
@@ -171,11 +173,12 @@ function Axis({ cur, order, span, size, reduced }: { cur: ReturnType<typeof simu
         )
       })}
       {wmX !== null && (
-        <g style={{ transition: reduced ? undefined : 'transform 300ms' }}>
-          <line x1={wmX} x2={wmX} y1={bandTop - 6} y2={evY + 6} stroke="var(--accent)" strokeWidth="2" strokeDasharray="5 3" />
-          <text x={Math.min(wmX + 4, W - 90)} y={evY + 18} fontSize="10" fill="var(--accent)" fontWeight="600">
+        <g>
+          {/* The watermark glides forward as event time advances (instant under reduced motion). */}
+          <MotionSvg as="line" x1={wmX} x2={wmX} y1={bandTop - 6} y2={evY + 6} stroke="var(--accent)" strokeWidth="2" strokeDasharray="5 3" />
+          <MotionSvg as="text" x={Math.min(wmX + 4, W - 90)} y={evY + 18} fontSize="10" fill="var(--accent)" fontWeight="600">
             watermark {wm === Infinity ? '+∞' : wm}
-          </text>
+          </MotionSvg>
         </g>
       )}
     </svg>
@@ -201,7 +204,7 @@ function Results({ windows, fired, updated }: { windows: WinState[]; fired: numb
           {windows.map((w) => {
             const hot = fired.includes(w.start) || updated.includes(w.start)
             return (
-              <tr key={w.start} className={cx('border-t border-line', hot && 'bg-accent-soft')}>
+              <tr key={w.start} className={cx('border-t border-line transition-colors duration-300', hot && 'bg-accent-soft')}>
                 <td className="px-2 py-0.5">{winLabel(w)}</td>
                 <td className="px-2 py-0.5">{w.status === 'open' ? '○ open' : w.status === 'fired' ? '✓ fired (accepting late)' : '■ final'}{hot ? (updated.includes(w.start) ? ' · updated now' : ' · fired now') : ''}</td>
                 <td className="px-2 py-0.5">{w.count}</td>

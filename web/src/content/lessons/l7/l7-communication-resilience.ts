@@ -500,4 +500,39 @@ func TestHalfOpen(t *testing.T) {
     { title: 'Google SRE book: Handling Overload (retry budgets)', url: 'https://sre.google/sre-book/handling-overload/', kind: 'book' },
     { title: 'gRPC: Retry', url: 'https://grpc.io/docs/guides/retry/', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'A dependency call borrows your resources (a goroutine, a connection, memory) for as long as the dependency holds on to it. Resilience means putting a limit on every loan: how long (timeout), how many at once (bulkhead), how many second tries (retry budget), and when to stop lending at all (circuit breaker).',
+    questions: [
+      'What is the longest this call may take, and does that fit inside the caller\'s own deadline?',
+      'How many of these calls can be in flight at once before they starve everything else?',
+      'If the dependency starts failing, how much extra load do our retries add to it?',
+      'Which errors mean the dependency is unhealthy, and which mean our request was bad?',
+      'What does the caller get when we refuse to call: a cached value, a default, or a fast error?',
+    ],
+    approach: [
+      'Start from the end-user deadline and split it into per-call timeouts, leaving room for one retry.',
+      'Give each dependency its own client, connection pool and concurrency cap.',
+      'Allow retries only for idempotent calls, only within a budget, and with jittered backoff.',
+      'Feed only server-side failures and timeouts into the breaker, and test its transitions with a fake clock.',
+      'Simulate a dependency that becomes slow, not just down, and watch goroutines and memory.',
+    ],
+    rulesOfThumb: [
+      'No client without a timeout; `http.DefaultClient` has none.',
+      'Keep retries to roughly a tenth of normal traffic; more than that can turn a blip into an outage.',
+      'Slow is worse than down: a dependency that hangs consumes far more of you than one that refuses quickly.',
+      'Retry at one layer only; retries at every layer of a deep call stack multiply.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Retries make a client more reliable.',
+        reality: 'They help with brief, independent failures. During an overload they multiply traffic on the very service that is struggling, unless they are budgeted.',
+      },
+      {
+        myth: 'A circuit breaker fixes the failing dependency.',
+        reality: 'It protects the caller and gives the dependency room to recover. Callers still need a fallback while it is open.',
+      },
+    ],
+    models: ['what-if-it-fails', 'blast-radius', 'everything-is-a-queue'],
+  },
 }

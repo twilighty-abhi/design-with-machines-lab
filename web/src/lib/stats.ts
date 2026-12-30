@@ -2,6 +2,7 @@
  * Derived learning statistics. Pure functions of the persisted progress state,
  * so nothing here can drift from the underlying facts.
  */
+import { STATIC_SITE } from './site.ts'
 import { challengeIds, levels, projectIndex } from '../content/catalog.ts'
 import type { LessonSummary, SkillId, TrackId } from '../types/content.ts'
 import { dayKey, type LessonProgress, useProgress } from '../store/progress.ts'
@@ -19,12 +20,12 @@ export function quizScore(lesson: Pick<LessonSummary, 'quizCount'>, lp?: LessonP
   return { answered: recs.length, firstTry, total: n, score: firstTry / n }
 }
 
-/** Completion rule: every quiz question answered and at least one exercise passed. */
+/** Completion rule: every quiz question answered and at least one exercise passed (quiz only on the website, which cannot grade code). */
 export function completionState(lesson: Pick<LessonSummary, 'quizCount' | 'exerciseIds'>, lp?: LessonProgress) {
   const q = quizScore(lesson, lp)
   const quizDone = q.answered >= q.total
   const exercisePassed = lesson.exerciseIds.some((e) => lp?.exercises[e]?.passed)
-  return { quizDone, exercisePassed, eligible: quizDone && exercisePassed, quiz: q }
+  return { quizDone, exercisePassed, eligible: quizDone && (STATIC_SITE || exercisePassed), quiz: q }
 }
 
 export function xpOf(s: P) {

@@ -551,4 +551,40 @@ func TestTry(t *testing.T) {
     { title: 'The Go Memory Model: Channel communication', url: 'https://go.dev/ref/mem#chan', kind: 'spec' },
     { title: 'Share Memory By Communicating (Go blog)', url: 'https://go.dev/blog/codelab-share', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'A channel is a lock, a ring buffer and two lines of parked goroutines. Every send asks the same questions in order (is it closed? is a receiver already waiting? is there room in the buffer?), and the first yes decides whether it panics, hands off directly, buffers or blocks.',
+    questions: [
+      'Who closes this channel, and is it certain nobody sends after that?',
+      'If the receiver is slow, where do senders wait, and what limits that wait?',
+      'Is the channel handing off ownership of work, or am I using it as a lock or a counter?',
+      'What does the buffer size stand for: a burst I can name, or a hope that the consumer catches up?',
+      'Does every blocked goroutine have a way out: a close, a cancelled context, a timeout?',
+    ],
+    approach: [
+      'Run the send and receive decision order in your head for each channel operation in the code.',
+      'Name the single owner that closes each channel, usually the sending side or a coordinator.',
+      'For each blocking operation, find the event that unblocks it; add a `ctx.Done()` case if none is guaranteed.',
+      'Size buffers from an estimated burst, and treat a buffer that is always full as a slow-consumer signal.',
+      'If profiles show time in channel sends, receives or their lock, consider a mutex, an atomic or batching.',
+    ],
+    rulesOfThumb: [
+      'The sender closes; a receiver never closes a channel it does not own.',
+      'Start unbuffered or with a buffer of 1; any larger number needs a reason you can state.',
+      'A buffer absorbs bursts but cannot fix a consumer that is slower on average; it only delays the backpressure.',
+      'Each channel operation takes a lock, so batch items when throughput matters.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Channels are lock-free.',
+        reality:
+          'Any send or receive that makes progress takes the channel lock; only some failing non-blocking operations return without it.',
+      },
+      {
+        myth: 'Values always pass through the buffer.',
+        reality: 'When a receiver is already waiting, the runtime copies the value straight to it and the buffer is skipped.',
+      },
+    ],
+    models: ['share-by-communicating', 'one-owner-per-resource', 'everything-is-a-queue'],
+  },
 }

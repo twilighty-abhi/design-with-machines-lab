@@ -447,4 +447,39 @@ func TestZigZag(t *testing.T) {
     { title: 'Protocol Buffers: Go generated code guide', url: 'https://protobuf.dev/reference/go/go-generated/', kind: 'official' },
     { title: 'Package google.golang.org/protobuf/proto', url: 'https://pkg.go.dev/google.golang.org/protobuf/proto', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'On the wire a protobuf message is a list of (field number, value) pairs; names exist only in your code. So field numbers are the contract that must never change meaning, and zero values are usually not sent at all, which is why "unset" and "zero" look identical unless you ask for presence.',
+    questions: [
+      'Is this field number new, and has it ever been used before?',
+      'Must "not provided" be distinguishable from zero for this field?',
+      'Does the enum have an UNSPECIFIED zero value?',
+      'Will old readers and old writers cope with this change (unknown fields, missing fields)?',
+      'Is the value often negative or large, so that sint or fixed encoding would be smaller?',
+    ],
+    approach: [
+      'Number fields deliberately: 1 to 15 get one-byte tags, so give them to frequent fields, and never reuse numbers.',
+      'Start every enum with an UNSPECIFIED value at 0.',
+      'Mark a field `optional` when presence matters.',
+      'When you remove a field, reserve its number and name.',
+      'In Go, handle messages by pointer, compare them with proto.Equal and encode JSON with protojson.',
+    ],
+    rulesOfThumb: [
+      'Renaming a field is safe for the binary format; renumbering or changing its type is not.',
+      'Reserve deleted numbers and names so nobody can reuse them.',
+      'Read through the generated getters (`GetX`), which are safe on nil messages.',
+      'Never copy messages by value; generated structs carry internal state.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Renaming a field breaks compatibility.',
+        reality: 'The binary encoding uses numbers only, so renames are wire-safe; the JSON mapping, which uses names, is the exception.',
+      },
+      {
+        myth: 'A zero in a proto3 field means the sender set it to zero.',
+        reality: 'Scalars without `optional` have no presence; zero and unset are encoded the same way, as nothing.',
+      },
+    ],
+    models: ['data-outlives-code', 'boundaries-and-contracts', 'invariants-first'],
+  },
 }

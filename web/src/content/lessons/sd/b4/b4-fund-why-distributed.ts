@@ -365,4 +365,31 @@ func TestPathAvailability(t *testing.T) {
     { title: 'Dynamo: Amazon\'s Highly Available Key-value Store (SOSP 2007)', url: 'https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf', kind: 'spec' },
     { title: 'Designing Data-Intensive Applications (Kleppmann), chapter 8', url: 'https://dataintensive.net/', kind: 'book' },
   ],
+  thinking: {
+    model: 'Splitting a program across machines turns every function call into a letter sent through an unreliable post office. You only pay that price for three things you cannot get on one machine: more capacity, survival when a machine dies, or being near users far away.',
+    questions: [
+      'Which of scale, availability or locality do we actually need, backed by numbers?',
+      'Could a bigger single machine, or a single machine plus a replica, do the job?',
+      'For each remote call, what happens if it is slow, lost or answered twice?',
+      'Do the "redundant" replicas share a power supply, rack, zone or deploy?',
+      'How many backends does one user request fan out to, and what is the slowest one\'s tail?',
+    ],
+    approach: [
+      'State the requirement that forces distribution, with a number (requests per second, allowed downtime, latency from a region).',
+      'Distribute only the piece that needs it and keep the rest local.',
+      'Walk the eight fallacies against each new network hop and write the handling for each: timeouts, retries, auth, versioning.',
+      'Compute availability: multiply serial dependencies, combine independent replicas, and check independence is real.',
+      'Estimate tail latency under fan-out and add hedging, timeouts or fewer hops where it dominates.',
+    ],
+    rulesOfThumb: [
+      'A monolith on a big machine with a standby handles far more load than most teams expect.',
+      'Every serial dependency lowers availability; two 99.9% services in series give roughly 99.8%.',
+      'Replicas only help if they fail independently.',
+      'With fan-out to 100 backends, a 1-in-100 slow call affects most requests.',
+    ],
+    misconceptions: [
+      { myth: 'Microservices make a system more available.', reality: 'More services in the request path multiply failure points; availability improves only with redundancy and isolation designed in.' },
+    ],
+    models: ['first-principles-physics', 'tails-not-averages', 'simplest-thing-then-evolve'],
+  },
 }

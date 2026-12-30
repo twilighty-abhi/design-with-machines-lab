@@ -355,4 +355,31 @@ func main() {
 		{ title: 'A Tour of Go: Flow control', url: 'https://go.dev/tour/flowcontrol/1', kind: 'tutorial' },
 		{ title: 'Go by Example: If/Else', url: 'https://gobyexample.com/if-else', kind: 'tutorial' },
 	],
+  thinking: {
+    model: 'An `if` with an init statement is a tiny room: whatever you declare in the init lives only in that room and its `else` branches. Use the room for values you need only to decide, and keep the main path of the function flush left.',
+    questions: [
+      'Is the condition a real `bool` comparison?',
+      'Is this variable needed after the `if`, or only to make the decision?',
+      'Which branch is the normal path, and which are the exceptions?',
+      'Could an early `return` remove an `else` and a level of nesting?',
+    ],
+    approach: [
+      'Find the happy path and keep it at the lowest indentation.',
+      'Handle errors and edge cases first with early returns.',
+      'Use `if v, err := f(); err != nil` only when `v` is not needed after the `if`.',
+      'Read the final code top to bottom: each `if` should exit or fall through, rarely both.',
+    ],
+    rulesOfThumb: [
+      'Prefer early return over `else` after a branch that returns.',
+      'If you need the value later, declare it before the `if` instead of inside the init.',
+      'More than three `else if` arms on one value usually reads better as a tagless `switch`.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The compiler knows an if/else chain covers every case, so a final return is optional.',
+        reality: 'The compiler does not reason about conditions: `if x > 0 { return 1 } else if x <= 0 { return 2 }` still needs a return after it. Only a chain ending in a plain `else`, with every branch returning, counts as terminating.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'errors-are-values'],
+  },
 }

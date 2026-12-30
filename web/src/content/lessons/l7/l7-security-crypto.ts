@@ -386,4 +386,38 @@ func TestRejects(t *testing.T) {
     { title: 'Go blog: Go Cryptography Security Audit', url: 'https://go.dev/blog/tob-crypto-audit', kind: 'blog' },
     { title: 'Go FIPS 140-3 Compliance', url: 'https://go.dev/doc/security/fips140', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'In application code, cryptography fails at the seams, not in the maths. Assume the algorithms are sound and audit the places your code touches them: where randomness comes from, how secrets are compared, which kind of hash protects which kind of secret, and which TLS setting someone changed.',
+    questions: [
+      'Does every token, key and nonce come from `crypto/rand`?',
+      'Are secrets and MACs compared in constant time?',
+      'Does this data need integrity under a key (HMAC), or only a fingerprint (a plain hash)?',
+      'Is this credential low-entropy (a password, needs a slow hash) or high-entropy random (an API key, a fast hash is fine)?',
+      'Has anything in `tls.Config` been changed from the defaults, and why?',
+    ],
+    approach: [
+      'Grep for `math/rand`, `==` on secrets, MD5 or SHA-1 used for security, and `InsecureSkipVerify`.',
+      'Generate tokens with `crypto/rand` (`rand.Text` for strings).',
+      'Compare every secret with `hmac.Equal` or `subtle.ConstantTimeCompare`.',
+      'Store passwords with bcrypt, argon2id or PBKDF2, and random API keys as SHA-256.',
+      'Leave `tls.Config` at its defaults, and trust internal CAs through `RootCAs`.',
+    ],
+    rulesOfThumb: [
+      'If you are choosing a cipher mode or padding by hand, stop and look for a higher-level API.',
+      'Verifying an HMAC webhook signature means comparing two MACs, so the comparison must be constant time.',
+      'Never ship `InsecureSkipVerify` outside a test; fix the trust store instead.',
+    ],
+    misconceptions: [
+      {
+        myth: 'SHA-256 is a secure way to store passwords.',
+        reality: 'It is fast by design, so leaked hashes can be guessed by the billions per second on cheap hardware. Passwords need slow, salted hashes.',
+      },
+      {
+        myth: '`math/rand` is random enough for tokens.',
+        reality: 'Its generators are not designed to resist prediction; someone who sees enough output can predict what comes next. Secrets need a cryptographic source.',
+      },
+    ],
+    models: ['think-like-an-attacker'],
+  },
 }

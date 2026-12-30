@@ -244,3 +244,42 @@ kbd {
 .dark .tok-num { color: #f0b26a; }
 .dark .tok-fn { color: #86b4f7; }
 .dark .tok-type { color: #6fd0e6; }
+
+/* motion — shared animation classes for visualizations (viz/motion.tsx).
+   All of these collapse to instant through the reduced-motion rules above. */
+@keyframes motion-step-in {
+  from { opacity: 0.35; transform: translateX(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes motion-step-back {
+  from { opacity: 0.35; transform: translateX(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes motion-pop {
+  0% { opacity: 0; transform: scale(0.85); }
+  70% { opacity: 1; transform: scale(1.03); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes motion-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+  100% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+@keyframes motion-flash {
+  0% { background-color: color-mix(in srgb, var(--accent) 22%, transparent); }
+  100% { background-color: transparent; }
+}
+.motion-step-in { animation: motion-step-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.motion-step-back { animation: motion-step-back 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.motion-pop { animation: motion-pop 320ms cubic-bezier(0.22, 1, 0.36, 1) both; transform-box: fill-box; transform-origin: center; }
+.motion-pulse { animation: motion-pulse 700ms ease-out 1; }
+.motion-flash { animation: motion-flash 900ms ease-out 1; }
+.motion-progress-fill { transition: width 380ms cubic-bezier(0.65, 0, 0.35, 1); }
+/* Smooth fills for HTML bars (load, queue depth, utilisation). */
+.motion-bar { transition: width 420ms cubic-bezier(0.65, 0, 0.35, 1), height 420ms cubic-bezier(0.65, 0, 0.35, 1), background-color 300ms; }
+/* SVG paint changes (state colours) glide instead of snapping. */
+.motion-paint { transition: fill 300ms, stroke 300ms, opacity 300ms, stroke-width 200ms; }
+/* Moving wire: a dash pattern that crawls along an active edge (direction of flow). */
+@keyframes motion-dash { to { stroke-dashoffset: -24; } }
+.motion-wire { stroke-dasharray: 8 4; animation: motion-dash 900ms linear infinite; }
+.reduce-motion .motion-wire { animation: none; }
+@media (prefers-reduced-motion: reduce) { .motion-wire { animation: none; } }

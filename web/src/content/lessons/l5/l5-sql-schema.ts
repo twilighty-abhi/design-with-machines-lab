@@ -492,4 +492,39 @@ func TestForeignKeyAndCascade(t *testing.T) {
     { title: 'Use The Index, Luke: a guide to SQL indexing', url: 'https://use-the-index-luke.com/', kind: 'book' },
   ],
   glossary: ['errors-as', 'sentinel-error', 'sd-normalization', 'sd-b-tree', 'sql-null'],
+  thinking: {
+    model:
+      'The schema is the only rule every writer must obey: every service, script, migration and person with psql. Put an invariant into a constraint and the database enforces it on every statement, under every race, forever.',
+    questions: [
+      'What must always be true about this data, regardless of which code writes it?',
+      'Can this column ever legitimately be unknown, or should it be NOT NULL?',
+      'What should happen to children when a parent row is deleted?',
+      'Which queries will run against this table most often, and which index serves each?',
+      'How will a constraint violation surface in Go, and what should the user see?',
+    ],
+    approach: [
+      'List the invariants in plain words (unique email, positive quantity, order belongs to a user).',
+      'Turn each into a constraint: NOT NULL, UNIQUE, CHECK, FOREIGN KEY with an explicit ON DELETE.',
+      'Choose exact types (integer cents or numeric for money, timestamptz for times).',
+      'Write down the top queries and add indexes for them, including foreign-key columns.',
+      'Map SQLSTATE 23xxx codes and constraint names to domain errors in the repository.',
+    ],
+    rulesOfThumb: [
+      'NOT NULL by default; allow NULL only when unknown is a real state.',
+      'Never check-then-insert for uniqueness; let the unique constraint decide and handle the error.',
+      'Index from real queries, not from guesses; every index slows writes.',
+      'Name constraints yourself so error mapping does not depend on generated names.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Application validation makes database constraints redundant.',
+        reality: 'Validation runs in one codebase and loses races; constraints hold for every writer even under concurrency.',
+      },
+      {
+        myth: 'Foreign keys are indexed automatically.',
+        reality: 'PostgreSQL indexes primary keys and unique constraints, not the referencing column of a foreign key.',
+      },
+    ],
+    models: ['invariants-first', 'data-outlives-code', 'read-write-ratio'],
+  },
 }

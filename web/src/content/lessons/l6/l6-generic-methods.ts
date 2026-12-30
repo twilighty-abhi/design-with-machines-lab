@@ -531,4 +531,36 @@ func TestGroupBy(t *testing.T) {
     { title: 'Language spec: Type inference', url: 'https://go.dev/ref/spec#Type_inference', kind: 'spec' },
     { title: 'Package math/rand/v2: Rand.N', url: 'https://pkg.go.dev/math/rand/v2#Rand.N', kind: 'package' },
   ],
+  thinking: {
+    model:
+      "A generic method is a generic function moved into a type's namespace so calls chain left to right. It is resolved at compile time and never takes part in interface dispatch, so the deciding question is: do I want nicer call sites, or a contract callers can swap at run time?",
+    questions: [
+      'Does this operation belong to the type, and will callers chain it with others?',
+      'Do I need run-time polymorphism (an interface) or only compile-time reuse?',
+      'Can the new type parameter be inferred from the arguments, or will every caller have to write it?',
+      'Which Go version do the modules importing this package target?',
+    ],
+    approach: [
+      'Write the call site you want first (`s.Map(f).Filter(g)`) and check that it reads better than package functions.',
+      'Check whether any interface needs this method; a generic method cannot satisfy one, so keep a fixed signature or a function there.',
+      'Place the new type parameter where an argument can infer it; if it appears only in the result, plan for explicit instantiation.',
+      'Confirm go.mod says go 1.27 or later before publishing.',
+    ],
+    rulesOfThumb: [
+      'Use a method when the operation reads naturally on one value; keep a package function when two values have equal rank, as in `Zip(a, b)`.',
+      'Wanting a generic method inside an interface usually means you want a concrete method on the interface or a generic function beside it.',
+      'Libraries that support older Go should keep package-level generic functions, since the method form forces a toolchain upgrade on users.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Generic methods add a new kind of dynamic polymorphism.',
+        reality: 'They are instantiated statically; they cannot appear in interfaces or implement interface methods.',
+      },
+      {
+        myth: 'Type arguments are always inferred.',
+        reality: 'Inference works from arguments, not results; a type parameter used only in the result must be written out.',
+      },
+    ],
+    models: ['small-interfaces', 'name-the-tradeoff', 'boundaries-and-contracts'],
+  },
 }

@@ -118,3 +118,24 @@ Architecture and product decisions, newest last. Each entry: context → decisio
   costs ~3× the RSS of its heap, so a 768 MiB cap leaves ~240 MiB of heap (measured). `GORACE=atexit_sleep_ms=0`
   removes the race runtime's 1 s exit sleep. Course content can mark examples and test exercises with `race`
   (and examples with `expectRace`), and `verify-content` builds those with `-race`.
+
+## D-020 The public website is a static build without the runner
+- **Decision**: GitHub Pages serves a separate build (`npm run build:pages`, `STATIC_SITE` in `web/src/lib/site.ts`).
+  It never calls `/api`; Run and Check become links to the install steps, solutions are not gated behind an attempt,
+  and a lesson completes on its quiz alone. `404.html` is a copy of `index.html`, so deep links load the app.
+- **Why**: Pages cannot run a server, and the sandbox is not meant to be exposed to the internet (SECURITY.md).
+- **Consequences**: deep links return HTTP 404 with a working page. Use `<Link>` or `withBase()` for in-app links,
+  since the site lives under `/go-academy/`. Progress on the website and in a local install is separate.
+
+## D-021 Renamed to Design with Machines Lab
+- **Context**: the project started as a Go course, but it now spans three tracks (Go, system design, production
+  engineering) and a new Stories section of step-through animated system stories. "Go Academy" no longer described it.
+- **Decision** (requested by the user, 2026-12-30): the product is **Design with Machines Lab** ("DwM Lab" only where
+  space is very tight). The GitHub repository is now `twilighty-abhi/design-with-machines-lab`, so the Pages site
+  moves to `/design-with-machines-lab/` (supersedes the base path in D-020). Older entries keep the old name.
+- **Consequences**: browser storage keys moved from the `go-academy:` prefix to `dwm-lab:`. `lib/storageKeys.ts`
+  copies a learner's old progress and reading preferences to the new key once, and the pre-paint script in
+  `index.html` reads either. Still on the old prefix, on purpose: the architecture lab's saved designs
+  (`labs/arch/io.tsx`, internal keys) and the AppArmor profile `go-academy-bwrap`, which is installed on existing
+  machines and must keep its name for the documented undo command. The Go module stays `golearn` and the spec
+  file names stay as they are. Old GitHub URLs redirect to the renamed repository; the old Pages URL does not.

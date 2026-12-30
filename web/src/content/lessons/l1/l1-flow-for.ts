@@ -349,4 +349,31 @@ func TestDigitSum(t *testing.T) {
 		{ title: 'Fixing For Loops in Go 1.22', url: 'https://go.dev/blog/loopvar-preview', kind: 'blog', note: 'Why per-iteration loop variables were introduced.' },
 		{ title: 'Go by Example: For', url: 'https://gobyexample.com/for', kind: 'tutorial' },
 	],
+  thinking: {
+    model: 'Every loop is three answers: where do I start, when do I stop, how do I move forward. Go\'s single `for` keyword just lets you leave out the answers you do not need. If you cannot name the step that brings you closer to stopping, the loop may never end.',
+    questions: [
+      'What is the loop variable\'s start value, stop condition and step?',
+      'Does every iteration make progress toward the stop condition?',
+      'What is the state just before the loop and just after it ends?',
+      'Which loop does each `break` and `continue` apply to, especially inside a `switch` or `select`?',
+    ],
+    approach: [
+      'Write the stop condition first, then the step that moves toward it.',
+      'Trace the first two iterations and the last one by hand.',
+      'Check the off-by-one edges: empty input, one element, the final index.',
+      'Use a label when you need to break or continue an outer loop.',
+    ],
+    rulesOfThumb: [
+      'Prefer `range` for collections and plain counting; use the three-clause form when the step is unusual.',
+      'An infinite `for {}` must have a clear exit (`return`, `break`, a context cancel).',
+      'Keep loop bodies short; extract a function when the body needs its own name.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Go has no while loop.',
+        reality: '`for cond { }` is Go\'s while loop; it just uses the same keyword.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'invariants-first'],
+  },
 }

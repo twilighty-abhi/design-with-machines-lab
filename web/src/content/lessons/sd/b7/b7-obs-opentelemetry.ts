@@ -982,4 +982,39 @@ if err := charge(ctx); err != nil {
     { title: 'W3C Trace Context', url: 'https://www.w3.org/TR/trace-context/', kind: 'spec' },
     { title: 'Go: package go.opentelemetry.io/otel', url: 'https://pkg.go.dev/go.opentelemetry.io/otel', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'Instrumentation is a set of breadcrumbs that only helps if every crumb carries the same trail marker. In Go that marker is the context.Context; pass it everywhere, and let main decide where the crumbs are sent.',
+    questions: [
+      'Is the context passed through every function call and outgoing request on this path?',
+      'Does library code use only the OpenTelemetry API, leaving SDK setup to main?',
+      'Are span and metric names based on route patterns, not raw URLs with ids?',
+      'Are metric attributes bounded, so cardinality cannot explode?',
+      'Is the exporter flushed on shutdown, and is sampling decided deliberately?',
+    ],
+    approach: [
+      'In main, set up the resource, sampler, batch span processor and OTLP exporters, and shut them down on exit.',
+      'Instrument at boundaries first: incoming HTTP or gRPC, outgoing clients, database calls.',
+      'Name spans by operation (route template), set the span kind, and record errors with status.',
+      'Choose the instrument by shape: counter for totals, histogram for latencies, up-down counter for in-use values.',
+      'Send through a Collector with memory limits, batching and tail sampling, and verify traces end to end.',
+    ],
+    rulesOfThumb: [
+      'Every started span must end, usually with defer span.End().',
+      'If a function does I/O, it takes a context.Context as its first parameter.',
+      'Never put user ids or raw URLs in metric attributes.',
+      'Libraries depend on the API; only the application configures the SDK.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Adding the SDK to a library makes it observable.',
+        reality: "Libraries should use the API only; the application's SDK setup decides whether and where data goes.",
+      },
+      {
+        myth: 'Tracing every request is always best.',
+        reality: 'At scale it is expensive; sampling, especially tail sampling of errors and slow requests, keeps the useful traces.',
+      },
+    ],
+    models: ['follow-one-request', 'boundaries-and-contracts', 'measure-before-optimizing'],
+  },
 }

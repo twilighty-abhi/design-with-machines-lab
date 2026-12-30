@@ -303,4 +303,32 @@ TOTAL               21.25` },
     { title: 'Go Doc Comments', url: 'https://go.dev/doc/comment', kind: 'official' },
     { title: 'Effective Go: Printing', url: 'https://go.dev/doc/effective_go#printing', kind: 'official' },
   ],
+  thinking: {
+    model: '`fmt` is a grid: the prefix picks *where* text goes (stdout, a string, any `io.Writer`), the suffix picks *how* it is laid out (raw, spaced with a newline, or a format string). Pick a row and a column, and remember that a format string is a contract between the verbs and the arguments.',
+    questions: [
+      'Where should this text go: the terminal, a string, a file or `os.Stderr`?',
+      'Do I need precise layout (Printf) or just values (Println)?',
+      'Does every verb have a matching argument of a compatible type?',
+      'Could this format string ever come from user data?',
+    ],
+    approach: [
+      'Pick the destination first (none, `S`, `F`).',
+      'Pick the layout (Print, Println, Printf).',
+      'Start with `%v`; reach for `%+v`, `%#v` or `%T` when debugging an unknown value.',
+      'Run `go vet` to catch verb and argument mismatches before they become `%!d(...)` in your output.',
+    ],
+    rulesOfThumb: [
+      'Never pass data as the format string; use `Printf("%s", msg)` or `Print(msg)`.',
+      'Printf adds nothing you did not write, including the newline.',
+      'Write diagnostics to `os.Stderr` with `Fprintln` so they do not mix with program output.',
+      'Doc comments start with the name they document; `go doc` and pkg.go.dev rely on it.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A wrong format verb crashes the program or prints garbage memory.',
+        reality: 'fmt is type-aware: it prints a visible marker like `%!d(string=hi)` and keeps going.',
+      },
+    ],
+    models: ['predict-then-check', 'boundaries-and-contracts'],
+  },
 }

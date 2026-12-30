@@ -3,9 +3,10 @@
  * docs/DESIGN.md (replicas/storage = db, clients/producers = req, services =
  * func, locks = lock, queues = chan); every state is also spelled out in text.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Frame, LogEntry, NodeKind, NodeView, Op, Table } from './engine.ts'
 import type { ChartDef } from './content.ts'
+import { AnimatedNumber, DUR, Glide, PacketLayer, ease, tween, useReplayClass, type PacketLayerHandle } from '../../viz/motion.tsx'
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(' ')
@@ -79,9 +80,11 @@ const TONE_TEXT = { ok: 'text-ok', warn: 'text-warn', err: 'text-err', info: 'te
 const TONE_ICON = { ok: '✓', warn: '!', err: '✗', info: 'i' } as const
 
 export function Banner({ b }: { b: Frame['banner'] }) {
+  const ref = useReplayClass<HTMLParagraphElement>(b ? b.tone + b.text : '')
   if (!b) return null
   return (
     <p
+      ref={ref}
       className={cx(
         'flex items-start gap-2 rounded-md border px-3 py-2 text-sm',
         b.tone === 'err' ? 'border-err/40 bg-err/5' : b.tone === 'warn' ? 'border-warn/40 bg-warn/5' : b.tone === 'ok' ? 'border-ok/40 bg-ok/5' : 'border-line bg-surface-2/60',
@@ -152,8 +155,34 @@ export function NetworkView({
     return { x: a.x + ux * d + -uy * off, y: a.y + uy * d + ux * off }
   }
   const labelled = new Map(frame.edges.map((e) => [`${e.from}>${e.to}`, e.label]))
+  // Messages glide between ticks with a linear CSS transform transition as long as one tick,
+  // so a running simulation reads as continuous motion (compositor-driven, no per-frame render).
   const transition = reduced ? undefined : `transform ${Math.max(60, tickMs)}ms linear`
   const msgs = frame.msgs.slice(-40)
+
+  // When time moves forward by one tick: a delivered message ends in a small ring at its
+  // receiver, a lost one bursts red where it was dropped. (PacketLayer does nothing under
+  // reduced motion, off-screen or in a hidden tab.)
+  const fx = useRef<PacketLayerHandle>(null)
+  const prev = useRef<{ t: number; msgs: Frame['msgs'] } | null>(null)
+  const atRef = useRef(at)
+  atRef.current = at
+  useEffect(() => {
+    const before = prev.current
+    prev.current = { t: frame.t, msgs: frame.msgs }
+    const layer = fx.current
+    if (!before || !layer || frame.t !== before.t + 1) return
+    const live = new Set(frame.msgs.map((m) => m.id))
+    for (const m of before.msgs.slice(-40)) {
+      if (live.has(m.id) || m.doomed) continue
+      const p = atRef.current(m.from, m.to, 1)
+      layer.burst(p.x, p.y, 'var(--e-req)')
+    }
+    for (const d of frame.drops.slice(-10)) {
+      const p = atRef.current(d.from, d.to, d.p === 1 ? 0.92 : 0.5)
+      layer.burst(p.x, p.y, 'var(--err)')
+    }
+  }, [frame])
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full select-none" role="group" aria-label={`Network at tick ${frame.t}: ${frame.nodes.length} nodes, ${frame.msgs.length} messages in flight`}>
       <defs>
@@ -186,13 +215,16 @@ export function NetworkView({
               strokeWidth={cut ? 2 : 2.5}
               strokeDasharray={cut ? '6 6' : undefined}
               markerEnd={dirOnly ? 'url(#dist-arrow)' : undefined}
+              className="motion-paint"
             />
             {cut && (
               <g transform={`translate(${mx},${my})`}>
+                <g className="motion-pop">
                 <rect x={-22} y={-11} width={44} height={22} rx={4} fill="var(--surface)" stroke="var(--err)" />
                 <text textAnchor="middle" dy="5" fontSize="13" fill="var(--err)" fontWeight={700}>
                   ✕ cut
                 </text>
+                </g>
               </g>
             )}
             {!cut &&
@@ -216,9 +248,11 @@ export function NetworkView({
         const sel = selected === n.id
         const state = !n.up ? 'DOWN' : n.paused ? 'PAUSED' : ''
         return (
-          <g
+          <Glide
             key={n.id}
-            transform={`translate(${p.x},${p.y})`}
+            x={p.x}
+            y={p.y}
+            enterFrom={0.6}
             role="button"
             tabIndex={0}
             aria-label={`${n.name}: ${n.role ?? n.kind}${n.badge ? ', ' + n.badge : ''}${state ? ', ' + state : ''}. Select to show controls.`}
@@ -232,9 +266,10 @@ export function NetworkView({
             }}
             className="cursor-pointer outline-none [&:focus-visible>circle:first-child]:stroke-[var(--accent)]"
           >
-            <circle r={48} fill="transparent" stroke={sel ? 'var(--accent)' : 'transparent'} strokeWidth={3} strokeDasharray="5 4" />
-            <circle r={40} fill={!n.up ? 'url(#dist-hatch)' : 'var(--surface)'} stroke={color} strokeWidth={n.tone ? 5 : 3.5} strokeDasharray={!n.up ? '8 5' : n.paused ? '2 5' : undefined} />
-            {n.tone && <circle r={34} fill="none" stroke={n.tone === 'err' ? 'var(--err)' : n.tone === 'warn' ? 'var(--warn)' : 'var(--ok)'} strokeWidth={2} />}
+            <circle r={48} fill="transparent" stroke={sel ? 'var(--accent)' : 'transparent'} strokeWidth={3} strokeDasharray="5 4" className="motion-paint" />
+            <circle r={40} fill={!n.up ? 'url(#dist-hatch)' : 'var(--surface)'} stroke={color} strokeWidth={n.tone ? 5 : 3.5} strokeDasharray={!n.up ? '8 5' : n.paused ? '2 5' : undefined} className="motion-paint" />
+            {n.tone && <circle r={34} fill="none" stroke={n.tone === 'err' ? 'var(--err)' : n.tone === 'warn' ? 'var(--warn)' : 'var(--ok)'} strokeWidth={2} className="motion-paint" />}
+            <StatePulse sig={`${n.up}|${n.paused}|${n.role ?? ''}`} color={!n.up ? 'var(--err)' : n.paused ? 'var(--warn)' : n.role === 'Leader' ? 'var(--ok)' : color} />
             <text textAnchor="middle" dy={n.badge ? -3 : 6} fontSize={n.name.length <= 3 ? 22 : n.name.length <= 6 ? 16 : n.name.length <= 8 ? 14 : 11.5} fontWeight={700} fill="var(--ink)">
               {n.name.length > 12 ? n.name.slice(0, 11) + '…' : n.name}
             </text>
@@ -243,7 +278,7 @@ export function NetworkView({
                 {n.badge.length > 12 ? n.badge.slice(0, 11) + '…' : n.badge}
               </text>
             )}
-          </g>
+          </Glide>
         )
       })}
       {/* messages */}
@@ -251,6 +286,7 @@ export function NetworkView({
         const p = at(m.from, m.to, Math.min(1, Math.max(0, m.p)))
         return (
           <g key={m.id} style={{ transform: `translate(${p.x}px, ${p.y}px)`, transition }}>
+            <g className="motion-pop">
             <rect x={-9} y={-6} width={18} height={12} rx={2} fill={m.doomed ? 'var(--surface)' : 'var(--e-req)'} stroke="var(--e-req)" strokeWidth={1.5} strokeDasharray={m.doomed ? '3 2' : undefined} />
             <path d="M-9,-6 L0,1 L9,-6" fill="none" stroke={m.doomed ? 'var(--e-req)' : 'var(--surface)'} strokeWidth={1.2} />
             {(msgs.length <= 6 || (m.p > 0.2 && m.p < 0.8)) && (
@@ -258,6 +294,7 @@ export function NetworkView({
                 {m.label}
               </text>
             )}
+            </g>
           </g>
         )
       })}
@@ -266,7 +303,7 @@ export function NetworkView({
         const p = pos.get(n.id)!
         const state = !n.up ? '✕ DOWN' : n.paused ? '⏸ PAUSED' : ''
         return (
-          <g key={'lab' + n.id} transform={`translate(${p.x},${p.y})`} pointerEvents="none" aria-hidden>
+          <Glide key={'lab' + n.id} x={p.x} y={p.y} pointerEvents="none" aria-hidden>
             <text
               textAnchor="middle"
               y={64}
@@ -276,32 +313,59 @@ export function NetworkView({
               stroke="var(--surface)"
               strokeWidth={5}
               fill={state ? 'var(--err)' : n.role === 'Leader' ? 'var(--ok)' : n.role === 'Candidate' ? 'var(--warn)' : 'var(--ink-2)'}
+              className="motion-paint"
             >
               {state || (n.role ?? '')}
             </text>
             {frame.partitioned && !n.fixed && (
-              <text textAnchor="middle" y={-54} fontSize="13" fontWeight={700} fill="var(--ink-3)" paintOrder="stroke" stroke="var(--surface)" strokeWidth={4}>
+              <text textAnchor="middle" y={-54} fontSize="13" fontWeight={700} fill="var(--ink-3)" paintOrder="stroke" stroke="var(--surface)" strokeWidth={4} className="motion-pop">
                 side {SIDE[n.group] ?? n.group}
               </text>
             )}
-          </g>
+          </Glide>
         )
       })}
       {frame.drops.slice(-10).map((d, i) => {
         const p = at(d.from, d.to, d.p === 1 ? 0.92 : 0.5)
         return (
-          <g key={'drop' + i} transform={`translate(${p.x},${p.y})`}>
+          <g key={`drop${frame.t}-${i}`} transform={`translate(${p.x},${p.y})`}>
+            <g className="motion-pop">
             <text textAnchor="middle" dy="6" fontSize="20" fontWeight={700} fill="var(--err)">
               ✕
             </text>
             <text x={12} y={-8} fontSize="13" fill="var(--err)" paintOrder="stroke" stroke="var(--surface)" strokeWidth={4}>
               {d.type} {d.why}
             </text>
+            </g>
           </g>
         )
       })}
+      <PacketLayer ref={fx} routes={NO_ROUTES} />
     </svg>
   )
+}
+
+const NO_ROUTES: never[] = []
+
+/**
+ * A ring that expands and fades once from a node when its state changes (crash, pause,
+ * restart, new role), so the change is noticed. Nothing on first render; instant
+ * (invisible) under reduced motion — the state is always also written as text.
+ */
+function StatePulse({ sig, color }: { sig: string; color: string }) {
+  const ref = useRef<SVGCircleElement>(null)
+  const first = useRef(true)
+  useLayoutEffect(() => {
+    if (first.current) { first.current = false; return }
+    const el = ref.current
+    if (!el) return
+    return tween(0, 1, (_v, k) => {
+      const e = ease.outCubic(k)
+      el.setAttribute('r', String(40 + 22 * e))
+      el.setAttribute('opacity', String(k >= 1 ? 0 : 0.8 * (1 - k)))
+    }, { duration: DUR.slow, easing: ease.linear })
+  }, [sig])
+  return <circle ref={ref} r={40} fill="none" stroke={color} strokeWidth={3} opacity={0} pointerEvents="none" aria-hidden />
 }
 
 // ---------------------------------------------------------------------------
@@ -311,7 +375,7 @@ export function NodeCard({ n, selected, children }: { n: NodeView; selected: boo
   return (
     <div
       className={cx(
-        'min-w-0 rounded-md border-l-4 border bg-surface px-2 py-1.5 text-xs',
+        'min-w-0 rounded-md border-l-4 border bg-surface px-2 py-1.5 text-xs transition-[border-color,box-shadow] duration-300',
         selected ? 'border-accent ring-2 ring-accent/40' : 'border-line',
       )}
       style={{ borderLeftColor: KIND_COLOR[n.kind] }}
@@ -346,6 +410,8 @@ export function NodeCard({ n, selected, children }: { n: NodeView; selected: boo
 // Line chart over ticks
 // ---------------------------------------------------------------------------
 const DASH = [undefined, '7 4', '2 4', '10 3 2 3']
+/** Format intermediate values with the precision of the target (integers stay integers). */
+export const fmtLike = (target: number) => (Number.isInteger(target) ? (v: number) => String(Math.round(v)) : (v: number) => String(Math.round(v * 10) / 10))
 const SERIES_COLOR = ['var(--accent)', 'var(--e-req)', 'var(--e-db)', 'var(--e-func)']
 
 export function Chart({ def, frames, index }: { def: ChartDef; frames: Frame[]; index: number }) {
@@ -389,7 +455,7 @@ export function Chart({ def, frames, index }: { def: ChartDef; frames: Frame[]; 
             <svg width="22" height="8" aria-hidden>
               <line x1="0" y1="4" x2="22" y2="4" stroke={SERIES_COLOR[si % SERIES_COLOR.length]} strokeWidth="2" strokeDasharray={DASH[si % DASH.length]} />
             </svg>
-            {s.label} <span className="font-mono text-ink">{now.metrics[s.key] ?? 0}</span>
+            {s.label} <AnimatedNumber className="font-mono text-ink" value={now.metrics[s.key] ?? 0} duration={DUR.fast} format={fmtLike(now.metrics[s.key] ?? 0)} />
           </li>
         ))}
       </ul>
@@ -517,7 +583,7 @@ export function EventLog({ log, frame }: { log: LogEntry[]; frame: Frame }) {
     <ol ref={ref} className="max-h-64 space-y-0.5 overflow-auto font-mono text-[11px] leading-4" aria-label="Event log">
       {items.length === 0 && <li className="text-ink-3">(no events yet)</li>}
       {items.map((e, i) => (
-        <li key={frame.logLen - items.length + i} className={cx('flex gap-1.5 rounded px-1', e.t === frame.t ? 'bg-accent-soft text-ink' : e.level === 'err' ? 'text-err' : 'text-ink-2')}>
+        <li key={frame.logLen - items.length + i} className={cx('flex gap-1.5 rounded px-1 transition-colors duration-300', e.t === frame.t ? 'motion-step-in bg-accent-soft text-ink' : e.level === 'err' ? 'text-err' : 'text-ink-2')}>
           <span className="w-9 shrink-0 text-right text-ink-3">{e.t}</span>
           <span aria-hidden className={cx('w-3 shrink-0 text-center', LEVEL[e.level].cls)}>
             {LEVEL[e.level].i}

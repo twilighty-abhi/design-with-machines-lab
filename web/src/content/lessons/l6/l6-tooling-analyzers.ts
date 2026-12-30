@@ -535,4 +535,39 @@ func TestLintClean(t *testing.T) {
     { title: 'Command vet', url: 'https://pkg.go.dev/cmd/vet', kind: 'official' },
     { title: 'Package go/ast/inspector', url: 'https://pkg.go.dev/golang.org/x/tools/go/ast/inspector', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'An analyzer is one narrow inspector: it is handed a parsed, type-checked package, looks for one pattern, and reports positions with an optional fix. The framework does the rest (loading, running inside vet, gopls or tests), so the craft is choosing a precise rule with almost no false positives.',
+    questions: [
+      'What exact rule am I enforcing, and can I state it in one sentence?',
+      'Where could it misfire: generated code, tests, shadowed names, legitimate exceptions?',
+      'Does it need type information or cross-package facts, or is syntax enough?',
+      'Is a suggested fix always behavior-preserving, or should the analyzer only report?',
+      'Where will it run: CI through go vet -vettool, editors through gopls, or both?',
+    ],
+    approach: [
+      'Write analysistest testdata first: files with `// want` comments for hits and clean files for near misses.',
+      'Require inspect.Analyzer and filter by node type instead of walking every file yourself.',
+      'Resolve identifiers through `pass.TypesInfo`, then report with `pass.Reportf`.',
+      'Add a SuggestedFix only when the edit is mechanical and provably safe.',
+      'Run it over the whole repository and triage every finding before turning it on in CI.',
+    ],
+    rulesOfThumb: [
+      'A check that cries wolf gets disabled; prefer zero false positives to full coverage.',
+      'Skip generated files unless the rule is about the generator itself.',
+      'One analyzer, one rule; compose through Requires instead of growing a mega-check.',
+      'Reporting without a fix beats shipping a fix that might change behavior.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Writing a linter means building your own parser and package loader.',
+        reality: 'go/analysis hands you parsed, type-checked packages; the analyzer itself is often a few dozen lines.',
+      },
+      {
+        myth: 'Suggested fixes are applied automatically wherever the analyzer runs.',
+        reality: 'The driver decides: editors offer them as code actions, and command-line drivers apply them only when asked, for example with a -fix flag.',
+      },
+    ],
+    models: ['short-feedback-loops', 'boundaries-and-contracts', 'predict-then-check'],
+  },
 }

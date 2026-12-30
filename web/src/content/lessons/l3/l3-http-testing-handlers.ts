@@ -443,4 +443,33 @@ func TestCreateItemOverRealServer(t *testing.T) {
     { title: 'Go wiki: Table-driven tests', url: 'https://go.dev/wiki/TableDrivenTests', kind: 'official' },
   ],
   glossary: ['httptest', 'http-handler', 'servemux', 'test-double', 'net-http'],
+  thinking: {
+    model:
+      'A handler is just a function from a request to a written response, so you can feed it a fake request and inspect a fake writer with no network at all. Step up one level (through the router) to test routing, and up another (a real loopback server) only when the thing under test is a client.',
+    questions: [
+      'What am I really testing: handler logic, routing, or HTTP client behaviour?',
+      'Does the handler read `PathValue`, so the request must go through the mux?',
+      'Which dependencies does it reach for, and can I pass a fake through a small interface?',
+      'Am I asserting on what a client would see (`rec.Result()`), or on internal state?',
+    ],
+    approach: [
+      'Construct the handler with fakes for its dependencies.',
+      'Build requests with `httptest.NewRequest` and serve them through the real router into an `httptest.NewRecorder`.',
+      'Assert on `rec.Result()`: status, headers and the decoded body.',
+      'Turn it into a table over methods, paths and bodies, including the error cases.',
+      'Reach for `httptest.NewServer` only when the code under test makes HTTP calls or needs real connections.',
+    ],
+    rulesOfThumb: [
+      'Recorder for handlers; `NewServer` for clients.',
+      'If routing or `PathValue` matters, test through the mux, or you are testing a call path the server never uses.',
+      'Write `defer srv.Close()` on the line after `httptest.NewServer`.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Testing HTTP code needs a running server and a free port.',
+        reality: 'A `ResponseRecorder` runs the handler in-process in microseconds; a loopback server is only needed for client-side tests.',
+      },
+    ],
+    models: ['short-feedback-loops', 'small-interfaces', 'boundaries-and-contracts'],
+  },
 }

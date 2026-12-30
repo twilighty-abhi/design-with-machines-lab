@@ -336,4 +336,28 @@ func TestLeases(t *testing.T) {
     { title: 'Go Diagnostics', url: 'https://go.dev/doc/diagnostics', kind: 'official' },
     { title: 'Go blog: Profiling Go Programs', url: 'https://go.dev/blog/pprof', kind: 'blog' },
   ],
+  thinking: {
+    model: 'pprof is a query tool over a set of weighted stack samples. Every view (top, list, graph, flame graph) is the same data sliced differently, and focus, ignore, sample index and base are the WHERE clauses that make the answer readable.',
+    questions: [
+      'What does a sample\'s value mean in this profile (CPU time, bytes, objects, contention)?',
+      'Which sample index am I looking at, and is it the one for my question?',
+      'Is noise from unrelated code (runtime, logging, startup) hiding the part I care about?',
+      'Am I looking for what grew over time (-base) or what changed between two builds (-diff_base)?',
+    ],
+    approach: [
+      'Open the profile and start with top to see the shape, then the flame graph to see whole call paths.',
+      'Narrow with -focus on the request handler or package in question and -ignore for known noise.',
+      'Use list and peek to see the lines and callers around a hot spot.',
+      'For growth, subtract an earlier snapshot of the same process with -base; for regressions, compare two runs with -diff_base.',
+    ],
+    rulesOfThumb: [
+      'Wide flame graph boxes matter; tall narrow towers usually do not.',
+      'Serve the web UI on localhost only; profiles reveal function names and sometimes data shapes.',
+      'A custom profile (pprof.NewProfile) is the cheapest way to answer "who is holding this resource?" for your own resource types.',
+    ],
+    misconceptions: [
+      { myth: '-base and -diff_base do the same thing.', reality: '-base subtracts an earlier snapshot to show growth in one process; -diff_base compares two separate runs and shows both increases and decreases.' },
+    ],
+    models: ['find-the-bottleneck', 'measure-before-optimizing'],
+  },
 }

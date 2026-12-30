@@ -494,4 +494,31 @@ func TestUpdate(t *testing.T) {
     { title: 'sync/atomic.Pointer', url: 'https://pkg.go.dev/sync/atomic#Pointer', kind: 'package' },
     { title: 'Go Wiki: Use a sync.Mutex or a channel?', url: 'https://go.dev/wiki/MutexOrChannel', kind: 'official' },
   ],
+  thinking: {
+    model: 'Atomics keep one value consistent, never a relationship between values. The moment correctness depends on two fields agreeing, or on a check staying true until you act, you need a lock, or a single atomic pointer to an immutable bundle of those fields.',
+    questions: [
+      'What invariant spans more than one field?',
+      'Can another goroutine look in between two atomic updates?',
+      'Is there a check-then-act that must be a single step?',
+      'Is the data read constantly and changed rarely, so copy-on-write snapshots fit?',
+    ],
+    approach: [
+      'Write the invariant down in one sentence.',
+      'If it involves one value, an atomic may do; if it involves several, use a mutex.',
+      'For read-mostly config, build a new immutable struct and publish it with `atomic.Pointer[T].Store`.',
+      'Never mutate a struct after publishing it; build a fresh one for every change.',
+    ],
+    rulesOfThumb: [
+      'Two atomics updated one after the other can be seen half-updated.',
+      'Copy-on-write through `atomic.Pointer` suits rare writes and frequent reads; frequent writes churn memory.',
+      'When unsure, use a mutex: correct first, and usually fast enough.',
+    ],
+    misconceptions: [
+      {
+        myth: 'If every field is atomic, the struct is safe for concurrent use.',
+        reality: 'Each field is safe alone, but readers can see combinations that never existed together; consistency across fields needs a lock or one snapshot pointer.',
+      },
+    ],
+    models: ['invariants-first', 'name-the-tradeoff'],
+  },
 }

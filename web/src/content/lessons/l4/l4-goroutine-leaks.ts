@@ -520,4 +520,32 @@ func TestMergeStopsOnCancel(t *testing.T) {
     { title: 'Package net/http/pprof', url: 'https://pkg.go.dev/net/http/pprof', kind: 'package' },
     { title: 'Go Concurrency Patterns: Pipelines and cancellation', url: 'https://go.dev/blog/pipelines', kind: 'blog' },
   ],
+	thinking: {
+		model: 'Every `go` statement opens a tab that someone must close. A goroutine ends only when its function returns, so for each one ask: which event lets it return, and who guarantees that event happens, even on the error path and the timeout path?',
+		questions: [
+			'What is this goroutine blocked on right now: a send, a receive, a lock, or I/O?',
+			'If the caller gives up early (timeout, error, return), who is left waiting on the other end of that channel?',
+			'Which context does it watch, and does every blocking operation select on `ctx.Done()`?',
+			'Who closes the channel this goroutine ranges over, and on which code paths?',
+			'Is the goroutine count flat under steady load, or does it climb with every request?',
+		],
+		approach: [
+			'List every `go` statement on the path and write next to each the exact condition that makes it return.',
+			'Walk the unhappy paths (early return, timeout, panic recovery, cancelled context) and check each condition still happens.',
+			'For each channel operation that can block, make sure the other side is guaranteed to exist, or give the send a buffer or a `select` with `ctx.Done()`.',
+			'Confirm in production with a `runtime.NumGoroutine` metric and the goroutine profile, grouping stacks by the line they are parked on.',
+			'Lock the fix in with a test that checks the goroutine count returns to its baseline, or a `testing/synctest` bubble.',
+		],
+		rulesOfThumb: [
+			'If you cannot say in one sentence how a goroutine stops, it leaks; the exception is a deliberate process-lifetime goroutine, which should still stop on shutdown.',
+			'A result channel for a single worker gets a buffer of 1 so the worker can always deliver and exit, even if nobody is listening any more.',
+			'Thousands of goroutines parked on the same line in a profile is almost always a leak, not load.',
+			'Whoever starts a goroutine owns its shutdown; pass it a context and wait for it before returning.',
+		],
+		misconceptions: [
+			{ myth: 'The garbage collector cleans up goroutines that nobody references any more.', reality: 'A blocked goroutine is a GC root; it and everything it references stay in memory until the process exits.' },
+			{ myth: 'A timeout on the caller side stops the work.', reality: 'The timeout only stops the caller waiting. The worker keeps running, and keeps blocking, unless it watches the same context.' },
+		],
+		models: ['one-owner-per-resource', 'what-if-it-fails', 'run-it-in-your-head'],
+	},
 }

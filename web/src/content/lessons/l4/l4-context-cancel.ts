@@ -539,4 +539,31 @@ func TestWorkerStopsOnClose(t *testing.T) {
     { title: 'Go Concurrency Patterns: Context', url: 'https://go.dev/blog/context', kind: 'blog' },
     { title: 'Go Concurrency Patterns: Pipelines and cancellation', url: 'https://go.dev/blog/pipelines', kind: 'blog' },
   ],
+  thinking: {
+    model: 'Go cannot kill a goroutine from outside, so cancellation is a polite request: the context closes its Done channel, and the work must notice and stop itself. A context is only as good as the places that actually check it.',
+    questions: [
+      'Where does this work block, and does each blocking point watch `ctx.Done()`?',
+      'Who calls cancel, and is it deferred so it always runs?',
+      'Is ctx passed to every child call that accepts one, so cancellation flows down?',
+      'What does the caller do with `ctx.Err()` when the work stops early?',
+    ],
+    approach: [
+      'Take ctx as the first parameter and pass it to every call that accepts one.',
+      'Add a `case <-ctx.Done(): return ctx.Err()` to every select that might block, result sends included.',
+      'In long CPU loops, check `ctx.Err()` every so often.',
+      'Call `defer cancel()` right after every `WithCancel`.',
+    ],
+    rulesOfThumb: [
+      "Not calling cancel keeps the context's resources alive until the parent ends; vet's lostcancel check catches many cases.",
+      'Cancellation flows downward only: cancelling a child never touches its parent.',
+      'Pass contexts per call; do not store them in structs for later.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Calling cancel stops the goroutine.',
+        reality: 'It only closes Done; the goroutine stops when its own code next checks and returns.',
+      },
+    ],
+    models: ['what-if-it-fails', 'one-owner-per-resource'],
+  },
 }

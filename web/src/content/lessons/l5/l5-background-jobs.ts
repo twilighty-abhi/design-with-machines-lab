@@ -648,4 +648,34 @@ func TestReturnsFirstErrorWithoutLeaking(t *testing.T) {
     { title: 'PostgreSQL docs: The Locking Clause (SKIP LOCKED)', url: 'https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE', kind: 'official' },
     { title: 'River: a Postgres job queue for Go', url: 'https://riverqueue.com/docs', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'A background job is work whose owner is not the request. Before writing `go`, decide who owns it now: how long it may run, who retries it, who stops it at shutdown, and whether it survives a crash.',
+    questions: [
+      'Must this work survive a crash or a deploy, or is losing it acceptable?',
+      'What cancels it, given the request context dies when the response is sent?',
+      'What bounds how many run at once?',
+      'What happens if it fails, and what if it runs twice?',
+      'How will anyone know it failed?',
+    ],
+    approach: [
+      'Classify the job: best-effort (in-process) or must-happen (durable table or queue).',
+      'For in-process work, use a bounded queue with a fixed worker pool and a clean stop on shutdown.',
+      'Give each job a context from context.WithoutCancel plus its own timeout.',
+      'For durable work, insert the job in the same transaction as the data and claim it with FOR UPDATE SKIP LOCKED.',
+      'Make the job idempotent, retry with capped jittered backoff, and expose queue depth and failures as metrics.',
+    ],
+    rulesOfThumb: [
+      'A bare `go f()` in a handler is a bug until proven otherwise.',
+      'If losing the work would cause a support ticket, it needs durable storage.',
+      'Queues deliver at least once; design every job to be safe to run twice.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Passing r.Context() to the goroutine is the right thing.',
+        reality: 'That context is cancelled as soon as the handler returns, so the job is killed mid-way.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'assume-it-happens-twice', 'what-if-it-fails'],
+  },
 }

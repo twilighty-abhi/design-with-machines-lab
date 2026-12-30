@@ -790,4 +790,40 @@ true 169.254.169.254`,
     { title: 'Go security best practices', url: 'https://go.dev/doc/security/best-practices', kind: 'official' },
   ],
   glossary: ['sd-owasp-api-top10', 'sd-bola', 'sd-ssrf', 'sd-mass-assignment', 'sd-bfla'],
+  thinking: {
+    model:
+      'Assume the attacker has **your API docs and a script that can try every ID, every field and every endpoint**, because they do. Authentication tells you who knocked; nearly every item on the list is a door, a drawer or a tap that nobody checked after that.',
+    questions: [
+      'For each ID in the path, query or body, where is the check that this caller may touch that exact object?',
+      'Which fields can the caller write, and which can they read? Are both lists explicit?',
+      'Is this function meant only for admins or internal callers, and what stops a normal user from calling it?',
+      'What is the largest request, page, batch or fan-out a caller can trigger, and what does it cost us?',
+      'Does this endpoint fetch a URL or trust data from another API, and what if that input is hostile?',
+    ],
+    approach: [
+      'List every endpoint (including old versions and internal ones) and tag each with who may call it.',
+      'Put the ownership or tenant check inside the query for every object access and return 404 when it fails.',
+      'Use separate request and response types per endpoint so binding and serialization only touch allowed fields.',
+      'Bound everything: body size, page size, batch size, timeouts, rate and cost per caller.',
+      'Treat outbound URLs and third-party responses as untrusted input; allowlist hosts and block internal addresses at dial time.',
+      'Add tests where user A asks for user B\'s objects and a normal user calls admin functions.',
+    ],
+    rulesOfThumb: [
+      'Random or UUID IDs slow enumeration down but are not authorization; the check is still mandatory.',
+      'Never bind a request body straight onto a database model; one extra field like `is_admin` becomes privilege escalation.',
+      'An endpoint without a documented owner and version is a forgotten endpoint waiting to be found.',
+      'Validate URLs after resolving and at connect time, not by string prefix; redirects and DNS can change the target.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The OWASP API Top 10 is mostly about injection.',
+        reality: 'The 2023 list is dominated by authorization and resource-limit failures; injection is folded into broader categories.',
+      },
+      {
+        myth: 'Our API is only used by our own app, so nobody will call it directly.',
+        reality: 'Anyone can read your app\'s traffic and replay or edit requests. The API itself is the boundary.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'boundaries-and-contracts', 'blast-radius'],
+  },
 }

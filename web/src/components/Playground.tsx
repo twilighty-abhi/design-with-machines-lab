@@ -1,10 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { Editor } from './Editor.tsx'
 import { formatGo, normOutput, raceReported, runGo, runnerHealth, RunnerUnavailable, type Health, type RunResult } from '../lib/runner.ts'
+import { INSTALL_URL, STATIC_SITE } from '../lib/site.ts'
 import { dayKey, useProgress } from '../store/progress.ts'
 
+/** Replaces the Run and Check buttons on the website, where there is no Go runner. */
+export function RunLocallyLink() {
+  return (
+    <a href={INSTALL_URL} target="_blank" rel="noreferrer" title="The website cannot run Go code. Install Design with Machines Lab on your machine to run and check it." className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[0.8125rem] font-medium text-accent-ink hover:border-accent">
+      Install to run code ↗
+    </a>
+  )
+}
+
 export function RealBadge({ health }: { health: Health | null | undefined }) {
-  if (health === undefined) return null
+  if (health === undefined || STATIC_SITE) return null
   return health?.ok ? (
     <span className="inline-flex items-center gap-1 rounded-full border border-ok/40 px-2 py-0.5 text-xs font-medium text-ok" title="Compiled and executed by the real Go toolchain in an isolated sandbox (no network, limited CPU/memory/time).">
       <span aria-hidden>●</span> Runs real Go · {health.go}
@@ -130,15 +140,15 @@ export function Playground({ initialCode, draftKey, expectedOutput, title = 'mai
         <div className="flex flex-wrap items-center gap-1.5">
           <RealBadge health={health} />
           <RaceToggle health={health} on={raceOn} onChange={setRaceOn} />
-          <button type="button" onClick={() => setShowStdin((v) => !v)} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface-2 hover:text-ink" aria-expanded={showStdin}>stdin</button>
-          <button type="button" onClick={format} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface-2 hover:text-ink">Format</button>
+          {!STATIC_SITE && <button type="button" onClick={() => setShowStdin((v) => !v)} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface-2 hover:text-ink" aria-expanded={showStdin}>stdin</button>}
+          {!STATIC_SITE && <button type="button" onClick={format} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface-2 hover:text-ink">Format</button>}
           <button type="button" onClick={reset} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface-2 hover:text-ink">Reset</button>
-          <button type="button" onClick={run} disabled={running} className="rounded-lg bg-accent px-4 py-1.5 text-[0.8125rem] font-semibold text-on-accent hover:bg-accent/90 disabled:opacity-60">
+          {STATIC_SITE ? <RunLocallyLink /> : <button type="button" onClick={run} disabled={running} className="rounded-lg bg-accent px-4 py-1.5 text-[0.8125rem] font-semibold text-on-accent hover:bg-accent/90 disabled:opacity-60">
             {running ? 'Running…' : 'Run ▸'}
-          </button>
+          </button>}
         </div>
       </div>
-      <div className="p-2"><Editor value={code} onChange={onChange} onRun={run} errors={result?.phase === 'compile' ? result.compileErrors : undefined} /></div>
+      <div className="p-2"><Editor value={code} onChange={onChange} onRun={STATIC_SITE ? undefined : run} errors={result?.phase === 'compile' ? result.compileErrors : undefined} /></div>
       {showStdin && (
         <div className="px-3 pb-2">
           <label className="text-xs text-ink-3">Standard input
@@ -146,7 +156,12 @@ export function Playground({ initialCode, draftKey, expectedOutput, title = 'mai
           </label>
         </div>
       )}
-      <div className="border-t border-line bg-surface-2/30"><RunOutput result={result} error={error} running={running} expected={expectedOutput} expectRace={expectRace && race} /></div>
+      {STATIC_SITE ? expectedOutput !== undefined && (
+        <div className="border-t border-line bg-surface-2/30 px-3 py-2">
+          <p className="text-xs text-ink-3">Expected output</p>
+          <pre className="max-h-72 overflow-auto whitespace-pre-wrap pt-1 font-mono text-[0.8125rem] text-ink">{expectedOutput}</pre>
+        </div>
+      ) : <div className="border-t border-line bg-surface-2/30"><RunOutput result={result} error={error} running={running} expected={expectedOutput} expectRace={expectRace && race} /></div>}
     </div>
   )
 }

@@ -471,4 +471,39 @@ func TestKeysAreSpread(t *testing.T) {
     { title: 'Package runtime: SetMutexProfileFraction', url: 'https://pkg.go.dev/runtime#SetMutexProfileFraction', kind: 'package' },
     { title: 'The Go Memory Model', url: 'https://go.dev/ref/mem', kind: 'spec' },
   ],
+  thinking: {
+    model:
+      'A hot lock is a single checkout lane. A faster cashier (a shorter critical section) helps a little, more lanes keyed by customer (shards) help a lot, and sometimes the fix is fewer customers arriving at once. Contention is a queue, so measure the wait before touching the code.',
+    questions: [
+      'Does the mutex profile show real wait time on this lock under realistic load?',
+      'What work happens while the lock is held, and could any of it move outside?',
+      'Does the data split by key, so that different keys never need the same lock?',
+      'Could each worker keep its own state and merge at the end instead of sharing?',
+      'Which operations touch many keys at once, and how will sharding affect them?',
+    ],
+    approach: [
+      'Enable the mutex profile with runtime.SetMutexProfileFraction under load and find the hottest lock.',
+      'Shrink the critical section first: compute, allocate, log and do I/O outside the lock.',
+      'If it is still hot, shard by a hash of the key with a fixed shard count, or move to per-worker state.',
+      'Define a lock order for any operation that needs more than one shard.',
+      'Re-run the load test and compare throughput and p99 latency as you add cores.',
+    ],
+    rulesOfThumb: [
+      'Shorten the critical section before sharding; it is simpler and often enough.',
+      'A power-of-two shard count somewhat above the core count is usually plenty; a few dozen covers most cases.',
+      'RWMutex helps only when reads dominate and hold the lock for a while; it does nothing for write contention.',
+      'Never copy a struct that holds a mutex; work with pointers to shards.',
+    ],
+    misconceptions: [
+      {
+        myth: 'If the service slows under load, the mutex must be the problem.',
+        reality: 'Only the mutex profile shows lock wait; CPU saturation, GC and I/O are just as common.',
+      },
+      {
+        myth: 'Sharding always helps.',
+        reality: 'It helps only when work spreads across keys; one hot key still serialises on its shard.',
+      },
+    ],
+    models: ['find-the-bottleneck', 'everything-is-a-queue', 'measure-before-optimizing'],
+  },
 }

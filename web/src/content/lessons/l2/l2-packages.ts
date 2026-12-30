@@ -357,4 +357,38 @@ func TestRoll(t *testing.T) {
     { title: 'Go blog: Package names', url: 'https://go.dev/blog/package-names', kind: 'blog' },
     { title: 'Go FAQ: Can I stop these complaints about my unused variable/import?', url: 'https://go.dev/doc/faq#unused_variables_and_imports', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'A package is a directory that compiles into one namespace, and its name is a word the caller says every time: `url.Parse`, `http.Get`. Designing a package is choosing that word and deciding what reads well after the dot.',
+    questions: [
+      'Which directory is this, and does every file in it declare the same package name?',
+      'Is the identifier I type the package name from its `package` clause, which may differ from the last path element?',
+      'Do two imports in this file share a name and need an alias?',
+      'Does this import exist only for side effects (a blank import), and is that intended?',
+      'Does the package name read well in front of its members (`bytes.Buffer`, not `bytes.BytesBuffer`)?',
+    ],
+    approach: [
+      'Find the directory: that is the package; the files in it share every package-level name.',
+      'Read the `package` clause to know what name callers will use.',
+      'In each file, import only what that file uses; resolve clashes with a short, clear alias.',
+      'Name the package with a short lower-case noun describing what it provides, then drop any stutter from member names.',
+    ],
+    rulesOfThumb: [
+      'Avoid catch-all names like `util`, `common` or `helpers`; they say nothing at the call site and grow forever.',
+      'Keep the package name equal to the last path element unless you have a strong reason, such as a `/v2` suffix.',
+      'Dot imports hurt readability; blank imports belong in `main` or tests, where side effects are visible.',
+      'Organise packages by what they provide, not by kind of thing (avoid `models`, `controllers`).',
+    ],
+    misconceptions: [
+      {
+        myth: 'Imports are shared across the files of a package.',
+        reality: 'Imports are per file. Package-level declarations are shared, but each file must import what it uses.',
+      },
+      {
+        myth: 'The name you type is always the last element of the import path.',
+        reality: 'It is the name in the package clause. They usually match, but not always.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'explain-it-simply'],
+  },
 }

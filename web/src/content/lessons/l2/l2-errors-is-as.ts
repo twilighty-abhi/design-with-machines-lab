@@ -535,4 +535,33 @@ func TestIsTemporary(t *testing.T) {
     { title: 'Working with Errors in Go 1.13', url: 'https://go.dev/blog/go1.13-errors', kind: 'blog' },
     { title: 'Go 1.26 release notes', url: 'https://go.dev/doc/go1.26', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'An error you receive is the outside of a nested parcel (or, with joins, a tree of them). `errors.Is` searches the whole tree for one specific value; `errors.As` searches it for the first error of a given type and hands it to you. `==` and type assertions look only at the outer wrapping.',
+    questions: [
+      'Am I looking for one specific value (a sentinel) or for any error of a type (to read its fields)?',
+      'Could this error have been wrapped by any layer between me and where it was created?',
+      'Is my `errors.As` target a pointer to the exact form returned (usually `*T`, so `**T` is passed)?',
+      'Do I need behaviour (`Timeout() bool`) rather than a specific type? Then target an interface.',
+    ],
+    approach: [
+      'Replace `err == ErrX` with `errors.Is(err, ErrX)`.',
+      'Replace `err.(*T)` with `errors.As(err, &target)` where `target` is `*T`, or `t, ok := errors.AsType[*T](err)`.',
+      'Order checks from most specific to most general, since one tree can match several of them.',
+      'Write a custom `Is` or `As` method only when a type must match something other than itself, and keep it shallow.',
+    ],
+    rulesOfThumb: [
+      'Use `errors.Is` and `errors.As` for every check on an error you did not create yourself in the same function.',
+      'If `errors.As` never matches, check the pointer level of the target first.',
+      '`errors.Unwrap` peels one layer and ignores joined errors; you rarely need it directly.',
+      'An `Is` method that returns true too broadly will make unrelated checks succeed.',
+    ],
+    misconceptions: [
+      {
+        myth: '`errors.Is` compares error messages.',
+        reality: 'It compares values with `==` (or a custom `Is` method) at each node of the chain. Text plays no part.',
+      },
+    ],
+    models: ['errors-are-values', 'run-it-in-your-head'],
+  },
 }

@@ -309,4 +309,38 @@ func TestNewServer(t *testing.T) {
     { title: 'net/http: ResponseController', url: 'https://pkg.go.dev/net/http#ResponseController', kind: 'package' },
     { title: 'Cloudflare: The complete guide to Go net/http timeouts', url: 'https://blog.cloudflare.com/the-complete-guide-to-golang-net-http-timeouts/', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'Every connection costs the server a goroutine and some memory for as long as the peer chooses to keep it open. Timeouts and size limits put a ceiling on what one client can make you hold, so a slow or hostile peer cannot run you out of resources.',
+    questions: [
+      'What is the slowest legitimate client I must serve, and the slowest handler?',
+      'How long can a peer hold a connection without sending anything useful?',
+      'How many bytes can one request make me read or buffer?',
+      'What sits in front of this server (a proxy or load balancer), and what are its timeouts?',
+      'How will I tell a deliberate shutdown from a crash?',
+    ],
+    approach: [
+      'Start from the request phases: header, body, handler plus write, idle between requests; give each a ceiling.',
+      'Set ReadHeaderTimeout short, then size ReadTimeout and WriteTimeout from the slowest endpoint you measured, not a guess.',
+      'Bound bodies per route with MaxBytesReader; uploads get their own larger limit or a streaming design.',
+      'Check the proxy in front: its idle timeout should be shorter than the server\'s, or it will reuse connections the server is closing.',
+      'Treat ErrServerClosed as normal and anything else from ListenAndServe as fatal.',
+    ],
+    rulesOfThumb: [
+      'Never ship the zero-value server to the public internet.',
+      'A WriteTimeout shorter than your slowest handler turns slow responses into mysterious dropped connections.',
+      'Long-running endpoints (streams, big exports) are the exception: give them per-request deadlines with ResponseController instead of raising the global timeout.',
+    ],
+    misconceptions: [
+      {
+        myth: 'MaxHeaderBytes protects me from huge uploads.',
+        reality: 'It limits only the headers; the body needs MaxBytesReader or MaxBytesHandler.',
+      },
+      {
+        myth: 'Timeouts are only about slow clients.',
+        reality: 'They also cap how many goroutines and file descriptors an attacker can tie up, so they are a security control.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'what-if-it-fails', 'everything-is-a-queue'],
+  },
 }

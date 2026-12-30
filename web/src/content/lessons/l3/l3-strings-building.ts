@@ -429,4 +429,33 @@ func TestJoinIntsAllocs(t *testing.T) {
     { title: 'Package bytes: Buffer', url: 'https://pkg.go.dev/bytes#Buffer', kind: 'package' },
   ],
   glossary: ['strings-builder', 'string', 'allocation', 'backing-array', 'io-writer', 'conversion'],
+  thinking: {
+    model:
+      'Strings cannot grow, so every `+=` builds a brand-new string and copies everything so far: n appends cost about n²/2 byte copies. A `strings.Builder` is a growable byte buffer you write into once and freeze at the end, so the cost stays linear.',
+    questions: [
+      'Is this built once or in a loop, and how large can it get?',
+      'Do I know (roughly) the final size, so I can `Grow` once?',
+      'Is this on a hot path where allocations show up in profiles?',
+      'Could I write straight to the destination (`io.Writer`) and skip building a string at all?',
+    ],
+    approach: [
+      'For a handful of fixed pieces, plain `+` or `fmt.Sprintf` is fine; stop there.',
+      'For a loop, use a `strings.Builder`, calling `Grow` with an estimate before the loop.',
+      'For a list of strings, use `strings.Join`, which sizes the result once.',
+      'In a measured hot path, append into a `[]byte` with `strconv.AppendInt` and friends.',
+      'Confirm with a benchmark using `-benchmem` or `testing.AllocsPerRun` before and after.',
+    ],
+    rulesOfThumb: [
+      'Two or three concatenations are not worth optimising; loops over input are.',
+      'Pass `*strings.Builder` or an `io.Writer`, never a `Builder` by value; copying a used one panics.',
+      'If the output goes to a file, socket or response, write to it directly with `fmt.Fprintf` or a `bufio.Writer`.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The compiler turns `+=` in a loop into a builder for you.',
+        reality: 'It optimises a single expression like `a + b + c` into one allocation, but each loop iteration is still a new string and a full copy.',
+      },
+    ],
+    models: ['measure-before-optimizing', 'estimate-first', 'run-it-in-your-head'],
+  },
 }

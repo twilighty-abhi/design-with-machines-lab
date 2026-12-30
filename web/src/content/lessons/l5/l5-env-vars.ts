@@ -530,4 +530,29 @@ func TestWithRealEnvironment(t *testing.T) {
     { title: 'log/slog: LogValuer', url: 'https://pkg.go.dev/log/slog#LogValuer', kind: 'package' },
     { title: 'github.com/caarlos0/env', url: 'https://github.com/caarlos0/env', kind: 'repo' },
   ],
+  thinking: {
+    model: 'The environment is a flat map of strings handed to your process by someone else. Every read is a parse of untrusted text, and "not set" is a different answer from "set to empty".',
+    questions: [
+      'Does an empty value mean "use the default" or "deliberately blank" for this variable?',
+      'What type is this really (duration, int, bool, URL), and what does the error say when parsing fails?',
+      'Is this a secret, and could it end up in a log line, a panic message or a %v print of the config?',
+      'Can a test supply its own environment without changing the process\'s real one?',
+    ],
+    approach: [
+      'Read through an injected lookup function (os.LookupEnv in main, a map in tests) instead of calling os.Getenv everywhere.',
+      'Use LookupEnv when unset and empty must be told apart; fall back to the default only when the variable is truly unset.',
+      'Parse with strconv and time.ParseDuration, and wrap every error with the variable name and the bad value (unless it is a secret).',
+      'Wrap secrets in a type whose String and LogValue methods return a redacted placeholder.',
+    ],
+    rulesOfThumb: [
+      'Prefix your variables (APP_DB_URL) so they do not collide with the platform\'s own.',
+      'Durations should carry units ("30s"), not bare numbers whose unit lives in someone\'s memory.',
+      't.Setenv is fine for a few tests but cannot be used with t.Parallel; a lookup function scales better.',
+      'Environment variables are visible to child processes and often to anyone who can inspect the process; for high-value secrets prefer mounted files or a secrets manager.',
+    ],
+    misconceptions: [
+      { myth: 'If a variable fails to parse, falling back to the default is the friendly thing to do.', reality: 'It hides a typo until production behaves strangely; failing at start-up with the variable\'s name is kinder to the operator.' },
+    ],
+    models: ['boundaries-and-contracts', 'think-like-an-attacker'],
+  },
 }

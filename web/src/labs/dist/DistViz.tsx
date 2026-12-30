@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { DistExperiment, DistVizProps } from '../../types/viz.ts'
 import { CodeBlock } from '../../components/CodeBlock.tsx'
 import { Legend, StepControls, VizFrame, useReducedMotion, useStepper } from '../../viz/kit.tsx'
+import { AnimatedNumber, DUR, useReplayClass } from '../../viz/motion.tsx'
 import { run, type Action, type OptVal, type RunCfg } from './engine.ts'
 import { EXPERIMENTS, META, SNIPPETS, defaultOpts, type OptDef } from './content.ts'
 import { Banner, Btn, Chart, DataTable, EventLog, NetworkView, NodeCard, OpsTable, Panel, Prose, cx } from './ui.tsx'
@@ -235,15 +236,15 @@ export function DistLab({ experiment, nodes: nodesProp, seed: seedProp, full }: 
 
         <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           {/* Network */}
-          <Panel title={`Cluster at t=${frame.t}`} right={<span className="text-[11px] text-ink-3">{frame.msgs.length} in flight</span>}>
+          <Panel title={`Cluster at t=${frame.t}`} right={<span className="text-[11px] text-ink-3"><AnimatedNumber value={frame.msgs.length} duration={DUR.fast} /> in flight</span>}>
             <NetworkView frame={frame} links={links} reduced={reduced} tickMs={TICK_MS / s.speed} selected={selected} onSelect={(id) => setSelected((x) => (x === id ? null : id))} />
-            <p className="mt-1 min-h-4 font-mono text-[11px] text-ink-2" aria-live="polite">
-              {log
+            <TickNote
+              text={log
                 .slice(0, frame.logLen)
                 .filter((e) => e.t === frame.t)
                 .map((e) => e.text)
-                .join('  ·  ') || ' '}
-            </p>
+                .join('  ·  ')}
+            />
             <div className="mt-2">
               <Legend
                 items={[
@@ -470,6 +471,16 @@ export function DistLab({ experiment, nodes: nodesProp, seed: seedProp, full }: 
         </details>
       </div>
     </VizFrame>
+  )
+}
+
+/** What happened at this tick; slides in when the text changes (not on every tick). */
+function TickNote({ text }: { text: string }) {
+  const ref = useReplayClass<HTMLParagraphElement>(text)
+  return (
+    <p ref={ref} className="mt-1 min-h-4 font-mono text-[11px] text-ink-2" aria-live="polite">
+      {text || '\u00a0'}
+    </p>
   )
 }
 

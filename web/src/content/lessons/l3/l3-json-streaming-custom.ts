@@ -518,4 +518,35 @@ func TestEmpty(t *testing.T) {
     { title: 'Package encoding/json: Marshaler', url: 'https://pkg.go.dev/encoding/json#Marshaler', kind: 'package' },
     { title: 'The Go Blog: JSON and Go', url: 'https://go.dev/blog/json', kind: 'blog' },
   ],
+  thinking: {
+    model: md(
+      'Treat JSON at a boundary as untrusted bytes arriving over time: a Decoder pulls one value at a time from the stream, and its strictness settings decide whether surprises fail loudly or slip through. When a type knows its wire form better than reflection does, let the type speak for itself.',
+    ),
+    questions: [
+      'Is the input one value or a stream of values?',
+      'Should unknown members be an error here (config, strict API) or ignored (tolerant client)?',
+      'Can numbers exceed `float64` precision or need exact decimals?',
+      'Do I know the payload type before reading, or does a field inside the message tell me?',
+      'Does this type have a wire form different from its Go form (enum, money, time format)?',
+    ],
+    approach: [
+      'Wrap the reader in `json.NewDecoder` (behind `http.MaxBytesReader` or `io.LimitReader` for request bodies) instead of reading it all first.',
+      'Set strictness once: `DisallowUnknownFields` for formats you own, `UseNumber` when exactness matters.',
+      'For envelopes, decode the discriminator plus a `json.RawMessage`, switch on the type, then decode the raw part into the right struct.',
+      'For custom forms, put MarshalJSON on the value receiver and UnmarshalJSON on the pointer, and use a local method-less type to avoid recursion.',
+      'For streams, loop on Decode until `io.EOF`; treat any other error, including `io.ErrUnexpectedEOF`, as truncated or bad input.',
+    ],
+    rulesOfThumb: [
+      'Strict for inputs you own; tolerant for inputs from systems that evolve without you.',
+      'For a single request body, if trailing data must be rejected, check that a second Decode returns `io.EOF`.',
+      'A custom marshaler is a public contract: round-trip test it, including the zero value and `null`.',
+    ],
+    misconceptions: [
+      {
+        myth: '`json.NewDecoder(r).Decode(&v)` rejects trailing garbage the way Unmarshal does.',
+        reality: 'Decode reads one value and stops; whatever follows stays in the stream unless you check for it.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'think-like-an-attacker'],
+  },
 }

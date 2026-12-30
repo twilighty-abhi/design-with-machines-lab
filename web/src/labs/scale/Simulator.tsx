@@ -6,6 +6,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { ScaleInitial, ScaleScenario } from '../../types/viz.ts'
 import { useReducedMotion, VizFrame } from '../../viz/kit.tsx'
+import { AnimatedNumber, useInView, usePageVisible } from '../../viz/motion.tsx'
+import { FlowStrip } from './FlowStrip.tsx'
 import { analyze, effectiveServers, maxInflight, MAX_REQUESTS, Simulation, withInitial, type Bucket, type SimConfig, type Summary } from './engine.ts'
 import { SCENARIOS, type ControlGroup } from './scenarios.ts'
 import { GO_SNIPPETS } from './snippets.ts'
@@ -33,19 +35,30 @@ const ASSUMPTIONS: ReactNode[] = [
 // --------------------------------------------------------------------------- run hook
 interface RunState { buckets: Bucket[]; summary: Summary | null; snap: ReturnType<Simulation['snapshot']> | null; progress: number; running: boolean; t: number }
 
-function useRun(cfg: SimConfig, reduced: boolean) {
+/**
+ * Runs the simulation in animation frames (~2.5 s of playback). The playback pauses while the
+ * simulator is off-screen or the tab is hidden and resumes where it stopped (the simulation is
+ * deterministic, so pausing changes nothing but timing). Reduced motion: computed in chunks,
+ * only the final result is shown.
+ */
+function useRun(cfg: SimConfig, reduced: boolean, active: boolean) {
   const [st, setSt] = useState<RunState>({ buckets: [], summary: null, snap: null, progress: 0, running: false, t: 0 })
   const raf = useRef(0)
   const [nonce, setNonce] = useState(0)
+  const activeRef = useRef(active)
+  activeRef.current = active
+  const resume = useRef<(() => void) | null>(null)
   useEffect(() => {
     const sim = new Simulation(cfg)
     let cancelled = false
+    let parked = false
     const timer = window.setTimeout(() => {
       // normal: ~2.5 s of animation; reduced motion: compute in chunks, show only the result
       const frames = reduced ? 1 : 150
       const dt = cfg.durationS / frames
       const tick = () => {
         if (cancelled) return
+        if (!activeRef.current) { parked = true; return } // resumed by the effect below
         const start = performance.now()
         if (reduced) {
           while (!sim.done && performance.now() - start < 30) sim.advance(cfg.durationS, 20000)
@@ -58,15 +71,22 @@ function useRun(cfg: SimConfig, reduced: boolean) {
         }
         if (!done) raf.current = requestAnimationFrame(tick)
       }
+      resume.current = () => {
+        if (!parked || cancelled) return
+        parked = false
+        raf.current = requestAnimationFrame(tick)
+      }
       setSt((s) => ({ ...s, running: true, progress: 0 }))
       raf.current = requestAnimationFrame(tick)
     }, 250)
     return () => {
       cancelled = true
+      resume.current = null
       window.clearTimeout(timer)
       cancelAnimationFrame(raf.current)
     }
   }, [cfg, reduced, nonce])
+  useEffect(() => { if (active) resume.current?.() }, [active])
   const replay = useCallback(() => setNonce((n) => n + 1), [])
   return { ...st, replay }
 }
@@ -120,7 +140,10 @@ export function Simulator({ scenario, full = false, initial }: { scenario: Scale
   const [cfg, setCfg] = useState<SimConfig>(start)
   const [showAll, setShowAll] = useState(full || scenario === 'custom')
   const reduced = useReducedMotion()
-  const run = useRun(cfg, reduced)
+  const host = useRef<HTMLDivElement>(null)
+  const inView = useInView(host)
+  const pageVisible = usePageVisible()
+  const run = useRun(cfg, reduced, inView && pageVisible)
   const [snapA, setSnapA] = useState<Snap | null>(null)
   const set = <K extends keyof SimConfig>(k: K, v: SimConfig[K]) => setCfg((c) => ({ ...c, [k]: v }))
   const s = useMemo(() => seriesOf(run.buckets, cfg), [run.buckets, cfg])
@@ -137,7 +160,7 @@ export function Simulator({ scenario, full = false, initial }: { scenario: Scale
       fidelityNote={MODEL_NOTE}
       toolbar={<span className="hidden text-[11px] text-ink-3 sm:inline">simulation · synthetic numbers</span>}
     >
-      <div className="space-y-4">
+      <div ref={host} className="space-y-4">
         {!full && <p className="text-sm text-ink-2">{def.blurb}</p>}
         <Guide guide={def.guide} />
 
@@ -254,6 +277,13 @@ export function Simulator({ scenario, full = false, initial }: { scenario: Scale
 
           {/* ---------------------------------------------------------------- results */}
           <div className="min-w-0 space-y-4">
+            <section aria-label="Request flow" className="rounded-lg border border-line p-3">
+              <div className="mb-1 flex items-baseline justify-between gap-2">
+                <h4 className="text-xs font-semibold text-ink">Request flow</h4>
+                <span className="text-[10px] text-ink-3">simulation · synthetic</span>
+              </div>
+              <FlowStrip cfg={cfg} snap={run.snap} buckets={run.buckets} running={run.running} offered={lambda} />
+            </section>
             <Topology cfg={cfg} snap={run.snap} t={run.t} />
             <Kpis sum={sum} an={an} cfg={cfg} />
             <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
@@ -290,7 +320,7 @@ export function Simulator({ scenario, full = false, initial }: { scenario: Scale
 function ProgressLine({ p, running, t, dur }: { p: number; running: boolean; t: number; dur: number }) {
   return (
     <div className="flex items-center gap-2 text-[11px] text-ink-3" aria-live="polite">
-      <span className="h-1 flex-1 overflow-hidden rounded-full bg-surface-2"><span className="block h-full bg-accent" style={{ width: p * 100 + '%' }} /></span>
+      <span className="h-1 flex-1 overflow-hidden rounded-full bg-surface-2"><span className="motion-progress-fill block h-full bg-accent" style={{ width: p * 100 + '%' }} /></span>
       <span className="font-mono">{running ? `simulating t=${t.toFixed(0)}/${dur} s` : p >= 1 ? `done · ${dur} s simulated` : 'waiting'}</span>
     </div>
   )
@@ -306,9 +336,9 @@ function Group({ title, open, children }: { title: string; open: boolean; childr
 }
 
 // --------------------------------------------------------------------------- topology
-function Node({ shape, title, sub, children, dim }: { shape: string; title: string; sub?: string; children?: ReactNode; dim?: boolean }) {
+function Node({ shape, title, sub, children, dim, pop }: { shape: string; title: string; sub?: string; children?: ReactNode; dim?: boolean; pop?: boolean }) {
   return (
-    <div className={'min-w-0 rounded-lg border border-line bg-surface px-2 py-1.5 ' + (dim ? 'opacity-50' : '')}>
+    <div className={'min-w-0 rounded-lg border border-line bg-surface px-2 py-1.5 transition-opacity duration-300 ' + (dim ? 'opacity-50 ' : '') + (pop ? 'motion-pop' : '')}>
       <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
         <span aria-hidden className="text-ink-3">{shape}</span>
         {title}
@@ -342,7 +372,7 @@ function Topology({ cfg, snap, t }: { cfg: SimConfig; snap: RunState['snap']; t:
         <Arrow />
         <div className="grid min-w-0 gap-1.5 sm:grid-cols-2">
           {shown.map((sv, i) => (
-            <Node key={i} shape="▭" title={`App ${i + 1}`} sub={`${cfg.cores} cores`}>
+            <Node key={i} shape="▭" title={`App ${i + 1}`} sub={`${cfg.cores} cores`} pop>
               <UtilBar label="CPU" value={sv.busy} max={sv.cores} width={56} />
               <UtilBar label="mem" value={sv.memMB} max={sv.memMax} unit="MB" width={56} />
               <UtilBar label="queue" value={sv.queue} max={sv.queueCap} width={56} />
@@ -385,14 +415,27 @@ function Topology({ cfg, snap, t }: { cfg: SimConfig; snap: RunState['snap']; t:
 const ms = (v: number | undefined) => (v == null || !Number.isFinite(v) ? '–' : fmtNum(v) + ' ms')
 const pct = (v: number) => (v * 100 < 10 ? (v * 100).toFixed(1) : (v * 100).toFixed(0)) + ' %'
 
+/** Numbers that count from the previous run's result to the new one (instant under reduced motion). */
+/** The counting text is aria-hidden so the live region announces only the final value. */
+function Counting({ v, f }: { v: number; f: (x: number) => string }) {
+  return (
+    <>
+      <span aria-hidden><AnimatedNumber value={v} format={f} /></span>
+      <span className="sr-only">{f(v)}</span>
+    </>
+  )
+}
+const Num = ({ v }: { v: number }) => <Counting v={v} f={(x) => fmtNum(x)} />
+const Ms = ({ v }: { v: number | undefined }) => (v == null || !Number.isFinite(v) ? <>–</> : <Counting v={v} f={(x) => fmtNum(x) + ' ms'} />)
+
 function Kpis({ sum, an, cfg }: { sum: Summary | null; an: ReturnType<typeof analyze>; cfg: SimConfig }) {
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-live="polite">
-      <Stat label="Goodput" value={sum ? fmtNum(sum.throughput) : '…'} sub={sum ? `of ${fmtNum(sum.offered)} req/s offered` : 'req/s'} />
-      <Stat label="Mean" value={ms(sum?.lat?.mean)} sub={`analytic ${ms(an.meanMs)}`} />
-      <Stat label="p50 / p95" value={sum?.lat ? `${fmtNum(sum.lat.p50)} / ${fmtNum(sum.lat.p95)}` : '–'} sub="ms" />
-      <Stat label="p99" value={ms(sum?.lat?.p99)} sub={cfg.timeoutMs ? `timeout ${fmtNum(cfg.timeoutMs)} ms` : 'no timeout'} tone={sum?.lat && cfg.timeoutMs && sum.lat.p99 > cfg.timeoutMs * 0.5 ? 'warn' : undefined} />
-      <Stat label="Errors" value={sum ? pct(sum.errorRate) : '…'} sub={sum ? `${sum.rejects} rej. · ${sum.timeouts} timeouts` : ''} tone={sum && sum.errorRate > 0.01 ? 'err' : sum ? 'ok' : undefined} />
+      <Stat label="Goodput" value={sum ? <Num v={sum.throughput} /> : '…'} sub={sum ? `of ${fmtNum(sum.offered)} req/s offered` : 'req/s'} />
+      <Stat label="Mean" value={<Ms v={sum?.lat?.mean} />} sub={`analytic ${ms(an.meanMs)}`} />
+      <Stat label="p50 / p95" value={sum?.lat ? <><Num v={sum.lat.p50} /> / <Num v={sum.lat.p95} /></> : '–'} sub="ms" />
+      <Stat label="p99" value={<Ms v={sum?.lat?.p99} />} sub={cfg.timeoutMs ? `timeout ${fmtNum(cfg.timeoutMs)} ms` : 'no timeout'} tone={sum?.lat && cfg.timeoutMs && sum.lat.p99 > cfg.timeoutMs * 0.5 ? 'warn' : undefined} />
+      <Stat label="Errors" value={sum ? <Counting v={sum.errorRate} f={pct} /> : '…'} sub={sum ? `${sum.rejects} rej. · ${sum.timeouts} timeouts` : ''} tone={sum && sum.errorRate > 0.01 ? 'err' : sum ? 'ok' : undefined} />
       {cfg.dep && sum?.byClass && (
         <Stat
           label="Success: no-dep / dep"

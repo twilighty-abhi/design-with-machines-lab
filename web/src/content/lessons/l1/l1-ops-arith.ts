@@ -333,4 +333,31 @@ func TestWrap(t *testing.T) {
     { title: 'Go spec: IncDec statements', url: 'https://go.dev/ref/spec#IncDec_statements', kind: 'spec' },
     { title: 'Go spec: Assignment statements', url: 'https://go.dev/ref/spec#Assignment_statements', kind: 'spec' },
   ],
+  thinking: {
+    model: 'Integer arithmetic in Go is exact until it is not: division throws away the fraction toward zero, the remainder keeps the sign of the left operand, and the box can overflow. Before trusting any expression, ask what it does at the edges: negative inputs, zero divisors and huge values.',
+    questions: [
+      'Are both operands the same type, and is that integer or float?',
+      'Can either operand be negative, and does the code assume it cannot?',
+      'Can the divisor be zero, and is it a constant or a variable?',
+      'Do I need the fraction, so I should convert to float before dividing?',
+    ],
+    approach: [
+      'Pick the arithmetic type first (int for counts, float64 for ratios).',
+      'Evaluate the expression by hand with a negative input and with zero.',
+      'Guard variable divisors before dividing.',
+      'Convert to float64 before the division, not after, when you need a fraction.',
+    ],
+    rulesOfThumb: [
+      'Test oddness with `n%2 != 0`, not `n%2 == 1`, because negative odd numbers give -1.',
+      'For wrap-around indexes, use `((i % n) + n) % n` when i can be negative.',
+      '`float64(a / b)` is integer division followed by a conversion; `float64(a) / float64(b)` is what you usually want.',
+    ],
+    misconceptions: [
+      {
+        myth: '`-7 / 2` is -4, as in Python.',
+        reality: 'Go truncates toward zero, so it is -3, and `-7 % 2` is -1.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'predict-then-check'],
+  },
 }

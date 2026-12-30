@@ -930,4 +930,31 @@ func TestHandlerMapsDomainErrors(t *testing.T) {
     { title: 'Organizing a Go module', url: 'https://go.dev/doc/modules/layout', kind: 'official' },
     { title: 'net/http/httptest', url: 'https://pkg.go.dev/net/http/httptest', kind: 'package' },
   ],
+	thinking: {
+		model: 'Put the business rules in a room with no outside doors, only sockets the room itself defines (ports). The database, HTTP server and message queue are appliances that plug into those sockets from outside. If a rule can be tested with a fake plug and no network, the shape is right.',
+		questions: [
+			'Can I test the core business rule without a database, network or clock?',
+			'Which package declares this interface: the core that needs it, or the adapter that implements it?',
+			'Do protocol or driver types (`*http.Request`, `sql.ErrNoRows`) leak into the domain?',
+			'Where do errors change meaning: driver error to domain error to status code?',
+			'Where does a transaction that spans several port calls begin and end?',
+		],
+		approach: [
+			'Write the use case as a plain Go function or method on a service that takes and returns domain types.',
+			'Declare the interfaces it needs (driven ports) in the core package, as small as the use case requires.',
+			'Implement adapters outside the core: a Postgres repository, an HTTP handler, an in-memory fake for tests.',
+			'Translate errors at each edge, and wire concrete types together in `main`.',
+			'Stop adding indirection when a part is thin CRUD with no rules to protect.',
+		],
+		rulesOfThumb: [
+			'Arrows point inward: adapters import the core, the core imports nothing that does I/O.',
+			'Define the interface where it is used, not next to its implementation.',
+			'One interface per real substitution need (tests, a second backend), not one per struct.',
+			'For a small CRUD service, plain handler, service and store packages are enough; reach for ports when rules grow.',
+		],
+		misconceptions: [
+			{ myth: 'Hexagonal architecture means lots of packages and interfaces.', reality: 'It means one rule: the core does not depend on infrastructure. A single package with two small interfaces can satisfy it.' },
+		],
+		models: ['boundaries-and-contracts', 'small-interfaces', 'simplest-thing-then-evolve'],
+	},
 }

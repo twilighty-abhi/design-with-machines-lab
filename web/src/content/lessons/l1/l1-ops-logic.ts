@@ -334,4 +334,31 @@ func TestHighRatio(t *testing.T) {
     { title: 'Go spec: Comparison operators', url: 'https://go.dev/ref/spec#Comparison_operators', kind: 'spec' },
     { title: 'Effective Go', url: 'https://go.dev/doc/effective_go', kind: 'official' },
   ],
+  thinking: {
+    model: 'Think of `&&` and `||` as gates read left to right: each one decides whether the right side is evaluated at all. That makes order a tool. Put the cheap check, or the one that makes the next one safe, first.',
+    questions: [
+      'Is every operand here a real `bool`?',
+      'Does the right side depend on the left side being true (a nil check, a non-zero divisor)?',
+      'Which operator binds tighter here, and would parentheses make it obvious?',
+      'Are the types I am comparing actually comparable or ordered?',
+    ],
+    approach: [
+      'Split the condition into its smallest boolean pieces.',
+      'Order the pieces so guards come before the expressions they protect.',
+      'Put cheap checks before expensive ones when the result is the same.',
+      'Add parentheses wherever a reader might hesitate, even if precedence makes them optional.',
+    ],
+    rulesOfThumb: [
+      'Write `p != nil && p.ok`, never the reverse.',
+      'If a condition needs a comment to explain it, pull it into a named boolean or a small function.',
+      'Go has no chained comparisons; write `lo <= x && x < hi`.',
+    ],
+    misconceptions: [
+      {
+        myth: '`&` and `|` are just stricter versions of `&&` and `||` on booleans.',
+        reality: 'On integers they are bitwise operators, and they do not short-circuit; use `&&` and `||` for logic.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'invariants-first'],
+  },
 }

@@ -529,4 +529,39 @@ func TestCloseErrorsAreJoined(t *testing.T) {
     { title: 'Package os/signal: NotifyContext', url: 'https://pkg.go.dev/os/signal#NotifyContext', kind: 'package' },
     { title: 'Mat Ryer: How I write HTTP services in Go after 13 years', url: 'https://grafana.com/blog/2024/02/09/how-i-write-http-services-in-go-after-13-years/', kind: 'blog', note: 'The run(ctx, args, getenv, stdin, stdout, stderr) pattern in detail.' },
   ],
+  thinking: {
+    model:
+      'main is the only place that knows the whole cast. It reads configuration, builds each concrete piece in dependency order, hands the pieces to the constructors that need them, and on exit or failure tears them down in reverse, like popping a stack.',
+    questions: [
+      'Can a test call run with fake arguments, environment and writers, and exercise the real wiring?',
+      'In what order must resources open, and is cleanup the exact reverse?',
+      'If startup fails at step four, are steps one to three closed?',
+      'Is adapter selection done once from validated config, or scattered across packages?',
+      'Does any constructor read a package-level global instead of receiving what it needs?',
+    ],
+    approach: [
+      'Make main a one-line call to a run function that takes args, an env lookup and writers and returns an error.',
+      'Parse and validate config into a typed struct first, failing fast with a clear message.',
+      'Open each resource in dependency order and defer its Close immediately after it opens.',
+      "Select adapters in one switch on config and pass them to the core's constructors.",
+      'Serve until the context ends, then let the defers unwind in reverse.',
+    ],
+    rulesOfThumb: [
+      'Defer each Close right after its open succeeds; partial startup then cleans up after itself.',
+      'No os.Exit or log.Fatal inside run; return errors so deferred cleanup runs.',
+      'No package-level singletons for dependencies; pass them explicitly.',
+      'Hand-written wiring scales further than people expect; consider a DI tool only when main becomes hard to read.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Go needs a dependency-injection framework.',
+        reality: 'Plain constructor calls in main do the job, and the compiler flags every line to update when a signature changes.',
+      },
+      {
+        myth: 'log.Fatal is fine during startup.',
+        reality: 'It calls os.Exit, which skips the deferred cleanup of everything already opened.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'what-if-it-fails', 'errors-are-values'],
+  },
 }

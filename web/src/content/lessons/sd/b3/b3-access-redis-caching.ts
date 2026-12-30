@@ -895,4 +895,31 @@ func TestForgetsAfterReturn(t *testing.T) {
     { title: 'Scaling Memcache at Facebook (NSDI 2013)', url: 'https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala', kind: 'blog', note: 'Leases, look-aside caching and invalidation at scale' },
     { title: 'AWS whitepaper: Database Caching Strategies Using Redis', url: 'https://docs.aws.amazon.com/whitepapers/latest/database-caching-strategies-using-redis/welcome.html', kind: 'official' },
   ],
+  thinking: {
+    model: 'A cache is a second copy of the truth that is allowed to be wrong for a while. Every cache design answers three questions: how wrong, for how long, and what happens to the database when the copy disappears.',
+    questions: [
+      'How stale may this value be, and what bounds the staleness (TTL, invalidation, both)?',
+      'What is the hit ratio, and what database load results from the misses?',
+      'On a write, do I invalidate after commit, and what if a slow reader writes an old value back?',
+      'What happens when a hot key expires and a thousand requests miss at once?',
+      'If Redis is empty or unreachable, does the service degrade or fall over?',
+    ],
+    approach: [
+      'Decide what to cache from measured hot reads, and write down the tolerated staleness per key type.',
+      'Implement cache-aside: read, on miss load and set with a TTL, on write commit and then delete the key.',
+      'Add stampede protection: coalesce misses in-process (singleflight), use a short lock across instances, and jitter TTLs.',
+      'Set eviction (`allkeys-lru` or `allkeys-lfu`) and memory limits, and treat cache errors as misses with timeouts.',
+      'Load-test with a cold cache to confirm the database survives a full flush.',
+    ],
+    rulesOfThumb: [
+      'Every key gets a TTL; it is the safety net for every missed invalidation and race.',
+      'Delete on write rather than update; the next read fills the correct value.',
+      'Moving the hit ratio from 95% to 99% cuts database reads by five times; the last few percent matter most.',
+      'A cache error is not a "not found"; never cache an absence caused by a failure.',
+    ],
+    misconceptions: [
+      { myth: 'Deleting the key after every write keeps the cache consistent.', reality: 'A reader that loaded the old value before the write can still set it after the delete; the TTL is what bounds that window.' },
+    ],
+    models: ['where-is-the-state', 'read-write-ratio', 'what-if-it-fails'],
+  },
 }

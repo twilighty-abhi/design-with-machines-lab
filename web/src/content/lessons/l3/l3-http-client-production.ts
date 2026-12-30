@@ -409,4 +409,39 @@ func TestGivesUpWithLastError(t *testing.T) {
     { title: 'AWS Architecture Blog: Exponential Backoff And Jitter', url: 'https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/', kind: 'blog' },
   ],
   glossary: ['net-http', 'request-context', 'sd-timeout', 'sd-retry', 'sd-exponential-backoff', 'sd-connection-pool', 'sd-idempotency'],
+  thinking: {
+    model:
+      'Every outbound call is a bet that another machine will answer soon. A production client caps the bet in **time** (timeouts and deadlines), caps it in **resources** (the connection pool), and decides **in advance** which losses it may retry.',
+    questions: [
+      'What is the longest I will wait for this call end to end, including reading the body?',
+      'Does the caller\'s context already carry a tighter deadline?',
+      'How many concurrent requests go to this host, and does the idle pool fit that number?',
+      'Which failures are transient, and is this request safe to repeat?',
+      'What happens to the dependency if every client instance retries at the same moment?',
+    ],
+    approach: [
+      'Set `Client.Timeout` as the outer ceiling and pass the request context for per-call deadlines.',
+      'Clone `http.DefaultTransport` and change only what you measured a need for, such as `MaxIdleConnsPerHost`.',
+      'Classify failures: transport errors, 429 and 5xx may be retried; other 4xx never are.',
+      'Retry only idempotent requests (or ones with an idempotency key), with capped exponential backoff and jitter, stopping when the context ends.',
+      'Drain and close every discarded response, and count attempts in a metric so retries are visible.',
+    ],
+    rulesOfThumb: [
+      'No timeout is a bug. Pick the number from the dependency\'s measured p99 plus headroom, not from hope.',
+      'Retries multiply load: cap attempts (two or three is common) and add jitter so clients do not retry in lockstep.',
+      'Honour `Retry-After` on 429 and 503 when the server sends it.',
+      'A bare `&http.Transport{}` loses the default proxy, dial timeouts and HTTP/2 setup; clone instead.',
+    ],
+    misconceptions: [
+      {
+        myth: '`Client.Timeout` only limits connecting.',
+        reality: 'It covers the whole exchange, including redirects and reading the body, so a slow large download can hit it.',
+      },
+      {
+        myth: 'More retries always make a client more reliable.',
+        reality: 'During an outage, retries amplify load on the struggling service and can turn a slowdown into a full outage. Bounded retries plus a retry budget or circuit breaker is the reliable choice.',
+      },
+    ],
+    models: ['what-if-it-fails', 'assume-it-happens-twice', 'tails-not-averages'],
+  },
 }

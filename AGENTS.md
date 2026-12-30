@@ -3,8 +3,8 @@
 Guidance for any coding agent (and human) working in this repo. CLAUDE.md points here.
 
 ## What this is
-Go Academy: a local, single-user, visual-first academy that teaches Go (Track A) and, next, system design
-(Track B) and production engineering (Track C). Specs: `docs/specs/01-go-academy.md`, `docs/specs/02-system-design-extension.md`.
+Design with Machines Lab (formerly Go Academy): a local, single-user, visual-first lab that teaches Go (Track A), system design
+(Track B) and production engineering (Track C), plus step-through animated system stories (Stories). Specs: `docs/specs/01-go-academy.md`, `docs/specs/02-system-design-extension.md`.
 Decisions: `DECISIONS.md`. Status & next steps: `docs/STATUS.md`.
 
 ## Layout
@@ -13,8 +13,9 @@ toolchain/go/        pinned Go 1.27.5 (gitignored; scripts/setup.sh downloads + 
 server/              Go server: serves web/dist, POST /api/run (sandboxed real Go execution)
 web/                 Vite + React + TS + Tailwind v4 SPA
   src/types/         content.ts, viz.ts            ← schema contracts (lead-owned)
-  src/content/       course data: levels/, lessons/, projects.ts, glossary.ts, reference.ts
-  src/viz/           visualizations; kit.tsx (shared), index.tsx (registry)
+  src/content/       course data: levels/, lessons/, stories/, projects.ts, glossary.ts, reference.ts
+  src/viz/           visualizations; kit.tsx (shared), motion.tsx (shared animation), index.tsx (registry),
+                     scene/ (isometric story engine)
   src/components/    UI building blocks (Markdown, CodeBlock, Editor, Quiz, Exercise...)
   src/pages/         routes: dashboard, roadmap, lesson, projects, glossary, reference, search, settings
   src/store/         zustand progress store (persisted)
@@ -29,15 +30,19 @@ scripts/setup.sh                         # download + verify Go toolchain, npm i
 cd web && npm run dev                    # UI on :5190 (proxies /api → :8790)
 cd server && ../toolchain/go/bin/go run . # API + static on :8790
 cd web && npm run build                  # type-check + bundle to web/dist
+cd web && npm run build:pages           # static GitHub Pages build to web/dist-pages (no runner; lib/site.ts)
 cd web && node scripts/verify-content.ts [id-prefix]   # verify lesson code with real Go
+cd web && node scripts/check-stories.ts [id-prefix]    # validate stories (schema, references, Go excerpts parse)
 cd web && node scripts/gen-lesson-index.ts            # regenerate src/content/generated/* after adding or changing lessons (--check in CI)
 cd web && npx tsc -b                                  # type-check app, vite config and web/scripts (tsconfig.scripts.json)
 ```
 CI: `.github/workflows/ci.yml` (tsc, build, index check, lab tests, verify-content, `go test` for server and
 examples, `-race`; the server job lifts Ubuntu's AppArmor userns restriction so bwrap works) and `links.yml`
-(weekly, non-blocking link check).
+(weekly, non-blocking link check). `pages.yml` publishes the static build to
+https://twilighty-abhi.github.io/design-with-machines-lab/ on pushes to `main` that touch `web/`.
 
 ## Rules
+- Stories: `src/content/stories/<id>.ts` exports `story` (contract: `src/types/story.ts`); the id, part and title must match `stories/catalog.ts`. Text is original; Go excerpts are not run, so each links a lesson that runs the idea for real. Scene authoring tips (projection, spacing, routing) are in the `SceneEntity` comments.
 - Lesson loading: the app imports `src/content/catalog.ts` (no lesson bodies) and loads each lesson on demand via `src/content/loadLesson.ts`; only Node scripts import `src/content/index.ts`. A lesson must live in `src/content/lessons/<folder>/<lesson-id>.ts` and export `lesson`. After adding or editing lessons, projects or challenges, run `node scripts/gen-lesson-index.ts`.
 - Bundle: every route in `App.tsx` is `React.lazy`. `catalog.ts` is the only always-loaded data (levels, the generated lesson/project index, tracks). Pages import the rest directly, so it ships with them: `projects-all.ts`, `challenges.ts`, `glossary-all.ts` (or `lib/glossary.ts`), `reference.ts`, `levels/plans.ts` (level `contentPlan`s). Don't import those from the shell (`Layout`, `lib/search.ts`, `lib/stats.ts`, `lib/course.ts`); search loads them lazily. `components/Editor.tsx` loads CodeMirror lazily.
 - Glossary: a lesson's `glossary` field is the single source of term ↔ lesson links; terms have no `lessons` field. `lib/glossary.ts` derives term → lessons from the lesson index.

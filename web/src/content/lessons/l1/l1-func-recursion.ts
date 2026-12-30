@@ -443,4 +443,32 @@ func TestSearch(t *testing.T) {
 		{ title: 'Go by Example: Recursion', url: 'https://gobyexample.com/recursion', kind: 'tutorial' },
 		{ title: 'Go FAQ: Why goroutines instead of threads?', url: 'https://go.dev/doc/faq#goroutines', kind: 'official', note: 'Explains small, growable goroutine stacks.' },
 	],
+  thinking: {
+    model: 'Recursion is trusting a smaller version of yourself: if the function is correct for every smaller input, and the base case is correct, it is correct for this one. Each call is a frame on a real stack, so depth costs memory and Go does not optimise tail calls away.',
+    questions: [
+      'What is the base case, and is it reachable from every input?',
+      'Does each recursive call work on a strictly smaller problem?',
+      'How deep can the recursion get on the largest real input?',
+      'Are the same subproblems being solved more than once?',
+    ],
+    approach: [
+      'Write the base case first.',
+      'Assume the recursive call already works and write only the step that combines its answer.',
+      'Trace a tiny input by hand, frame by frame, down and back up.',
+      'Estimate the worst-case depth; switch to a loop or explicit stack if input size is unbounded.',
+      'Memoise when subproblems overlap.',
+    ],
+    rulesOfThumb: [
+      'Recursion fits recursive data: trees, nested JSON, divide and conquer.',
+      'Do not rely on tail calls; Go grows goroutine stacks but does not eliminate tail calls.',
+      'Naive recursive Fibonacci-style code is exponential; cache results or iterate.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A goroutine stack can grow forever, so deep recursion is always safe.',
+        reality: 'Stacks grow but have a maximum size (1 GB on 64-bit gc by default); unbounded recursion ends in a fatal stack overflow.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'invariants-first'],
+  },
 }

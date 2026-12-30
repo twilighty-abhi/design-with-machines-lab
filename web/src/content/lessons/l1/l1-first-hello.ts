@@ -332,4 +332,31 @@ func TestRun(t *testing.T) {
     { title: 'Effective Go: Semicolons', url: 'https://go.dev/doc/effective_go#semicolons', kind: 'official' },
     { title: 'Go by Example: Hello World', url: 'https://gobyexample.com/hello-world', kind: 'tutorial' },
   ],
+  thinking: {
+    model: 'A Go file is always the same three layers: who I am (`package`), what I use (`import`), what I define (top-level declarations). Read every new file in that order, and remember two quiet rules: a capital first letter means public, and a hidden semicolon ends each line.',
+    questions: [
+      'Which package is this file in, and is it `main`?',
+      'Which names here are exported (capitalised) and which are package-private?',
+      'Does every import get used?',
+      'Where does execution start, and what happens when `main` returns?',
+    ],
+    approach: [
+      'Read the package clause and decide: library or program.',
+      'Scan the imports to see what the file depends on.',
+      'Find `func main` (for programs) and follow the calls from there.',
+      'When the compiler complains about syntax, check brace placement and unused names first.',
+    ],
+    rulesOfThumb: [
+      'Opening braces stay on the same line; a newline before `{` gets a semicolon inserted and breaks the code.',
+      'Export the minimum; start lowercase and capitalise only when another package needs it.',
+      'Let `goimports` (or your editor) manage the import block so unused imports never reach the compiler.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The program waits for all running work before exiting.',
+        reality: 'When `main` returns, the process ends, even if other goroutines are still running.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'boundaries-and-contracts'],
+  },
 }

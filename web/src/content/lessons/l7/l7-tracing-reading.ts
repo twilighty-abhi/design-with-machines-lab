@@ -345,4 +345,39 @@ func TestCriticalPath(t *testing.T) {
     { title: 'OpenTelemetry: Traces', url: 'https://opentelemetry.io/docs/concepts/signals/traces/', kind: 'official' },
     { title: 'OpenTelemetry: Tracing SDK specification (samplers)', url: 'https://opentelemetry.io/docs/specs/otel/trace/sdk/', kind: 'spec' },
   ],
+  thinking: {
+    model:
+      'A waterfall is a timeline of waiting. The question is never "which bar is longest?" but "which chain of bars did the request actually have to wait for?"; speeding up anything off that chain changes nothing the user feels.',
+    questions: [
+      'Which spans are on the critical path, the chain that ends last?',
+      'Where are the gaps: time inside a parent that no child explains?',
+      'Are children running one after another when they could run in parallel?',
+      'Do I see a ladder of many short, identical spans (an N+1)?',
+      'Is this trace typical or an outlier, and how was it chosen by sampling?',
+    ],
+    approach: [
+      'Start at the root and walk down, at each level following the child that ends last.',
+      'For each span on that path, compute self time: its duration minus the union of its children.',
+      'Classify the big contributors: self time (CPU or uninstrumented waiting), serial calls, repeated calls, or gaps.',
+      'Put a fast trace of the same endpoint next to it and look at what differs.',
+      'Confirm the pattern holds across many traces, or in metrics, before changing code.',
+    ],
+    rulesOfThumb: [
+      'A gap with no child usually means uninstrumented work or waiting for a pool, a lock or the scheduler.',
+      'Many identical short spans in a row are almost always a loop that should be a batch.',
+      'Make independent work run in parallel before making each piece faster.',
+      'Head sampling shows typical requests; use tail sampling when you need the errors and the slow outliers.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Self time is a span\'s duration minus the sum of its children.',
+        reality: 'Parallel children overlap, so you subtract the union of their intervals; the sum can exceed the parent and give a negative answer.',
+      },
+      {
+        myth: 'One slow trace shows where the system is slow.',
+        reality: 'One trace is one sample. Check with metrics or many traces that the pattern is common before optimising for it.',
+      },
+    ],
+    models: ['find-the-bottleneck', 'tails-not-averages', 'measure-before-optimizing'],
+  },
 }

@@ -152,6 +152,11 @@ export function StepControls({ s, label }: { s: Stepper; label?: string }) {
       <span className="ml-1 font-mono text-xs text-ink-3" aria-live="polite">
         step {s.count ? s.index + 1 : 0}/{s.count}
       </span>
+      {s.count > 1 && (
+        <span aria-hidden className="h-1 w-14 overflow-hidden rounded-full bg-surface-2">
+          <span className="motion-progress-fill block h-full rounded-full bg-accent" style={{ width: `${(s.index / (s.count - 1)) * 100}%` }} />
+        </span>
+      )}
       <label className="ml-2 flex items-center gap-1 text-xs text-ink-3">
         speed
         <select

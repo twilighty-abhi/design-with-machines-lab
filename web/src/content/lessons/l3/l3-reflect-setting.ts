@@ -508,4 +508,34 @@ func TestLoad(t *testing.T) {
     { title: 'Go blog: When To Use Generics', url: 'https://go.dev/blog/when-generics', kind: 'blog' },
   ],
   glossary: ['reflection', 'pointer', 'value-semantics', 'any', 'type-parameter', 'settability', 'interface-value'],
+  thinking: {
+    model:
+      '`reflect.ValueOf(x)` wraps a **copy** of x, like a photograph; changing a photo changes nothing. To modify x you must hand reflection its address, `ValueOf(&x)`, and step through it with `Elem()`. Settable means "this Value is the real storage, and you are allowed to touch it".',
+    questions: [
+      'Did I start from a pointer, so the target is addressable?',
+      'Is the field exported, so it is not read-only through reflection?',
+      'Does the setter match the Kind (`SetInt` for ints, `SetString` for strings)?',
+      'Would generics, an interface or generated code do this with compile-time checks?',
+      'Is this on a hot path, so the reflection cost matters?',
+    ],
+    approach: [
+      'Require a non-nil pointer at the API boundary and return an error otherwise.',
+      'Call `Elem()` and confirm `CanSet()` before every write.',
+      'Convert input strings with `strconv` according to the field\'s Kind, then call the matching setter.',
+      'Build new values with `reflect.New`, `MakeSlice` or `MakeMap` and convert back with `Interface()`.',
+      'Cache per-type plans and benchmark against a hand-written version if speed matters.',
+    ],
+    rulesOfThumb: [
+      'If you did not pass a pointer, nothing can be set; that is law three, not a bug in your code.',
+      'Use reflection for frameworks that must handle unknown types (decoders, config loaders), not for ordinary business code.',
+      'Turn every potential panic (wrong kind, unexported field, nil pointer) into a returned error at your API edge.',
+    ],
+    misconceptions: [
+      {
+        myth: '`reflect.ValueOf(cfg).Field(0).SetString("x")` updates `cfg`.',
+        reality: 'It panics: the Value wraps a copy and is not addressable. Use `reflect.ValueOf(&cfg).Elem()`.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'name-the-tradeoff', 'errors-are-values'],
+  },
 }

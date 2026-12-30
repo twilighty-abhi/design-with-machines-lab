@@ -482,4 +482,39 @@ func TestConcurrentAdmissionsRespectLimit(t *testing.T) {
     { title: 'RFC 8289: Controlled Delay Active Queue Management', url: 'https://www.rfc-editor.org/rfc/rfc8289', kind: 'spec' },
   ],
   glossary: ['sd-load-shedding', 'sd-backpressure', 'sd-littles-law', 'sd-cascading-failure', 'sd-retry-storm', 'sd-graceful-degradation', 'sd-admission-control', 'sd-goodput', 'sd-retry-budget'],
+  thinking: {
+    model:
+      "An overloaded server is a restaurant with a queue out the door: if it seats everyone, every meal is late and many customers leave before eating. Shedding is the host at the door saying 'not now' quickly, so the people already seated get served in time.",
+    questions: [
+      'What is the real capacity limit: in-flight requests, queue wait, a pool, or CPU?',
+      'How much work does a rejected request cost us, and is it cheaper than serving it?',
+      'Which traffic matters most, and which can be dropped first?',
+      'Will the client retry immediately and make things worse?',
+      "Is the request's deadline already too close to finish, so the work is wasted anyway?",
+    ],
+    approach: [
+      'Measure goodput (successful requests within deadline) as load rises, and find where it starts to fall.',
+      'Pick a shedding signal that tracks overload directly: in-flight count or time spent queued.',
+      'Reject at the front door, before parsing bodies or touching dependencies, with a cheap 503 or 429 and a Retry-After.',
+      'Classify traffic by priority, reserve capacity for critical requests, and shed retries and best-effort first.',
+      'Pair it with client backoff and jitter, deadline propagation, and autoscaling for the sustained part.',
+    ],
+    rulesOfThumb: [
+      'A bounded queue with fast rejection beats an unbounded queue with slow timeouts.',
+      'CPU lags and saturates at 100%; in-flight work and queue time react faster.',
+      'Drop work whose deadline has passed before doing it.',
+      'Shedding handles seconds; capacity changes handle minutes and hours.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Rejecting requests is always worse than queueing them.',
+        reality: 'Past capacity, queueing makes every request slow and many time out; rejecting some keeps the rest within deadline.',
+      },
+      {
+        myth: 'High CPU is the best signal of overload.',
+        reality: 'A server can be overloaded on a pool or lock with modest CPU, and CPU cannot show how much demand is waiting.',
+      },
+    ],
+    models: ['everything-is-a-queue', 'blast-radius', 'tails-not-averages'],
+  },
 }

@@ -455,4 +455,31 @@ func TestCompose(t *testing.T) {
 		{ title: 'Codewalk: First-Class Functions in Go', url: 'https://go.dev/doc/codewalk/functions/', kind: 'official' },
 		{ title: 'Go by Example: Closures', url: 'https://gobyexample.com/closures', kind: 'tutorial' },
 	],
+  thinking: {
+    model: 'A closure is a function plus a backpack holding *references* to the variables it uses from outside, not copies of their values. Whoever holds the function holds the backpack, so those variables live as long as the function does and every holder sees the same ones.',
+    questions: [
+      'Which outer variables does this function literal use?',
+      'Does it need the variable itself (shared, live) or its value at this moment (copy it first)?',
+      'Who else can change that variable, and could that happen concurrently?',
+      'Can this func value ever be nil when it is called?',
+    ],
+    approach: [
+      'List every free variable the literal mentions.',
+      'For each one, decide: share it, or copy it into a local or parameter now.',
+      'Follow where the closure is stored or passed; that is how long the variables live.',
+      'If several goroutines call it, protect the captured state.',
+    ],
+    rulesOfThumb: [
+      'Pass values as parameters when you want a snapshot; capture when you want shared state.',
+      'Closures make small stateful helpers (counters, middleware) without a struct; use a struct when the state grows.',
+      'Functions are comparable only to nil; compare behaviour in tests, not function values.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A closure copies the values of outer variables when it is created.',
+        reality: 'It captures the variables themselves; later changes on either side are visible to both.',
+      },
+    ],
+    models: ['where-is-the-state', 'run-it-in-your-head'],
+  },
 }

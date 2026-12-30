@@ -423,4 +423,39 @@ func TestPercentileEmpty(t *testing.T) {
     { title: 'Grafana k6: Load test types', url: 'https://grafana.com/docs/k6/latest/testing-guides/test-types/', kind: 'official' },
   ],
   glossary: ['sd-load-test', 'sd-coordinated-omission', 'sd-percentile', 'sd-latency', 'sd-throughput'],
+  thinking: {
+    model:
+      'A load test is an experiment with a question, and the instrument can lie. If the generator politely waits whenever the system stalls, it measures a calmer world than your users live in; always ask what your generator does when the system slows down.',
+    questions: [
+      'What question is this test answering: meets the SLO, breaking point, leaks over time, or spike behaviour?',
+      'Is the generator open-loop (fixed arrival rate) or closed-loop (waits for responses)?',
+      'Is latency measured from when the request should have been sent?',
+      'How close is the environment to production: data size, caches, dependencies, instance type?',
+      'What server-side metrics and profiles are being captured during the run?',
+    ],
+    approach: [
+      'Write the question and the pass/fail criteria (for example p99 under 200 ms at 2,000 RPS) before running anything.',
+      'Pick the test type: load, stress, soak or spike, and the matching traffic shape.',
+      'Use an open-loop generator for internet-facing services and record full latency histograms from intended send time.',
+      'Use production-like data volumes and warm-up periods; collect USE metrics and CPU profiles on the server.',
+      'Change one variable per run, compare against a baseline, and keep results with the code version.',
+    ],
+    rulesOfThumb: [
+      'Report percentiles from histograms; never average percentiles across runs or hosts.',
+      'An empty database makes everything fast; test with realistic data.',
+      "If the generator's CPU is high, you may be testing the generator.",
+      'A test without a written question produces numbers, not answers.',
+    ],
+    misconceptions: [
+      {
+        myth: 'More virtual users means more load.',
+        reality: 'In a closed-loop tool, a slower system receives fewer requests per second; arrival rate is what matters.',
+      },
+      {
+        myth: 'The mean latency describes user experience.',
+        reality: 'A small fraction of very slow requests can ruin experience while the mean looks fine.',
+      },
+    ],
+    models: ['tails-not-averages', 'predict-then-check', 'change-one-thing'],
+  },
 }

@@ -2,6 +2,8 @@
 # Installs a narrow AppArmor profile that lets /usr/bin/bwrap create user
 # namespaces on Ubuntu 24.04+ (kernel.apparmor_restrict_unprivileged_userns=1).
 # Needs sudo. Only bwrap gets the exception; the system-wide restriction stays on.
+# The profile keeps its original name (go-academy-bwrap, from before the project was renamed) so that
+# existing installs are found and the undo command below stays the same.
 # Undo: sudo apparmor_parser -R /etc/apparmor.d/go-academy-bwrap && sudo rm /etc/apparmor.d/go-academy-bwrap
 set -euo pipefail
 

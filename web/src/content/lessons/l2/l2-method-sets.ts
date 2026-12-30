@@ -358,4 +358,36 @@ func TestCounters(t *testing.T) {
     { title: 'Go FAQ: Why do T and *T have different method sets?', url: 'https://go.dev/doc/faq#different_method_sets', kind: 'official' },
     { title: 'Effective Go: Pointers vs. Values', url: 'https://go.dev/doc/effective_go#pointers_vs_values', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'A value stored in an interface is a sealed copy that nobody can take the address of, so Go cannot call pointer methods on it. That one fact explains the rule: `*T` has every method, `T` has only the value-receiver ones, and interface satisfaction is decided by that set alone.',
+    questions: [
+      'Which methods have pointer receivers?',
+      'Am I putting a `T` or a `*T` into this interface variable, slice or map?',
+      'Is the expression I am calling a method on addressable (a variable or slice element), or is it a map element, literal or interface value?',
+      'Could the pointer be nil when a value-receiver method is called through it?',
+    ],
+    approach: [
+      'List the interface methods, then the receiver kind of each matching method on the type.',
+      'If any is a pointer receiver, only `*T` satisfies the interface; pass `&v`.',
+      'For a direct call on a non-addressable value, copy it to a variable first or change the storage to `*T`.',
+      'Add a compile-time check such as `var _ Saver = (*Doc)(nil)` to lock the decision in.',
+    ],
+    rulesOfThumb: [
+      'If a type has any pointer-receiver method, use `*T` everywhere it is stored or passed as an interface.',
+      'The compiler error "method has pointer receiver" almost always means: pass a pointer.',
+      'A call like `v.M()` compiling does not prove `v` satisfies an interface with `M`; the call auto-takes the address, assignment does not.',
+    ],
+    misconceptions: [
+      {
+        myth: 'If `d.Save()` compiles, then `d` satisfies `interface{ Save() }`.',
+        reality: 'The call works because Go inserts `&d` for an addressable variable. Interface satisfaction uses method sets, where `T` lacks pointer methods.',
+      },
+      {
+        myth: 'Calling a value-receiver method through a nil pointer is fine because the method does not use a pointer.',
+        reality: 'The pointer must be dereferenced to copy the value for the call, so a nil pointer panics.',
+      },
+    ],
+    models: ['small-interfaces', 'run-it-in-your-head'],
+  },
 }

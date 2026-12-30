@@ -679,4 +679,39 @@ func TestAmplification(t *testing.T) {
     { title: 'Azure Well-Architected Framework', url: 'https://learn.microsoft.com/en-us/azure/well-architected/', kind: 'official' },
     { title: 'OWASP: Threat Modeling', url: 'https://owasp.org/www-community/Threat_Modeling', kind: 'official' },
   ],
+  thinking: {
+    model: 'A review is an attempt to break the design on paper before production does. Follow real requests through the boxes and ask at every hop what happens when it is slow, down, doubled or abused; a finding is a risk with evidence, not a preference.',
+    questions: [
+      'What requirements and numbers is this design meant to meet?',
+      'Following one request end to end, which hops are synchronous, and what are their timeouts?',
+      'Which single component, if lost, takes the whole path down?',
+      'Where do retries stack across layers, and how much do they multiply load?',
+      'Who can reach what they should not, and what data crosses which boundary?',
+      'How would on-call know it is broken, and what does it cost each month?',
+    ],
+    approach: [
+      'Restate the requirements and load; a design cannot be judged without them.',
+      'Trace the top two or three request paths, noting each hop\'s timeout and retry policy.',
+      'Walk the checklist: single points of failure, hot spots, consistency gaps, retries and timeouts, security, operability, cost.',
+      'Write each finding as risk, evidence and a fix proportionate to the risk.',
+      'Rank findings by likelihood times impact, and let tools handle the mechanical checks.',
+    ],
+    rulesOfThumb: [
+      'A slow dependency is more dangerous than a dead one: dead fails fast, slow holds threads and fills queues.',
+      'Retry at one layer only; three layers each trying three times is up to 27 attempts at the bottom.',
+      'Replicas that share one dependency (a database primary, a config service, a region) are not redundancy.',
+      'If you cannot name the requirement a finding threatens, it is probably taste.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A good review suggests better technology choices.',
+        reality: 'A good review finds risks against stated requirements; swapping a tool with no risk behind it is taste.',
+      },
+      {
+        myth: 'Two replicas of everything means there is no single point of failure.',
+        reality: 'Shared DNS, configuration, a single database primary or one region can still take every replica down together.',
+      },
+    ],
+    models: ['follow-one-request', 'what-if-it-fails', 'blast-radius'],
+  },
 }

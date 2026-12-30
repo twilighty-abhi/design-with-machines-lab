@@ -514,4 +514,32 @@ func TestSumBoth(t *testing.T) {
     { title: 'Go Concurrency Patterns (Rob Pike, 2012)', url: 'https://go.dev/talks/2012/concurrency.slide', kind: 'video' },
   ],
   glossary: ['select', 'channel', 'nil-channel', 'close-channel', 'deadlock'],
+  thinking: {
+    model: '`select` is a switch whose cases are channel operations: it waits until at least one can proceed, then picks among the ready ones at random. It lets one goroutine listen to several things at once, and a nil channel is how you take a case out of the running.',
+    questions: [
+      'Which events must this goroutine react to: data, cancellation, timers?',
+      'If several cases are ready at once, does the result depend on which one wins?',
+      'Should this select wait (no default) or try once and move on (default)?',
+      'When a channel closes, is its case disabled by setting it to nil, or will it fire forever?',
+      'How does the surrounding for loop exit: return or a labeled break?',
+    ],
+    approach: [
+      'List every event the goroutine cares about and give each one a case.',
+      "Decide blocking or non-blocking; add default only for a real 'try' operation.",
+      'Handle closes with comma-ok and set the channel variable to nil to disable that case.',
+      'Write the exit explicitly with return or a labeled break.',
+    ],
+    rulesOfThumb: [
+      'Case order is not priority; ready cases are chosen uniformly at random.',
+      'A for-select with default and nothing that blocks is a busy loop.',
+      'Need priority? Check the urgent channel in its own non-blocking select first.',
+    ],
+    misconceptions: [
+      {
+        myth: '`break` inside a select exits the enclosing for loop.',
+        reality: 'It only leaves the select; use a labeled break or return.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'share-by-communicating'],
+  },
 }

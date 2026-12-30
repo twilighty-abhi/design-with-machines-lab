@@ -480,4 +480,33 @@ func main() {
     { title: 'Effective Go: Channels', url: 'https://go.dev/doc/effective_go#channels', kind: 'official' },
     { title: 'Go Concurrency Patterns: Pipelines and cancellation', url: 'https://go.dev/blog/pipelines', kind: 'blog' },
   ],
+  thinking: {
+    model: 'A deadlock is a cycle of waiting: each goroutine holds or needs something only another waiting goroutine can provide. Break the cycle by design: one global lock order, and channel layouts where no receiver is itself waiting on its sender.',
+    questions: [
+      'What is each stuck goroutine waiting for, and who would provide it?',
+      "Does that chain of 'waits for' loop back on itself?",
+      'Do two code paths take the same locks in different orders?',
+      'Is the whole program stuck (the runtime reports it) or only some goroutines (silent)?',
+      'Is it really deadlock, or livelock or starvation?',
+    ],
+    approach: [
+      "Take a goroutine dump and note each goroutine's wait state.",
+      "Draw the 'waits for' graph and find the cycle.",
+      'For locks, impose a global order (for example by ID) and always acquire in it.',
+      'For channels, make receivers run concurrently with senders and keep each close in one place.',
+      'Put timeouts or cancellation at boundaries so a partial deadlock cannot hold a request forever.',
+    ],
+    rulesOfThumb: [
+      'The runtime only reports total deadlock; in a server with other goroutines alive, a stuck subset hangs silently.',
+      'Holding a lock while sending on a channel or calling out is a common way to start a cycle.',
+      'Lock two objects in a stable key order (by ID), never in argument order.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Go will tell me if my program deadlocks.',
+        reality: 'Only when every goroutine is blocked; a service with a listener or timer still running will just hang.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'what-if-it-fails'],
+  },
 }
