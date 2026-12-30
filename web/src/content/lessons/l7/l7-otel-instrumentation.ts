@@ -614,4 +614,39 @@ func TestRootAndErrors(t *testing.T) {
     { title: 'Package go.opentelemetry.io/otel', url: 'https://pkg.go.dev/go.opentelemetry.io/otel', kind: 'package' },
     { title: 'OpenTelemetry: Context propagation', url: 'https://opentelemetry.io/docs/concepts/context-propagation/', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'Instrument the boundaries, and let libraries do it: a server span where a request arrives, a client span where one leaves. Your own code adds a span only where someone debugging an incident would ask "how long did this step take?", and an attribute where they would ask "for which order?".',
+    questions: [
+      'Are the HTTP server, HTTP client, gRPC and database layers already covered by contrib instrumentation?',
+      'Is the `ctx` returned by `Start` the one used for the work inside the span?',
+      'Does the span end on every path, including errors and early returns?',
+      'Would this extra span change a debugging decision, or is it noise?',
+      'Is this attribute bounded enough for a metric, or only suitable for a span?',
+    ],
+    approach: [
+      'Wrap the server handler, the client transport and the gRPC stats handlers first.',
+      'Send a request and read the tree to find steps that are slow but invisible.',
+      'Add manual spans around those steps with `ctx, span := tracer.Start(ctx, name)` and `defer span.End()`.',
+      'On error, record it and set the span status; add attributes that identify the business entity.',
+      'Add business metrics, with bounded attributes, for the questions the business asks (orders placed, payment outcomes).',
+    ],
+    rulesOfThumb: [
+      'Always shadow `ctx` with the one `Start` returns, or child spans attach to the wrong parent.',
+      'High-cardinality values such as order IDs can go on spans, never on metric attributes.',
+      'Do not wrap tight loops or cheap functions in spans; use profiles for CPU detail.',
+      'Use the semantic-convention attribute names so backends recognise them.',
+    ],
+    misconceptions: [
+      {
+        myth: 'More spans means better observability.',
+        reality: 'Spans cost money to ship and store, and clutter makes waterfalls harder to read. A span should mark a step someone would actually investigate.',
+      },
+      {
+        myth: 'Wrapping the HTTP transport is enough for outgoing calls to join the trace.',
+        reality: 'The transport can only inject what is in the request\'s context, so the request must be built with the current `ctx` (`http.NewRequestWithContext`).',
+      },
+    ],
+    models: ['follow-one-request', 'boundaries-and-contracts', 'measure-before-optimizing'],
+  },
 }

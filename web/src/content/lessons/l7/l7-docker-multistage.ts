@@ -386,4 +386,39 @@ func TestGoEnvErrors(t *testing.T) {
     { title: 'cmd/link: -X flag', url: 'https://pkg.go.dev/cmd/link', kind: 'official' },
   ],
   glossary: ['cross-compilation', 'cgo', 'build-cache', 'go-build', 'sd-multi-stage-build', 'sd-distroless'],
+  thinking: {
+    model:
+      'A multi-stage Dockerfile is a workshop and a shipping box. The workshop (the golang stage) has every tool and the caches; the box (the final stage) gets only the finished binary. Anything you do not explicitly carry across with `COPY --from` stays behind in the workshop.',
+    questions: [
+      'What does the running service actually need: one static binary, plus which data files?',
+      'Is the build stage pinned to the build machine\'s platform, so Go cross-compiles instead of running under emulation?',
+      'Is cgo off, so the binary runs on a base image with no libc?',
+      'Are the module and build caches kept between builds without ending up in the image?',
+      'Can I ask the built binary which version and commit it is?',
+    ],
+    approach: [
+      'Start the build stage `FROM --platform=$BUILDPLATFORM` a pinned golang image.',
+      'Download modules and build with cache mounts, setting `GOOS` and `GOARCH` from `TARGETOS` and `TARGETARCH`.',
+      'Build with `CGO_ENABLED=0` and stamp the version with `-ldflags -X`.',
+      'Start the final stage from a minimal base and `COPY --from` only the binary and the files it reads.',
+      'Run the image with `-version` in CI to prove the stamp and the platform are right.',
+    ],
+    rulesOfThumb: [
+      'If the final stage starts `FROM golang`, you are shipping the workshop.',
+      'Cross-compile with Go, not QEMU; native cross-builds are usually many times faster.',
+      'Cache mounts for Go\'s caches; layers only for things the final image needs.',
+      '`-X` sets only string variables; a typo in the symbol path is silently ignored, so check the output.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Building for arm64 needs an arm64 machine or emulation.',
+        reality: 'Pure Go code cross-compiles by setting `GOOS` and `GOARCH`. Emulation is needed only to run foreign binaries, such as a cgo C toolchain.',
+      },
+      {
+        myth: 'A smaller image is only about download speed.',
+        reality: 'The bigger win is fewer packages for scanners to flag and fewer tools for an attacker to use after a compromise.',
+      },
+    ],
+    models: ['short-feedback-loops', 'think-like-an-attacker'],
+  },
 }

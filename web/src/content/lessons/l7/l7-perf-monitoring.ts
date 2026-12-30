@@ -369,4 +369,38 @@ func TestPercentile(t *testing.T) {
     { title: 'A Guide to the Go Garbage Collector', url: 'https://go.dev/doc/gc-guide', kind: 'official' },
     { title: 'Profile-guided optimization', url: 'https://go.dev/doc/pgo', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'Performance is a shape, not a number. Watch the whole distribution, the tail above all, next to the saturation signals that explain it: when p99 moves, the questions are which resource got fuller (CPU, GC, goroutines, a pool) and what changed.',
+    questions: [
+      'What does the latency distribution look like: p50, p90, p99, and how wide is the spread?',
+      'How many backend calls does one user action make, and so how often do users meet each backend\'s tail?',
+      'Do the histogram buckets bracket the SLO threshold tightly?',
+      'Which saturation signal moved at the same time: CPU, GC CPU, heap against its goal, goroutines, scheduler latency, pool waits?',
+      'What changed: a deploy, the traffic mix, the data size?',
+    ],
+    approach: [
+      'Dashboard the four golden signals plus the Go runtime metrics for every service.',
+      'Compute fleet percentiles from merged histograms, never by averaging per-instance percentiles.',
+      'When the tail moves, line it up against saturation signals and deploy markers.',
+      'Compare CPU and heap profiles from before and after the change (continuous profiling or `pprof -base`).',
+      'Add a benchmark or an alert that guards against the regression you found.',
+    ],
+    rulesOfThumb: [
+      'Fan-out makes tails common: with 100 backend calls per page, about 63% of pages include at least one call slower than that backend\'s p99.',
+      'Put a bucket boundary at the SLO threshold, so the estimate is exact where it matters.',
+      'GC using more than a few percent of CPU, or the heap constantly at its goal, is a hint to look at allocations.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The fleet\'s p99 is the average of each instance\'s p99.',
+        reality: 'Percentiles do not average. Sum the histogram buckets across instances, then compute the percentile once.',
+      },
+      {
+        myth: 'If the average is fine, users are fine.',
+        reality: 'A small slow fraction hides in the mean, and with fan-out most page views include at least one slow call.',
+      },
+    ],
+    models: ['tails-not-averages', 'measure-before-optimizing', 'find-the-bottleneck'],
+  },
 }

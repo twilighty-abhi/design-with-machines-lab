@@ -457,4 +457,38 @@ func TestProtect(t *testing.T) {
     { title: 'runtime package: environment variables (GOTRACEBACK)', url: 'https://pkg.go.dev/runtime#hdr-Environment_Variables', kind: 'package' },
     { title: 'runtime/debug: SetCrashOutput', url: 'https://pkg.go.dev/runtime/debug#SetCrashOutput', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'A debugger freezes time so you can walk around the program\'s state. Use it live when you can reproduce the bug and pausing is acceptable; use a core dump when the moment has passed or production cannot stop. Either way the question is "what state is this, and how did we get here?", answered by the stack, the locals and the goroutines.',
+    questions: [
+      'Can I reproduce this locally, or can I only examine it after the fact?',
+      'Is the binary optimized, so some locals will be missing or misleading?',
+      'Will a crash on this host leave a core dump (`GOTRACEBACK`, `ulimit -c`, the core pattern)?',
+      'Which goroutine matters, and what are the others doing?',
+      'If we recover from panics, do we record the stack before carrying on?',
+    ],
+    approach: [
+      'Reproduce under `dlv test` or `dlv debug`, built with `-gcflags=all="-N -l"`.',
+      'Break near the symptom, then walk up the stack to find where the bad value came from.',
+      'List goroutines and inspect the ones that are blocked or holding the contested resource.',
+      'For production crashes, enable `GOTRACEBACK=crash` and core dumps ahead of time, and `debug.SetCrashOutput` to keep the trace.',
+      'Open the core with `dlv core` next to the exact binary that crashed.',
+    ],
+    rulesOfThumb: [
+      'Read "optimized away" as missing information, never as a value.',
+      'Keep the exact binary of every release; a core is useless without it.',
+      'Attaching to a live production process pauses it; take it out of rotation first.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A panic leaves a core dump to inspect.',
+        reality: 'A plain panic prints a trace and exits with status 2. You need `GOTRACEBACK=crash`, and an OS configured to keep cores, to get one.',
+      },
+      {
+        myth: 'gdb is just as good for Go.',
+        reality: 'gdb copes poorly with goroutines, interfaces and the Go scheduler; Delve understands Go\'s runtime and types.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'predict-then-check'],
+  },
 }

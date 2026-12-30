@@ -366,4 +366,38 @@ func TestVersionString(t *testing.T) {
     { title: 'OpenGitOps principles', url: 'https://opengitops.dev/', kind: 'official' },
   ],
   glossary: ['go-build', 'sd-cd', 'sd-image-digest', 'build-info', 'sd-build-release-run', 'sd-gitops', 'ldflags-x'],
+  thinking: {
+    model:
+      'The artifact is a sealed package with a serial number. You test the sealed package, then move that same package from staging to production; only the address label (configuration) changes. Rebuild it, or point at it with a movable tag, and you no longer know what you tested or what is running.',
+    questions: [
+      'Is the artifact built once, and is that exact artifact what reaches production?',
+      'Is production pointed at an immutable digest or version, or at a tag that can move?',
+      'Which settings differ between environments, and do they live outside the image?',
+      'Can I ask a running instance which commit and module versions it was built from?',
+      'If this release is bad, what is the rollback, and will the database still work with the old version?',
+    ],
+    approach: [
+      'Build and push once per commit, and record the digest.',
+      'Promote by changing a reference to that digest (a manifest in Git, a deploy record), never by rebuilding.',
+      'Inject environment config at deploy time through env vars, files or a config service.',
+      'Expose version and VCS details from `debug.ReadBuildInfo` on an endpoint and in startup logs.',
+      'Keep migrations backward compatible so rolling back the artifact is always safe.',
+    ],
+    rulesOfThumb: [
+      'If the staging and production images have different digests, you are not testing what you ship.',
+      'Tags are for humans, digests are for machines; deploy by digest.',
+      'A rollback you have never rehearsed is a hope, not a plan.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Rebuilding from the same commit gives the same image.',
+        reality: 'Base images, module proxies and toolchains can change between builds; only promoting the same bytes guarantees it.',
+      },
+      {
+        myth: 'Continuous delivery and continuous deployment are the same thing.',
+        reality: 'Delivery keeps every change releasable, with a person deciding when to ship; deployment ships every passing change automatically.',
+      },
+    ],
+    models: ['reversible-decisions', 'data-outlives-code'],
+  },
 }

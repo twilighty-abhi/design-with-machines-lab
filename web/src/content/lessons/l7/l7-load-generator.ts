@@ -442,4 +442,39 @@ func TestHistogram(t *testing.T) {
     { title: 'net/http/httptest', url: 'https://pkg.go.dev/net/http/httptest', kind: 'package' },
     { title: 'Vegeta source (a production Go load generator)', url: 'https://github.com/tsenart/vegeta', kind: 'repo' },
   ],
+  thinking: {
+    model:
+      'A correct generator is a timetable, not a loop: request i is due at start + i × interval no matter what happened to request i−1. Each request runs in its own goroutine and is timed from when it was due, so a slow server shows up as latency rather than as fewer requests.',
+    questions: [
+      'Is each send scheduled from a fixed timetable, or from when the previous one finished?',
+      'Where does the timer start: at the intended time or at the actual send?',
+      'What limits in-flight requests, and what happens to the timing when that limit is reached?',
+      'Is the histogram fixed-size, with buckets covering the range I care about?',
+      'Does the client reuse connections, drain bodies and count errors separately?',
+    ],
+    approach: [
+      'Compute each request\'s intended start time from the rate and its index.',
+      'Sleep until that time, then launch the request in a goroutine guarded by a semaphore.',
+      'Record latency as completion time minus intended start time.',
+      'Put the latencies into fixed buckets and estimate quantiles from them.',
+      'Check the generator against a test server with a known delay before trusting its numbers.',
+    ],
+    rulesOfThumb: [
+      'Never sleep a fixed interval after each request; that turns an open model into a closed one.',
+      'Time spent waiting for a semaphore slot is latency, not idle time; it must be in the measurement.',
+      'Tune the `http.Transport` (`MaxIdleConnsPerHost`) or you end up measuring connection setup.',
+      'Use vegeta or k6 for real tests; write your own for unusual protocols, replay, or to learn.',
+    ],
+    misconceptions: [
+      {
+        myth: 'N goroutines that each loop as fast as they can produce a fixed rate.',
+        reality: 'That is a closed model: the rate falls as the server slows. A fixed rate needs a schedule that does not depend on responses.',
+      },
+      {
+        myth: 'Timing from just before `client.Do` is accurate.',
+        reality: 'It misses the time spent waiting for the schedule slot or the semaphore, which is exactly the coordinated-omission error.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'everything-is-a-queue', 'predict-then-check'],
+  },
 }

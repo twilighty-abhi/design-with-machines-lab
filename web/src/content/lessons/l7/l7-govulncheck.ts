@@ -418,4 +418,37 @@ func TestUpgradeTargetErrors(t *testing.T) {
     { title: 'golang/govulncheck-action', url: 'https://github.com/golang/govulncheck-action', kind: 'repo' },
   ],
   glossary: ['govulncheck', 'module', 'sd-sbom'],
+  thinking: {
+    model:
+      'A vulnerability in a module you import is a fire in a building you own; the question is whether any of your doors lead to that room. govulncheck walks your call graph to answer it: a symbol-level finding is an open door, and a module-level one is a locked room you should still renovate soon.',
+    questions: [
+      'Is this a symbol-level finding (my code reaches the vulnerable function) or only a package or module match?',
+      'Is a fixed version available, and is the fix in a dependency or in the standard library (the Go toolchain)?',
+      'Is the binary actually deployed affected, not just the source on main?',
+      'Does CI fail on reachable findings, and is there also a scheduled scan?',
+    ],
+    approach: [
+      'Run `govulncheck ./...` and read the symbol results first.',
+      'For each, find the fixed version and upgrade with `go get`, or move to a newer Go toolchain for standard-library fixes.',
+      'If no fix exists, see whether you can stop calling the vulnerable function, and record the decision.',
+      'Rerun to confirm, then scan the release artifact with `-mode binary`.',
+      'Schedule a daily scan so new advisories surface without any code change.',
+    ],
+    rulesOfThumb: [
+      'Fix symbol results now; schedule package and module results with routine updates.',
+      'Many findings are in the standard library; the fix is a newer Go toolchain and a rebuilt image.',
+      'Gate CI on text mode\'s exit code 3; JSON and SARIF output always exit 0.',
+    ],
+    misconceptions: [
+      {
+        myth: 'No new commits means no new vulnerabilities.',
+        reality: 'The database changes daily, so unchanged code can become affected overnight. That is why scheduled scans matter.',
+      },
+      {
+        myth: 'An unreachable finding can be ignored forever.',
+        reality: 'Reachability can change with your next commit. Unreachable findings are lower priority, not no priority.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'short-feedback-loops'],
+  },
 }

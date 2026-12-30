@@ -412,4 +412,38 @@ func TestUsesContext(t *testing.T) {
     { title: 'Dockerfile reference: HEALTHCHECK', url: 'https://docs.docker.com/reference/dockerfile/#healthcheck', kind: 'official' },
   ],
   glossary: ['cgo', 'cross-compilation', 'sd-distroless', 'sd-multi-stage-build', 'sd-container-image', 'sd-image-digest'],
+  thinking: {
+    model:
+      'Treat the final image as a list of files you could name one by one: the binary, CA certificates, time-zone data, a passwd entry. Everything else is attack surface and scanner noise. With no shell inside, any tool you will want at 3 a.m. must be built into the binary or brought in from outside.',
+    questions: [
+      'Is the binary statically linked, so it runs without libc?',
+      'Does it make outbound TLS calls (needs CA certificates) or load time zones (needs tzdata)?',
+      'Which numeric UID does it run as, and is the root filesystem read-only?',
+      'How will health checks and debugging work without a shell or curl?',
+      'Is the base image pinned by digest, and who keeps it updated?',
+    ],
+    approach: [
+      'Build with `CGO_ENABLED=0` and confirm the binary is static.',
+      'Start from distroless static `:nonroot`; drop to scratch only if you can name every file you add.',
+      'Get certificates and tzdata from the base, or embed tzdata with `import _ "time/tzdata"`.',
+      'Set a numeric `USER` and run with a read-only root filesystem, plus a writable volume only where needed.',
+      'Add a `-healthcheck` mode to the binary and debug with ephemeral containers.',
+    ],
+    rulesOfThumb: [
+      'distroless static is the default; scratch is for when every file is accounted for.',
+      'Use a numeric UID (65532 on distroless `:nonroot`) so the orchestrator can verify non-root without reading `/etc/passwd`.',
+      'If HTTPS calls fail with "certificate signed by unknown authority" only inside the container, check the CA bundle first.',
+    ],
+    misconceptions: [
+      {
+        myth: 'scratch is always the most secure choice.',
+        reality: 'It is the smallest, but it is easy to forget CA certificates, tzdata or a user, and fixing that adds back what distroless already provides, already reviewed.',
+      },
+      {
+        myth: 'No shell in the image means you cannot debug it.',
+        reality: 'Ephemeral debug containers can share the pod\'s process namespace, and health and diagnostic modes can live in the Go binary itself.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'blast-radius'],
+  },
 }

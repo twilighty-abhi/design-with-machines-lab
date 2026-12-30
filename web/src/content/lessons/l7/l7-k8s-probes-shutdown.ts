@@ -524,4 +524,39 @@ func TestDraining(t *testing.T) {
     { title: 'Package net/http: Server.Shutdown', url: 'https://pkg.go.dev/net/http#Server.Shutdown', kind: 'package' },
   ],
   glossary: ['graceful-shutdown', 'httptest', 'context', 'sd-probe', 'sd-pod', 'sd-rolling-update', 'sd-connection-draining', 'sd-pid-1'],
+  thinking: {
+    model:
+      'Each probe asks a different question with a different penalty: startup asks "are you up yet?", liveness asks "should I restart you?" and readiness asks "should I send you traffic?". Shutdown is readiness in reverse: stop receiving traffic first, finish what you have, then exit.',
+    questions: [
+      'If this check fails, is restarting the container the right fix, or only pausing its traffic?',
+      'Does the liveness probe depend on anything shared, like the database, that could fail every pod at once?',
+      'After SIGTERM, how long until endpoints and load balancers stop sending new requests?',
+      'Does `main` wait for `Shutdown` to finish, rather than returning as soon as `ListenAndServe` does?',
+      'Do drain delay plus shutdown timeout plus cleanup fit inside `terminationGracePeriodSeconds`?',
+    ],
+    approach: [
+      'Make liveness check only the process itself: can it serve a trivial request?',
+      'Make readiness reflect startup and draining, and only carefully any dependency.',
+      'On SIGTERM: report not ready, wait a few seconds for endpoint removal, then call `Shutdown` with a timeout.',
+      'Add up the time budget and set the grace period to cover it with margin.',
+      'Test the handlers with `httptest`, and the whole path with a rolling restart under load while counting errors.',
+    ],
+    rulesOfThumb: [
+      'Liveness never checks dependencies; a database outage should not restart every pod.',
+      'Expect to need a drain delay of a few seconds before `Shutdown`, because endpoint removal is asynchronous.',
+      'Use a startup probe for slow starters instead of a long liveness initial delay.',
+      'Zero failed requests during a rolling restart under load is the test that matters.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Kubernetes stops sending traffic before it sends SIGTERM.',
+        reality: 'Endpoint removal and SIGTERM happen concurrently, so new requests can still arrive for a moment after the signal.',
+      },
+      {
+        myth: 'A failing readiness probe restarts the pod.',
+        reality: 'It only removes the pod from Service endpoints. Only liveness (and startup) failures restart the container.',
+      },
+    ],
+    models: ['what-if-it-fails', 'blast-radius'],
+  },
 }

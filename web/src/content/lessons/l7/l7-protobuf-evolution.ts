@@ -409,4 +409,39 @@ func TestBreaking(t *testing.T) {
     { title: 'buf: Breaking change detection', url: 'https://buf.build/docs/breaking/', kind: 'official' },
     { title: 'Protocol Buffers: Encoding', url: 'https://protobuf.dev/programming-guides/encoding/', kind: 'spec' },
   ],
+  thinking: {
+    model:
+      'Treat every message ever written as a letter already in the post: it will be opened by readers you cannot update, some of them years from now. A field number is a promise to all of them, and a schema change is safe only if every reader still alive, old or new, reads every letter correctly.',
+    questions: [
+      'Who reads this message, and which of those readers will still be on the old schema when the change ships?',
+      'Is the data stored anywhere (Kafka, a table, a cache), so that old bytes will meet new code long after the deploy?',
+      'Does this change touch a field number, a wire type or a `oneof`, or only names and brand-new numbers?',
+      'Does anyone consume this as JSON or through generated code, where names matter too?',
+      'What will new code do when the new field is missing and reads as its zero value?',
+    ],
+    approach: [
+      'List every producer and consumer and the order in which they will be upgraded.',
+      'Classify the change against the wire rules: new number, reserved removal, rename, type change.',
+      'For each reader version, run an old message through new code and a new message through old code in your head.',
+      'Write the code that copes with the default or unknown value before you ship the producer that sets it.',
+      'Let `buf breaking` in CI confirm your classification against the last released schema.',
+    ],
+    rulesOfThumb: [
+      'Add, never mutate: a new meaning gets a new field number. The only exception is a pre-release schema with no stored data and no deployed clients.',
+      'Reserve both the number and the name whenever you delete a field.',
+      'Ship readers before writers: consumers that understand a field must be live before producers start setting it.',
+      'Treat an enum `switch` with no default branch as a bug waiting for the next enum value.',
+    ],
+    misconceptions: [
+      {
+        myth: 'If it compiles and the tests pass, the schema change is compatible.',
+        reality: 'Tests usually run one schema version against itself. Incompatibility shows up only when old bytes meet new code, which is why buf compares against the previously released schema.',
+      },
+      {
+        myth: 'Renaming a field is always safe because names are not on the wire.',
+        reality: 'It is binary-safe, but protojson output and generated code change, so JSON consumers and callers of the old getter break.',
+      },
+    ],
+    models: ['data-outlives-code', 'boundaries-and-contracts', 'reversible-decisions'],
+  },
 }

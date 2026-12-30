@@ -429,4 +429,39 @@ func TestFirstTry(t *testing.T) {
     { title: 'Docker docs: Docker Compose', url: 'https://docs.docker.com/compose/', kind: 'official' },
   ],
   glossary: ['build-cache', 'go-sum', 'sd-container', 'sd-container-image', 'sd-multi-stage-build', 'sd-namespace'],
+  thinking: {
+    model:
+      'An image is a stack of cached snapshots, one per instruction, and the cache is a chain: the first instruction whose inputs change throws away every layer after it. So order the Dockerfile from what changes least (base image, `go.mod`) to what changes most (your source).',
+    questions: [
+      'Which instruction is the first one whose inputs change on a typical commit?',
+      'What is in the build context, and is there anything in it that must never leave my laptop?',
+      'Inside the container, what does `localhost` mean, and which address does the service listen on?',
+      'How does the service find its dependencies, and what happens if they are not ready yet?',
+      'What exactly ended up in the image, and how big is it?',
+    ],
+    approach: [
+      'Copy `go.mod` and `go.sum` and download modules before copying the source.',
+      'Add a `.dockerignore` that excludes `.git`, build output, local env files and secrets.',
+      'Make the service read config from the environment and listen on `:port`.',
+      'Run it and its dependencies with compose, reaching them by service name.',
+      'Make startup retry dependencies with backoff instead of relying on start order.',
+      'Check layers and size with `docker history` and `docker image ls`.',
+    ],
+    rulesOfThumb: [
+      'Anything `COPY` can see, a careless `COPY . .` can ship; keep the context lean.',
+      'Listen on all interfaces inside the container; choose what the host exposes with published ports.',
+      '`depends_on` orders startup, not readiness; the service still has to retry.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A container is a lightweight virtual machine.',
+        reality: 'It is an ordinary process on the host kernel, isolated with namespaces and limited with cgroups. There is no guest OS to boot.',
+      },
+      {
+        myth: 'Deleting a file in a later layer removes it from the image.',
+        reality: 'Earlier layers are immutable and still shipped; the file is only hidden. A secret copied in once stays in the image history.',
+      },
+    ],
+    models: ['short-feedback-loops', 'where-is-the-state'],
+  },
 }

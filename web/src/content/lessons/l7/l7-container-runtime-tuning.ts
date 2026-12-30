@@ -350,4 +350,39 @@ func TestDefaultProcs(t *testing.T) {
     { title: 'Kubernetes: Resource management for pods and containers', url: 'https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/', kind: 'official' },
   ],
   glossary: ['gomaxprocs', 'gomemlimit', 'scheduler', 'graceful-shutdown', 'godebug', 'sd-cgroup', 'sd-pid-1'],
+  thinking: {
+    model:
+      'Inside a container the Go runtime has two budgets it may not see: a CPU quota and a memory limit. Throttling and OOM kills are what you get when the runtime plans for the whole node while the kernel enforces the cgroup. The job is to make the runtime\'s idea of its budget match the container\'s.',
+    questions: [
+      'What CPU limit and memory limit does the container have, and does the runtime know about them?',
+      'Is `GOMAXPROCS` the container-aware default, or overridden by an env var or an old `go` line in `go.mod`?',
+      'Is `GOMEMLIMIT` set, with headroom for stacks and other non-heap memory?',
+      'Does SIGTERM reach the Go process, or does a shell at PID 1 swallow it?',
+      'Is the symptom throttling (CPU), exit code 137 (memory or a late SIGKILL), or a hard stop at the end of the grace period?',
+    ],
+    approach: [
+      'Read the limits from the pod spec and the runtime\'s settings from the environment or `runtime/metrics`.',
+      'Check the `go` line in `go.mod`, `GOMAXPROCS` and `GODEBUG` for anything that disables the default.',
+      'Set `GOMEMLIMIT` to roughly 90–95% of the memory limit and watch the heap goal against it.',
+      'Use an exec-form `ENTRYPOINT` and handle SIGTERM with `signal.NotifyContext`.',
+      'Confirm under load: throttled periods near zero, no OOMKilled, clean exits during rollouts.',
+    ],
+    rulesOfThumb: [
+      'On Go 1.25+ leave `GOMAXPROCS` alone; set it only for a measured reason.',
+      '`GOMEMLIMIT` below the container limit, never equal to it; the gap is for non-heap memory.',
+      'Exit code 137 means SIGKILL: an OOM kill or a grace period that ran out. `kubectl describe pod` tells you which.',
+      'With a CPU request but no limit there is no throttling, and `GOMAXPROCS` follows the CPUs the process can use on the node.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Go reads the container memory limit and sizes the GC to fit.',
+        reality: 'It does not. Without `GOMEMLIMIT` the GC paces by `GOGC` alone, and the heap can grow past the limit until the kernel kills the process.',
+      },
+      {
+        myth: '`GOMAXPROCS` follows the CPU request.',
+        reality: 'The container-aware default uses the CPU limit (the cgroup quota), not the request.',
+      },
+    ],
+    models: ['first-principles-physics', 'measure-before-optimizing'],
+  },
 }

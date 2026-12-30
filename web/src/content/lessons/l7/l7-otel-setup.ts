@@ -608,4 +608,39 @@ func TestQueueLimit(t *testing.T) {
     { title: 'OpenTelemetry Collector', url: 'https://opentelemetry.io/docs/collector/', kind: 'official' },
     { title: 'Package go.opentelemetry.io/otel/sdk/trace', url: 'https://pkg.go.dev/go.opentelemetry.io/otel/sdk/trace', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'OpenTelemetry splits telemetry like wall sockets and a power station. Libraries wire in sockets (the API), which do nothing until `main` connects the station (the SDK: providers, samplers, exporters). Only `main` may own the station, and it must switch it off cleanly or the last buffered data is lost.',
+    questions: [
+      'Is the SDK configured in exactly one place, `main`, and nowhere in libraries?',
+      'Which resource attributes identify this process: `service.name`, version, environment?',
+      'Is a propagator installed so trace context crosses process boundaries?',
+      'Which sampler is in effect, and does it respect the parent\'s decision?',
+      'Does every exit path call `Shutdown` with a deadline?',
+    ],
+    approach: [
+      'Build the resource first so every signal carries the same identity.',
+      'Create the exporters (usually OTLP to a nearby Collector), then the providers with batching and a sampler.',
+      'Register the providers and the TraceContext and Baggage propagators globally.',
+      'Return a shutdown function and defer it in `main` with a bounded context.',
+      'Verify end to end: send one request and find its trace and metrics in the backend.',
+    ],
+    rulesOfThumb: [
+      'Libraries import `go.opentelemetry.io/otel` only; the SDK packages belong to the application.',
+      'Export to a Collector near the process rather than straight to a vendor, so changing backends is a config change.',
+      'Prefer `OTEL_*` environment variables for endpoints and sampling, so operators can change them without a rebuild.',
+      'A parent-based sampler keeps traces whole; independent per-service sampling produces traces with holes.',
+    ],
+    misconceptions: [
+      {
+        myth: 'If no telemetry shows up, the instrumentation is broken.',
+        reality: 'Usually the API is working as designed: no SDK is installed (so calls are no-ops), the propagator is missing, or the process exited before the batcher flushed.',
+      },
+      {
+        myth: 'A batching exporter slows requests when the backend is down.',
+        reality: 'The batch span processor uses a bounded queue and drops spans when it is full rather than blocking callers. The cost is lost data, not latency.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'one-owner-per-resource'],
+  },
 }

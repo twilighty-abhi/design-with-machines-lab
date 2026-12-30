@@ -414,4 +414,39 @@ func TestShouldPage(t *testing.T) {
     { title: 'Google SRE workbook: Alerting on SLOs', url: 'https://sre.google/workbook/alerting-on-slos/', kind: 'book' },
     { title: 'Google SRE workbook: Example error budget policy', url: 'https://sre.google/workbook/error-budget-policy/', kind: 'book' },
   ],
+  thinking: {
+    model:
+      'An SLO turns "reliable enough" into a budget you spend. 99.9% is not a promise of perfection; it is permission for 0.1% of requests to fail, and the team\'s job is to spend that permission on changes and experiments instead of wasting it on avoidable incidents.',
+    questions: [
+      'What do users actually notice, and what is the closest place to them where we can measure it?',
+      'Which events are valid, which count as good, and what is excluded?',
+      'Which target and window match what users tolerate and what our dependencies allow?',
+      'How fast is the budget burning right now, and how long until it runs out?',
+      'What has the team agreed to do when it does run out?',
+    ],
+    approach: [
+      'Pick one or two SLIs per user journey (availability, latency), each as good events over valid events.',
+      'Measure at the load balancer or the client edge, not deep inside the happy path.',
+      'Set a target slightly below what you achieve today, over a 28- or 30-day window.',
+      'Work out the budget in requests and in minutes, and set multi-window burn-rate alerts.',
+      'Agree an error budget policy with product before you need it.',
+    ],
+    rulesOfThumb: [
+      'Each extra nine often costs around ten times more effort; choose the cheapest target users are happy with.',
+      'Your SLO cannot be higher than the combined availability of your hard dependencies.',
+      'Page on fast burn (budget gone in hours or a few days); open a ticket for slow burn.',
+      'Exclude only what users would not count, such as health checks and requests rejected for bad input.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The goal is 100%.',
+        reality: 'Users cannot tell 99.99% from 100% through their own networks and devices, and chasing it stops all change. A budget is what lets you ship.',
+      },
+      {
+        myth: 'Alert whenever the error rate goes above the SLO.',
+        reality: 'Short windows page on blips and long ones page too late. Burn-rate alerts over two windows measure how fast the budget is actually going.',
+      },
+    ],
+    models: ['name-the-tradeoff', 'estimate-first', 'tails-not-averages'],
+  },
 }
