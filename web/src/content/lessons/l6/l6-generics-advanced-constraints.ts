@@ -435,4 +435,39 @@ func TestPositions(t *testing.T) {
     { title: 'Language spec: Type constraints', url: 'https://go.dev/ref/spec#Type_constraints', kind: 'spec' },
     { title: 'Language spec: Alias declarations', url: 'https://go.dev/ref/spec#Alias_declarations', kind: 'spec' },
   ],
+  thinking: {
+    model:
+      'A constraint is a question the compiler asks each type argument at the call site, and advanced constraints simply ask sharper questions: "is your underlying type a slice of E?" (`S ~[]E`) or "can you compare yourself with your own kind?" (`Comparer[T Comparer[T]]`). Inference is the compiler answering from the arguments you pass, never from what you do with the result.',
+    questions: [
+      'What is the least this function needs from its type arguments?',
+      'Should callers get their own named type back, with its methods, or a plain `[]E`?',
+      'Can every type parameter be inferred, and if not, are the uninferable ones first?',
+      'Does a method take an argument of its own type, and are its methods on value or pointer receivers?',
+      'Am I using an alias where I need behaviour, which only a defined type can carry?',
+    ],
+    approach: [
+      'Write the call sites first, including one with a named slice type and one with a pointer-receiver type.',
+      'Pick the weakest constraint that lets the body compile: any, comparable, cmp.Ordered, `~[]E`, or a method set.',
+      'Order type parameters so the ones callers must write come first and the inferable ones trail.',
+      'Compile the call sites and read any inference error as the compiler naming the fact it lacks.',
+      'Use a generic alias only to rename an existing type; switch to a defined type the moment you need methods.',
+    ],
+    rulesOfThumb: [
+      'When you return a slice the caller passed in, accept `S ~[]E` and return `S`.',
+      'If callers must spell out any type argument, put it first in the list.',
+      'Self-referential constraints fit value-receiver methods; with pointer receivers you usually need an extra type parameter for `*T`.',
+      'When a constraint gets clever, check whether a plain interface parameter would be simpler and fast enough.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A generic type alias creates a new type you can add methods to.',
+        reality: 'An alias is identical to the type it names; methods need a defined type.',
+      },
+      {
+        myth: 'The compiler infers type arguments from how you use the result.',
+        reality: 'Inference uses arguments, constraints and target function types, never the assignment of a result.',
+      },
+    ],
+    models: ['small-interfaces', 'boundaries-and-contracts', 'simplest-thing-then-evolve'],
+  },
 }

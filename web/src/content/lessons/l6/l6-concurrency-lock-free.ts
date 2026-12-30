@@ -400,4 +400,39 @@ func TestUpdateMaxConcurrent(t *testing.T) {
     { title: 'Russ Cox: Updating the Go Memory Model', url: 'https://research.swtch.com/gomm', kind: 'blog' },
     { title: 'Data Race Detector', url: 'https://go.dev/doc/articles/race_detector', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'Lock-free code is optimistic: take a snapshot, compute privately, and install the result only if nothing changed meanwhile, otherwise try again. It works when the whole shared state fits in one atomic word or one pointer to an immutable value; the moment two fields must change together, you want a lock.',
+    questions: [
+      'Does the shared state fit in one word, or can it become one pointer to an immutable value?',
+      'Between my Load and my Store, can another goroutine change the value? If so, I need CompareAndSwap.',
+      'After a value is published through an atomic pointer, does anything still mutate it?',
+      'Is the retry loop body free of side effects, so it is safe to run many times?',
+      'Has a profile shown that the mutex version is actually too slow?',
+    ],
+    approach: [
+      'Write the mutex version first and keep it as the baseline.',
+      'Reduce the shared state to a single word or a pointer to an immutable snapshot.',
+      'Write the loop: Load, compute the new value from the old one, CompareAndSwap, retry on failure; keep the body pure.',
+      'For read-mostly data, build a new value and Store its pointer; never edit a published value.',
+      'Run the tests with `-race` plus a stress test, then benchmark against the mutex baseline.',
+    ],
+    rulesOfThumb: [
+      'Atomics suit counters, flags and snapshot pointers; use a mutex when several fields change together.',
+      'A Load followed by a Store is a lost update waiting to happen; use Add or CompareAndSwap.',
+      'Treat anything published through atomic.Pointer as frozen.',
+      'If the lock-free version is not clearly faster under contention, keep the mutex; it is far easier to verify.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Lock-free means faster.',
+        reality: 'Under heavy write contention CAS loops retry repeatedly; a mutex can win and is much easier to prove correct.',
+      },
+      {
+        myth: "Go's garbage collector makes the ABA problem impossible.",
+        reality: 'It prevents ABA for freshly allocated nodes, but recycling nodes through a pool or using indexes brings it back.',
+      },
+    ],
+    models: ['invariants-first', 'measure-before-optimizing', 'run-it-in-your-head'],
+  },
 }

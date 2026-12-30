@@ -439,4 +439,41 @@ func TestBuildSettings(t *testing.T) {
     { title: 'Go 1.24 release notes (main module version from VCS)', url: 'https://go.dev/doc/go1.24', kind: 'official' },
     { title: 'Go 1.18 release notes (embedded build information)', url: 'https://go.dev/doc/go1.18', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'A binary should be able to answer "what am I and where did I come from?" on its own, long after the build machine is gone. The linker writes that label: build info and VCS data automatically, a version string with `-X` when you ask, while `-s -w` decides how much debugging help ships inside.',
+    questions: [
+      'When this binary misbehaves in production, how will we know which commit and settings built it?',
+      'Is the go command already embedding what I need (module version, vcs.revision, vcs.modified)?',
+      'Is the `-X` target a package-level string variable named by its full import path?',
+      'Do we need DWARF on the target for debuggers, or is a smaller binary worth more?',
+      'Is the build reproducible, with no timestamps or machine-specific values injected?',
+    ],
+    approach: [
+      'Run `go version -m` on an existing binary to see what is already embedded.',
+      'Read `debug.ReadBuildInfo` at startup and expose the version and revision in logs, a version endpoint and metric labels.',
+      'Add `-X` only for values the go command cannot know (release channel, CI build number), targeting a var, never a const.',
+      'Check the stamp in CI by running the built binary, because `-X` fails silently.',
+      'Decide on `-s -w` per artefact: strip shipped images when size matters, keep symbols where you debug.',
+    ],
+    rulesOfThumb: [
+      'Prefer build info to `-X` for version and commit; it cannot drift from the source and needs no flags.',
+      'Every `-X` needs a test or CI check, since a typo in the path still builds and stamps nothing.',
+      'Stripping saves size, not secrets: strings, type names and function names remain readable.',
+      'Avoid injecting build timestamps; they break reproducible builds and the build cache.',
+    ],
+    misconceptions: [
+      {
+        myth: '`-s -w` makes stack traces useless.',
+        reality:
+          "The runtime keeps its own PC-to-line tables, so panics still show functions and lines; what you lose is DWARF for debuggers such as Delve.",
+      },
+      {
+        myth: '`-X` can set any variable or constant.',
+        reality:
+          'It sets only package-level string variables that are uninitialized or initialized to a constant string; anything else is silently ignored.',
+      },
+    ],
+    models: ['data-outlives-code', 'what-if-it-fails', 'short-feedback-loops'],
+  },
 }

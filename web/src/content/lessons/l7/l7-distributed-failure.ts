@@ -462,4 +462,39 @@ func TestRetry(t *testing.T) {
     { title: 'Stripe: Designing robust and predictable APIs with idempotency', url: 'https://stripe.com/blog/idempotency', kind: 'blog' },
     { title: 'Package context', url: 'https://pkg.go.dev/context', kind: 'package' },
   ],
+  thinking: {
+    model:
+      "A remote call has three outcomes, not two: it worked, it failed, or you don't know. A timeout is the \"don't know\" case, so every retry decision rests on one question: is it safe if the first attempt actually happened?",
+    questions: [
+      "What is this call's deadline, and is it derived from the caller's context?",
+      'Which errors are transient (unavailable, timed out) and which are permanent (invalid, not found)?',
+      'If this request ran twice, what would happen?',
+      'How much load can all clients retrying together add during an outage?',
+      'When do we give up, and what does the user see then?',
+    ],
+    approach: [
+      "Derive each call's context from the incoming one, with a timeout inside the remaining budget.",
+      'Classify the error: retry only transient ones, and stop on permanent errors or a cancelled parent context.',
+      'Make the operation idempotent, for example with an idempotency key, before allowing retries after timeouts.',
+      'Back off exponentially with a cap and full jitter, and limit total attempts.',
+      'Inject sleep and randomness so tests can assert the exact retry schedule.',
+    ],
+    rulesOfThumb: [
+      'Every remote call gets a deadline, with no exceptions.',
+      'Two or three attempts are usually enough; more mostly adds load during outages.',
+      'Retry at one layer only, because retries at every layer multiply.',
+      'Full jitter beats fixed backoff because it spreads clients out in time.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A timeout means the request failed.',
+        reality: 'It means you stopped waiting; the server may have done the work anyway.',
+      },
+      {
+        myth: 'More retries always make a system more reliable.',
+        reality: 'Uncapped, unjittered retries can turn a brief slowdown into an overload that keeps the service down.',
+      },
+    ],
+    models: ['what-if-it-fails', 'assume-it-happens-twice', 'blast-radius'],
+  },
 }

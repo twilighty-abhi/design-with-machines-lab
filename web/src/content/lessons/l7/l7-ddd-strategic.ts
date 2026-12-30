@@ -410,4 +410,39 @@ func TestToEditionRejects(t *testing.T) {
     { title: 'Eric Evans: Domain-Driven Design Reference (PDF)', url: 'https://www.domainlanguage.com/wp-content/uploads/2016/05/DDD_Reference_2015-03.pdf', kind: 'book', note: 'Free summary of the patterns by the author of the original book.' },
     { title: 'Go blog: Package names', url: 'https://go.dev/blog/package-names', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'A word is only precise inside a fence. "Book" means a work to the catalog, a physical copy to the lending desk and a line item to billing; a bounded context is the fence inside which one meaning holds, and the real design work happens at the gates where meanings get translated.',
+    questions: [
+      'Which words do the domain experts use, and does the code use the same ones?',
+      'Where does one word mean different things to different teams?',
+      'Which team owns each meaning, and how often does each one change?',
+      'Where do two contexts exchange data, and who translates at that gate?',
+      'Is a shared struct forcing changes in one area to ripple into another?',
+    ],
+    approach: [
+      'Listen to domain experts and write down their nouns and verbs with definitions.',
+      'Mark words with conflicting definitions; each conflict hints at a context boundary.',
+      'Give each context its own Go package and its own types, sharing only identifiers such as IDs.',
+      'Put an anti-corruption layer wherever a context consumes a foreign model, translating and rejecting unknown values.',
+      "Revisit boundaries when one team's changes keep forcing another team's changes.",
+    ],
+    rulesOfThumb: [
+      'Contexts share identifiers, not structs.',
+      'If the code uses words the business never says (Item, Record, status = 3), the model has drifted.',
+      'Draw boundaries along business capabilities and team ownership, not database tables.',
+      'An anti-corruption layer should fail loudly on values it does not understand instead of guessing.',
+    ],
+    misconceptions: [
+      {
+        myth: 'DDD is mainly about entities, repositories and aggregates.',
+        reality: 'Those are the tactical half; the strategic half, language and boundaries, usually delivers more value.',
+      },
+      {
+        myth: 'One canonical model for the whole company avoids duplication.',
+        reality: 'It becomes a god object every team must change; a little duplication across contexts buys independence.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'explain-it-simply', 'name-the-tradeoff'],
+  },
 }

@@ -499,4 +499,37 @@ func TestPutDoesNotAllocate(t *testing.T) {
     { title: 'Design: Go 1.18 implementation of generics via dictionaries and gcshape stenciling', url: 'https://github.com/golang/proposal/blob/master/design/generics-implementation-dictionaries-go1.18.md', kind: 'repo' },
     { title: 'Package testing: AllocsPerRun', url: 'https://pkg.go.dev/testing#AllocsPerRun', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'The compiler sorts type arguments by memory shape, compiles one body per shape, and slips a dictionary with the exact type details into every call. Generic code is therefore as fast as hand-written code where the shape decides the work (copying, indexing, arithmetic) and interface-like where it must consult the dictionary (method calls through the constraint).',
+    questions: [
+      'What shapes do my type arguments have: distinct underlying types, or pointers that all share one shape?',
+      'Does the hot loop do shape-fixed work, or does it call methods through the constraint?',
+      'Is the alternative boxing values in `any`, which allocates per value?',
+      'Has a benchmark compared the generic version with a hand-written one on the real types?',
+    ],
+    approach: [
+      'List the type arguments used on the hot path and group them by shape.',
+      'Mark the operations in the loop body that need the dictionary: constraint method calls and type-dependent conversions.',
+      'Benchmark generic against concrete code and check allocations with `-benchmem` or testing.AllocsPerRun.',
+      'If dictionary calls dominate, pass a function value or hand-specialize only the hottest instantiation.',
+    ],
+    rulesOfThumb: [
+      'A generic container beats a `[]any` one: it removes per-element boxing and allocation.',
+      'All pointer type arguments share one body, so constraint method calls on them cost about as much as interface calls.',
+      'Do not assume full specialization; measure before hand-specializing.',
+      'Treat the stenciling strategy as an implementation detail that may change; write for clarity, then measure.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Go generics work like C++ templates, with a fully specialized copy per type.',
+        reality: 'gc shares one body per GC shape and passes a dictionary, so specialization is only partial.',
+      },
+      {
+        myth: 'Two types with the same shape become the same type.',
+        reality: 'Shape only affects code sharing; `%T`, reflect and type switches always see the exact type.',
+      },
+    ],
+    models: ['measure-before-optimizing', 'name-the-tradeoff', 'predict-then-check'],
+  },
 }

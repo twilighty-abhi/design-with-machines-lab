@@ -485,4 +485,39 @@ func TestCrossField(t *testing.T) {
     { title: 'Language spec: Passing arguments to ... parameters', url: 'https://go.dev/ref/spec#Passing_arguments_to_..._parameters', kind: 'spec' },
     { title: 'gRPC-Go: DialOption', url: 'https://pkg.go.dev/google.golang.org/grpc#DialOption', kind: 'package', note: 'The interface form of options in a widely used library.' },
   ],
+  thinking: {
+    model:
+      "A constructor's signature is an API you live with for years. Functional options split it into a fixed positional part for what is required and an open-ended tail of named changes applied to sensible defaults, so new settings can arrive without breaking a single caller.",
+    questions: [
+      'Which values must be present for the object to work at all? Those stay positional.',
+      'Which settings have a default that most callers never change?',
+      'Can an option receive a bad value, and how will the caller find out?',
+      'Do options interact, so that validation must wait until all of them have run?',
+      'Would a config struct read better, for example because settings come from a file?',
+    ],
+    approach: [
+      'Make required values positional parameters.',
+      'Build a fresh defaults value inside the constructor on every call.',
+      'Apply the options in order and return an error from the constructor if any fails.',
+      'Check cross-field rules after all options have run.',
+      'Document the default and valid range of each `With...` function.',
+    ],
+    rulesOfThumb: [
+      'With only a couple of optional settings, plain parameters or a small struct are simpler.',
+      'When zero values make good defaults or config comes from a file, a config struct beats options.',
+      'Never mutate a package-level default, or one instance leaks settings into the next.',
+      'Later options win; say so in the docs so callers can layer them.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Functional options are the idiomatic way to write every Go constructor.',
+        reality: 'They pay off for public APIs with many optional settings; for two parameters they add indirection for nothing.',
+      },
+      {
+        myth: 'Options are a fine place for required dependencies.',
+        reality: 'Hiding a required value in an option turns a compile-time error into a run-time one.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'zero-value-useful', 'name-the-tradeoff'],
+  },
 }

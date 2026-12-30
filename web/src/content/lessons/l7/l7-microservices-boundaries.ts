@@ -470,4 +470,39 @@ func TestSkusAreIndependent(t *testing.T) {
     { title: 'Pattern: Database per service', url: 'https://microservices.io/patterns/data/database-per-service.html', kind: 'blog', note: 'Chris Richardson\'s pattern catalog.' },
     { title: 'Package encoding/json: Unmarshal', url: 'https://pkg.go.dev/encoding/json#Unmarshal', kind: 'package' },
   ],
+  thinking: {
+    model:
+      "Draw boundaries around data ownership: each piece of data has exactly one service that writes it, and everyone else learns about it through that owner's API or events. If two services must change together, read the same tables, or call each other on every request, the boundary is in the wrong place.",
+    questions: [
+      'Who is the single writer of this data?',
+      'Would a change in one service force a lockstep deploy of another?',
+      'How many synchronous cross-service calls does one user request make?',
+      'Can the consumer tolerate duplicates, reordering and fields it does not know?',
+      'Does this boundary match a bounded context, or a technical layer or table?',
+    ],
+    approach: [
+      'List the data and give each entity a single owning service.',
+      'Draw boundaries around the business capabilities that own that data.',
+      'Define APIs and events as versioned contracts that evolve additively.',
+      "Where a service needs another's data often, keep a local copy updated from events.",
+      'Make that copy idempotent and version-aware: dedupe by event ID and apply only newer versions.',
+    ],
+    rulesOfThumb: [
+      "Never read another service's database; use its API or consume its events.",
+      'Change contracts by adding optional fields; never repurpose or remove a field in place.',
+      'Read tolerantly: ignore unknown fields and default missing ones.',
+      'If two services always deploy together, merge them or move the boundary.',
+    ],
+    misconceptions: [
+      {
+        myth: 'One service per entity or table gives clean boundaries.',
+        reality: 'Entity services become chatty and tightly coupled; boundaries should follow capabilities and contexts.',
+      },
+      {
+        myth: 'Events arrive exactly once and in order.',
+        reality: 'Delivery is usually at-least-once and can be reordered, so consumers must dedupe and compare versions.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'where-is-the-state', 'assume-it-happens-twice'],
+  },
 }

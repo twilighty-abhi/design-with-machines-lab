@@ -394,4 +394,39 @@ func TestClean(t *testing.T) {
     { title: 'Organizing a Go module', url: 'https://go.dev/doc/modules/layout', kind: 'official' },
     { title: 'cmd/go: List packages or modules', url: 'https://pkg.go.dev/cmd/go#hdr-List_packages_or_modules', kind: 'official', note: 'go list -deps -json provides the import graph for checks like the exercise.' },
   ],
+  thinking: {
+    model:
+      'A service boundary turns a function call into a network call, trading in-process guarantees (it returns, in nanoseconds, inside one transaction) for organisational independence. Pay that tax only when independent teams, scaling or failure isolation are a present need, not a hoped-for one.',
+    questions: [
+      'How many teams ship this system, and do their releases block each other today?',
+      'Does one part have very different load, scaling or risk from the rest?',
+      'How many synchronous hops would a user request cross, and what does that do to availability and latency?',
+      'Are module boundaries already clean inside the monolith, or would we be distributing a tangle?',
+      'Can we operate more services: deploy pipelines, tracing, on-call?',
+    ],
+    approach: [
+      'Start as a modular monolith: feature packages, interfaces at module edges, nested `internal/`.',
+      'Enforce module rules with an automated import-graph check in CI.',
+      'Estimate the cost of a split: multiply availabilities and add latencies along the call chain.',
+      'Extract a module only when a named signal appears: team contention, divergent scaling or an isolation need.',
+      'Extract by writing a network adapter behind the existing port and rewiring main.',
+    ],
+    rulesOfThumb: [
+      'With one or two teams, a modular monolith is almost always the right default.',
+      'Synchronous chains multiply downtime: five 99.9% services in series give roughly 99.5%.',
+      'If modules cannot stay apart inside one binary, a network between them will not fix it.',
+      'Prefer asynchronous messages between services to long synchronous call chains.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Microservices are mainly a scaling technique.',
+        reality: 'They mostly buy team independence; a monolith can scale horizontally too.',
+      },
+      {
+        myth: 'A remote call is just a slower function call.',
+        reality: 'It can fail partway or time out with an unknown outcome, which changes how the caller must be written.',
+      },
+    ],
+    models: ['simplest-thing-then-evolve', 'coordination-is-expensive', 'estimate-first'],
+  },
 }

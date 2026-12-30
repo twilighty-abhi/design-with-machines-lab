@@ -496,4 +496,39 @@ func TestMemoryLoansContract(t *testing.T) {
     { title: 'Package errors: Join', url: 'https://pkg.go.dev/errors#Join', kind: 'package' },
     { title: 'Go blog: Using Subtests and Sub-benchmarks', url: 'https://go.dev/blog/subtests', kind: 'blog', note: 'Useful for running one contract test against many adapters.' },
   ],
+  thinking: {
+    model:
+      'Picture the core as a sealed box with sockets of its own design. Things that drive the app (HTTP, CLI, tests) plug into the front; things the app drives (database, mailer, clock) plug into the back. Any adapter that fits a socket and behaves as promised can be swapped in without opening the box.',
+    questions: [
+      'Is this the driving side (someone calls the app) or the driven side (the app calls something)?',
+      "Who declares the port, and is it shaped by the core's needs or by the technology?",
+      'Does this adapter make any business decision, or does it only translate?',
+      'Do all adapters for this port behave the same on edge cases: not found, duplicates, ordering?',
+      'Can the whole application run in a test with no network, database or mail server?',
+    ],
+    approach: [
+      'List what the application needs from the outside world; each need becomes a driven port in the core.',
+      "Expose the core's use cases as methods on a service type; that is the driving port.",
+      'Write thin driving adapters that parse input, call the core and format output.',
+      'Write a driven adapter per technology plus an in-memory fake.',
+      'Write one contract test suite and run it against every adapter, the fake included.',
+    ],
+    rulesOfThumb: [
+      'An if statement in a handler that encodes a business rule belongs in the core.',
+      'Ports speak domain types, never sql.Rows or http.Request.',
+      'A fake that passes the contract tests is trustworthy; one that does not makes your tests lie.',
+      'The clock and the ID generator are outside world too; give them driven ports.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Hexagonal architecture is about six sides or six layers.',
+        reality: 'The hexagon is only a picture; the idea is an inside and an outside joined by ports.',
+      },
+      {
+        myth: 'If adapters compile against the interface, they are interchangeable.',
+        reality: 'The compiler checks method signatures only; behaviour on errors and edge cases needs contract tests.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'small-interfaces', 'follow-one-request'],
+  },
 }

@@ -478,4 +478,39 @@ func TestOverdueError(t *testing.T) {
     { title: 'Organizing a Go module', url: 'https://go.dev/doc/modules/layout', kind: 'official', note: 'Official layouts, including internal/.' },
     { title: 'Go blog: Package names', url: 'https://go.dev/blog/package-names', kind: 'blog', note: 'Why util and common packages are a smell.' },
   ],
+  thinking: {
+    model:
+      'In Go the consumer writes the job ad: each package declares the few methods it needs, and concrete types answer the ad without knowing it exists. Abstraction is therefore something you add at the point of use when a second implementation or a test seam appears, not ceremony you build up front.',
+    questions: [
+      'Who calls this interface, and which of its methods do they actually use?',
+      'Is there a second implementation or a test that needs this seam, or is the interface speculative?',
+      'Would a change to one feature touch one package, or a file in every layer package?',
+      'Does the port mention adapter types (sql.Rows, http.Request) that it should not?',
+      'Is this program large and long-lived enough to deserve the structure?',
+    ],
+    approach: [
+      'Start with concrete types and a package per feature.',
+      'When a consumer needs a seam, declare an interface in the consumer with only the methods it calls.',
+      'Have constructors return concrete types and narrow to interfaces at parameters.',
+      'Use `internal/` so adapter details stay private to the module.',
+      'Every so often, delete interfaces that have one implementation and no test using them.',
+    ],
+    rulesOfThumb: [
+      'An interface with one implementation and no fake is probably premature.',
+      'Name packages for what they provide (book, postgres), never models, interfaces or utils.',
+      'Package-per-feature ages better than package-per-layer once a service has more than a couple of features.',
+      'Extracting an interface later is a small, local change in Go, so it is safe to defer.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Clean architecture in Go needs an interface for every struct.',
+        reality: 'Interfaces are satisfied implicitly, so consumers add them only when needed; most types stay concrete.',
+      },
+      {
+        myth: 'Layer packages (handlers, services, repositories) are the clean way to organize Go.',
+        reality: 'They tend to cause import tangles and wide changes; feature packages with adapters at the edges usually age better.',
+      },
+    ],
+    models: ['small-interfaces', 'simplest-thing-then-evolve', 'boundaries-and-contracts'],
+  },
 }

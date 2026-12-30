@@ -461,4 +461,37 @@ func TestSweep(t *testing.T) {
     { title: 'Package crypto/rand: Text', url: 'https://pkg.go.dev/crypto/rand#Text', kind: 'package' },
     { title: 'Dave Cheney: SOLID Go Design', url: 'https://dave.cheney.net/2016/08/20/solid-go-design', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'Dependency inversion is about who writes the contract. The policy package states what it needs ("tell me the time", "store this session") in its own interface, and low-level packages fit that shape without knowing it exists, so the import arrow now points from details to policy.',
+    questions: [
+      'Which hidden dependencies does this code reach for directly: time.Now, randomness, os.Getenv, a global database?',
+      'Which package should own the interface: the one that calls it, or the one that implements it?',
+      'Does the constructor return a concrete type, so callers keep access to its full API?',
+      'Could an optional dependency arrive as a typed nil that passes a `!= nil` check?',
+    ],
+    approach: [
+      'Find each direct use of time, randomness, I/O or globals inside the policy code.',
+      'Declare a minimal interface or function type for it in the policy package.',
+      'Accept it as a constructor parameter and pass the real implementation from main.',
+      'In tests, pass a fixed clock and a deterministic generator and assert exact outcomes.',
+      'For optional dependencies, default to a no-op implementation instead of nil.',
+    ],
+    rulesOfThumb: [
+      'Accept interfaces, return structs; return an interface only when hiding the implementation is the point.',
+      'A `func() time.Time` is often all the clock abstraction you need.',
+      'Never pass a nil `*T` as an interface to mean "none"; the interface value is not nil.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Dependency inversion just means using interfaces everywhere.',
+        reality: 'It means the high-level side owns the abstraction; an interface declared beside its only implementation inverts nothing.',
+      },
+      {
+        myth: 'A nil pointer stored in an interface makes the interface nil.',
+        reality: 'An interface holding a typed nil pointer is non-nil, so a nil check passes and the call may then panic.',
+      },
+    ],
+    models: ['small-interfaces', 'boundaries-and-contracts', 'zero-value-useful'],
+  },
 }

@@ -564,4 +564,39 @@ func TestRenewRejections(t *testing.T) {
     { title: 'Language spec: Comparison operators (struct equality)', url: 'https://go.dev/ref/spec#Comparison_operators', kind: 'spec' },
     { title: 'Language spec: Exported identifiers', url: 'https://go.dev/ref/spec#Exported_identifiers', kind: 'spec' },
   ],
+  thinking: {
+    model:
+      "An aggregate is a small fortress around rules that must always hold: the root's methods are the only gates, and each gate checks the rules before letting a change in. Value objects are the bricks: immutable, compared by value, and impossible to build in an invalid state from outside the package.",
+    questions: [
+      'Which invariants must hold after every change, and which data do they touch?',
+      'Does this thing keep an identity while it changes (entity), or is it just its values (value object)?',
+      'Can code outside the package build or modify this type in an invalid state?',
+      'What does the zero value do if someone skips the constructor?',
+      'Which domain events does a change produce, and who publishes them after saving?',
+    ],
+    approach: [
+      'Write the invariants as sentences before writing any structs.',
+      'Draw the aggregate around the smallest set of data those invariants need.',
+      'Unexport the fields, add a validating constructor, and give value objects value receivers.',
+      'Expose behaviour as root methods named in the domain language, each checking invariants before it mutates.',
+      'Return copies, never internal slices, and test each invariant through the public methods.',
+    ],
+    rulesOfThumb: [
+      'Keep aggregates small and refer to other aggregates by ID, not by pointer.',
+      'A value object is a comparable struct with value receivers; "changing" it returns a new value.',
+      'Never hand out an internal slice or map; return a copy or an iterator.',
+      'Design zero values to fail safely, since Go cannot forbid them.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Unexported fields make an aggregate fully protected.',
+        reality: 'Code in the same package can still reach in and the zero value can be made anywhere; the package is the real boundary.',
+      },
+      {
+        myth: 'Business validation belongs in the HTTP handler.',
+        reality: 'The handler checks input format; the domain enforces business rules so every entry point gets them.',
+      },
+    ],
+    models: ['invariants-first', 'zero-value-useful', 'boundaries-and-contracts'],
+  },
 }

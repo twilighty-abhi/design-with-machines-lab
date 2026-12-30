@@ -510,4 +510,38 @@ func TestGenerateErrors(t *testing.T) {
     { title: 'Go blog: Generating code', url: 'https://go.dev/blog/generate', kind: 'blog' },
     { title: 'stringer source (a real generator)', url: 'https://github.com/golang/tools/blob/master/cmd/stringer/stringer.go', kind: 'repo' },
   ],
+  thinking: {
+    model:
+      'A generator is a tiny compiler: a front end that parses input, a middle that holds only what the output needs, and a back end of template plus go/format. Keep the stages from leaking into each other, and make the output a pure function of the input so regenerating twice gives identical bytes.',
+    questions: [
+      'What is the smallest model the template needs, and can I build it without the template knowing about the AST?',
+      'Is the output deterministic: sorted keys, no maps ranged in templates, no timestamps?',
+      'Which inputs could produce an invalid identifier or a Go keyword?',
+      'Does the output pass go/format, and does it compile and pass tests?',
+    ],
+    approach: [
+      'Write by hand the exact Go file you want generated for one example input.',
+      'Design the model struct from the blanks in that file.',
+      'Write the parser that fills the model and test it on its own.',
+      'Turn the hand-written file into a text/template, run go/format.Source on the result, and fail loudly on error.',
+      'Golden-test the output and compile it in a test to catch type errors.',
+    ],
+    rulesOfThumb: [
+      'Use text/template, never html/template, for code.',
+      'Sort everything before rendering; determinism prevents spurious diffs.',
+      'Check names from input with go/token.IsIdentifier and IsKeyword before emitting them.',
+      'When template logic grows, move it into the model-building stage.',
+    ],
+    misconceptions: [
+      {
+        myth: 'go/format will clean up whatever the template prints.',
+        reality: 'It formats only valid Go; a syntax error makes it return an error that you must surface.',
+      },
+      {
+        myth: 'If formatting succeeds, the generated code is correct.',
+        reality: 'Formatting checks syntax, not types; compile the output in a test.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'predict-then-check', 'short-feedback-loops'],
+  },
 }

@@ -417,4 +417,39 @@ func TestKeysIsACopy(t *testing.T) {
     { title: 'Organizing a Go module', url: 'https://go.dev/doc/modules/layout', kind: 'official' },
     { title: 'cmd/go: Internal packages', url: 'https://pkg.go.dev/cmd/go#hdr-Internal_packages', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'Every exported name is a promise you keep for as long as anyone imports it. Design a package from the call site inward: a small, well-named shop front that reads naturally as `pkg.Name`, with everything else unexported or behind `internal/`.',
+    questions: [
+      'How does this read at the call site: `http.Client` or `http.HTTPClient`?',
+      'Does anyone outside the package need this exported today?',
+      'Which packages need to share this code, and what is their lowest common parent for `internal/`?',
+      'Is an import cycle forming, and which type or interface should move to break it?',
+      'Is the zero value of each exported type usable, or at least safe?',
+    ],
+    approach: [
+      'Write the Example function a user would write before writing the package code.',
+      'Export only what that example needs and keep helpers unexported.',
+      'Put shared but private code under `internal/` at the lowest common parent of its users.',
+      'When a cycle appears, let the consumer declare an interface or move the shared type to a lower package.',
+      'Write doc comments for every exported identifier and read the result with go doc, as a user would.',
+    ],
+    rulesOfThumb: [
+      'Start unexported: exporting later is compatible, unexporting is breaking.',
+      'Name packages for what they provide; no util, common, helpers or models.',
+      'Avoid stutter, since the package name is part of every call (`bytes.Buffer`, not `bytes.ByteBuffer`).',
+      'Size packages by cohesion, not line count; one type and its constructor is a fine package.',
+    ],
+    misconceptions: [
+      {
+        myth: '`internal/` means private to a single package.',
+        reality: "Any package in the tree rooted at internal's parent can import it; place it to match who should share it.",
+      },
+      {
+        myth: 'Exporting more makes a package more flexible.',
+        reality: 'Each export narrows what you can change later without breaking callers.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'reversible-decisions', 'zero-value-useful'],
+  },
 }

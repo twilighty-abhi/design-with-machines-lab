@@ -464,4 +464,39 @@ func TestErrorsGoToStderr(t *testing.T) {
     { title: 'Go by Example: Exit', url: 'https://gobyexample.com/exit', kind: 'tutorial' },
     { title: 'Command Line Interface Guidelines', url: 'https://clig.dev/', kind: 'tutorial', note: 'Community guide to CLI design (not Go-specific).' },
   ],
+  thinking: {
+    model:
+      'Treat a CLI as a pure function from arguments and input to output, error text and an exit code. Once the whole program lives in `run(args, stdout, stderr) int`, every flag, subcommand and error path becomes a row in a table-driven test, with no subprocesses.',
+    questions: [
+      'Can a test call the whole program without touching os.Args, os.Exit or global state?',
+      'Which words are subcommands, which are flags, and which are positional arguments?',
+      'What does a user see after a typo: a clear message on stderr and exit code 2?',
+      'Does any code below run call os.Exit or log.Fatal and skip cleanup?',
+      'Which values need validation or a custom type (durations, lists, enums)?',
+    ],
+    approach: [
+      'Write main as one line: `os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))`.',
+      'Dispatch on the first argument to one function per subcommand, each with its own FlagSet set to ContinueOnError with output on stderr.',
+      'Parse into typed values (Duration, Func, TextVar) so validation happens during parsing.',
+      'Return errors up to run, which maps them to exit code 1 or 2.',
+      'Table-test run with argument slices, asserting stdout, stderr and the exit code.',
+    ],
+    rulesOfThumb: [
+      'Data goes to stdout; usage and errors go to stderr.',
+      'Exit 0 on success and on -h, 2 on usage errors, 1 on runtime failures.',
+      'Put flags before positional arguments, because parsing stops at the first non-flag.',
+      'Reach for a CLI framework only for what flag lacks, such as shell completion or deep nesting.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The flag package accepts flags anywhere on the command line.',
+        reality: 'It stops at the first non-flag argument, so in `tool file.txt -v` the -v is a positional argument.',
+      },
+      {
+        myth: 'A single dash and a double dash mean different things to flag.',
+        reality: 'Both forms are the same flag; only a bare `--` is special, ending flag parsing.',
+      },
+    ],
+    models: ['errors-are-values', 'boundaries-and-contracts', 'short-feedback-loops'],
+  },
 }

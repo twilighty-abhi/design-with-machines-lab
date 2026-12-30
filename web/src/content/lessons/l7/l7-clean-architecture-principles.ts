@@ -536,4 +536,39 @@ func TestReturnBookErrors(t *testing.T) {
     { title: 'Organizing a Go module', url: 'https://go.dev/doc/modules/layout', kind: 'official' },
     { title: 'Go blog: Working with Errors in Go 1.13', url: 'https://go.dev/blog/go1.13-errors', kind: 'blog', note: 'Wrapping with %w and matching with errors.Is.' },
   ],
+  thinking: {
+    model:
+      'Draw the arrows of imports, not of calls. Calls may flow outward (a use case reaches the database through an interface), but every import arrow must point toward the business rules, so those rules can be read, tested and kept while the database, framework and queue around them come and go.',
+    questions: [
+      'If I deleted the database driver and the HTTP packages, would the business rules still compile?',
+      'Which package declares the interface between this use case and its storage?',
+      'Which errors cross this boundary: domain errors, or driver errors leaking through?',
+      'Where is the one place that knows every concrete type?',
+      'Is this rule a business rule, or a delivery detail such as a status code or a JSON field name?',
+    ],
+    approach: [
+      'List the imports of the core packages; every infrastructure import is a violation to fix.',
+      'For each outward call, declare a small interface in the use case package and let the adapter satisfy it.',
+      'Translate errors at each edge: driver errors to domain errors in the adapter, domain errors to status codes in the handler.',
+      'Construct everything in main and pass it in.',
+      'Test the use case with an in-memory fake to prove the core stands on its own.',
+    ],
+    rulesOfThumb: [
+      'Core packages never import database/sql, net/http or a framework.',
+      'Interfaces live with the code that calls them, not the code that implements them.',
+      'An ErrNotFound belongs to the domain; sql.ErrNoRows never leaves the adapter.',
+      'For a small CRUD service the rings may cost more than they save; apply the rule where real business rules live.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The dependency rule means inner code can never call outer code.',
+        reality: 'Calls go outward all the time; the rule is about source imports, and interfaces let those point inward.',
+      },
+      {
+        myth: 'Clean architecture requires four layers of packages.',
+        reality: 'It requires only that imports point inward; one feature package plus adapters can satisfy it.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'small-interfaces', 'invariants-first'],
+  },
 }

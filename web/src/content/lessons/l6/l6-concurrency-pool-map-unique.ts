@@ -376,4 +376,39 @@ func TestFormat(t *testing.T) {
     { title: 'Package unique', url: 'https://pkg.go.dev/unique', kind: 'package' },
     { title: 'Go blog: New unique package', url: 'https://go.dev/blog/unique', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'These are three specialists, each with one job: Pool recycles scratch memory that may vanish at any GC, sync.Map serves two specific access patterns, and unique turns equal values into one shared copy you compare by pointer. Before reaching for one, name the exact problem it solves and confirm a profile says you have it.',
+    questions: [
+      'Does an allocation profile show this object being created on a hot path?',
+      'Is the object pure scratch, or a real resource (connection, file) that needs a lifecycle?',
+      'Does anything keep a reference into the pooled object after Put?',
+      'Is the map workload grow-only or disjoint-key? If not, why not a typed map with a mutex?',
+      'Are there many repeated equal values (hostnames, label sets) that interning would shrink and make cheaper to compare?',
+    ],
+    approach: [
+      'Profile allocations (or heap size, for interning) to confirm the problem before picking a tool.',
+      'For a pool: Get, Reset, use, copy the result out, Put; drop oversized objects instead of returning them.',
+      'For a concurrent map: start with a struct holding a sync.Mutex and a `map[K]V`, and move to sync.Map only for its two documented patterns.',
+      'For interning: call unique.Make where values enter the program and pass handles inside it.',
+      'Measure allocations, memory and latency again to confirm the change paid off.',
+    ],
+    rulesOfThumb: [
+      'Reset right after Get, because whoever Put it back may have left it dirty.',
+      'Never return a slice or pointer into a pooled buffer; copy out what you need.',
+      'Cap the size of what you Put back so one huge request does not pin memory.',
+      'A typed map behind a mutex is the default concurrent map; sync.Map gives up type safety and is slower for mixed workloads.',
+    ],
+    misconceptions: [
+      {
+        myth: 'sync.Pool works as a connection pool.',
+        reality: 'Items can be dropped at any GC without notice, so a pool must never hold anything that needs closing.',
+      },
+      {
+        myth: 'sync.Map is the thread-safe map to use everywhere.',
+        reality: 'It is tuned for grow-only caches and disjoint keys; elsewhere a mutex-guarded map is simpler and often faster.',
+      },
+    ],
+    models: ['measure-before-optimizing', 'one-owner-per-resource', 'name-the-tradeoff'],
+  },
 }

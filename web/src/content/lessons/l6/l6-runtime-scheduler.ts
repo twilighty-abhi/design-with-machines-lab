@@ -422,4 +422,39 @@ func TestTickZero(t *testing.T) {
     { title: 'Proposal: Non-cooperative goroutine preemption', url: 'https://go.googlesource.com/proposal/+/master/design/24543-non-cooperative-preemption.md', kind: 'official' },
     { title: 'Container-aware GOMAXPROCS (Go blog)', url: 'https://go.dev/blog/container-aware-gomaxprocs', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'Ps are a fixed set of tokens for running Go code, and the scheduler exists to keep every token busy: own queue first, then the global queue, the network poller, then stealing from a neighbour. When a goroutine blocks, the question that matters is whether it hands its token back.',
+    questions: [
+      'Is the program correct under any interleaving, or does it lean on start order, sleeps or Gosched?',
+      'When a goroutine blocks here, does it park (channel, mutex, network) or hold an OS thread (syscall, cgo)?',
+      'Does GOMAXPROCS match the CPU the process can really use, including container limits?',
+      'Is the latency I see runnable goroutines waiting for a P, rather than slow code?',
+      'Is there a long cgo call or tight loop that could delay preemption or a GC phase?',
+    ],
+    approach: [
+      'Make correctness independent of scheduling first, with real synchronization instead of sleeps.',
+      'Classify each kind of blocking on the hot path: parked, waiting on the netpoller, or holding a thread.',
+      'Check GOMAXPROCS against the CPU quota and log it at startup.',
+      'Capture a runtime/trace and look for goroutines waiting to run and for idle Ps.',
+      'Fix the specific cause: bound the number of runnable goroutines, batch tiny work items, or move thread-holding calls off the hot path.',
+    ],
+    rulesOfThumb: [
+      'Thousands of parked goroutines are cheap; thousands of runnable ones competing for CPU are a queue, not parallelism.',
+      'On Go 1.25 and later, leave GOMAXPROCS at its default unless a measurement says otherwise.',
+      'If a trace shows idle Ps while work waits, suspect thread-holding syscalls or cgo, not too few goroutines.',
+      'Never use runtime.Gosched or time.Sleep to order goroutines.',
+    ],
+    misconceptions: [
+      {
+        myth: 'More goroutines means more parallelism.',
+        reality: 'At most GOMAXPROCS goroutines run Go code at once; the rest wait in run queues or are parked.',
+      },
+      {
+        myth: 'A goroutine spinning in a tight loop cannot be interrupted.',
+        reality: 'Since Go 1.14 the runtime preempts long-running goroutines asynchronously on supported platforms.',
+      },
+    ],
+    models: ['everything-is-a-queue', 'find-the-bottleneck', 'run-it-in-your-head'],
+  },
 }

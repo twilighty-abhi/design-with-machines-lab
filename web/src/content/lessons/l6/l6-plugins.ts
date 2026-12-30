@@ -455,4 +455,39 @@ func TestRegistry(t *testing.T) {
     { title: 'Command go: build modes', url: 'https://pkg.go.dev/cmd/go#hdr-Build_modes', kind: 'official' },
     { title: 'hashicorp/go-plugin', url: 'https://github.com/hashicorp/go-plugin', kind: 'repo' },
   ],
+  thinking: {
+    model:
+      'Extensibility is a question of where the boundary sits: inside the binary at build time (registration), inside the process at run time (package plugin), or outside the process (subprocess, RPC, Wasm). The further out the boundary, the more isolation and independent releases you get, paid for with serialization and latency.',
+    questions: [
+      'Who writes the extensions: our team, trusted partners, or untrusted users?',
+      'Must extensions ship on their own schedule, or can we rebuild the binary?',
+      'What happens to the host when an extension crashes, leaks memory or hangs?',
+      'Which platforms do we run on, and is cgo available there?',
+      'How hot is the call path between host and extension?',
+    ],
+    approach: [
+      'Define the extension contract first: a small Go interface, or an RPC or Wasm interface.',
+      'Default to compile-time registration (init plus a blank import) when you control the builds.',
+      'Move to subprocess plugins over RPC when extensions need independent releases or crash isolation.',
+      'Use Wasm or an embedded interpreter when extension code is untrusted and must be sandboxed.',
+      'Consider package plugin only on Linux, FreeBSD or macOS with cgo, lock-step builds and no need to unload.',
+    ],
+    rulesOfThumb: [
+      'If you can rebuild the binary, use registration: one static binary with full type checking.',
+      'Panic on duplicate registration names, as database/sql does, so silent overrides cannot happen.',
+      'Untrusted code never runs inside your process; isolate or sandbox it.',
+      'With package plugin, host and plugins share one toolchain and dependency set, so treat them as one deployable unit.',
+    ],
+    misconceptions: [
+      {
+        myth: "Package plugin is Go's normal way to add extensions.",
+        reality: 'Its own documentation warns against it; most Go projects use compile-time registration or out-of-process plugins.',
+      },
+      {
+        myth: 'A loaded plugin can be reloaded to update it.',
+        reality: 'Plugins can never be unloaded; updating one means restarting the process.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'blast-radius', 'reversible-decisions'],
+  },
 }

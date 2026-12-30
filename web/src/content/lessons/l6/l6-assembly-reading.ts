@@ -398,4 +398,40 @@ func TestF(t *testing.T) {
     { title: 'cmd/objdump', url: 'https://pkg.go.dev/cmd/objdump', kind: 'official' },
     { title: 'Compiler Explorer (Go support)', url: 'https://godbolt.org/', kind: 'tutorial' },
   ],
+  thinking: {
+    model:
+      "Assembly is the compiler's answer sheet. Every performance question about Go code (did it inline? did it allocate? is the bounds check gone?) has a definite answer in the listing, and reading it means finding the few lines that answer your question, not understanding every instruction.",
+    questions: [
+      'What exactly am I trying to confirm: inlining, a bounds check, an allocation, the shape of a loop?',
+      'Am I looking at the build that actually runs, with the same flags, GOARCH, Go version and PGO profile?',
+      'Does this function have its own TEXT block, or was it inlined into the caller I care about?',
+      'Which lines are the hot loop, and which are prologue, spills and panic paths that rarely run?',
+      'Is there a CALL into the runtime (newobject, a bounds panic, morestack) where I did not expect one?',
+    ],
+    approach: [
+      'Write the question down as a yes/no claim before opening the listing.',
+      "Build with production flags and narrow the output to one function (`go build -gcflags=-S 2>&1 | grep -A40 'Func'` or `go tool objdump -s 'pkg.Func'`).",
+      'Skip the stack-growth prologue at the top and the cold block of panic calls at the bottom.',
+      'Find the loop by its backward jump, then map registers to variables, reading operands source-first.',
+      'Answer the claim, change one thing in the source, and diff the new listing against the old one.',
+    ],
+    rulesOfThumb: [
+      'Look for runtime.newobject or runtime.mallocgc first: a call to either in a hot function means a heap allocation.',
+      'A shorter inner loop is usually faster, but memory access patterns can matter more than instruction count.',
+      'Never trust a listing from another Go version or GOARCH; code generation changes between releases.',
+      'If the function you expect is missing at a call site, read the caller: it was inlined.',
+    ],
+    misconceptions: [
+      {
+        myth: 'You need to know x86 or ARM well to get value from Go assembly.',
+        reality:
+          'Most questions are settled by spotting calls, branches and the length of the loop body; full instruction-set knowledge is rarely needed.',
+      },
+      {
+        myth: 'Go assembly reads like Intel syntax, destination first.',
+        reality: 'Plan 9 syntax puts the source first, so `MOVQ AX, BX` copies AX into BX.',
+      },
+    ],
+    models: ['measure-before-optimizing', 'predict-then-check', 'change-one-thing'],
+  },
 }

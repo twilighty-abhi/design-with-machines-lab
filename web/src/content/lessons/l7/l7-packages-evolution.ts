@@ -493,4 +493,39 @@ func TestZeroOptionsMatchParse(t *testing.T) {
     { title: 'Go Modules Reference: retract directive', url: 'https://go.dev/ref/mod#go-mod-file-retract', kind: 'spec' },
     { title: 'Go 1 and the Future of Go Programs', url: 'https://go.dev/doc/go1compat', kind: 'official' },
   ],
+  thinking: {
+    model:
+      "A published module is a street address that other people's code already drives to. You can add floors and side doors forever (new functions, new fields whose zero value keeps old behaviour), but moving the building means opening a new address, `/v2`, and keeping the old one standing while everyone moves.",
+    questions: [
+      "Could any existing caller's code stop compiling, or behave differently, because of this change?",
+      'Is this a fix (patch), an addition (minor) or a break (major)?',
+      'For an interface, could someone outside implement it, so that a new method breaks them?',
+      'Can I add instead of change: a new function, an options field, an optional interface?',
+      'How will callers migrate, and can a tool do it for them?',
+    ],
+    approach: [
+      'Classify the change against the breaking list: signatures, removals, interface methods, behaviour.',
+      'If it breaks, find the additive version: a new function, a field whose zero value keeps old behaviour, or an optional interface checked with a type assertion.',
+      'Deprecate the old identifier with a `Deprecated:` paragraph and, where it forwards cleanly, `//go:fix inline`.',
+      'Run an API compatibility check (such as apidiff or gorelease) in CI before tagging.',
+      'Only when the design truly cannot evolve, publish a `/v2` module path, and retract any bad release.',
+    ],
+    rulesOfThumb: [
+      'Adding a parameter is always breaking; add a new function instead.',
+      'Adding a method to an exported interface breaks every outside implementation.',
+      'Deprecated identifiers stay for the life of v1; removal waits for v2.',
+      'A behaviour change is breaking even when every signature stays the same.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A breaking change only needs a v2.0.0 tag.',
+        reality: 'From v2 on, the module path must end in `/v2`; a tag alone leaves the go command and callers confused.',
+      },
+      {
+        myth: 'A deprecated function can be deleted in the next minor release.',
+        reality: 'Under semantic versioning, removing exported API requires a new major version.',
+      },
+    ],
+    models: ['reversible-decisions', 'boundaries-and-contracts', 'data-outlives-code'],
+  },
 }
