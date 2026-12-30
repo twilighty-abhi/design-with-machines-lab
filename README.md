@@ -89,6 +89,15 @@ Corrections, lessons and code are all welcome. Start with [CONTRIBUTING.md](CONT
 Most of the code and lessons were written with AI coding agents. The code samples are checked against real Go, but the
 explanations can still contain mistakes, so please [report any you find](https://github.com/twilighty-abhi/design-with-machines-lab/issues/new/choose).
 
+## Credits
+
+Made by **[Abhiram N J](https://abhiramnj.com)** ([GitHub](https://github.com/twilighty-abhi) ·
+[X](https://x.com/TwilightyAbhi) · [Peerlist](https://peerlist.io/abhiramnj)).
+
+It was built with care, but it may still contain mistakes. If you find one, please
+[open an issue](https://github.com/twilighty-abhi/design-with-machines-lab/issues/new/choose) or
+[contribute a fix](CONTRIBUTING.md). Every correction helps the next learner.
+
 ## License
 
 [MIT](LICENSE). A few files and dependencies have their own licenses; see
