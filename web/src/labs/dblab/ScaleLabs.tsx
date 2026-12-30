@@ -26,7 +26,8 @@ import {
   type ShardWorkload,
   type SyncMode,
 } from './sims.ts'
-import { Card, ChartLegend, Cylinder, GuidePanel, LineChart, Md, Stat, type GuideStep } from './ui.tsx'
+import { AnimatedNumber, Glide, MotionSvg, PacketLayer, StepTransition, useReplayClass, useStepDirection, type PacketRoute } from '../../viz/motion.tsx'
+import { Card, ChartLegend, Cylinder, Flash, GuidePanel, LineChart, Md, Stat, type GuideStep } from './ui.tsx'
 
 function Slider({ label, value, min, max, step = 1, onChange, fmt }: { label: string; value: number; min: number; max: number; step?: number; onChange: (n: number) => void; fmt?: (n: number) => string }) {
   return (
@@ -119,24 +120,25 @@ export function ReplicationLab() {
                   <Cylinder key={n.name} label={n.name} tone={n.down ? 'down' : n.primary ? 'primary' : n.partitioned ? 'warn' : 'normal'} sub={n.down ? 'DOWN' : n.primary ? 'PRIMARY (read/write)' : n.partitioned ? 'PARTITIONED' : 'replica (read-only)'}>
                     <dl className="mt-1 grid grid-cols-[auto_auto] gap-x-2 text-left font-mono text-[11px] text-ink-2">
                       <dt className="text-ink-3">received</dt>
-                      <dd>LSN {n.received}</dd>
+                      <dd>LSN <AnimatedNumber value={n.received} /></dd>
                       <dt className="text-ink-3">replayed</dt>
-                      <dd>LSN {n.applied}</dd>
+                      <dd>LSN <AnimatedNumber value={n.applied} /></dd>
                       {!n.primary && !n.down && (
                         <>
                           <dt className="text-ink-3">lag</dt>
-                          <dd className={lag > 0 ? 'text-warn' : 'text-ok'}>{lag > 0 ? `${lag} rec behind` : '0 (caught up)'}</dd>
+                          <dd className={cx('transition-colors duration-300', lag > 0 ? 'text-warn' : 'text-ok')}>{lag > 0 ? <><AnimatedNumber value={lag} /> rec behind</> : '0 (caught up)'}</dd>
                           <dt className="text-ink-3">delay</dt>
                           <dd>{n.delay}+{n.applyDelay} ticks</dd>
                         </>
                       )}
                       <dt className="text-ink-3">{KEY.split(':')[2]}</dt>
-                      <dd className="font-semibold text-ink">{n.data[KEY]}</dd>
+                      <dd className="font-semibold text-ink"><Flash dep={n.data[KEY]} className="px-0.5">{n.data[KEY]}</Flash></dd>
                     </dl>
                   </Cylinder>
                 )
               })}
             </div>
+            <WalWires s={s} />
             <div className="mt-3">
               <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-3">Write-ahead log on the primary</div>
               <div className="flex flex-wrap gap-1">
@@ -144,7 +146,7 @@ export function ReplicationLab() {
                 {s.wal.map((w) => {
                   const at = s.nodes.filter((n) => !n.down && n.applied >= w.lsn).map((n) => n.name.replace('replica', 'r').replace('primary', 'P'))
                   return (
-                    <span key={w.lsn} className="rounded border border-e-db/50 px-1.5 py-0.5 font-mono text-[11px] text-ink" title={`LSN ${w.lsn}: ${w.key} = ${w.value}; replayed on ${at.join(', ') || 'none'}`}>
+                    <span key={w.lsn} className="motion-pop rounded border border-e-db/50 px-1.5 py-0.5 font-mono text-[11px] text-ink" title={`LSN ${w.lsn}: ${w.key} = ${w.value}; replayed on ${at.join(', ') || 'none'}`}>
                       #{w.lsn} ={w.value} <span className="text-ink-3">[{at.join(' ')}]</span>
                     </span>
                   )
@@ -160,7 +162,7 @@ export function ReplicationLab() {
           <Card title="Event log">
             <ol className="max-h-56 space-y-0.5 overflow-y-auto font-mono text-[11px]" style={noLig} aria-live="polite">
               {[...s.log].reverse().map((l, i) => (
-                <li key={s.log.length - i} className={cx(l.kind === 'ok' && 'text-ok', l.kind === 'warn' && 'text-warn', l.kind === 'err' && 'text-err', l.kind === 'info' && 'text-ink-2')}>
+                <li key={s.log.length - i} className={cx('motion-step-in', l.kind === 'ok' && 'text-ok', l.kind === 'warn' && 'text-warn', l.kind === 'err' && 'text-err', l.kind === 'info' && 'text-ink-2')}>
                   <span className="text-ink-3">t{l.t}</span> {l.kind === 'ok' ? '✓' : l.kind === 'warn' ? '!' : l.kind === 'err' ? '✕' : '·'} {l.text}
                 </li>
               ))}
@@ -179,6 +181,60 @@ export function ReplicationLab() {
         />
       </div>
     </div>
+  )
+}
+
+/**
+ * The WAL stream as wires from the primary to each replica. Each in-flight record is drawn
+ * where it is in its network delay; on every tick it glides further, and it disappears on
+ * arrival (the replica's “received” LSN then counts up). Driven by the model's own state.
+ */
+function WalWires({ s }: { s: RepState }) {
+  const p = s.nodes.find((n) => n.primary && !n.down)
+  const others = s.nodes.filter((n) => n !== p)
+  const W = 440
+  const H = 30 + others.length * 34
+  const P = { x: 64, y: H / 2 }
+  const pos = new Map(others.map((n, i) => [n.name, { x: W - 70, y: 22 + i * 34 + (others.length === 1 ? H / 2 - 22 : 0) }]))
+  const label = `WAL stream: ${s.inflight.length ? s.inflight.map((m) => `record ${m.lsn} on its way to ${m.to}, arriving at t${m.at}`).join('; ') : 'nothing in flight'}`
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 h-auto w-full max-w-xl" role="img" aria-label={label}>
+      {p && (
+        <g>
+          <rect x={P.x - 44} y={P.y - 11} width={88} height={22} rx={11} fill="var(--surface)" stroke="var(--e-db)" strokeWidth={2} />
+          <text x={P.x} y={P.y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--e-db)" className="font-mono">{p.name}</text>
+        </g>
+      )}
+      {others.map((n) => {
+        const q = pos.get(n.name)!
+        const cut = n.down || n.partitioned
+        return (
+          <g key={n.name}>
+            {p && <line className="motion-paint" x1={P.x + 44} y1={P.y} x2={q.x - 46} y2={q.y} stroke={cut ? 'var(--ink-3)' : 'var(--e-db)'} strokeOpacity={cut ? 0.5 : 0.6} strokeWidth={1.5} strokeDasharray={cut ? '3 4' : undefined} />}
+            {p && n.partitioned && (
+              <text className="motion-pop" x={(P.x + 44 + q.x - 46) / 2} y={(P.y + q.y) / 2 - 5} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--warn)">✕ partitioned</text>
+            )}
+            <rect className="motion-paint" x={q.x - 46} y={q.y - 11} width={92} height={22} rx={11} fill="var(--surface)" stroke={n.down ? 'var(--ink-3)' : n.partitioned ? 'var(--warn)' : 'var(--e-db)'} strokeWidth={1.5} strokeDasharray={n.down ? '4 3' : undefined} />
+            <text x={q.x} y={q.y + 4} textAnchor="middle" fontSize={11} fill={n.down ? 'var(--ink-3)' : 'var(--ink)'} className="font-mono">{n.name}{n.down ? ' ✕' : ''}</text>
+          </g>
+        )
+      })}
+      {p &&
+        s.inflight.map((m) => {
+          const n = s.nodes.find((x) => x.name === m.to)
+          const q = pos.get(m.to)
+          if (!n || !q) return null
+          const k = Math.max(0, Math.min(1, 1 - (m.at - s.t) / Math.max(1, n.delay)))
+          const a = { x: P.x + 44, y: P.y }
+          const b = { x: q.x - 46, y: q.y }
+          return (
+            <Glide key={`${m.lsn}-${m.to}`} x={a.x + (b.x - a.x) * k} y={a.y + (b.y - a.y) * k} enterFrom={0.4} duration={520}>
+              <rect x={-15} y={-8} width={30} height={16} rx={4} fill="var(--e-db)" stroke="var(--surface)" />
+              <text y={4} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="var(--surface)" className="font-mono">#{m.lsn}</text>
+            </Glide>
+          )
+        })}
+    </svg>
   )
 }
 
@@ -235,7 +291,7 @@ export function ShardingLab() {
               const inQ = touched.includes(i)
               return (
                 <div key={i} className="grid grid-cols-[4.5rem_1fr] items-center gap-2">
-                  <div className={cx('flex items-center gap-1 font-mono text-xs', inQ ? 'font-semibold text-accent' : 'text-ink-2')}>
+                  <div className={cx('flex items-center gap-1 font-mono text-xs transition-colors duration-300', inQ ? 'font-semibold text-accent' : 'text-ink-2')}>
                     <svg width="14" height="16" viewBox="0 0 44 50" aria-hidden>
                       <path d="M3 9v32c0 4.4 8.5 7 19 7s19-2.6 19-7V9" fill="var(--surface)" stroke="var(--e-db)" strokeWidth="4" />
                       <ellipse cx="22" cy="9" rx="19" ry="7" fill="var(--surface)" stroke="var(--e-db)" strokeWidth="4" />
@@ -245,13 +301,13 @@ export function ShardingLab() {
                   </div>
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-1">
-                      <span className="h-2 rounded-sm bg-e-db/70" style={{ width: `${(r / maxR) * 70}%` }} aria-hidden />
-                      <span className="font-mono text-[11px] text-ink-3">{r.toLocaleString()} rows</span>
+                      <span className="motion-bar h-2 rounded-sm bg-e-db/70" style={{ width: `${(r / maxR) * 70}%` }} aria-hidden />
+                      <span className="font-mono text-[11px] text-ink-3"><AnimatedNumber value={r} format={loc} /> rows</span>
                     </div>
                     <div className="flex items-center gap-1">
-                      <span className={cx('h-2 rounded-sm', isHot ? 'bg-err' : 'bg-e-req/70')} style={{ width: `${Math.max(1, (load.writes[i] / maxW) * 70)}%`, backgroundImage: isHot ? 'repeating-linear-gradient(45deg, transparent 0 3px, rgba(255,255,255,.5) 3px 5px)' : undefined }} aria-hidden />
+                      <span className={cx('motion-bar h-2 rounded-sm', isHot ? 'bg-err' : 'bg-e-req/70')} style={{ width: `${Math.max(1, (load.writes[i] / maxW) * 70)}%`, backgroundImage: isHot ? 'repeating-linear-gradient(45deg, transparent 0 3px, rgba(255,255,255,.5) 3px 5px)' : undefined }} aria-hidden />
                       <span className={cx('font-mono text-[11px]', isHot ? 'font-semibold text-err' : 'text-ink-3')}>
-                        {load.writes[i].toLocaleString()} writes{isHot ? ' · HOT' : ''}
+                        <AnimatedNumber value={load.writes[i]} format={loc} /> writes{isHot ? ' · HOT' : ''}
                       </span>
                     </div>
                   </div>
@@ -281,6 +337,7 @@ export function ShardingLab() {
               ]}
             />
             <code className="mt-2 block break-words font-mono text-xs text-ink" style={noLig}>{qText[query]}</code>
+            <FanOut n={n} touched={touched} lat={lat} query={query} />
             <div className="mt-2 grid grid-cols-3 gap-2">
               <Stat label="shards touched" value={`${touched.length}/${n}`} tone={touched.length > 1 ? 'warn' : 'ok'} />
               <Stat label="latency" value={`${qLatency} ms`} sub={touched.length > 1 ? 'slowest shard wins' : 'one shard'} />
@@ -311,6 +368,52 @@ export function ShardingLab() {
         </div>
       </div>
     </div>
+  )
+}
+
+const loc = (x: number) => Math.round(x).toLocaleString()
+
+/**
+ * Query routing as a picture: the router sends the query to every shard it must touch
+ * (packets travel continuously, one per shard), each answer takes that shard's latency,
+ * and the slowest answer decides when the query is done.
+ */
+function FanOut({ n, touched, lat, query }: { n: number; touched: number[]; lat: number[]; query: ShardQuery }) {
+  const W = 360
+  const rowH = 22
+  const H = Math.max(60, n * rowH + 12)
+  const R = { x: 46, y: H / 2 }
+  const sx = W - 64
+  const sy = (i: number) => 6 + rowH / 2 + i * rowH
+  const routes: PacketRoute[] = touched.map((i, j) => ({
+    id: `${query}-${n}-${i}`,
+    points: [{ x: R.x + 34, y: R.y }, { x: sx - 16, y: sy(i) }],
+    rate: 0.7,
+    roundTrip: true,
+    // a slower (busier) shard takes longer for the round trip
+    duration: 380 + Math.min(1600, lat[j] * 18),
+    color: 'var(--e-req)',
+    size: 3.5,
+    phase: 0,
+  }))
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 h-auto w-full" role="img" aria-label={`Router sends the query to ${touched.length} of ${n} shards: ${touched.map((i) => `s${i}`).join(', ')}`}>
+      <rect x={R.x - 34} y={R.y - 12} width={68} height={24} rx={6} fill="var(--surface)" stroke="var(--e-req)" strokeWidth={1.6} />
+      <text x={R.x} y={R.y + 4} textAnchor="middle" fontSize={11} fontWeight={600} fill="var(--ink)">router</text>
+      {Array.from({ length: n }, (_, i) => {
+        const on = touched.includes(i)
+        return (
+          <g key={i}>
+            <MotionSvg as="line" className="motion-paint" x1={R.x + 34} y1={R.y} x2={sx - 16} y2={sy(i)} stroke={on ? 'var(--e-req)' : 'var(--line)'} strokeWidth={on ? 1.8 : 1} strokeDasharray={on ? undefined : '3 3'} />
+            <Glide x={sx} y={sy(i)}>
+              <rect className="motion-paint" x={-16} y={-8} width={52} height={16} rx={4} fill="var(--surface)" stroke={on ? 'var(--accent)' : 'var(--e-db)'} strokeWidth={on ? 2 : 1} />
+              <text x={10} y={4} textAnchor="middle" fontSize={10} fontWeight={on ? 700 : 400} fill={on ? 'var(--accent)' : 'var(--ink-2)'} className="font-mono">s{i}{on ? ' ◀' : ''}</text>
+            </Glide>
+          </g>
+        )
+      })}
+      <PacketLayer routes={routes} />
+    </svg>
   )
 }
 
@@ -353,7 +456,7 @@ export function PoolLab() {
               <div className="flex flex-wrap gap-0.5" aria-hidden>
                 {Array.from({ length: Math.min(clients, 200) }, (_, i) => {
                   const refused = !pool && i >= maxConn
-                  return <span key={i} className={cx('inline-block h-2 w-2 rounded-full border', refused ? 'border-err bg-transparent' : 'border-e-gor bg-e-gor/60')} />
+                  return <span key={i} className={cx('motion-pop inline-block h-2 w-2 rounded-full border transition-colors duration-300', refused ? 'border-err bg-transparent' : 'border-e-gor bg-e-gor/60')} />
                 })}
               </div>
               <p className="mt-1 text-[11px] text-ink-2">
@@ -361,7 +464,7 @@ export function PoolLab() {
               </p>
             </div>
             <span aria-hidden className="text-ink-3">→</span>
-            {pool ? <span className="rounded border border-e-chan/60 px-1.5 py-0.5 text-[11px] text-e-chan">pool · avg queue {res.avgQueue}</span> : <span className="text-[11px] text-ink-3">no pool</span>}
+            {pool ? <span className="motion-pop rounded border border-e-chan/60 px-1.5 py-0.5 text-[11px] text-e-chan">pool · avg queue <AnimatedNumber value={res.avgQueue} format={(x) => (Number.isInteger(res.avgQueue) ? String(Math.round(x)) : x.toFixed(1))} /></span> : <span className="text-[11px] text-ink-3">no pool</span>}
             <span aria-hidden className="text-ink-3">→</span>
             <Cylinder label="postgres" sub={`${res.connections}/${maxConn} conns`} size={34} />
           </div>
@@ -374,7 +477,7 @@ export function PoolLab() {
             <Stat label="waiting in pool (avg)" value={pool ? res.avgQueue : '—'} />
           </div>
           {res.errors > 0 && (
-            <pre className="mt-2 overflow-x-auto rounded-md border border-err/40 bg-err/5 px-2 py-1 font-mono text-xs text-err">FATAL:  sorry, too many clients already</pre>
+            <pre className="motion-step-in mt-2 overflow-x-auto rounded-md border border-err/40 bg-err/5 px-2 py-1 font-mono text-xs text-err">FATAL:  sorry, too many clients already</pre>
           )}
           <div className="mt-2">
             <div className="text-[11px] text-ink-3">Over time: ▮ active queries in the database, ▨ requests waiting for a pooled connection</div>
@@ -384,8 +487,8 @@ export function PoolLab() {
                 const q = (x.queue / maxSeries) * 38
                 return (
                   <g key={i}>
-                    <rect x={i * 4} y={40 - a} width="3" height={a} fill="var(--e-db)" />
-                    <rect x={i * 4} y={40 - a - q} width="3" height={q} fill="var(--warn)" fillOpacity="0.5" />
+                    <MotionSvg as="rect" x={i * 4} y={40 - a} width="3" height={a} fill="var(--e-db)" />
+                    <MotionSvg as="rect" x={i * 4} y={40 - a - q} width="3" height={q} fill="var(--warn)" fillOpacity="0.5" />
                   </g>
                 )
               })}
@@ -439,6 +542,7 @@ export function CachingLab() {
   const h = useMemo(() => herd(herdN, dbLat, coalesce), [herdN, dbLat, coalesce])
   const race = useStepper(RACE.length, 1600)
   const rs = RACE[race.index]
+  const raceDir = useStepDirection(race.index)
   const endT = Math.max(...h.served.map((x) => x.t), 40) + 4
   return (
     <div className="space-y-3">
@@ -504,7 +608,7 @@ export function CachingLab() {
               <line key={'a' + i} x1={t * 5} x2={t * 5} y1={0} y2={8} stroke="var(--e-req)" strokeWidth="1.5" />
             ))}
             {h.queries.slice(0, 60).map((q, i) => (
-              <rect key={'q' + i} x={q.start * 5} y={12 + (i % 12) * 4} width={(q.end - q.start) * 5} height={3} fill="var(--e-db)" />
+              <MotionSvg as="rect" key={'q' + i} x={q.start * 5} y={12 + (i % 12) * 4} width={(q.end - q.start) * 5} height={3} fill="var(--e-db)" />
             ))}
           </svg>
           <p className="text-[11px] text-ink-3">Top ticks: request arrivals over 40 ms. Bars: database queries in flight (each bar one query).</p>
@@ -522,16 +626,26 @@ export function CachingLab() {
             { h: 'Cache', v: rs.cache },
             { h: 'Database', v: rs.db },
           ].map((c) => (
-            <div key={c.h} className={cx('rounded-md border p-2', c.h === 'Cache' && rs.cache.includes('stale') ? 'border-err/60 bg-err/5' : 'border-line')}>
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-3">{c.h}</div>
-              <div className="font-mono text-xs text-ink" style={noLig}>{c.v || '—'}</div>
-            </div>
+            <RaceCell key={c.h} h={c.h} v={c.v} bad={c.h === 'Cache' && rs.cache.includes('stale')} />
           ))}
         </div>
-        <p className="mt-2 text-sm text-ink-2" aria-live="polite">
-          <Md text={rs.note} />
-        </p>
+        <StepTransition stepKey={race.index} direction={raceDir} className="mt-2">
+          <p className="text-sm text-ink-2" aria-live="polite">
+            <Md text={rs.note} />
+          </p>
+        </StepTransition>
       </Card>
+    </div>
+  )
+}
+
+/** One column of the cache race; flashes when its value changes so the eye follows the step. */
+function RaceCell({ h, v, bad }: { h: string; v: string; bad: boolean }) {
+  const ref = useReplayClass<HTMLDivElement>(v, 'motion-flash')
+  return (
+    <div ref={ref} className={cx('rounded-md border p-2 transition-colors duration-300', bad ? 'border-err/60 bg-err/5' : 'border-line')}>
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-3">{h}</div>
+      <div className="font-mono text-xs text-ink" style={noLig}>{v || '—'}</div>
     </div>
   )
 }

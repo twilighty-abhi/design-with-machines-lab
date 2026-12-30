@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { StepControls, useStepper } from '../../../viz/kit.tsx'
+import { AnimatedNumber, StepTransition } from '../../../viz/motion.tsx'
 import { simulateMQ, type MqParams } from '../mq.ts'
 import { GO_SNIPPETS } from '../snippets.ts'
 import { Assumptions, GoPanel, LineChart, Segmented, Slider, Toggle } from '../ui.tsx'
@@ -60,11 +61,11 @@ export default function MessageQueue() {
         ].map(([k, v]) => (
           <div key={k} className="rounded-lg border border-line p-2">
             <div className="text-[10px] text-ink-3">{k}</div>
-            <div className={'text-base ' + ((k === 'duplicates' || k === 'lost') && Number(v) > 0 ? 'text-err' : 'text-ink')}>{v}{(k === 'duplicates' || k === 'lost') && Number(v) > 0 ? ' ✕' : ''}</div>
+            <div className={'text-base ' + ((k === 'duplicates' || k === 'lost') && Number(v) > 0 ? 'text-err' : 'text-ink')}><span aria-hidden><AnimatedNumber value={Number(v)} duration={140} /></span><span className="sr-only">{v}</span>{(k === 'duplicates' || k === 'lost') && Number(v) > 0 ? ' ✕' : ''}</div>
           </div>
         ))}
       </div>
-      {lastEvent && <p className="rounded-md border border-warn/50 bg-warn/5 px-2 py-1 text-xs text-ink-2"><b>t = {((lastEvent.t + 1) / 10).toFixed(1)} s:</b> {lastEvent.event}</p>}
+      {lastEvent && <StepTransition stepKey={lastEvent.t}><p className="rounded-md border border-warn/50 bg-warn/5 px-2 py-1 text-xs text-ink-2"><b>t = {((lastEvent.t + 1) / 10).toFixed(1)} s:</b> {lastEvent.event}</p></StepTransition>}
 
       <div className="space-y-1.5 overflow-x-auto">
         {f.lens.map((len, q) => {
@@ -87,7 +88,7 @@ export default function MessageQueue() {
                   const fetched = off < f.pos[q]
                   const cls = inFlight ? 'border-accent bg-accent text-white dark:text-bg' : committed ? 'border-line bg-surface-2 text-ink-3' : fetched ? 'border-accent text-ink' : 'border-dashed border-ink-3/60 text-ink-2'
                   return (
-                    <span key={off} role="listitem" title={`offset ${off}: ${m.key} #${m.seq}${m.poison ? ' (poison)' : ''}`} className={'relative flex h-8 w-9 shrink-0 flex-col items-center justify-center rounded border font-mono text-[9px] leading-tight ' + cls}>
+                    <span key={off} role="listitem" title={`offset ${off}: ${m.key} #${m.seq}${m.poison ? ' (poison)' : ''}`} className={'motion-pop relative flex transition-colors duration-200 h-8 w-9 shrink-0 flex-col items-center justify-center rounded border font-mono text-[9px] leading-tight ' + cls}>
                       {off === f.committed[q] && <span aria-hidden className="absolute -left-[3px] top-[-4px] bottom-[-4px] w-0.5 bg-ok" />}
                       <span>{m.key.replace('order-', 'o')}·{m.seq}</span>
                       <span>{m.poison ? '☠' : inFlight ? `try ${cur!.attempt}` : committed ? '✓' : ''}</span>

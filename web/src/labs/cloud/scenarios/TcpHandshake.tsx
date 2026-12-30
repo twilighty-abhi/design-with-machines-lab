@@ -6,7 +6,7 @@
  */
 import { useMemo, useState } from 'react'
 import { StepControls, useStepper } from '../../../viz/kit.tsx'
-import { ConfigPanel, ControlBar, KindLegend, Narration, Scenario, SeqDiagram, Slider, Tag, Toggle, type SeqMsg } from '../ui.tsx'
+import { ConfigPanel, ControlBar, KindLegend, Narration, Num, Scenario, SeqDiagram, Slider, Tag, Toggle, type SeqMsg } from '../ui.tsx'
 
 const C_ISN = 1000
 const S_ISN = 5000
@@ -102,14 +102,14 @@ ${cur.cState === 'TIME_WAIT' && s.index === msgs.length - 1 ? 'Recv-Q Send-Q Loc
           <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
             <span>client {stateTag(cur.cState)}</span>
             <span>server {stateTag(cur.sState)}</span>
-            <span className="ml-auto font-mono">t ≈ {Math.round(cur.t)} ms</span>
+            <span className="ml-auto font-mono">t ≈ <Num value={cur.t} /> ms</span>
           </div>
           <Narration title={cur.title}>{cur.body}</Narration>
           <SeqDiagram actors={['client :51514', 'server :80']} msgs={msgs} upto={s.index} ariaLabel={`TCP sequence diagram, showing ${s.index + 1} of ${msgs.length} packets`} rowH={36} />
           <div className="grid grid-cols-3 gap-2 text-xs">
-            <div className="rounded-md border border-line p-2"><div className="text-ink-3">Handshake cost</div><div className="font-mono text-sm text-ink">{rtt} ms (1 RTT)</div></div>
-            <div className="rounded-md border border-line p-2"><div className="text-ink-3">Time to first byte</div><div className="font-mono text-sm text-ink">{2 * rtt} ms (2 RTT)</div></div>
-            <div className="rounded-md border border-line p-2"><div className="text-ink-3">Response complete</div><div className="font-mono text-sm text-ink">{lose ? 2 * rtt + Math.max(200, 3 * rtt) : 2 * rtt} ms{lose ? ' (incl. RTO)' : ''}</div></div>
+            <div className="rounded-md border border-line p-2"><div className="text-ink-3">Handshake cost</div><div className="font-mono text-sm text-ink"><Num value={rtt} /> ms (1 RTT)</div></div>
+            <div className="rounded-md border border-line p-2"><div className="text-ink-3">Time to first byte</div><div className="font-mono text-sm text-ink"><Num value={2 * rtt} /> ms (2 RTT)</div></div>
+            <div className="rounded-md border border-line p-2"><div className="text-ink-3">Response complete</div><div className="font-mono text-sm text-ink"><Num value={lose ? 2 * rtt + Math.max(200, 3 * rtt) : 2 * rtt} /> ms{lose ? ' (incl. RTO)' : ''}</div></div>
           </div>
           <p className="text-[11px] text-ink-3">Whole exchange including teardown: ≈ {Math.round(total)} ms. Sequence numbers start at 1000/5000 for readability; real ISNs are random 32-bit values.</p>
         </>

@@ -70,9 +70,9 @@ function hops(flow: Flow, o: { published: boolean; localhostOnly: boolean; conne
   }
 }
 
-function N({ at, id, title, sub, kind = 'workload' }: { at: NodeId[]; id: NodeId; title: string; sub?: string; kind?: 'workload' | 'network' | 'control' | 'gate' }) {
+function N({ at, id, title, sub, kind = 'workload', blocked }: { at: NodeId[]; id: NodeId; title: string; sub?: string; kind?: 'workload' | 'network' | 'control' | 'gate'; blocked?: boolean }) {
   const on = at.includes(id)
-  return <NodeBox kind={kind} title={title} sub={sub} active={on} ariaLabel={`${title}${sub ? `, ${sub}` : ''}${on ? ' (packet here)' : ''}`} />
+  return <NodeBox kind={kind} title={title} sub={sub} active={on} blocked={on && blocked} ariaLabel={`${title}${sub ? `, ${sub}` : ''}${on ? ' (packet here)' : ''}`} />
 }
 
 export default function ContainerNetworking() {
@@ -121,6 +121,7 @@ export default function ContainerNetworking() {
 
   return (
     <Scenario
+      packets
       title="Container networking: bridges, veth pairs, NAT and DNS"
       intro={<>Each container has its own network namespace. A <b>veth pair</b> is a virtual cable from the container's <code>eth0</code> into the host, where it plugs into a <b>bridge</b> (a virtual switch). Publishing a port adds a <b>DNAT</b> rule; outbound traffic is <b>masqueraded</b>.</>}
       controls={
@@ -158,36 +159,36 @@ export default function ContainerNetworking() {
           <div className="grid gap-2 @lg:grid-cols-[9rem_minmax(0,1fr)]">
             <Region label="Outside" tone="req">
               <div className="grid gap-1.5">
-                <N at={h.at} id="client" title="client" sub={IP.client} kind="workload" />
-                <N at={h.at} id="internet" title="network / internet" sub={`remote ${IP.remote}`} kind="network" />
+                <N at={h.at} blocked={h.tone === 'err'} id="client" title="client" sub={IP.client} kind="workload" />
+                <N at={h.at} blocked={h.tone === 'err'} id="internet" title="network / internet" sub={`remote ${IP.remote}`} kind="network" />
               </div>
             </Region>
             <Region label={`Host ${IP.host}`} tone="control">
               <div className="grid gap-1.5 @md:grid-cols-2">
-                <N at={h.at} id="eth0" title="eth0 (host NIC)" sub={IP.host} kind="network" />
-                <N at={h.at} id="nat" title="netfilter nat table" sub="DNAT (-p) · MASQUERADE" kind="gate" />
+                <N at={h.at} blocked={h.tone === 'err'} id="eth0" title="eth0 (host NIC)" sub={IP.host} kind="network" />
+                <N at={h.at} blocked={h.tone === 'err'} id="nat" title="netfilter nat table" sub="DNAT (-p) · MASQUERADE" kind="gate" />
               </div>
               <div className="mt-2 grid gap-2 @md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
                 <Region label="default bridge" tone="network" className="bg-surface">
-                  <N at={h.at} id="docker0" title="docker0" sub="172.17.0.1/16" kind="network" />
+                  <N at={h.at} blocked={h.tone === 'err'} id="docker0" title="docker0" sub="172.17.0.1/16" kind="network" />
                   <div className="ml-3 mt-1.5 border-l border-dashed border-line pl-2">
-                    <N at={h.at} id="veth-l" title="veth pair" sub="eth0 ↔ host veth" kind="network" />
-                    <div className="mt-1.5"><N at={h.at} id="legacy" title="legacy" sub={connected ? `${IP.legacy} + eth1 ${IP.legacy2}` : IP.legacy} /></div>
+                    <N at={h.at} blocked={h.tone === 'err'} id="veth-l" title="veth pair" sub="eth0 ↔ host veth" kind="network" />
+                    <div className="mt-1.5"><N at={h.at} blocked={h.tone === 'err'} id="legacy" title="legacy" sub={connected ? `${IP.legacy} + eth1 ${IP.legacy2}` : IP.legacy} /></div>
                   </div>
                 </Region>
                 <Region label="user-defined: appnet" tone="network" className="bg-surface">
-                  <N at={h.at} id="br" title="br-appnet" sub="172.18.0.1/16" kind="network" />
+                  <N at={h.at} blocked={h.tone === 'err'} id="br" title="br-appnet" sub="172.18.0.1/16" kind="network" />
                   <div className="mt-1.5 grid gap-1.5 @xs:grid-cols-2">
                     <div className="border-l border-dashed border-line pl-2">
-                      <N at={h.at} id="veth-a" title="veth pair" sub="eth0 ↔ host veth" kind="network" />
-                      <div className="mt-1.5"><N at={h.at} id="api" title="api" sub={`${IP.api} :8080`} /></div>
+                      <N at={h.at} blocked={h.tone === 'err'} id="veth-a" title="veth pair" sub="eth0 ↔ host veth" kind="network" />
+                      <div className="mt-1.5"><N at={h.at} blocked={h.tone === 'err'} id="api" title="api" sub={`${IP.api} :8080`} /></div>
                     </div>
                     <div className="border-l border-dashed border-line pl-2">
-                      <N at={h.at} id="veth-d" title="veth pair" sub="eth0 ↔ host veth" kind="network" />
-                      <div className="mt-1.5"><N at={h.at} id="db" title="db" sub={`${IP.db} :5432`} /></div>
+                      <N at={h.at} blocked={h.tone === 'err'} id="veth-d" title="veth pair" sub="eth0 ↔ host veth" kind="network" />
+                      <div className="mt-1.5"><N at={h.at} blocked={h.tone === 'err'} id="db" title="db" sub={`${IP.db} :5432`} /></div>
                     </div>
                   </div>
-                  <div className="mt-1.5"><N at={h.at} id="dns" title="embedded DNS" sub="127.0.0.11 in each container" kind="control" /></div>
+                  <div className="mt-1.5"><N at={h.at} blocked={h.tone === 'err'} id="dns" title="embedded DNS" sub="127.0.0.11 in each container" kind="control" /></div>
                 </Region>
               </div>
             </Region>

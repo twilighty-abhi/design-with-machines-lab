@@ -8,7 +8,7 @@
  */
 import { useMemo, useState } from 'react'
 import { StepControls, useStepper } from '../../../viz/kit.tsx'
-import { Btn, ConfigPanel, ControlBar, KindLegend, Narration, NodeBox, Region, Scenario, Seg, Slider, Tag, Toggle, cx } from '../ui.tsx'
+import { Btn, ConfigPanel, ControlBar, KindLegend, Narration, NodeBox, Region, Scenario, Seg, Slider, Tag, Toggle, cx, Pop } from '../ui.tsx'
 import { deploymentYaml, linesWith } from '../snip.ts'
 
 type Ver = 'v1' | 'v2'
@@ -133,11 +133,11 @@ function useRolling() {
 
   const pod = (p: P) => (
     <li key={p.id}>
-      <span className={cx('inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[11px]', p.term ? 'border-dashed border-err/50 text-err line-through' : p.ready ? 'border-ok/50 text-ink' : 'border-dashed border-warn/60 text-ink-2')}>
+      <Pop className={cx('inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[11px]', p.term ? 'border-dashed border-err/50 text-err line-through' : p.ready ? 'border-ok/50 text-ink' : 'border-dashed border-warn/60 text-ink-2')}>
         <span aria-hidden>{p.term ? '✕' : p.ready ? '●' : '◌'}</span>
         {p.v} …{p.id.slice(-2)}
         <span className="sr-only">{p.term ? 'terminating' : p.ready ? 'ready' : 'not ready'}</span>
-      </span>
+      </Pop>
     </li>
   )
 

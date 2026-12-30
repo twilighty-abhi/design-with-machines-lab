@@ -262,7 +262,7 @@ export default function ToolchainViz({ command = 'run' }: ToolchainVizProps) {
                 className={
                   'relative rounded-md border-2 px-2 py-1.5 text-[11.5px] leading-tight transition-colors duration-300 ' +
                   (skipped ? 'border-dashed opacity-50' : '') +
-                  (cur ? ' bg-accent-soft' : ' bg-surface')
+                  (cur ? ' motion-pulse bg-accent-soft' : ' bg-surface')
                 }
                 style={{ borderColor: cur ? 'var(--accent)' : skipped ? 'var(--line)' : `color-mix(in srgb, ${entityColor.func} ${done ? 70 : 35}%, transparent)` }}
               >

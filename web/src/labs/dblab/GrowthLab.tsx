@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { Button, Segmented, Status } from '../../viz/b/ui.tsx'
 import { Database, planText, type Result } from './engine.ts'
 import { btreeHeight, measuredHeight } from './sims.ts'
-import { Card, ChartLegend, LineChart, Stat } from './ui.tsx'
+import { AnimatedValue, Card, ChartLegend, LineChart, Stat } from './ui.tsx'
 
 const SIZES = [1000, 5000, 10000, 20000, 100000, 1000000]
 const ROWS_PER_PAGE = 10
@@ -107,14 +107,14 @@ export function GrowthLab() {
       </div>
 
       {realMatches ? (
-        <div className="grid gap-3 lg:grid-cols-3">
+        <div className="motion-step-in grid gap-3 lg:grid-cols-3">
           <Card title="Without an index on user_id">
             <pre className="overflow-x-auto font-mono text-[11px] text-ink" style={{ fontVariantLigatures: 'none' }}>{planText(real.seq.plan!, true)}</pre>
-            <p className="mt-1 text-sm text-ink-2"><b className="text-ink">{real.seq.pagesRead}</b> pages read</p>
+            <p className="mt-1 text-sm text-ink-2"><b className="text-ink"><AnimatedValue value={real.seq.pagesRead ?? 0} /></b> pages read</p>
           </Card>
           <Card title="After CREATE INDEX events_user">
             <pre className="overflow-x-auto font-mono text-[11px] text-ink" style={{ fontVariantLigatures: 'none' }}>{planText(real.idx.plan!, true)}</pre>
-            <p className="mt-1 text-sm text-ink-2"><b className="text-ink">{real.idx.pagesRead}</b> pages read ({Math.round((real.seq.pagesRead ?? 0) / Math.max(1, real.idx.pagesRead ?? 1))}× fewer)</p>
+            <p className="mt-1 text-sm text-ink-2"><b className="text-ink"><AnimatedValue value={real.idx.pagesRead ?? 0} /></b> pages read ({Math.round((real.seq.pagesRead ?? 0) / Math.max(1, real.idx.pagesRead ?? 1))}× fewer)</p>
           </Card>
           <Card title={`INSERT of ${real.insert.rows} rows (${real.insert.indexes} indexes)`}>
             <div className="grid grid-cols-2 gap-2">

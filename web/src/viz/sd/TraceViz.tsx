@@ -3,9 +3,10 @@
  * the spans in start order; the critical path and the span with the largest
  * self time are highlighted. Preset timings are illustrative.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { TracePreset, TraceWaterfallVizProps } from '../../types/viz.ts'
 import { StepControls, VizFrame, useReducedMotion, useStepper } from '../kit.tsx'
+import { DUR, prefersReducedMotion } from '../motion.tsx'
 import { PRESET_TEXT, buildTrace, presetSpans, type SpanInfo } from './trace.ts'
 import { Assumptions, Note, Seg, Toggle, cx } from './ui.tsx'
 
@@ -29,6 +30,16 @@ export default function TraceViz(props: TraceWaterfallVizProps) {
   }, [props.spans, preset])
   const byStart = useMemo(() => (model ? [...model.spans].sort((a, b) => a.start - b.start) : []), [model])
   const s = useStepper(byStart.length, 1100)
+  const list = useRef<HTMLUListElement>(null)
+  const selId = byStart[Math.min(s.index, byStart.length - 1)]?.id
+  // The span reached by this step grows from its start time to its end, like a timer running.
+  useEffect(() => {
+    if (!selId || prefersReducedMotion()) return
+    const bar = list.current?.querySelector<HTMLElement>(`[data-span-bar="${CSS.escape(selId)}"]`)
+    const a = bar?.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: DUR.slow, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+    if (bar) bar.style.transformOrigin = 'left center'
+    return () => a?.cancel()
+  }, [selId])
   if (!model) return <p className="text-err">Trace waterfall: the trace has no spans.</p>
   const sel = byStart[Math.min(s.index, byStart.length - 1)]
   const revealed = new Set(byStart.slice(0, s.index + 1).map((x) => x.id))
@@ -85,7 +96,7 @@ export default function TraceViz(props: TraceWaterfallVizProps) {
                 ))}
               </div>
             </div>
-            <ul className="max-h-[26rem] overflow-y-auto" aria-label="Spans">
+            <ul ref={list} className="max-h-[26rem] overflow-y-auto" aria-label="Spans">
               {model.spans.map((sp) => {
                 const i = byStart.indexOf(sp)
                 const on = sel.id === sp.id
@@ -99,7 +110,7 @@ export default function TraceViz(props: TraceWaterfallVizProps) {
                       onClick={() => s.setIndex(i)}
                       aria-current={on ? 'true' : undefined}
                       aria-label={`${sp.service} ${sp.name}, starts at ${ms(sp.start)}, lasts ${ms(sp.duration)}, self ${ms(sp.self)}${crit ? ', on the critical path' : ''}${slow ? ', largest self time' : ''}${sp.status === 'error' ? ', error' : ''}`}
-                      className={cx('grid w-full grid-cols-[minmax(12rem,0.9fr)_2fr] items-center text-left text-xs', on ? 'bg-accent-soft' : 'hover:bg-surface-2', !shown && 'opacity-35')}
+                      className={cx('grid w-full grid-cols-[minmax(12rem,0.9fr)_2fr] items-center text-left text-xs transition-[opacity,background-color] duration-300', on ? 'bg-accent-soft' : 'hover:bg-surface-2', !shown && 'opacity-35')}
                     >
                       <span className="flex min-w-0 items-center gap-1 px-2 py-1" style={{ paddingLeft: `${0.5 + sp.depth * 0.8}rem` }}>
                         <span aria-hidden className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: color(sp.service) }} />
@@ -114,6 +125,7 @@ export default function TraceViz(props: TraceWaterfallVizProps) {
                         ))}
                         <span
                           aria-hidden
+                          data-span-bar={sp.id}
                           className="absolute top-1 h-4 rounded-sm"
                           style={{
                             left: `${pct(sp.start)}%`,

@@ -310,7 +310,7 @@ export function UtilBar({ value, max, label, unit = '', width = 100 }: { value: 
     <div className="flex items-center gap-1.5 text-[10px]" aria-label={`${label ?? ''} ${fmtNum(value)} of ${Number.isFinite(max) ? fmtNum(max) : 'unbounded'}${unit}`}>
       {label && <span className="w-9 shrink-0 text-ink-3">{label}</span>}
       <span className="relative h-2 overflow-hidden rounded-sm border border-line bg-surface-2" style={{ width }}>
-        <span className={'absolute inset-y-0 left-0 ' + (hot ? 'bg-err/80' : 'bg-accent/70')} style={{ width: f * 100 + '%', backgroundImage: hot ? 'repeating-linear-gradient(45deg, transparent 0 3px, rgba(255,255,255,.45) 3px 5px)' : undefined }} />
+        <span className={'motion-bar absolute inset-y-0 left-0 ' + (hot ? 'bg-err/80' : 'bg-accent/70')} style={{ width: f * 100 + '%', backgroundImage: hot ? 'repeating-linear-gradient(45deg, transparent 0 3px, rgba(255,255,255,.45) 3px 5px)' : undefined }} />
       </span>
       <span className="font-mono text-ink-2">{fmtNum(value)}{Number.isFinite(max) ? '/' + fmtNum(max) : ''}{unit}{hot ? ' ▲' : ''}</span>
     </div>

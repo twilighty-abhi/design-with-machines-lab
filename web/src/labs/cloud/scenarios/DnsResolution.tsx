@@ -5,7 +5,7 @@
  */
 import { useState } from 'react'
 import { StepControls, useStepper } from '../../../viz/kit.tsx'
-import { Btn, ConfigPanel, ControlBar, KindLegend, Narration, Scenario, Seg, SeqDiagram, Tag, cx, noLig, type SeqMsg } from '../ui.tsx'
+import { Btn, ConfigPanel, ControlBar, KindLegend, Narration, Num, Scenario, Seg, SeqDiagram, Tag, cx, noLig, type SeqMsg } from '../ui.tsx'
 
 type Name = 'www.example.com' | 'api.example.com' | 'www.example.org'
 const NAMES: Name[] = ['www.example.com', 'api.example.com', 'www.example.org']
@@ -134,7 +134,7 @@ $ dig @${TLD_NS[tldOf(last.name)].slice(0, -1)} ${last.name} A +norecurse`
         <>
           <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
             Last lookup: <span className="font-mono text-ink">{last.name}</span> at t = {fmtDur(last.at)} {kindTag}
-            <span className="ml-auto font-mono">≈ {last.ms} ms</span>
+            <span className="ml-auto font-mono">≈ <Num value={last.ms} /> ms</span>
           </div>
           {cur && <Narration title={`Step ${s.index + 1}: ${cur.label}`}>{cur.note2}</Narration>}
           <SeqDiagram actors={['stub (your app)', 'recursive resolver', 'root server', `.${tldOf(last.name)} TLD server`, `${zoneOf(last.name)} auth`]} msgs={msgs} upto={s.index} ariaLabel={`DNS query sequence for ${last.name}, ${msgs.length} messages`} rowH={38} />

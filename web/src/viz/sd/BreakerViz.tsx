@@ -3,9 +3,10 @@
  * a dependency whose health changes over time. One call per tick; step through
  * the calls, change the knobs, or break/heal the dependency at the current tick.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { BreakerScenario, CircuitBreakerVizProps } from '../../types/viz.ts'
 import { StepControls, VizFrame, useReducedMotion, useStepper } from '../kit.tsx'
+import { PacketLayer, type PacketLayerHandle } from '../motion.tsx'
 import { LAT, SCENARIO_TEXT, simulate, type BState, type Health, type Outcome, type Override } from './breaker.ts'
 import { Assumptions, Note, Range, Seg, Stat, Toggle, cx } from './ui.tsx'
 
@@ -116,12 +117,18 @@ export default function BreakerViz(props: CircuitBreakerVizProps) {
 function StateDiagram(p: { state: BState | null; from: BState | null; reduced: boolean; fails: number; threshold: number; cooldownLeft: number; probeOk: number; probes: number }) {
   const pos: Record<BState, { x: number; y: number }> = { closed: { x: 70, y: 60 }, open: { x: 290, y: 60 }, 'half-open': { x: 180, y: 175 } }
   const moved = p.state && p.from && p.state !== p.from ? `${p.from}>${p.state}` : null
+  const pk = useRef<PacketLayerHandle>(null)
   const edges: { k: string; d: string; label: string; lx: number; ly: number }[] = [
     { k: 'closed>open', d: 'M118 52 L242 52', label: `${p.threshold} failures in a row`, lx: 180, ly: 44 },
     { k: 'open>half-open', d: 'M282 92 L214 150', label: 'cooldown elapsed', lx: 200, ly: 112 },
     { k: 'half-open>closed', d: 'M146 150 L82 92', label: `probe ok ×${p.probes}`, lx: 72, ly: 130 },
     { k: 'half-open>open', d: 'M222 160 Q300 150 304 96', label: 'probe fails', lx: 300, ly: 170 },
   ]
+  // A token runs along the transition arrow the moment the breaker changes state.
+  useEffect(() => {
+    const e = edges.find((x) => x.k === moved)
+    if (e) pk.current?.send({ d: e.d, duration: 520, color: 'var(--accent)', size: 5 })
+  }, [moved]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <svg viewBox="0 0 360 225" className="w-full max-w-md" role="img" aria-label={p.state ? `Breaker state: ${STATE_TEXT[p.state]}` : 'No breaker: every call goes to the dependency'}>
       <defs>
@@ -136,8 +143,8 @@ function StateDiagram(p: { state: BState | null; from: BState | null; reduced: b
         const on = moved === e.k
         return (
           <g key={e.k}>
-            <path d={e.d} fill="none" stroke={on ? 'var(--accent)' : 'var(--ink-3)'} strokeWidth={on ? 2.5 : 1.3} markerEnd={`url(#${on ? 'cb-arrow-on' : 'cb-arrow'})`} />
-            <text x={e.lx} y={e.ly} textAnchor="middle" fontSize="10" fill={on ? 'var(--accent)' : 'var(--ink-2)'} fontWeight={on ? 600 : 400}>
+            <path className="motion-paint" d={e.d} fill="none" stroke={on ? 'var(--accent)' : 'var(--ink-3)'} strokeWidth={on ? 2.5 : 1.3} markerEnd={`url(#${on ? 'cb-arrow-on' : 'cb-arrow'})`} />
+            <text className="motion-paint" x={e.lx} y={e.ly} textAnchor="middle" fontSize="10" fill={on ? 'var(--accent)' : 'var(--ink-2)'} fontWeight={on ? 600 : 400}>
               {e.label}
             </text>
           </g>
@@ -149,8 +156,8 @@ function StateDiagram(p: { state: BState | null; from: BState | null; reduced: b
         const sub = st === 'closed' ? `failures ${on ? p.fails : 0}/${p.threshold}` : st === 'open' ? (on ? `probe in ${p.cooldownLeft}` : 'reject all') : on ? `probes ok ${p.probeOk}/${p.probes}` : 'trial calls'
         return (
           <g key={st} style={{ transition: p.reduced ? undefined : 'opacity 200ms' }} opacity={p.state === null ? 0.45 : 1}>
-            <rect x={x - 48} y={y - 30} width="96" height="60" rx="12" fill="var(--surface)" stroke={STATE_TONE[st]} strokeWidth={on ? 3 : 1.2} strokeDasharray={st === 'half-open' ? '5 3' : undefined} />
-            {on && <rect x={x - 48} y={y - 30} width="96" height="60" rx="12" fill={STATE_TONE[st]} opacity="0.12" />}
+            <rect className="motion-paint" x={x - 48} y={y - 30} width="96" height="60" rx="12" fill="var(--surface)" stroke={STATE_TONE[st]} strokeWidth={on ? 3 : 1.2} strokeDasharray={st === 'half-open' ? '5 3' : undefined} />
+            <rect className="motion-paint" x={x - 48} y={y - 30} width="96" height="60" rx="12" fill={STATE_TONE[st]} opacity={on ? 0.12 : 0} />
             <text x={x} y={y - 6} textAnchor="middle" fontSize="13" fontWeight="600" fill="var(--ink)">
               {st === 'closed' ? '⏺ ' : st === 'open' ? '⏹ ' : '◐ '}
               {STATE_TEXT[st]}
@@ -159,13 +166,14 @@ function StateDiagram(p: { state: BState | null; from: BState | null; reduced: b
               {sub}
             </text>
             {on && (
-              <text x={x} y={y + 44} textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--ink)">
+              <text className="motion-pop" x={x} y={y + 44} textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--ink)">
                 ▲ current
               </text>
             )}
           </g>
         )
       })}
+      <PacketLayer ref={pk} routes={[]} />
       {p.state === null && (
         <text x="180" y="218" textAnchor="middle" fontSize="11" fill="var(--err)">
           Breaker disabled: every call reaches the dependency

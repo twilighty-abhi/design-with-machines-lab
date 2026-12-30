@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { StepControls, useStepper } from '../../../viz/kit.tsx'
+import { StepTransition, useStepDirection } from '../../../viz/motion.tsx'
 import { runLFU, runLRU } from '../concepts.ts'
 import { GO_SNIPPETS } from '../snippets.ts'
 import { useWidth } from '../helpers.ts'
@@ -91,7 +92,7 @@ function Sequence({ actors, msgs }: { actors: Actor[]; msgs: Msg[] }) {
           const x1 = colX(m.from)
           const x2 = colX(m.to)
           return (
-            <g key={i}>
+            <g key={i + m.label} className="motion-pop" style={{ animationDelay: i * 140 + 'ms' }}>
               <line x1={x1} x2={x2 + (x2 > x1 ? -3 : 3)} y1={y} y2={y} stroke="var(--e-req)" strokeWidth={1.5} markerEnd="url(#cp-arrow)" />
               <text x={(x1 + x2) / 2} y={y - 5} textAnchor="middle" fontSize={10.5} fill="var(--ink-2)" className="font-mono">{i + 1}. {m.label}</text>
             </g>
@@ -109,6 +110,7 @@ function Strategies() {
   const st = useStepper(sc.steps.length, 1800)
   const step = sc.steps[Math.min(st.index, sc.steps.length - 1)]
   const f = FLAG[step.flag]
+  const dir = useStepDirection(st.index)
   return (
     <div className="space-y-3">
       <Segmented label="Pattern" value={p} onChange={(v) => { setP(v); st.reset() }} options={(Object.keys(SCRIPTS) as Pattern[]).map((k) => ({ value: k, label: k }))} />
@@ -118,12 +120,12 @@ function Strategies() {
         <div className="min-w-0 rounded-lg border border-line p-2">
           <h4 className="text-xs font-semibold text-ink">Step {st.index + 1}: {step.title}</h4>
           <Sequence actors={sc.actors} msgs={step.msgs} />
-          <p className="text-sm text-ink-2" aria-live="polite">{step.note}</p>
+          <StepTransition stepKey={p + st.index} direction={dir}><p className="text-sm text-ink-2" aria-live="polite">{step.note}</p></StepTransition>
         </div>
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2 font-mono text-xs">
-            <div className="rounded-lg border border-line p-2"><div className="text-[10px] text-ink-3">◇ cache[x]</div><div className="text-base text-ink">{step.cache ?? '—'}</div></div>
-            <div className="rounded-lg border border-e-db/40 p-2"><div className="text-[10px] text-ink-3">⛁ DB x</div><div className="text-base text-ink">{step.db}</div></div>
+            <div className="rounded-lg border border-line p-2"><div className="text-[10px] text-ink-3">◇ cache[x]</div><div key={step.cache ?? '—'} className="motion-pop text-base text-ink">{step.cache ?? '—'}</div></div>
+            <div className="rounded-lg border border-e-db/40 p-2"><div className="text-[10px] text-ink-3">⛁ DB x</div><div key={step.db} className="motion-pop text-base text-ink">{step.db}</div></div>
           </div>
           <div className={'rounded-lg border p-2 text-xs font-semibold ' + f.cls}><span aria-hidden>{f.icon} </span>{f.text}</div>
         </div>
@@ -155,7 +157,7 @@ function Eviction() {
             <p className={'my-1 text-xs font-semibold ' + (s.hit ? 'text-ok' : 'text-err')}>{s.hit ? '✓ hit' : '✕ miss'} on {s.key}{s.evicted ? ` · evicted ${s.evicted}` : ''}</p>
             <ol className="space-y-1">
               {s.contents.map((c, k) => (
-                <li key={c.key} className={'flex justify-between rounded border px-2 py-0.5 font-mono text-xs ' + (c.key === s.key ? 'border-accent bg-accent-soft/60' : 'border-line')}>
+                <li key={c.key} className={'motion-pop flex justify-between rounded border px-2 py-0.5 font-mono text-xs ' + (c.key === s.key ? 'border-accent bg-accent-soft/60' : 'border-line')}>
                   <span>{k === 0 ? '▸ ' : '  '}{c.key}</span>
                   <span className="text-ink-3">{meta} {c.meta}</span>
                 </li>

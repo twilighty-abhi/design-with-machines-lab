@@ -93,7 +93,7 @@ export default function HashRing() {
           {KEYS.slice(0, DRAWN).map((k, i) => {
             const [x, y] = pos(hash32(k), R - 16)
             const moved = change?.movedSet.has(i)
-            return moved ? <circle key={k} cx={x} cy={y} r={3.2} fill="var(--surface)" stroke="var(--err)" strokeWidth={1.5} /> : <circle key={k} cx={x} cy={y} r={1.6} fill={color(owners[i])} />
+            return moved ? <circle key={k + ':moved'} className="motion-pop" cx={x} cy={y} r={3.2} fill="var(--surface)" stroke="var(--err)" strokeWidth={1.5} /> : <circle key={k} cx={x} cy={y} r={1.6} fill={color(owners[i])} />
           })}
           {lp && (() => {
             const [x, y] = pos(lh, R - 30)
@@ -113,9 +113,9 @@ export default function HashRing() {
             <h4 className="mb-1 text-xs font-semibold text-ink">Keys per node <span className="font-normal text-ink-3">(black tick = ideal share)</span></h4>
             <ul className="space-y-1">
               {nodes.map((n, i) => (
-                <li key={n} className="flex items-center gap-2 text-xs">
+                <li key={n} className="motion-pop flex items-center gap-2 text-xs">
                   <span className="w-12 shrink-0 font-mono" style={{ color: color(n) }}><span aria-hidden>{SHAPES[NAMES.indexOf(n)]}</span> {n}</span>
-                  <span className="relative h-3 flex-1 rounded-sm bg-surface-2"><span className="absolute inset-y-0 left-0 rounded-sm" style={{ width: (counts[i] / Math.max(...counts)) * 100 + '%', background: color(n) }} /><span aria-hidden className="absolute inset-y-[-2px] w-px bg-ink" style={{ left: (mean / Math.max(...counts)) * 100 + '%' }} title="ideal share" /></span>
+                  <span className="relative h-3 flex-1 rounded-sm bg-surface-2"><span className="motion-bar absolute inset-y-0 left-0 rounded-sm" style={{ width: (counts[i] / Math.max(...counts)) * 100 + '%', background: color(n) }} /><span aria-hidden className="absolute inset-y-[-2px] w-px bg-ink transition-[left] duration-300" style={{ left: (mean / Math.max(...counts)) * 100 + '%' }} title="ideal share" /></span>
                   <span className="w-24 shrink-0 text-right font-mono text-ink-2">{counts[i]} ({((counts[i] / K) * 100).toFixed(1)} %)</span>
                 </li>
               ))}

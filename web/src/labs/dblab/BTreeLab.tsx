@@ -4,6 +4,7 @@ import { StepControls, useReducedMotion, useStepper } from '../../viz/kit.tsx'
 import { Button, Segmented, Status, cx, inputCls } from '../../viz/b/ui.tsx'
 import { BTree, numCmp, traced, type BFrame, type Rec } from './btree.ts'
 import { rng } from './sims.ts'
+import { StepTransition, useStepDirection } from '../../viz/motion.tsx'
 import { BTreeSvg, Card, Stat } from './ui.tsx'
 
 const START = [5, 12, 18, 23, 31, 40, 47, 52, 60, 66, 71, 80]
@@ -72,6 +73,7 @@ export function BTreeLab() {
   const cur = frames[Math.min(s.index, frames.length - 1)]
   const st = tree.stats()
   const errs = tree.check()
+  const dir = useStepDirection(s.index)
 
   return (
     <div className="space-y-3">
@@ -135,10 +137,12 @@ export function BTreeLab() {
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <Card>
           <BTreeSvg tree={cur.tree!} hl={cur.hl} fmt={(x) => String(x)} label={`B-tree, ${title}, step ${s.index + 1}: ${cur.note}`} />
-          <p className="mt-2 rounded-md bg-surface-2/60 px-2 py-1.5 text-sm text-ink-2" aria-live="polite">
-            <span className="mr-1.5 rounded border border-line px-1 font-mono text-[11px] text-ink-3">{KIND_LABEL[cur.kind]}</span>
-            {cur.note}
-          </p>
+          <StepTransition stepKey={`${title}:${s.index}`} direction={dir} className="mt-2 rounded-md bg-surface-2/60 px-2 py-1.5 text-sm text-ink-2">
+            <p aria-live="polite">
+              <span className="mr-1.5 rounded border border-line px-1 font-mono text-[11px] text-ink-3">{KIND_LABEL[cur.kind]}</span>
+              {cur.note}
+            </p>
+          </StepTransition>
           <p className="mt-1 text-[11px] text-ink-3">Highlighted (thick outline + ▼) = node being read or changed. Rectangles with rounded corners are leaves; dashed arrows are leaf right-links.</p>
         </Card>
         <div className="space-y-2">
@@ -154,7 +158,7 @@ export function BTreeLab() {
             <ol className="max-h-48 space-y-0.5 overflow-y-auto text-xs">
               {frames.map((f, i) => (
                 <li key={i}>
-                  <button type="button" onClick={() => s.setIndex(i)} className={cx('w-full rounded px-1 text-left', i === s.index ? 'bg-accent-soft text-ink' : 'text-ink-3 hover:text-ink')} aria-current={i === s.index ? 'step' : undefined}>
+                  <button type="button" onClick={() => s.setIndex(i)} className={cx('w-full rounded px-1 text-left transition-colors duration-200', i === s.index ? 'bg-accent-soft text-ink' : 'text-ink-3 hover:text-ink')} aria-current={i === s.index ? 'step' : undefined}>
                     {i + 1}. {f.note}
                   </button>
                 </li>

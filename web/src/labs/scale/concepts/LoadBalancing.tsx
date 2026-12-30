@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { StepControls, useStepper } from '../../../viz/kit.tsx'
+import { Glide, PacketLayer, type PacketLayerHandle } from '../../../viz/motion.tsx'
+import type { LbFrame } from '../concepts.ts'
 import { LB_LABEL, simulateLB, type LbOptions, type LbStrategy } from '../concepts.ts'
 import { GO_SNIPPETS } from '../snippets.ts'
 import { fmtNum } from '../helpers.ts'
@@ -61,6 +63,7 @@ export default function LoadBalancing() {
         <span className="font-mono text-xs text-ink-3">t = {f?.t.toFixed(2)} s of 30 s</span>
       </div>
 
+      {f && <Dispatch f={f} index={st.index} backends={backends} />}
       {f && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -74,8 +77,8 @@ export default function LoadBalancing() {
                     <span className={!f.alive[b] ? 'text-err' : 'text-ok'}>{!f.alive[b] ? '✕ ' : '✓ '}{state}</span>
                   </div>
                   <div className="mt-1 flex min-h-5 flex-wrap items-center gap-0.5" aria-label={`${busy} running, ${q} queued`}>
-                    {busy > 0 && <span className="h-4 w-4 rounded-sm bg-e-req" title="running" />}
-                    {Array.from({ length: Math.min(q, 24) }, (_, i) => <span key={i} className="h-4 w-2.5 rounded-sm border border-e-req/70" title="queued" />)}
+                    {busy > 0 && <span className="motion-pop h-4 w-4 rounded-sm bg-e-req" title="running" />}
+                    {Array.from({ length: Math.min(q, 24) }, (_, i) => <span key={i} className="motion-pop h-4 w-2.5 rounded-sm border border-e-req/70" title="queued" />)}
                     {q > 24 && <span className="text-[10px] text-ink-3">+{q - 24}</span>}
                     {busy === 0 && q === 0 && <span className="text-[10px] text-ink-3">idle</span>}
                   </div>
@@ -138,5 +141,57 @@ export default function LoadBalancing() {
       />
       <GoPanel title="In Go: round robin, least connections, power of two choices" code={GO_SNIPPETS.balancer} />
     </div>
+  )
+}
+
+/**
+ * The load balancer's real decisions in this frame, animated: each pick sends a dot from the
+ * LB to the chosen backend; a pick that lands on a dead backend (or finds none) bursts red.
+ * Only plays when the timeline moves forward one frame at a time (play or ▶|), so jumping
+ * around never floods the picture. Reduced motion: no dots; the decision list carries it.
+ */
+function Dispatch({ f, index, backends }: { f: LbFrame; index: number; backends: number }) {
+  const layer = useRef<PacketLayerHandle>(null)
+  const prev = useRef(index)
+  const W = 480
+  const rowH = 26
+  const H = Math.max(80, backends * rowH + 16)
+  const lb = { x: 70, y: H / 2 }
+  const by = (b: number) => H / 2 + (b - (backends - 1) / 2) * rowH
+  const bx = 400
+  useEffect(() => {
+    const stepped = index === prev.current + 1
+    prev.current = index
+    if (!stepped) return
+    for (const p of f.lastPicks.slice(0, 8)) {
+      const dead = p.to < 0 || !f.alive[p.to]
+      const to = p.to < 0 ? { x: (lb.x + bx) / 2, y: lb.y } : { x: bx - 46, y: by(p.to) }
+      layer.current?.send({ points: [{ x: lb.x + 40, y: lb.y }, to], duration: 200, size: p.heavy ? 5 : 3.4 }, { fail: dead })
+    }
+  }, [index]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full max-w-xl" role="img" aria-label={`Load balancer dispatch: ${f.lastPicks.length} requests routed in this frame`} style={{ maxHeight: 150 }}>
+      <g transform={`translate(${lb.x},${lb.y})`}>
+        <path d="M-32,-16 H32 L40,-8 V8 L32,16 H-32 L-40,8 V-8 Z" fill="var(--surface)" stroke="var(--ink-3)" strokeWidth={1.4} />
+        <text textAnchor="middle" y={4} fontSize={11.5} fontWeight={600} fill="var(--ink)">⇶ LB</text>
+      </g>
+      {Array.from({ length: backends }, (_, b) => {
+        const dead = !f.alive[b]
+        const q = f.queued[b] + f.inflight[b]
+        return (
+          <g key={b}>
+            <line x1={lb.x + 40} y1={lb.y} x2={bx - 46} y2={by(b)} stroke={dead ? 'var(--err)' : 'var(--line)'} strokeWidth={1.3} strokeDasharray={dead ? '3 3' : undefined} className="motion-paint" />
+            <Glide x={bx} y={by(b)}>
+              <g className="motion-pop">
+              <rect x={-46} y={-10} width={92} height={20} rx={4} fill="var(--surface)" stroke={dead ? 'var(--err)' : 'var(--ink-3)'} strokeWidth={1.3} className="motion-paint" />
+              <text x={-40} y={4} fontSize={10.5} fontWeight={600} fill={dead ? 'var(--err)' : 'var(--ink)'}>{dead ? '✕' : '▭'} B{b + 1}</text>
+              <text x={40} y={4} fontSize={9.5} textAnchor="end" fill="var(--ink-3)" className="font-mono">{q} in</text>
+              </g>
+            </Glide>
+          </g>
+        )
+      })}
+      <PacketLayer ref={layer} routes={[]} />
+    </svg>
   )
 }

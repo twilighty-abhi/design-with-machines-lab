@@ -5,6 +5,7 @@
  * label and a pattern so nothing relies on color alone.
  */
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useFlip } from './flip.ts'
 import type { ChanView, GStatus, Snapshot, Val } from './sim.ts'
 import { fmtVal } from './sim.ts'
 
@@ -42,13 +43,18 @@ export function Panel({ title, children, className }: { title: ReactNode; childr
   )
 }
 
-/** Goroutine chip: circle head + id. */
-export function GChip({ id, suffix, title, strong }: { id: number; suffix?: ReactNode; title?: string; strong?: boolean }) {
+/**
+ * Goroutine chip: circle head + id. `flip` = a stable key so the chip glides when it moves
+ * (see flip.ts); `flipFrom="start"` makes a new chip slide in from the left.
+ */
+export function GChip({ id, suffix, title, strong, flip, flipFrom }: { id: number; suffix?: ReactNode; title?: string; strong?: boolean; flip?: string; flipFrom?: 'start' }) {
   return (
     <span
       title={title}
+      data-flip={flip}
+      data-flip-from={flipFrom}
       className={cx(
-        'inline-flex items-center gap-1 rounded-full border px-1.5 py-px font-mono text-[11px]',
+        'inline-flex items-center gap-1 rounded-full border px-1.5 py-px font-mono text-[11px] transition-colors duration-300',
         strong ? 'border-e-gor bg-e-gor/15 text-ink' : 'border-e-gor/50 text-ink-2',
       )}
     >
@@ -60,10 +66,12 @@ export function GChip({ id, suffix, title, strong }: { id: number; suffix?: Reac
 }
 
 /** A value: rounded rectangle in the var color. */
-export function ValChip({ v, animate, title }: { v: Val; animate?: boolean; title?: string }) {
+export function ValChip({ v, animate, title, flip, flipFrom }: { v: Val; animate?: boolean; title?: string; flip?: string; flipFrom?: 'start' }) {
   return (
     <span
       title={title}
+      data-flip={flip}
+      data-flip-from={flipFrom}
       style={animate ? { animation: 'vizc-in 380ms ease-out' } : undefined}
       className="inline-flex min-w-7 items-center justify-center rounded-md border border-e-var/60 bg-e-var/10 px-1.5 py-0.5 font-mono text-xs text-ink"
     >
@@ -102,6 +110,8 @@ export function CodePane({
     if (top < el.scrollTop + 8 || top + row.offsetHeight > el.scrollTop + el.clientHeight - 8)
       el.scrollTop = Math.max(0, top - el.clientHeight / 3)
   }, [executed, snap])
+  // Goroutine markers glide from line to line.
+  useFlip(box, snap)
   return (
     <div ref={box} className="relative max-h-[36rem] overflow-auto rounded-lg border border-line bg-surface-2/40 py-2 font-mono text-[12px] leading-5" style={{ fontVariantLigatures: 'none' }} tabIndex={0} aria-label="Go source">
       <table className="w-full border-collapse">
@@ -126,6 +136,7 @@ export function CodePane({
                     <span key={g.id} className="ml-1">
                       <GChip
                         id={g.id}
+                        flip={`g${g.id}`}
                         strong={g.id === snap.ran}
                         suffix={<span aria-hidden>{g.status === 'blocked' ? '⏸' : g.status === 'sleeping' ? '☾' : '▸'}</span>}
                         title={`G${g.id} ${g.status} at line ${n}`}
@@ -216,6 +227,7 @@ export function statusText(status: GStatus, ran: boolean, reason?: string): stri
 
 export function Lanes({ snaps, index }: { snaps: Snapshot[]; index: number }) {
   const cur = snaps[index]
+  const before = index > 0 ? snaps[index - 1] : undefined
   const scroller = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = scroller.current
@@ -246,6 +258,8 @@ export function Lanes({ snaps, index }: { snaps: Snapshot[]; index: number }) {
         <tbody>
           {cur.gs.map((g) => {
             const ran = cur.ran === g.id
+            const was = before?.gs.find((x) => x.id === g.id)?.status
+            const justBlocked = g.status === 'blocked' && was !== undefined && was !== 'blocked'
             return (
               <tr key={g.id}>
                 <th
@@ -253,14 +267,18 @@ export function Lanes({ snaps, index }: { snaps: Snapshot[]; index: number }) {
                   className="sticky left-0 z-10 max-w-[9.5rem] border-t border-line bg-surface px-2 py-1 text-left font-normal sm:max-w-[15rem]"
                 >
                   <div className="flex items-center gap-1.5">
-                    <span aria-hidden className={cx('inline-block h-3 w-3 shrink-0 rounded-full border-2 border-e-gor', ran && 'bg-e-gor')} />
+                    <span
+                      aria-hidden
+                      key={justBlocked ? `b${index}` : 'dot'}
+                      className={cx('inline-block h-3 w-3 shrink-0 rounded-full border-2 border-e-gor transition-colors duration-300', ran && 'bg-e-gor', justBlocked && 'motion-pulse')}
+                    />
                     <span className="truncate font-mono text-ink" title={g.name}>
                       G{g.id} <span className="text-ink-3">{g.name}</span>
                     </span>
                   </div>
                   <div
                     className={cx(
-                      'truncate pl-[18px] text-[11px]',
+                      'truncate pl-[18px] text-[11px] transition-colors duration-300',
                       g.status === 'blocked' || g.status === 'killed' || g.status === 'panicked' ? 'text-err' : ran ? 'text-ok' : 'text-ink-3',
                     )}
                     title={g.detail ?? undefined}
@@ -280,6 +298,7 @@ export function Lanes({ snaps, index }: { snaps: Snapshot[]; index: number }) {
                           'flex h-5 w-3 items-center justify-center rounded-[3px] border text-[9px] leading-none',
                           st.className,
                           s === cur && c !== 'none' && c !== 'done' && 'ring-1 ring-accent',
+                          s === cur && index > 0 && 'motion-pop',
                         )}
                       >
                         {st.glyph}
@@ -299,11 +318,24 @@ export function Lanes({ snaps, index }: { snaps: Snapshot[]; index: number }) {
 // ---------------------------------------------------------------------------
 // Channel pipe
 
-export function ChannelPipe({ c, snap, reduced }: { c: ChanView; snap: Snapshot; reduced: boolean }) {
+/**
+ * Channel as a pipe with buffer slots. Values glide: a send slides in from the sender side,
+ * buffered values shift towards the receiver when one is taken, and the value received
+ * this tick glides out of slot 0. `deq` = values taken from this channel's buffer so far
+ * (gives each buffered value a stable identity across steps; optional).
+ */
+export function ChannelPipe({ c, snap, reduced, deq }: { c: ChanView; snap: Snapshot; reduced: boolean; deq?: number }) {
   const tr = snap.transfer?.ch === c.name ? snap.transfer : undefined
   const slots = Array.from({ length: c.cap }, (_, i) => c.buf[i])
+  const root = useRef<HTMLDivElement>(null)
+  const tracked = deq !== undefined
+  useFlip(root, snap)
+  const slotKey = (i: number) => (tracked ? `${c.name}:v${deq! + i}` : undefined)
+  // The value received from the buffer this tick was slot 0 a step ago: same key → it glides out.
+  const trKey = !tr ? undefined : tr.from === -1 && tracked ? `${c.name}:v${deq! - 1}` : `${c.name}:t${snap.t}`
+  const isNewTail = (i: number) => tr?.to === 'buffer' && i === c.buf.length - 1
   return (
-    <div className="space-y-1">
+    <div ref={root} className="space-y-1">
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="font-mono font-semibold text-e-chan">chan {c.name}</span>
         <span className="text-ink-3">{c.cap === 0 ? 'unbuffered' : `len ${c.buf.length} / cap ${c.cap}`}</span>
@@ -313,12 +345,12 @@ export function ChannelPipe({ c, snap, reduced }: { c: ChanView; snap: Snapshot;
       <div className="flex items-center gap-1.5">
         <div className="flex min-w-[3.5rem] flex-wrap justify-end gap-1" aria-label="senders waiting">
           {c.sendq.map((x) => (
-            <GChip key={x.g} id={x.g} suffix={<span className="text-ink-3">⇢{x.val !== undefined ? fmtVal(x.val as Val) : ''}</span>} title={`G${x.g} blocked sending`} />
+            <GChip key={x.g} id={x.g} flip={`${c.name}:s${x.g}`} suffix={<span className="text-ink-3">⇢{x.val !== undefined ? fmtVal(x.val as Val) : ''}</span>} title={`G${x.g} blocked sending`} />
           ))}
         </div>
         <div
           className={cx(
-            'flex min-h-9 flex-1 items-center gap-1 rounded-full border-2 px-2 py-1',
+            'flex min-h-9 flex-1 items-center gap-1 rounded-full border-2 px-2 py-1 transition-colors duration-300',
             c.closed ? 'border-dashed border-e-chan/60' : 'border-e-chan',
           )}
           role="img"
@@ -330,15 +362,25 @@ export function ChannelPipe({ c, snap, reduced }: { c: ChanView; snap: Snapshot;
             slots.map((v, i) => (
               <span
                 key={i}
-                className="flex h-7 min-w-8 items-center justify-center rounded border border-dashed border-e-chan/50"
+                className={cx(
+                  'flex h-7 min-w-8 items-center justify-center rounded border border-dashed transition-colors duration-300',
+                  v !== undefined ? 'border-e-chan/70 bg-e-chan/5' : 'border-e-chan/50',
+                )}
               >
-                {v !== undefined ? <ValChip v={v} animate={!reduced && tr?.to === 'buffer' && i === c.buf.length - 1} /> : null}
+                {v !== undefined ? (
+                  <ValChip
+                    v={v}
+                    flip={slotKey(i)}
+                    flipFrom="start"
+                    animate={!tracked && !reduced && isNewTail(i)}
+                  />
+                ) : null}
               </span>
             ))
           )}
           {tr && (
             <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-ink-2">
-              <ValChip v={tr.val} animate={!reduced} title="value moved this tick" />
+              <ValChip v={tr.val} flip={trKey} flipFrom="start" animate={!tracked && !reduced} title="value moved this tick" />
               <span>
                 {tr.to === 'buffer' ? `G${tr.from} → buffer` : tr.from === -1 ? `buffer → G${tr.to}` : `G${tr.from} → G${tr.to}`}
               </span>
@@ -347,7 +389,7 @@ export function ChannelPipe({ c, snap, reduced }: { c: ChanView; snap: Snapshot;
         </div>
         <div className="flex min-w-[3.5rem] flex-wrap gap-1" aria-label="receivers waiting">
           {c.recvq.map((id) => (
-            <GChip key={id} id={id} suffix={<span className="text-ink-3">⇠</span>} title={`G${id} blocked receiving`} />
+            <GChip key={id} id={id} flip={`${c.name}:r${id}`} suffix={<span className="text-ink-3">⇠</span>} title={`G${id} blocked receiving`} />
           ))}
         </div>
       </div>

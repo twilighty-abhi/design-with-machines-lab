@@ -146,6 +146,7 @@ export default function ArchDesigner({
   const fit = () => setVp(fitView(dRef.current, W, H))
   const [snapOn, setSnapOn] = useState(true)
   const [gridOn, setGridOn] = useState(true)
+  const [trafficOn, setTrafficOn] = useState(true)
 
   // ----- selection & modes ------------------------------------------------------
   const [sel, setSel] = useState<Sel>(null)
@@ -653,6 +654,9 @@ export default function ArchDesigner({
             <label className="flex items-center gap-1 text-xs text-ink-2">
               <input type="checkbox" checked={gridOn} onChange={(e) => setGridOn(e.target.checked)} className="accent-[var(--accent)]" /> grid
             </label>
+            <label className="flex items-center gap-1 text-xs text-ink-2" title="Illustrative traffic (paused under reduced motion): ● request, ○ response, ■ async message, burst = call fails">
+              <input type="checkbox" checked={trafficOn} onChange={(e) => setTrafficOn(e.target.checked)} className="accent-[var(--accent)]" /> live traffic
+            </label>
           </div>
 
           {modeBanner && (
@@ -679,6 +683,7 @@ export default function ArchDesigner({
               trail={fp.started ? fp.trail : undefined}
               hopNumbers={hopNumbers}
               showGrid={gridOn}
+              traffic={trafficOn && !(flow && fp.started && (fp.s.playing || fp.s.index > 0))}
               preview={preview}
               connectSource={connectFrom}
               onNodePointerDown={onNodePointerDown}

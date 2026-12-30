@@ -3,9 +3,10 @@
  * Columns are module paths (versions stacked, oldest on top); the walk visits
  * every reachable module version once and keeps the highest version per path.
  */
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ModGraphVizProps } from '../types/viz.ts'
 import { Legend, StepControls, VizFrame, entityColor, useReducedMotion, useStepper } from './kit.tsx'
+import { PacketLayer, type PacketLayerHandle } from './motion.tsx'
 import { InlineMd, NoteBox, Panel, stepperKeys } from './a/common.tsx'
 import { PRESETS, compareVersions, mainKey, mainRequires, runMvs, splitMod } from './go/mvs.ts'
 
@@ -47,6 +48,7 @@ export default function ModGraphViz({ preset = 'basic', graph, title }: ModGraph
   }
 
   // ---- layout
+  const curDs: string[] = [] // paths of the edges being followed this step (filled while drawing edges)
   const root = mainKey(g)
   const cols = [{ path: g.main, versions: [''] }, ...result.paths.map((p) => ({
     path: p,
@@ -172,6 +174,7 @@ export default function ModGraphViz({ preset = 'basic', graph, title }: ModGraph
               const d = back
                 ? `M ${sx} ${sy} C ${sx + 40} ${sy - 30}, ${ex - 40} ${ey - 30}, ${ex - 2} ${ey}`
                 : `M ${sx} ${sy} C ${sx + COL_GAP * 0.6} ${sy}, ${ex - COL_GAP * 0.6} ${ey}, ${ex - 2} ${ey}`
+              if (cur) curDs.push(d)
               return (
                 <path
                   key={e.key}
@@ -198,6 +201,7 @@ export default function ModGraphViz({ preset = 'basic', graph, title }: ModGraph
                     {{ main: 'main module', 'main-pending': 'main module', current: 'being visited', unvisited: 'not reached: nobody requires this version', older: 'visited, but a higher version of this path is required elsewhere', max: 'highest version of this path so far', selected: 'selected' }[st]}
                   </title>
                   <rect
+                    className="motion-paint"
                     x={p.x}
                     y={p.y}
                     width={p.w}
@@ -220,6 +224,7 @@ export default function ModGraphViz({ preset = 'basic', graph, title }: ModGraph
                 </g>
               )
             })}
+            <StepTokens ds={curDs} stepKey={s.index} />
           </svg>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-ink-2">
@@ -244,4 +249,13 @@ export default function ModGraphViz({ preset = 'basic', graph, title }: ModGraph
       </div>
     </VizFrame>
   )
+}
+
+/** Tokens run along the requirement edges followed in this step (instant/none under reduced motion). */
+function StepTokens({ ds, stepKey }: { ds: string[]; stepKey: number }) {
+  const pk = useRef<PacketLayerHandle>(null)
+  useEffect(() => {
+    for (const d of ds) pk.current?.send({ d, duration: 560, color: 'var(--accent)', size: 4.5 })
+  }, [stepKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <PacketLayer ref={pk} routes={[]} />
 }

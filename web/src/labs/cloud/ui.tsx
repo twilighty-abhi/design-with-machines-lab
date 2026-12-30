@@ -15,8 +15,9 @@
  *   config / label / selector              --e-iface ⌗
  *   lock / gate / approval                 --e-lock  ⚿
  */
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { VizFrame } from '../../viz/kit.tsx'
+import { AnimatedNumber, DUR, ease, prefersReducedMotion, tween, useReducedMotion, useReplayClass } from '../../viz/motion.tsx'
 
 export const noLig = { fontVariantLigatures: 'none' } as const
 
@@ -186,11 +187,141 @@ export function ControlBar({ children, className }: { children: ReactNode; class
 }
 
 // ---------------------------------------------------------------------------
+// Motion (viz/motion.tsx): every Scenario provides a context so that
+//  · NodeBoxes added after the first paint pop in (a resource being created),
+//  · with `packets`, a request pill glides from the previously highlighted
+//    NodeBox to the newly highlighted one (the request moving hop by hop),
+//    and the arriving box pulses. Reduced motion: no pill, no pop.
+// ---------------------------------------------------------------------------
+interface MotionCtx {
+  /** performance.now() at the scenario's first paint. */
+  mountedAt: number
+  /** A NodeBox just became active (blocked: the packet is refused / dropped there). */
+  activated?: (el: HTMLElement, blocked: boolean) => void
+  /** An already active NodeBox just became blocked. */
+  blocked?: (el: HTMLElement) => void
+}
+const ScenarioMotion = createContext<MotionCtx | null>(null)
+
+/** Count to the new value (formatted) instead of snapping. Text for screen readers is the final value. */
+export function Num({ value, format, className }: { value: number; format?: (n: number) => string; className?: string }) {
+  return <AnimatedNumber value={value} format={format ?? ((n) => String(Math.round(n)))} className={className} />
+}
+
+/** True when this element mounted after the scenario was already on screen (it was just created). */
+export function useLateMount(): boolean {
+  const ctx = useContext(ScenarioMotion)
+  const [late] = useState(() => !!ctx && performance.now() - ctx.mountedAt > 400)
+  return late
+}
+
+/** An inline element that pops in when created after first paint (a new Pod, container, row…). */
+export function Pop({ children, className }: { children: ReactNode; className?: string }) {
+  const late = useLateMount()
+  return <span className={cx(className, 'transition-colors duration-300', late && 'motion-pop')}>{children}</span>
+}
+
+function useHopTracer(host: React.RefObject<HTMLDivElement | null>, enabled: boolean) {
+  const last = useRef<HTMLElement | null>(null)
+  const queue = useRef<{ el: HTMLElement; blocked: boolean }[]>([])
+  const scheduled = useRef(false)
+  const flights = useRef(new Set<() => void>())
+  useEffect(() => () => { for (const stop of flights.current) stop() }, [])
+
+  /** Red ring bursting out of a box: the packet was refused or dropped here. */
+  const burst = useCallback((el: HTMLElement) => {
+    const root = host.current
+    if (!root || prefersReducedMotion() || !el.isConnected) return
+    const hr = root.getBoundingClientRect()
+    const r = el.getBoundingClientRect()
+    const ring = document.createElement('div')
+    ring.setAttribute('aria-hidden', 'true')
+    ring.className = 'pointer-events-none absolute rounded-full border-2'
+    ring.style.borderColor = 'var(--err)'
+    const d = 28
+    ring.style.width = ring.style.height = d + 'px'
+    ring.style.left = r.left + r.width / 2 - hr.left - d / 2 + 'px'
+    ring.style.top = r.top + r.height / 2 - hr.top - d / 2 + 'px'
+    root.appendChild(ring)
+    const a = ring.animate([{ transform: 'scale(0.3)', opacity: 1 }, { transform: 'scale(2.6)', opacity: 0 }], { duration: 560, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+    a.onfinish = a.oncancel = () => ring.remove()
+    el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }], { duration: 320, easing: 'ease-out' })
+  }, [host])
+
+  const fly = useCallback((from: HTMLElement, to: HTMLElement, onArrive?: () => void) => {
+    const root = host.current
+    if (!root) return false
+    const hr = root.getBoundingClientRect()
+    const a = from.getBoundingClientRect()
+    const b = to.getBoundingClientRect()
+    const ax = a.left + a.width / 2 - hr.left, ay = a.top + a.height / 2 - hr.top
+    const bx = b.left + b.width / 2 - hr.left, by = b.top + b.height / 2 - hr.top
+    const dist = Math.hypot(bx - ax, by - ay)
+    if (dist < 4) return false
+    const pill = document.createElement('div')
+    pill.setAttribute('aria-hidden', 'true')
+    pill.className = 'pointer-events-none absolute left-0 top-0 z-10 flex h-5 items-center gap-0.5 rounded-full border-2 px-1.5 font-mono text-[10px] font-bold leading-none text-white shadow-sm dark:text-bg'
+    pill.style.background = 'var(--e-req)'
+    pill.style.borderColor = 'var(--e-req)'
+    pill.textContent = '✉'
+    root.appendChild(pill)
+    const w = pill.offsetWidth || 20, h = pill.offsetHeight || 20
+    const place = (k: number) => {
+      // slight arc so overlapping hops stay readable
+      const lift = Math.min(28, dist * 0.18) * Math.sin(Math.PI * k)
+      const x = ax + (bx - ax) * k - w / 2
+      const y = ay + (by - ay) * k - h / 2 - lift
+      pill.style.transform = `translate(${x}px, ${y}px)`
+      pill.style.opacity = String(k < 0.1 ? k * 10 : k > 0.9 ? (1 - k) * 10 : 1)
+    }
+    place(0)
+    const dur = Math.max(DUR.base, Math.min(900, dist * 1.6))
+    let stop: () => void = () => {}
+    const done = () => {
+      pill.remove()
+      flights.current.delete(stop)
+      if (onArrive) onArrive()
+      else {
+        to.classList.remove('motion-pulse')
+        void to.offsetWidth
+        to.classList.add('motion-pulse')
+      }
+    }
+    stop = tween(0, 1, (_v, k) => place(ease.inOutCubic(k)), { duration: dur, easing: ease.linear, onDone: done })
+    flights.current.add(() => { stop(); pill.remove() })
+    return true
+  }, [host])
+
+  const activated = useCallback((el: HTMLElement, blocked: boolean) => {
+    queue.current.push({ el, blocked })
+    if (scheduled.current) return
+    scheduled.current = true
+    // Flush after the commit's layout effects so every box that turned active is known.
+    queueMicrotask(() => {
+      scheduled.current = false
+      const targets = queue.current
+      queue.current = []
+      const src = last.current
+      const motion = !prefersReducedMotion()
+      for (const { el: t, blocked } of targets) {
+        if (!motion) continue
+        const flew = !!src && src !== t && src.isConnected && t.isConnected && fly(src, t, blocked ? () => burst(t) : undefined)
+        if (!flew && blocked) burst(t)
+      }
+      if (targets.length) last.current = targets[targets.length - 1].el
+    })
+  }, [fly, burst])
+  return useMemo(() => (enabled ? { activated, blocked: burst } : undefined), [enabled, activated, burst])
+}
+
+// ---------------------------------------------------------------------------
 // Diagram node — a labeled box with a kind glyph, optional status tag.
 // ---------------------------------------------------------------------------
 export function NodeBox({
-  kind, title, sub, status, active, dim, dashed, children, className, onClick, ariaLabel,
+  kind, title, sub, status, active, dim, dashed, children, className, onClick, ariaLabel, blocked,
 }: {
+  /** With Scenario `packets`: the packet is refused/dropped here (a red burst when it arrives). */
+  blocked?: boolean
   kind: Kind
   title: ReactNode
   sub?: ReactNode
@@ -204,6 +335,20 @@ export function NodeBox({
   ariaLabel?: string
 }) {
   const style = { borderColor: active ? kindColor[kind] : undefined, boxShadow: active ? `0 0 0 2px color-mix(in oklab, ${kindColor[kind]} 35%, transparent)` : undefined }
+  const ctx = useContext(ScenarioMotion)
+  const ref = useRef<HTMLElement | null>(null)
+  const wasActive = useRef(false)
+  const wasBlocked = useRef(false)
+  // Created after the scenario was already on screen → pop in (a new Pod, container, resource…).
+  const late = useLateMount()
+  useLayoutEffect(() => {
+    if (ref.current) {
+      if (active && !wasActive.current) ctx?.activated?.(ref.current, !!blocked)
+      else if (active && blocked && !wasBlocked.current) ctx?.blocked?.(ref.current)
+    }
+    wasActive.current = !!active
+    wasBlocked.current = !!blocked
+  }, [active, blocked, ctx])
   const inner = (
     <>
       <div className="flex items-start gap-1.5">
@@ -224,12 +369,13 @@ export function NodeBox({
     active ? '' : 'border-line',
     dim ? 'opacity-45' : '',
     onClick ? 'cursor-pointer hover:bg-surface-2' : '',
+    late && 'motion-pop',
     className,
   )
   return onClick ? (
-    <button type="button" onClick={onClick} className={cx(cls, 'w-full')} style={style} aria-label={ariaLabel}>{inner}</button>
+    <button ref={(el) => { ref.current = el }} type="button" onClick={onClick} className={cx(cls, 'w-full')} style={style} aria-label={ariaLabel}>{inner}</button>
   ) : (
-    <div className={cls} style={style} aria-label={ariaLabel}>{inner}</div>
+    <div ref={(el) => { ref.current = el }} className={cls} style={style} aria-label={ariaLabel}>{inner}</div>
   )
 }
 
@@ -247,9 +393,11 @@ export function Region({ label, children, className, tone }: { label: ReactNode;
 }
 
 /** Narration for the current step (announced to screen readers). */
-export function Narration({ title, children, tone }: { title?: ReactNode; children: ReactNode; tone?: Tone }) {
+export function Narration({ title, children, tone, stepKey }: { title?: ReactNode; children: ReactNode; tone?: Tone; stepKey?: string | number }) {
+  // Slide/fade the text in when the step changes (keyed by the title text unless given).
+  const ref = useReplayClass<HTMLDivElement>(stepKey ?? (typeof title === 'string' || typeof title === 'number' ? title : null))
   return (
-    <div aria-live="polite" className={cx('rounded-lg border px-3 py-2 text-sm leading-relaxed text-ink-2', tone ? toneCls[tone] : 'border-line bg-surface-2/40')}>
+    <div ref={ref} aria-live="polite" className={cx('rounded-lg border px-3 py-2 text-sm leading-relaxed text-ink-2', tone ? toneCls[tone] : 'border-line bg-surface-2/40')}>
       {title && <div className="mb-0.5 font-semibold text-ink">{title}</div>}
       <div className="[&_code]:rounded [&_code]:bg-surface-2 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-ink">{children}</div>
     </div>
@@ -260,6 +408,10 @@ export function Narration({ title, children, tone }: { title?: ReactNode; childr
 export function EventLog({ events, label = 'Events', max = 8 }: { events: { t?: string; text: ReactNode; tone?: Tone }[]; label?: string; max?: number }) {
   const shown = events.slice(-max)
   const ref = useRef<HTMLOListElement>(null)
+  // Entries appended after the first render slide in.
+  const seen = useRef(events.length)
+  const firstNew = seen.current
+  useEffect(() => { seen.current = events.length }, [events.length])
   // Newest entry last: keep the list scrolled to the bottom (scrolls the list only).
   useEffect(() => {
     if (ref.current) ref.current.scrollTop = ref.current.scrollHeight
@@ -270,7 +422,7 @@ export function EventLog({ events, label = 'Events', max = 8 }: { events: { t?: 
       <ol ref={ref} className="max-h-56 space-y-0.5 overflow-y-auto px-3 py-1.5 font-mono text-[12px] leading-5" style={noLig} aria-live="polite">
         {shown.length === 0 && <li className="text-ink-3">(nothing yet)</li>}
         {shown.map((e, i) => (
-          <li key={events.length - shown.length + i} className={cx('flex gap-2', e.tone === 'err' ? 'text-err' : e.tone === 'ok' ? 'text-ok' : e.tone === 'warn' ? 'text-warn' : 'text-ink-2')}>
+          <li key={events.length - shown.length + i} className={cx('flex gap-2', events.length - shown.length + i >= firstNew && 'motion-step-in', e.tone === 'err' ? 'text-err' : e.tone === 'ok' ? 'text-ok' : e.tone === 'warn' ? 'text-warn' : 'text-ink-2')}>
             {e.t && <span className="shrink-0 text-ink-3">{e.t}</span>}
             <span className="min-w-0 break-words">{e.text}</span>
           </li>
@@ -434,8 +586,10 @@ export function Docs({ links }: { links: DocLink[] }) {
 // narrow containers), then guide, assumptions and docs.
 // ---------------------------------------------------------------------------
 export function Scenario({
-  title, intro, toolbar, controls, main, side, guide, assumptions, docs, legend,
+  title, intro, toolbar, controls, main, side, guide, assumptions, docs, legend, packets,
 }: {
+  /** Glide a request pill between NodeBoxes as the highlighted (active) box moves forward. */
+  packets?: boolean
   title: string
   intro?: ReactNode
   toolbar?: ReactNode
@@ -447,13 +601,19 @@ export function Scenario({
   docs: DocLink[]
   legend?: ReactNode
 }) {
+  const host = useRef<HTMLDivElement>(null)
+  const [mountedAt] = useState(() => performance.now())
+  const tracer = useHopTracer(host, !!packets)
+  const ctx = useMemo<MotionCtx>(() => ({ mountedAt, ...tracer }), [mountedAt, tracer])
   return (
+    <ScenarioMotion.Provider value={ctx}>
     <VizFrame
       title={title}
       fidelity="model"
       fidelityNote="A simplified, deterministic model of real infrastructure behavior. Timings and sizes are illustrative; see the assumptions note."
       toolbar={toolbar}
     >
+      <div className="relative">
       <div className="@container space-y-3">
         {intro && <p className="text-sm leading-relaxed text-ink-2 [&_code]:rounded [&_code]:bg-surface-2 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em]">{intro}</p>}
         {controls && <div className="rounded-lg border border-line bg-surface-2/30 px-3 py-2">{controls}</div>}
@@ -466,7 +626,10 @@ export function Scenario({
         <Assumptions>{assumptions}</Assumptions>
         <Docs links={docs} />
       </div>
+      <div ref={host} aria-hidden className="pointer-events-none absolute inset-0" />
+      </div>
     </VizFrame>
+    </ScenarioMotion.Provider>
   )
 }
 
@@ -493,6 +656,12 @@ export function SeqDiagram({ actors, msgs, upto, ariaLabel, rowH = 40 }: { actor
   const top = 34
   const H = top + msgs.length * rowH + 12
   const markerId = useId().replace(/:/g, '')
+  const reduced = useReducedMotion()
+  // Animate the newest message only when stepping forward (not on first paint, not going back).
+  const prev = useRef(upto)
+  const fwd = upto > prev.current
+  useEffect(() => { prev.current = upto }, [upto])
+  const flyKey = fwd && !reduced ? upto : -1
   return (
     <div className="overflow-x-auto rounded-lg border border-line bg-surface">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} style={{ minWidth: Math.round(W * 0.9), width: '100%' }} className="block font-sans">
@@ -519,7 +688,7 @@ export function SeqDiagram({ actors, msgs, upto, ariaLabel, rowH = 40 }: { actor
           const op = cur ? 1 : 0.55
           if (m.note) {
             return (
-              <g key={i} opacity={op}>
+              <g key={i} style={{ opacity: op, transition: 'opacity 300ms' }} className={cur && flyKey === i ? 'motion-pop' : undefined}>
                 <rect x={x(m.from) - 78} y={y - 12} width={156} height={m.detail ? 30 : 20} rx={4} fill="var(--surface)" stroke={col} strokeDasharray="3 2" />
                 <text x={x(m.from)} y={y + 2} textAnchor="middle" fontSize={11} fill="var(--ink)">{m.label}</text>
                 {m.detail && <text x={x(m.from)} y={y + 14} textAnchor="middle" fontSize={10} fill="var(--ink-3)" fontFamily="var(--font-mono)">{m.detail}</text>}
@@ -530,8 +699,11 @@ export function SeqDiagram({ actors, msgs, upto, ariaLabel, rowH = 40 }: { actor
           const x2full = x(m.to)
           const x2 = m.lost ? x1 + (x2full - x1) * 0.55 : x2full
           const mid = (x1 + x2full) / 2
+          if (cur && flyKey === i) {
+            return <SeqFlight key={`f${i}`} m={m} x1={x1} x2={x2} y={y} mid={mid} col={col} marker={`url(#${markerId}-${k})`} />
+          }
           return (
-            <g key={i} opacity={op}>
+            <g key={i} style={{ opacity: op, transition: 'opacity 300ms' }}>
               <line x1={x1} x2={x2} y1={y} y2={y} stroke={col} strokeWidth={cur ? 2.5 : 1.5} strokeDasharray={m.lost ? '5 3' : undefined} markerEnd={m.lost ? undefined : `url(#${markerId}-${k})`} />
               {m.lost && <text x={x2} y={y + 4} textAnchor="middle" fontSize={14} fontWeight={700} fill="var(--err)">✕</text>}
               <text x={mid} y={y - 5} textAnchor="middle" fontSize={11.5} fontWeight={cur ? 700 : 500} fill="var(--ink)" fontFamily="var(--font-mono)" style={noLig}>
@@ -546,6 +718,68 @@ export function SeqDiagram({ actors, msgs, upto, ariaLabel, rowH = 40 }: { actor
   )
 }
 
+/**
+ * The newest message of a SeqDiagram, in flight: a packet glides from sender to receiver
+ * and the arrow draws in behind it; a lost packet stops short and bursts. Labels fade in.
+ * All writes go straight to the DOM from one tween (no re-render per frame).
+ */
+function SeqFlight({ m, x1, x2, y, mid, col, marker }: { m: SeqMsg; x1: number; x2: number; y: number; mid: number; col: string; marker: string }) {
+  const line = useRef<SVGLineElement>(null)
+  const pkt = useRef<SVGGElement>(null)
+  const burst = useRef<SVGCircleElement>(null)
+  const cross = useRef<SVGTextElement>(null)
+  const labels = useRef<SVGGElement>(null)
+  useLayoutEffect(() => {
+    const L = line.current, P = pkt.current, B = burst.current, X = cross.current, T = labels.current
+    if (!L || !P) return
+    L.setAttribute('marker-end', 'none')
+    if (X) X.style.opacity = '0'
+    if (T) T.style.opacity = '0.25'
+    const dur = Math.max(DUR.base, Math.min(900, Math.abs(x2 - x1) * 2.4))
+    let stopBurst = () => {}
+    const stopMove = tween(0, 1, (_v, k) => {
+      const e = ease.inOutCubic(k)
+      const x = x1 + (x2 - x1) * e
+      L.setAttribute('x2', String(x))
+      P.setAttribute('transform', `translate(${x},${y})`)
+      if (T) T.style.opacity = String(0.25 + 0.75 * Math.min(1, k * 1.5))
+    }, {
+      duration: dur,
+      easing: ease.linear,
+      onDone: () => {
+        P.style.display = 'none'
+        if (!m.lost) L.setAttribute('marker-end', marker)
+        if (X) X.style.opacity = '1'
+        if (m.lost && B) {
+          B.style.display = ''
+          stopBurst = tween(0, 1, (_v, k) => {
+            B.setAttribute('r', String(4 + 16 * ease.outCubic(k)))
+            B.setAttribute('opacity', String(1 - k))
+          }, { duration: 520, easing: ease.linear, onDone: () => { B.style.display = 'none' } })
+        }
+      },
+    })
+    return () => { stopMove(); stopBurst() }
+  }, [x1, x2, y, m.lost, marker])
+  return (
+    <g>
+      <line ref={line} x1={x1} x2={x2} y1={y} y2={y} stroke={col} strokeWidth={2.5} strokeDasharray={m.lost ? '5 3' : undefined} markerEnd={m.lost ? undefined : marker} />
+      {m.lost && <text ref={cross} x={x2} y={y + 4} textAnchor="middle" fontSize={14} fontWeight={700} fill="var(--err)">✕</text>}
+      {m.lost && <circle ref={burst} cx={x2} cy={y} r={4} fill="none" stroke="var(--err)" strokeWidth={2.5} style={{ display: 'none' }} aria-hidden />}
+      <g ref={pkt} transform={`translate(${x2},${y})`} aria-hidden>
+        <rect x={-9} y={-6.5} width={18} height={13} rx={3} fill={col} stroke="var(--surface)" strokeWidth={1.5} />
+        <path d="M-6,-3.5 L0,1 L6,-3.5" fill="none" stroke="var(--surface)" strokeWidth={1.3} />
+      </g>
+      <g ref={labels}>
+        <text x={mid} y={y - 5} textAnchor="middle" fontSize={11.5} fontWeight={700} fill="var(--ink)" fontFamily="var(--font-mono)" style={noLig}>
+          {m.label}{m.lost ? ' (lost)' : ''}
+        </text>
+        {m.detail && <text x={mid} y={y + 13} textAnchor="middle" fontSize={10} fill="var(--ink-3)" fontFamily="var(--font-mono)" style={noLig}>{m.detail}</text>}
+      </g>
+    </g>
+  )
+}
+
 /** A simple horizontal bar row (used for budgets / waterfalls). */
 export function Bar({ start, width, total, label, kind = 'req', active, valueLabel }: { start: number; width: number; total: number; label: string; kind?: Kind; active?: boolean; valueLabel?: string }) {
   const l = (start / total) * 100
@@ -555,7 +789,7 @@ export function Bar({ start, width, total, label, kind = 'req', active, valueLab
       <span className={cx('truncate', active ? 'font-semibold text-ink' : 'text-ink-2')}>{label}</span>
       <div className="relative h-5 rounded bg-surface-2">
         <div
-          className="absolute inset-y-0.5 rounded-sm transition-all duration-300"
+          className="absolute inset-y-0.5 rounded-sm transition-[left,width,opacity] duration-[420ms] ease-[cubic-bezier(0.65,0,0.35,1)]"
           style={{ left: `${l}%`, width: `${w}%`, background: kindColor[kind], opacity: active ? 1 : 0.55 }}
         />
         {valueLabel && (
