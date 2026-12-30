@@ -3,13 +3,16 @@
 [![CI](https://github.com/twilighty-abhi/design-with-machines-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/twilighty-abhi/design-with-machines-lab/actions/workflows/ci.yml)
 [![Website](https://img.shields.io/badge/website-live-brightgreen.svg)](https://twilighty-abhi.github.io/design-with-machines-lab/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/twilighty-abhi/design-with-machines-lab)](https://github.com/twilighty-abhi/design-with-machines-lab/releases)
+[![Good first issues](https://img.shields.io/github/issues/twilighty-abhi/design-with-machines-lab/good%20first%20issue?label=good%20first%20issues)](https://github.com/twilighty-abhi/design-with-machines-lab/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
 
 Learn Go, system design and production engineering by doing: interactive lessons, step-through animated system stories,
 labs and exercises that run on the real Go toolchain. It is written for software engineers who are new to Go.
 (The project was called Go Academy until December 2026.)
 
-**[Open Design with Machines Lab on the web →](https://twilighty-abhi.github.io/design-with-machines-lab/)** Read the lessons, use the labs and take the
-quizzes in your browser. Running Go code and checking exercises needs the [local install](#quick-start).
+**[Open Design with Machines Lab on the web →](https://twilighty-abhi.github.io/design-with-machines-lab/)** Everything works in
+your browser (lessons, stories, practice, blueprints, cheatsheets, labs and quizzes) except running Go code and
+checking exercises, which needs the [local install](#quick-start).
 
 ![A lesson on slice internals, with its goals, stages and outline](docs/images/lesson.png)
 
@@ -31,9 +34,23 @@ quizzes in your browser. Running Go code and checking exercises needs the [local
   short explanation for each step.
 - **Labs.** Design an architecture, break a cluster, look inside a database, add load to a system, and step through
   cloud deploys and network calls. These are simulations, and each one states its assumptions.
-- **Practice and review.** 47 projects, 10 system design challenges, quizzes, spaced repetition, a 675-term glossary
+- **Practice.** Incidents where you pick a fix and watch what happens, spot-the-weak-point puzzles, drills with fresh
+  numbers every round, and a quick check for every part.
+- **Blueprints and cheatsheets.** Six product architectures grown from one server to large scale, and a printable
+  summary page for every part.
+- **Learn how to think.** Every lesson and story has a "How to think about it" guide; the Thinking toolkit explains
+  31 mental models such as *find the bottleneck* and *ask what happens when it fails*.
+- **Projects and review.** 47 projects, 10 system design challenges, quizzes, spaced repetition, a 675-term glossary
   and search.
 - **Private.** No account. Your progress stays in your browser.
+
+| Stories | Practice |
+|---|---|
+| ![A load balancing story at step 4, with the isometric scene, metrics and what changed](docs/images/story.png) | ![A practice incident after picking the best fix](docs/images/practice.png) |
+
+| Blueprints | Cheatsheets |
+|---|---|
+| ![A SaaS blueprint at stage 5 of 7 with its parts and gauges](docs/images/blueprint.png) | ![The scaling cheatsheet](docs/images/cheatsheet.png) |
 
 | Playground | Labs |
 |---|---|
@@ -72,7 +89,9 @@ the limits and how to report a vulnerability.
 
 ## Development
 
-`scripts/dev.sh` starts the server on :8790 and the UI with hot reload on :5190.
+`scripts/dev.sh` starts the server on :8790 and the UI with hot reload on :5190. UI and content work (stories,
+practice, blueprints, cheatsheets, thinking guides and their validators) also runs on macOS; only the code runner
+needs Linux. [docs/OPERATIONS.md](docs/OPERATIONS.md) lists every check CI runs.
 
 | Folder | What it holds |
 |---|---|
@@ -82,9 +101,16 @@ the limits and how to report a vulnerability.
 | `docs/` | Content guides ([lessons](docs/CONTENT-GUIDE.md), [interactive content](docs/INTERACTIVE-CONTENT-GUIDE.md)), [operations](docs/OPERATIONS.md), design language, specs and [status](docs/STATUS.md); decisions in [DECISIONS.md](DECISIONS.md) |
 | `tracker/` | Issues and pull requests from before the project was on GitHub |
 
+## Project status
+
+Version 1.0 was released on 31 December 2026 (see the [changelog](CHANGELOG.md)). It is maintained by one person in
+spare time; [docs/STATUS.md](docs/STATUS.md) lists known issues and what is next. Questions and ideas are welcome
+in [GitHub Discussions](https://github.com/twilighty-abhi/design-with-machines-lab/discussions).
+
 ## Contributing
 
-Corrections, lessons and code are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+Corrections, lessons, stories, practice items and code are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md),
+or pick a [good first issue](https://github.com/twilighty-abhi/design-with-machines-lab/issues?q=is%3Aopen+label%3A%22good+first+issue%22).
 
 Most of the code and lessons were written with AI coding agents. The code samples are checked against real Go, but the
 explanations can still contain mistakes, so please [report any you find](https://github.com/twilighty-abhi/design-with-machines-lab/issues/new/choose).
@@ -100,5 +126,6 @@ It was built with care, but it may still contain mistakes. If you find one, plea
 
 ## License
 
-[MIT](LICENSE). A few files and dependencies have their own licenses; see
+[MIT](LICENSE). If you reference the project in your own work, [CITATION.cff](CITATION.cff) has the details.
+A few files and dependencies have their own licenses; see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Design with Machines Lab is not affiliated with Google or the Go project.

@@ -35,6 +35,8 @@ const paths = {
   /** Stories: an isometric block with a play mark (animated system design stories). */
   stories: <><path d="M12 3.500 4.500 7.750v8.500L12 20.500l7.500-4.250v-8.500L12 3.500Z" /><path d="M4.500 7.750 12 12l7.500-4.250M12 12v8.500" /><path d="m14.600 13.600 2.400 1.300-2.400 1.400v-2.700Z" /></>,
   pause: <><path d="M9 6v12M15 6v12" /></>,
+  // GitHub mark, stroke version adapted from Lucide (ISC licence, see THIRD_PARTY_NOTICES.md)
+  github: <><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /><path d="M9 18c-4.51 2-5-2-7-2" /></>,
   target: <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r="0.8" /></>,
   blueprint: <><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><path d="M3.5 9.5h17M9 9.5v10M13 13h4M13 16h3" /></>,
   sheet: <><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5Z" /><path d="M14 3.5V8h4M9 12h6M9 15h6M9 18h4" /></>,

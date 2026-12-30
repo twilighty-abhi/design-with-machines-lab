@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Question or idea
+    url: https://github.com/twilighty-abhi/design-with-machines-lab/discussions
+    about: Ask a question or share an idea in GitHub Discussions.
   - name: Security problem
     url: https://github.com/twilighty-abhi/design-with-machines-lab/security/advisories/new
     about: Report sandbox escapes and other vulnerabilities privately.
