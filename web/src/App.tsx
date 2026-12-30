@@ -9,6 +9,13 @@ const Dashboard = lazy(() => import('./pages/Dashboard.tsx'))
 const Roadmap = lazy(() => import('./pages/Roadmap.tsx'))
 const StoriesPage = lazy(() => import('./pages/Stories.tsx'))
 const StoryPage = lazy(() => import('./pages/StoryPage.tsx'))
+const PracticeList = lazy(() => import('./pages/Practice.tsx'))
+const PracticeItemPage = lazy(() => import('./pages/PracticeItem.tsx'))
+const BlueprintList = lazy(() => import('./pages/Blueprints.tsx'))
+const BlueprintPage = lazy(() => import('./pages/BlueprintPage.tsx'))
+const CheatsheetList = lazy(() => import('./pages/Cheatsheets.tsx'))
+const CheatsheetPage = lazy(() => import('./pages/CheatsheetPage.tsx'))
+const ThinkingPage = lazy(() => import('./pages/Thinking.tsx'))
 const LessonPage = lazy(() => import('./pages/LessonPage.tsx'))
 const ProjectList = lazy(() => import('./pages/Projects.tsx').then((m) => ({ default: m.ProjectList })))
 const ProjectDetail = lazy(() => import('./pages/Projects.tsx').then((m) => ({ default: m.ProjectDetail })))
@@ -35,6 +42,13 @@ export default function App() {
           <Route path="/lesson/:id" element={<LessonPage />} />
           <Route path="/stories" element={<StoriesPage />} />
           <Route path="/stories/:id" element={<StoryPage />} />
+          <Route path="/practice" element={<PracticeList />} />
+          <Route path="/practice/:id" element={<PracticeItemPage />} />
+          <Route path="/blueprints" element={<BlueprintList />} />
+          <Route path="/blueprints/:id" element={<BlueprintPage />} />
+          <Route path="/cheatsheets" element={<CheatsheetList />} />
+          <Route path="/cheatsheets/:part" element={<CheatsheetPage />} />
+          <Route path="/thinking" element={<ThinkingPage />} />
           <Route path="/projects" element={<ProjectList />} />
           <Route path="/projects/:id" element={<ProjectDetail />} />
           <Route path="/review" element={<Review />} />

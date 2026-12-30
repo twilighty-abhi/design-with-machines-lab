@@ -6,6 +6,7 @@
 import type { StoryEntry, StoryPart } from '../../types/story.ts'
 
 export const storyParts: StoryPart[] = [
+  { id: 'thinking', title: 'How to think', blurb: 'Methods engineers use on any system: find the bottleneck, ask what fails, name the trade-off.' },
   { id: 'go-service', title: 'Inside a Go service', blurb: 'What one Go process does with a request: goroutines, the scheduler, channels, deadlines and a clean shutdown.' },
   { id: 'foundations', title: 'Foundations', blurb: 'How a request travels, what latency and throughput really measure, and the napkin math behind every design.' },
   { id: 'scaling', title: 'Scaling', blurb: 'From one server to many: scaling up and out, load balancing, stateless services, caching and CDNs.' },
@@ -16,9 +17,15 @@ export const storyParts: StoryPart[] = [
   { id: 'security', title: 'Security', blurb: 'Who you are, what you may do, and keeping data and secrets safe.' },
   { id: 'shipping', title: 'Shipping', blurb: 'Getting changes to production safely: tests and delivery pipelines.' },
   { id: 'whole-systems', title: 'Whole systems', blurb: 'Putting it all together: from high-level to low-level design, then three complete designs.' },
+  { id: 'engineering', title: 'Engineering practice', blurb: 'The everyday craft that keeps real systems healthy, beyond the architecture diagram.' },
 ]
 
 export const storyEntries: StoryEntry[] = [
+  // How to think (entries added by the Thinking toolkit author)
+  { id: 'think-bottleneck', part: 'thinking', title: 'Finding the Bottleneck', summary: 'A slow system has one part out of room: measure each resource, find the constraint, relieve it, look again.', level: 'beginner', minutes: 10 },
+  { id: 'think-failure-modes', part: 'thinking', title: 'What Happens When It Fails?', summary: 'Walk every box and arrow, break each one on purpose, and decide in advance what should happen.', level: 'beginner', minutes: 10 },
+  { id: 'think-tradeoffs', part: 'thinking', title: 'Naming the Trade-off', summary: 'Every design choice buys something and pays with something else: say both out loud, then decide and write it down.', level: 'beginner', minutes: 10 },
+  // --- end How to think
   // Inside a Go service
   { id: 'go-request-lifecycle', part: 'go-service', title: 'One Request Through net/http', summary: 'A connection arrives, a goroutine is born, a handler runs and a response goes home.', level: 'beginner', minutes: 9 },
   { id: 'go-goroutines-under-load', part: 'go-service', title: 'Goroutines Under Load', summary: 'Why ten thousand goroutines are cheap, what the scheduler does with them, and where they still pile up.', level: 'intermediate', minutes: 11 },
@@ -74,4 +81,18 @@ export const storyEntries: StoryEntry[] = [
   { id: 'design-url-shortener', part: 'whole-systems', title: 'Design a URL Shortener', summary: 'Short codes, a read-heavy redirect path, caching and analytics without slowing the redirect.', level: 'intermediate', minutes: 14 },
   { id: 'design-news-feed', part: 'whole-systems', title: 'Design a News Feed', summary: 'Fan-out on write or on read, and the hybrid that handles accounts with millions of followers.', level: 'advanced', minutes: 14 },
   { id: 'design-chat', part: 'whole-systems', title: 'Design a Chat System', summary: 'Persistent connections, delivery across servers, ordering, offline users and receipts.', level: 'advanced', minutes: 14 },
+  // Engineering practice (entries added by the engineering-practice author)
+  { id: 'load-testing', part: 'engineering', title: 'Load Testing & Capacity Planning', summary: 'Find the breaking point before your users do: realistic load, the knee of the curve, headroom and a capacity plan.', level: 'intermediate', minutes: 12 },
+  { id: 'profiling-go', part: 'engineering', title: 'Profiling a Slow Go Service', summary: 'CPU, heap, goroutine and mutex profiles: measure where the time and memory go, fix the hot spot, prove it with a benchmark.', level: 'intermediate', minutes: 12 },
+  { id: 'zero-downtime-migrations', part: 'engineering', title: 'Zero-downtime Schema Changes', summary: 'Change a busy table without locking it: expand, migrate, backfill in batches, contract, with old and new code running together.', level: 'intermediate', minutes: 11 },
+  { id: 'backups-recovery', part: 'engineering', title: 'Backups & Disaster Recovery', summary: 'RPO and RTO, point-in-time recovery, offsite copies, and the restore drill that proves the backups work.', level: 'intermediate', minutes: 11 },
+  { id: 'incidents-oncall', part: 'engineering', title: 'Incidents & On-call', summary: 'Alerts that page a human, roles in an incident, mitigate before you fix, runbooks, and a blameless review.', level: 'intermediate', minutes: 11 },
+  { id: 'design-docs-reviews', part: 'engineering', title: 'Design Docs & Code Review', summary: 'Decide on paper before code: a design doc, a review that finds the hard questions, ADRs, and pull requests that stay small.', level: 'beginner', minutes: 10 },
+  { id: 'cost-aware-design', part: 'engineering', title: 'Cost-aware Design', summary: 'Where the cloud bill comes from, the unit cost of one request, and designs that scale without the bill scaling faster.', level: 'intermediate', minutes: 10 },
+  { id: 'multi-tenancy', part: 'engineering', title: 'Multi-tenant Systems', summary: 'Many customers on one system: isolating data, noisy neighbours, per-tenant limits and when a big customer gets its own cell.', level: 'advanced', minutes: 12 },
+  { id: 'api-evolution', part: 'engineering', title: 'Evolving an API', summary: 'Change an API that other teams and old app versions depend on: compatible changes, versions, deprecation and contract tests.', level: 'intermediate', minutes: 10 },
+  { id: 'supply-chain', part: 'engineering', title: 'Dependencies & Supply Chain', summary: 'Every import is code you run: pinning, go.sum, vulnerability scanning, minimal images, signed builds and provenance.', level: 'intermediate', minutes: 10 },
+  { id: 'search-at-scale', part: 'engineering', title: 'Search at Scale', summary: 'Why LIKE stops working: inverted indexes, ranking, keeping the index in sync with the database, and typeahead.', level: 'advanced', minutes: 12 },
+  { id: 'chaos-engineering', part: 'engineering', title: 'Chaos Engineering & Game Days', summary: 'Break things on purpose, in small controlled steps, to find weaknesses before an outage does.', level: 'advanced', minutes: 10 },
+  // --- end Engineering practice
 ]

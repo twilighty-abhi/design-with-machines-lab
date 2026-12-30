@@ -9,25 +9,16 @@
  * cannot parse. Warnings: length limits and style rules from the content guide.
  */
 import { existsSync, readdirSync } from 'node:fs'
-import { spawnSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { storyEntries, storyParts } from '../src/content/stories/catalog.ts'
 import { lessonIndex } from '../src/content/generated/lesson-index.ts'
-import type { Scene, Story } from '../src/types/story.ts'
+import type { Story } from '../src/types/story.ts'
+import { CHAPTER, PACKET, UNIT, checkScene, checkThinking, parsesAsGo, warnIfNoGofmt } from './scene-check.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const dir = resolve(here, '../src/content/stories')
 const prefix = process.argv[2] ?? ''
-
-const ENTITY = new Set(['users', 'user', 'phone', 'browser', 'dns', 'cdn', 'lb', 'gateway', 'firewall', 'server', 'service', 'worker', 'function', 'job', 'goroutine', 'channel', 'scheduler', 'mutex', 'db', 'replica', 'cache', 'shard', 'index', 'log', 'storage', 'search', 'kv', 'queue', 'topic', 'stream', 'monitor', 'auth', 'vault', 'ci', 'registry', 'region', 'zone', 'note'])
-const STATE = new Set(['ok', 'hot', 'down', 'off', 'new', 'ghost', 'slow'])
-const PACKET = new Set(['req', 'res', 'heavy', 'slow', 'write', 'msg', 'ping', 'fail', 'retry', 'mine', 'poison'])
-const CHAPTER = new Set(['setup', 'problem', 'solution', 'technique', 'tradeoff', 'case', 'insight', 'recap'])
-const TONE = new Set(['green', 'red', 'amber', 'violet', 'blue', 'gray'])
-const ICON = new Set(['alert', 'check', 'clock', 'hourglass', 'layers', 'lock', 'unlock', 'replay', 'globe', 'timer', 'list', 'hash', 'activity', 'key', 'network', 'database', 'id', 'gauge', 'file', 'users', 'user', 'shield', 'server', 'bug', 'heart', 'trend', 'split', 'merge', 'search', 'filter', 'ban', 'flag', 'eye', 'zap', 'refresh', 'undo', 'bot', 'go', 'box', 'cloud', 'mail'])
-const LINKSTYLE = new Set(['solid', 'dashed', 'off', 'cut', 'beat'])
-const UNIT = new Set(['ms', 'pct', 'rps', 'usd', 'bytes', 'count', 'none'])
 
 let errors = 0
 let warnings = 0
@@ -41,78 +32,7 @@ if (ids.size !== storyEntries.length) err('catalog', 'duplicate story ids')
 for (const e of storyEntries) if (!partIds.has(e.part)) err(`catalog ${e.id}`, `unknown part ${e.part}`)
 for (const f of files) if (!ids.has(f)) err(`stories/${f}.ts`, 'file has no catalog entry')
 
-const gofmt = (() => {
-  const local = resolve(here, '../../toolchain/go/bin/gofmt')
-  if (existsSync(local)) return local
-  const r = spawnSync('gofmt', ['-h'], { encoding: 'utf8' })
-  return r.error ? null : 'gofmt'
-})()
-if (!gofmt) warn('gofmt', 'not found; Go excerpts are not parsed')
-
-function parsesAsGo(code: string): string | null {
-  if (!gofmt) return null
-  const tries = [code, `package p\n${code}`, `package p\nfunc _() {\n${code}\n}`]
-  let first = ''
-  for (const src of tries) {
-    const r = spawnSync(gofmt, ['-e'], { input: src, encoding: 'utf8' })
-    if (r.status === 0) return null
-    if (!first) first = r.stderr.trim().split('\n')[0] ?? 'parse error'
-  }
-  return first
-}
-
-function checkScene(where: string, s: Scene, legend: Set<string>) {
-  const ents = s.entities ?? {}
-  if (!Object.keys(ents).length) err(where, 'scene has no entities')
-  for (const [id, e] of Object.entries(ents)) {
-    const w = `${where} entity ${id}`
-    if (!ENTITY.has(e.kind)) err(w, `unknown kind ${e.kind}`)
-    if (typeof e.x !== 'number' || typeof e.y !== 'number') err(w, 'x and y must be numbers')
-    if (e.state && !STATE.has(e.state)) err(w, `unknown state ${e.state}`)
-    if (e.load !== undefined && (e.load < 0 || e.load > 1)) err(w, 'load must be 0..1')
-    if ((e.kind === 'region' || e.kind === 'zone') && (!e.w || !e.h)) err(w, 'region/zone needs w and h')
-    if (e.label && e.label.length > 22) warn(w, `label over 22 chars: "${e.label}"`)
-    if (e.sub && e.sub.length > 24) warn(w, `sub over 24 chars: "${e.sub}"`)
-    if ((e.tags?.length ?? 0) > 3) warn(w, 'more than 3 tags')
-    for (const t of e.tags ?? []) {
-      if (t.tone && !TONE.has(t.tone)) err(w, `unknown tone ${t.tone}`)
-      if (t.icon && !ICON.has(t.icon)) err(w, `unknown icon ${t.icon}`)
-    }
-  }
-  const links = s.links ?? {}
-  for (const [id, l] of Object.entries(links)) {
-    const w = `${where} link ${id}`
-    if (!ents[l.from]) err(w, `from "${l.from}" is not an entity in this scene`)
-    if (!ents[l.to]) err(w, `to "${l.to}" is not an entity in this scene`)
-    if (l.style && !LINKSTYLE.has(l.style)) err(w, `unknown style ${l.style}`)
-    if (l.fail !== undefined && (l.fail < 0 || l.fail > 1)) err(w, 'fail must be 0..1')
-  }
-  for (const [i, f] of (s.flows ?? []).entries()) {
-    const w = `${where} flow ${i}`
-    if (!(f.rate > 0)) err(w, 'rate must be > 0')
-    if (f.kind && !PACKET.has(f.kind)) err(w, `unknown packet kind ${f.kind}`)
-    for (const k of f.pattern ?? []) if (!PACKET.has(k)) err(w, `unknown packet kind ${k}`)
-    for (const k of [f.kind ?? 'req', ...(f.pattern ?? []), ...(f.back ? ['res'] : [])]) if (!legend.has(k)) warn(w, `packet kind "${k}" is not in the story legend`)
-    if (!f.route?.length) { err(w, 'empty route'); continue }
-    // continuity: the set of nodes a packet can be at after each hop
-    let at: Set<string> | null = null
-    for (const hop of f.route) {
-      const opts = Array.isArray(hop) ? hop : [hop]
-      if (Array.isArray(hop) && f.pick === 'weights' && f.weights?.length !== hop.length) err(w, 'weights length must match the fork')
-      const next = new Set<string>()
-      for (const lid of opts) {
-        const l = links[lid]
-        if (!l) { err(w, `link "${lid}" is not in this scene`); continue }
-        if (at === null) { next.add(l.to); next.add(l.from) }
-        else if (at.has(l.from)) next.add(l.to)
-        else if (at.has(l.to)) next.add(l.from)
-        else err(w, `link "${lid}" does not continue from the previous hop`)
-      }
-      at = next
-    }
-  }
-}
-
+warnIfNoGofmt(warn)
 const only = storyEntries.filter((e) => e.id.startsWith(prefix))
 for (const entry of only) {
   const file = join(dir, `${entry.id}.ts`)
@@ -136,6 +56,8 @@ for (const entry of only) {
   if (!story.goTakeaway?.trim()) err(W, 'goTakeaway is empty')
   if (!story.modelNote?.trim()) err(W, 'modelNote is empty')
   if (story.steps.at(-1)?.chapter !== 'recap') warn(W, 'last step should be a recap')
+  checkThinking(W, story.thinking, err, warn, process.env.REQUIRE_THINKING === '1')
+  let predicts = 0
   let goSteps = 0
   for (const [i, st] of story.steps.entries()) {
     const w = `${W} step ${i} (${st.short})`
@@ -146,7 +68,8 @@ for (const entry of only) {
     if ((st.changes?.length ?? 0) > 5) warn(w, 'more than 5 changes')
     for (const c of st.changes ?? []) if (!/^[+~−-] /.test(c)) warn(w, `change should start with "+ ", "− " or "~ ": "${c}"`)
     for (const k of Object.keys(st.metrics ?? {})) if (!metricIds.has(k)) err(w, `metric "${k}" is not declared in story.metrics`)
-    checkScene(w, st.scene, legend)
+    checkScene(w, st.scene, legend, err, warn)
+    if (st.predict) { predicts++; if (!st.predict.question.trim().endsWith('?')) warn(w, 'predict.question should be a question') }
     if (st.go) {
       goSteps++
       if (st.go.code.split('\n').length > 25) warn(w, 'Go excerpt over 25 lines')
@@ -156,6 +79,7 @@ for (const entry of only) {
     }
   }
   if (goSteps < 1) warn(W, 'no step has a Go excerpt (aim for 2–3)')
+  if (process.env.REQUIRE_THINKING === '1' && (predicts < 2 || predicts > 4)) warn(W, `${predicts} predict prompts (aim for 2–4)`)
 }
 
 const written = only.filter((e) => existsSync(join(dir, `${e.id}.ts`))).length

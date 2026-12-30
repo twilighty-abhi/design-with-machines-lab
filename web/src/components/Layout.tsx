@@ -17,12 +17,14 @@ const NAV: { group: string; items: { to: string; label: string; icon: IconName; 
       { to: '/', label: 'Home', icon: 'home', end: true, keys: 'g h' },
       { to: '/roadmap', label: 'Roadmap', icon: 'map', keys: 'g r' },
       { to: '/stories', label: 'Stories', icon: 'stories', keys: 'g s' },
+      { to: '/thinking', label: 'Thinking toolkit', icon: 'brain', keys: 'g t' },
       { to: '/review', label: 'Review', icon: 'review', keys: 'g v' },
     ],
   },
   {
     group: 'Practice',
     items: [
+      { to: '/practice', label: 'Practice', icon: 'target', keys: 'g x' },
       { to: '/playground', label: 'Playground', icon: 'play', keys: 'g p' },
       { to: '/projects', label: 'Projects', icon: 'build' },
       { to: '/challenges', label: 'Design challenges', icon: 'pencil' },
@@ -32,6 +34,8 @@ const NAV: { group: string; items: { to: string; label: string; icon: IconName; 
   {
     group: 'Look up',
     items: [
+      { to: '/blueprints', label: 'Blueprints', icon: 'blueprint', keys: 'g b' },
+      { to: '/cheatsheets', label: 'Cheatsheets', icon: 'sheet', keys: 'g c' },
       { to: '/glossary', label: 'Glossary', icon: 'book', keys: 'g g' },
       { to: '/reference', label: 'Quick reference', icon: 'list' },
       { to: '/lab', label: 'Visual gallery', icon: 'eye' },

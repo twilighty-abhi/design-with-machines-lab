@@ -16,8 +16,10 @@
  * IMPORT RULE: `import type` only, explicit `.ts` extensions (Node loads these files).
  */
 import type { Md } from './viz.ts'
+import type { ThinkingGuide } from './content.ts'
 
 export type StoryPartId =
+  | 'thinking'
   | 'go-service'
   | 'foundations'
   | 'scaling'
@@ -28,6 +30,7 @@ export type StoryPartId =
   | 'security'
   | 'shipping'
   | 'whole-systems'
+  | 'engineering'
 
 export type StoryLevel = 'beginner' | 'intermediate' | 'advanced'
 
@@ -202,6 +205,11 @@ export interface StoryStep {
   metrics?: Record<string, number | string>
   scene: Scene
   go?: StoryGo
+  /**
+   * Predict-before-you-look: a question shown before the step's text is revealed, e.g.
+   * "Which server gets the next request?". The learner thinks, then continues. Use on 2–4 steps.
+   */
+  predict?: { question: string; hint?: string }
 }
 
 export interface StoryMetric {
@@ -234,6 +242,8 @@ export interface Story {
   goTakeaway: Md
   /** What the scene simplifies (numbers are illustrative, timings are slowed down...). */
   modelNote: string
+  /** Think like an engineer: the mental model and reasoning habits behind this story. */
+  thinking?: ThinkingGuide
 }
 
 export interface StoryPart {
