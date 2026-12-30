@@ -630,4 +630,39 @@ func main() {
     { title: 'Timeouts, retries and backoff with jitter (Amazon Builders\' Library)', url: 'https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/', kind: 'blog' },
     { title: 'AWS Well-Architected Framework', url: 'https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html', kind: 'official' },
   ],
+  thinking: {
+    model:
+      "Managed services move the line, not the responsibility: the provider runs the machine, but your data, your access rules and your client's behaviour during their failovers are still yours. Draw the line explicitly for every service, and own everything on your side of it.",
+    questions: [
+      'Which tasks does the provider do (patching, replication, failover) and which remain ours (backups policy, access, capacity, client retries)?',
+      'What does the service do during a failover or throttling, and how does our client react?',
+      'How many hard dependencies does this request path have, and what does their combined availability allow?',
+      'Who can reach this service over the network, and with which identities?',
+      'How hard would it be to leave this service, and is that cost contained behind an interface?',
+    ],
+    approach: [
+      'Write a responsibility table per service: provider, us, shared.',
+      'Configure backups, retention and restore tests yourself, even when snapshots are automatic.',
+      'Retry transient errors with capped exponential backoff and jitter inside the request deadline, and reconnect by endpoint name.',
+      'Keep managed databases on private networks with least-privilege identities.',
+      'Wrap proprietary APIs behind small interfaces in your Go code so a migration touches one package.',
+    ],
+    rulesOfThumb: [
+      'Managed does not mean backed up the way you need.',
+      'Failovers and throttling are normal; design the client for them.',
+      'Multiply the availability of hard dependencies to find your ceiling.',
+      'Open protocols are cheap to leave; proprietary APIs are not.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A managed database will never go down.',
+        reality: 'It fails over, gets throttled and has maintenance windows; the client must handle short outages.',
+      },
+      {
+        myth: 'The provider is responsible for security.',
+        reality: 'The provider secures the platform; access control, network exposure and data handling stay with you.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'what-if-it-fails', 'reversible-decisions'],
+  },
 }

@@ -398,4 +398,39 @@ func TestBottleneck(t *testing.T) {
     { title: 'net/http/pprof', url: 'https://pkg.go.dev/net/http/pprof', kind: 'package' },
   ],
   glossary: ['sd-use-method', 'sd-red-method', 'sd-littles-law', 'sd-connection-pool', 'sd-percentile', 'sd-headroom'],
+  thinking: {
+    model:
+      'A system is a chain of resources, and throughput is set by the one with the least capacity for the work each request asks of it. Work piles up in front of that resource, so follow the queue to find it, fix it, and expect the bottleneck to move.',
+    questions: [
+      'Where is work waiting: which queue, pool, lock or socket is backed up?',
+      'For each resource, what are its utilization, saturation and errors?',
+      'Is utilization measured over a window short enough to show bursts?',
+      'Which resource gives the lowest capacity divided by demand per request?',
+      'After the fix, which resource is the next limit?',
+    ],
+    approach: [
+      'Start from symptoms with RED: which service has rising duration or errors at what rate.',
+      'Walk every resource on the request path with USE, including software resources like connection pools and mutexes.',
+      'Compute capacity divided by demand per request for each resource; the minimum is your predicted ceiling.',
+      'Confirm with a profile or trace, then change only that resource.',
+      'Re-measure under the same load and repeat until the target is met.',
+    ],
+    rulesOfThumb: [
+      'Optimizing anything other than the bottleneck changes where requests wait, not how many finish.',
+      'Saturation (queue length, wait time) is a stronger signal than utilization.',
+      'Minute-averaged utilization hides second-long saturation; look at fine-grained data.',
+      'Do not stop after one fix; the next bottleneck is often close behind.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Low CPU means the service has spare capacity.',
+        reality: 'It can be limited by a pool, lock, disk, network or downstream service while CPU sits idle.',
+      },
+      {
+        myth: 'Making a fast component faster helps.',
+        reality: 'Only the constrained resource sets throughput; elsewhere the gain disappears into waiting.',
+      },
+    ],
+    models: ['find-the-bottleneck', 'measure-before-optimizing', 'everything-is-a-queue'],
+  },
 }

@@ -437,4 +437,39 @@ func TestAggregate(t *testing.T) {
     { title: 'Kafka Streams', url: 'https://kafka.apache.org/documentation/streams/', kind: 'official' },
   ],
   glossary: ['sd-exactly-once', 'sd-at-least-once', 'sd-idempotency', 'sd-consumer-lag', 'sd-log-based-broker', 'sd-event-time', 'sd-watermark'],
+  thinking: {
+    model:
+      'A stream processor answers questions about time using events that arrive late and out of order. Keep two clocks in your head, when it happened and when you saw it, and treat a watermark as a bet that you have seen almost everything up to a point.',
+    questions: [
+      'Is the question about when things happened (event time) or when we processed them (processing time)?',
+      'What window shape fits the question: fixed buckets, overlapping buckets, or sessions of activity?',
+      'How late can events arrive, and what should happen to ones that arrive after the window closed?',
+      'If the job restarts or replays, will the outputs be correct or doubled?',
+      'How much state does the job keep per key and per open window, and what bounds it?',
+    ],
+    approach: [
+      "State the result you want as a query over event time, for example 'orders per minute by store'.",
+      'Pick the window type and size, then the allowed lateness from measured delay data, not guesses.',
+      'Decide the late-data policy explicitly: update the result, send to a side output, or drop and count.',
+      'Make outputs idempotent: upsert by (key, window) instead of appending, and checkpoint state with source offsets.',
+      'Watch watermark lag, late-event counts and state size as first-class metrics.',
+    ],
+    rulesOfThumb: [
+      'Business metrics use event time; operational metrics about the pipeline itself can use processing time.',
+      'Wider lateness gives more complete results but more latency and more state.',
+      'Upsert window results keyed by window; appending them double-counts on replay.',
+      'Never drop late data silently; at least count it.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Events arrive in the order they happened.',
+        reality: 'Mobile clients, retries and partitions reorder and delay them; seconds to hours of skew is normal.',
+      },
+      {
+        myth: 'Exactly-once processing means each event is delivered once.',
+        reality: 'It means the effect on state and outputs is as if once, built from checkpoints plus idempotent or transactional writes over at-least-once delivery.',
+      },
+    ],
+    models: ['clocks-lie', 'assume-it-happens-twice', 'name-the-tradeoff'],
+  },
 }

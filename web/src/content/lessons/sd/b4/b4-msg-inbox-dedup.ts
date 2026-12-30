@@ -419,4 +419,39 @@ func TestPurgeWindow(t *testing.T) {
     { title: 'microservices.io: Transactional outbox', url: 'https://microservices.io/patterns/data/transactional-outbox.html', kind: 'blog' },
     { title: 'PostgreSQL: INSERT ... ON CONFLICT', url: 'https://www.postgresql.org/docs/current/sql-insert.html', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'The inbox is a guest book at the door: before doing the work, the handler signs the message id in the same transaction as the work itself. If the signature already exists, the work already happened, so the duplicate is dropped without a second effect.',
+    questions: [
+      'Is the effect already idempotent (an upsert, a set-to-value), so no inbox is needed?',
+      'Is the message id assigned by the producer and stable across redeliveries and replays?',
+      'Do the inbox insert and the business write commit in one transaction?',
+      'What is the longest gap between a first delivery and a possible redelivery or replay?',
+      'Does the effect leave the database (email, payment API), and if so, does that system accept an idempotency key?',
+    ],
+    approach: [
+      'Classify the effect: naturally idempotent, local database write, or external call.',
+      'For local writes, insert (handler, message_id) with a primary key and the effect in one transaction; on a unique violation, roll back and acknowledge.',
+      'Acknowledge the broker only after the transaction commits, never before.',
+      "For external calls, pass the message id as the provider's idempotency key, since no local transaction can cover them.",
+      'Set inbox retention longer than the worst redelivery or replay window, and alert if replays are planned beyond it.',
+    ],
+    rulesOfThumb: [
+      "Let the database's unique constraint decide who wins a race; a SELECT-then-INSERT check is not enough under concurrency.",
+      'Key the inbox per handler, so two handlers can each process the same message once.',
+      'Dedupe on what the producer controls (event id), never on what the broker assigns per delivery.',
+      'If you can make the write idempotent by design, do that first; the inbox is for effects that cannot be.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Exactly-once delivery from the broker removes the need for dedup.',
+        reality: 'Delivery across a network is at-least-once in practice; exactly-once is an effect you build at the consumer.',
+      },
+      {
+        myth: "Checking 'have I seen this id?' before processing is enough.",
+        reality: 'Two concurrent deliveries can both pass the check; only an atomic insert in the same transaction as the effect is safe.',
+      },
+    ],
+    models: ['assume-it-happens-twice', 'invariants-first', 'where-is-the-state'],
+  },
 }

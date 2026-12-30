@@ -462,4 +462,39 @@ func TestAssign(t *testing.T) {
     { title: 'Kafka 4.2 documentation: Design', url: 'https://kafka.apache.org/42/design/design/', kind: 'official' },
   ],
   glossary: ['sd-log-based-broker', 'sd-message-queue', 'sd-consumer-group', 'sd-consumer-lag', 'sd-competing-consumers', 'sd-at-least-once', 'sd-dead-letter-queue', 'sd-poison-message', 'sd-pub-sub'],
+  thinking: {
+    model:
+      'Kafka is a book that everyone reads at their own bookmark: messages stay after reading, and replay is moving the bookmark back. RabbitMQ is a post office: each message is handed to one worker, tracked until acknowledged, and then gone. Choose by whether you need history or per-message handling.',
+    questions: [
+      'Do several independent consumers need the same events, or does each task need exactly one worker?',
+      'Will we ever need to replay past messages, for a new consumer or after a bug?',
+      'What ordering is required, and per which key?',
+      'How much consumer parallelism do we need, and does the partition count allow it?',
+      'Do we need per-message features: priorities, delays, TTLs, routing by pattern, dead-lettering per message?',
+    ],
+    approach: [
+      "Describe the workload as either 'a stream of facts many systems read' or 'a queue of jobs to get done'.",
+      'For streams, size partitions for peak parallelism, key by the ordering entity, and set retention to the replay window you need.',
+      'For job queues, use manual acks, prefetch limits, a retry delay and a dead-letter queue.',
+      'In both, make consumers idempotent, since redelivery happens on crashes and rebalances.',
+      'Check operations: lag monitoring, disk or memory limits on the broker, and what happens when consumers stop for an hour.',
+    ],
+    rulesOfThumb: [
+      'Need replay or many readers: a log. Need rich per-message routing and acknowledgment: a broker.',
+      'Partitions cap Kafka consumer parallelism; queues let you add workers freely but drop ordering guarantees across them.',
+      'Never auto-ack work you cannot afford to lose.',
+      'A queue is not a database; if you need to query or keep messages for months, write them to a store.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Kafka gives global ordering for a topic.',
+        reality: 'Ordering holds within a partition only.',
+      },
+      {
+        myth: 'RabbitMQ cannot be used for event streams at all.',
+        reality: 'It can fan out through exchanges, and it has a stream queue type, but classic queues delete messages once acked, so replay is not their model.',
+      },
+    ],
+    models: ['name-the-tradeoff', 'where-is-the-state', 'assume-it-happens-twice'],
+  },
 }

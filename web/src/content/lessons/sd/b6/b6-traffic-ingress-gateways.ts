@@ -694,4 +694,39 @@ api.example.com/payments [k-456] -> 404 no route`,
     { title: 'Ingress NGINX Retirement: What You Need to Know', url: 'https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/', kind: 'blog' },
     { title: 'Pattern: API Gateway / Backends for Frontends', url: 'https://microservices.io/patterns/apigateway.html', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'The edge is a sorting office with a security desk: routing rules decide which service gets each request, and the gateway checks who sent it and how much they may send. Keep the desk thin; decisions that need business data belong to the service behind it.',
+    questions: [
+      'Which host and path rules match this request, and which wins when several match?',
+      'Are we relying on controller-specific annotations that another controller would ignore?',
+      'Who authenticates the client, and what verified identity reaches the service?',
+      'Are quotas and rate limits per replica or global, and which does the contract promise?',
+      'What authorization still has to happen inside the service?',
+    ],
+    approach: [
+      'Write routes with the precise match type: Exact for single endpoints, Prefix for subtrees, and test the overlaps.',
+      'Prefer Gateway API resources for header matching, weighted splits and rewrites instead of annotations.',
+      'Authenticate at the edge, strip client credentials, and forward a signed or trusted identity header.',
+      'Use a shared counter store for quotas that must hold across gateway replicas.',
+      'Keep resource-level authorization in each service, checked against the forwarded identity.',
+    ],
+    rulesOfThumb: [
+      'Longest matching path wins; Exact beats Prefix on a tie.',
+      'Annotations are not portable; anything core should be in the spec.',
+      'N gateway replicas with local counters allow up to N times the limit.',
+      'The gateway says who you are; the service decides what you may do.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The API gateway handles all authorization.',
+        reality: 'It can check coarse access, but decisions about specific resources need data only the service has.',
+      },
+      {
+        myth: 'Prefix /api matches /apikeys.',
+        reality: 'Ingress Prefix matching is segment-wise, so /api matches /api and /api/x but not /apikeys.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'think-like-an-attacker', 'blast-radius'],
+  },
 }

@@ -587,4 +587,39 @@ func (c *Client) Do(req *http.Request) (*http.Response, error) {
     { title: 'Go net package: Name Resolution', url: 'https://pkg.go.dev/net#hdr-Name_Resolution', kind: 'package' },
     { title: 'resolv.conf(5) — Linux manual page', url: 'https://man7.org/linux/man-pages/man5/resolv.conf.5.html', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'Service discovery is a phone book that changes every minute. The name is stable, the numbers behind it are not, so the important question is how stale your copy of the page is and how long you keep calling a number that no longer answers.',
+    questions: [
+      'Does the client resolve the name per connection, or once at startup?',
+      "Does the name resolve to one virtual IP or to every pod's IP?",
+      'Are connections long-lived (HTTP/2, gRPC, keep-alive), so they stick to one backend?',
+      'How quickly does the endpoint list update when pods come and go?',
+      "How many DNS queries does an external name trigger with the pod's search list and ndots setting?",
+    ],
+    approach: [
+      'Identify the Service type: ClusterIP balances per connection; headless returns pod IPs for client-side balancing.',
+      'For long-lived connections, use client-side balancing over a headless Service, a mesh, or a maximum connection age.',
+      "Resolve names at connection time and let the resolver's TTL govern caching; never cache IPs forever.",
+      'Retry failed connections on a different endpoint, within the request deadline.',
+      'Write external hostnames with a trailing dot or tune ndots to avoid wasted search-domain lookups.',
+    ],
+    rulesOfThumb: [
+      'gRPC over a ClusterIP pins to one pod; plan for it.',
+      'DNS names over environment variables, which only list Services that existed at pod start.',
+      'A name is stable; an IP behind it is not.',
+      'Measure DNS query volume; ndots:5 can multiply it several times for external names.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A Kubernetes Service load-balances every request.',
+        reality: 'A ClusterIP balances connections; requests on one long-lived connection all go to the same pod.',
+      },
+      {
+        myth: 'Resolving the address once at startup is an optimization.',
+        reality: 'Endpoints change with deploys and scaling; a cached IP eventually points at nothing or the wrong pod.',
+      },
+    ],
+    models: ['clocks-lie', 'follow-one-request', 'what-if-it-fails'],
+  },
 }

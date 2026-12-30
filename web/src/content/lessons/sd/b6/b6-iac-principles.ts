@@ -761,4 +761,39 @@ resource "aws_s3_bucket_versioning" "assets" {
     { title: 'AWS CloudFormation user guide', url: 'https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html', kind: 'official' },
     { title: 'Martin Fowler: Infrastructure As Code', url: 'https://martinfowler.com/bliki/InfrastructureAsCode.html', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'Infrastructure as code is a three-way conversation between what the files say, what the state file remembers, and what really exists. Every surprise is two of those three disagreeing, and the plan is where you find out before it matters.',
+    questions: [
+      'Does the plan show any destroy or replace, and do we understand why?',
+      'Where is the state stored, is it locked during applies, and is it backed up?',
+      'Has anything been changed by hand outside the tool since the last apply?',
+      'If we rename or move a resource in code, will the tool think it is a new one?',
+      'Can we apply the same code twice and get no changes?',
+    ],
+    approach: [
+      'Keep state remote, locked, versioned and encrypted from the first day.',
+      'Run plan on every change in CI, save it, and have a human read it for -/+ and destroy lines.',
+      'Apply only the reviewed, saved plan, from automation rather than laptops.',
+      'Detect drift on a schedule; for each finding, either codify the change or revert it.',
+      'Use moved blocks or state commands when refactoring resource addresses, so renames do not destroy and recreate.',
+    ],
+    rulesOfThumb: [
+      'Read every plan; destroy is one line among hundreds.',
+      'Console changes are debt; codify them or they will be reverted at the next apply.',
+      'Lost state means the tool forgets what it owns; protect state like a database.',
+      'Small, separate state files limit the blast radius of a bad apply.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The code is the truth about what exists.',
+        reality: 'Reality can drift, and the tool only knows what is in state; all three must be reconciled.',
+      },
+      {
+        myth: 'Renaming a resource in code is harmless.',
+        reality: 'Without telling the tool, it plans to destroy the old address and create a new one.',
+      },
+    ],
+    models: ['where-is-the-state', 'blast-radius', 'reversible-decisions'],
+  },
 }

@@ -654,4 +654,39 @@ DATABASE_URL=postgres://app@db:5432/app`,
     { title: 'Kubernetes docs: Services, Load Balancing, and Networking (the network model)', url: 'https://kubernetes.io/docs/concepts/services-networking/', kind: 'official' },
     { title: 'CNI: the Container Network Interface', url: 'https://www.cni.dev/', kind: 'official' },
   ],
+  thinking: {
+    model:
+      "Each container lives in its own small network world with its own localhost, wired to the host by a virtual cable into a software switch. Every 'why can't A reach B' is a question about which world each side lives in and what NAT rewrote on the way.",
+    questions: [
+      'Are the two containers in the same network namespace, the same bridge network, or neither?',
+      "Which name or IP is the client using, and does that network's DNS resolve it?",
+      'Is the port published, and on which host address?',
+      'Does any hop rewrite the source address (SNAT, a user-space proxy), hiding the real client?',
+      'In Kubernetes, which CNI plugin provides pod networking, and do network policies restrict it?',
+    ],
+    approach: [
+      'Draw the namespaces and bridges involved, and mark where each process listens.',
+      'Use service or container names on a user-defined network, never localhost, to reach another container.',
+      'Publish only what the outside needs, bound to 127.0.0.1 when only the host should reach it.',
+      'Trace NAT: DNAT on the way in, masquerade on the way out, and note where the client IP is lost.',
+      'If the client IP matters, carry it in a trusted header from the proxy and only trust that header from known proxies.',
+    ],
+    rulesOfThumb: [
+      "localhost means 'this container', not 'this machine'.",
+      'Databases should not be published on 0.0.0.0; keep them on an internal network.',
+      'Trust X-Forwarded-For only when the immediate peer is your own proxy.',
+      'In Kubernetes, containers in one pod share localhost; pods talk by IP or Service name.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Containers on the same host can reach each other on localhost.',
+        reality: 'Each has its own network namespace; only containers in the same pod or namespace share localhost.',
+      },
+      {
+        myth: "RemoteAddr is always the client's IP.",
+        reality: "Behind a proxy or port-forwarder, it is the proxy's address.",
+      },
+    ],
+    models: ['boundaries-and-contracts', 'follow-one-request', 'think-like-an-attacker'],
+  },
 }

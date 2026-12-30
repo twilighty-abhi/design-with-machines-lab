@@ -662,4 +662,39 @@ Action items: default to staging (prevent, owner, BUG-1201); require an explicit
     { title: 'Google SRE Workbook: Postmortem Culture', url: 'https://sre.google/workbook/postmortem-culture/', kind: 'book' },
     { title: 'PagerDuty Incident Response documentation', url: 'https://response.pagerduty.com/', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'During an incident, your job is to stop the bleeding, not to understand the wound. One person coordinates, others act, someone communicates, and the cause is studied later in a calm, blameless review.',
+    questions: [
+      'Are users affected right now, and does that meet our criteria to declare an incident?',
+      'Who is the incident commander, and does everyone know?',
+      'What is the fastest action that reduces impact: rollback, flag off, drain, failover?',
+      'What changed recently?',
+      'Who needs to hear what, and when is the next update due?',
+    ],
+    approach: [
+      'Declare early using written criteria and open a dedicated channel.',
+      'Assign roles: incident commander, operations lead, communications lead, scribe.',
+      'Mitigate first with the safest reversible action, starting with recent changes.',
+      'Keep a timestamped timeline and post status updates on a fixed cadence.',
+      'After recovery, write a blameless postmortem with owned prevent, detect and mitigate action items, and track them to done.',
+    ],
+    rulesOfThumb: [
+      'Rollback first, debug second.',
+      'It is cheaper to close a false alarm than to organize a late incident.',
+      'The commander coordinates; they should not be the one typing commands.',
+      'Blame stops people from telling you what really happened.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Finding the root cause is the first priority.',
+        reality: 'Mitigation is; root-cause analysis happens once users are no longer affected.',
+      },
+      {
+        myth: 'Postmortems are about who made the mistake.',
+        reality: 'They are about which conditions let a normal mistake cause harm, and how to change those conditions.',
+      },
+    ],
+    models: ['reversible-decisions', 'blast-radius', 'short-feedback-loops'],
+  },
 }

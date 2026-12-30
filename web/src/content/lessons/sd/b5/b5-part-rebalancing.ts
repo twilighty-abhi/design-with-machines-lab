@@ -584,4 +584,39 @@ func TestVirtualNodesBalanceLoad(t *testing.T) {
     { title: 'Vitess: Reshard', url: 'https://vitess.io/docs/reference/vreplication/reshard/', kind: 'official' },
   ],
   glossary: ['sd-rebalancing', 'sd-consistent-hashing', 'sd-virtual-node', 'sd-sharding', 'sd-dual-write', 'sd-cdc'],
+  thinking: {
+    model:
+      'Rebalancing is moving furniture while people still live in the house. The scheme you chose decides how much furniture moves when a room is added, and the migration plan decides whether anyone notices the move.',
+    questions: [
+      'When a node is added or removed, what fraction of keys move?',
+      'Are keys assigned to nodes directly, or to fixed partitions that are then assigned to nodes?',
+      'During a move, where do reads and writes go, and can a write be lost or overwritten by a backfill?',
+      'How will we verify that the new layout has the same data as the old one?',
+      'Can we roll back halfway through?',
+    ],
+    approach: [
+      'Pick the scheme by how often the node set changes: consistent hashing or fixed partitions for changing sets; never hash mod N.',
+      'If using fixed partitions, choose a count with room to grow many times over.',
+      'For a live reshard: double-write to old and new, backfill idempotently without overwriting newer values, then verify.',
+      'Shift reads gradually behind a flag, watching error and mismatch rates.',
+      'Retire the old layout only after a soak period, keeping a rollback path until then.',
+    ],
+    rulesOfThumb: [
+      'Hash mod N moves almost every key when N changes; avoid it for anything that scales.',
+      'Use virtual nodes to even out shares on a consistent-hash ring.',
+      'Backfills must not overwrite newer writes; compare versions or timestamps you control.',
+      'Never cut over without a verification step, even a sampled one.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Consistent hashing gives perfectly even load.',
+        reality: 'Without virtual nodes, shares vary a lot; even with them, hot keys still concentrate load.',
+      },
+      {
+        myth: 'Resharding is a one-time batch job.',
+        reality: 'Online resharding is a multi-phase migration with dual writes, verification and gradual cutover.',
+      },
+    ],
+    models: ['data-outlives-code', 'reversible-decisions', 'invariants-first'],
+  },
 }

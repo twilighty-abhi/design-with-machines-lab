@@ -489,4 +489,39 @@ func main() {
     { title: 'Google SRE book: Eliminating Toil', url: 'https://sre.google/sre-book/eliminating-toil/', kind: 'book' },
     { title: 'Google SRE book: Being On-Call', url: 'https://sre.google/sre-book/being-on-call/', kind: 'book' },
   ],
+  thinking: {
+    model:
+      'An error budget turns reliability from an argument into a bank balance: the SLO says how much failure users tolerate, and the remaining budget says whether the team can spend more risk on shipping. The policy is the spending rule, agreed while everyone is calm.',
+    questions: [
+      'What is the SLO, and over which rolling window is the budget measured?',
+      'How much budget is left right now, and how fast is it being spent?',
+      'What does the agreed policy say we do at this level of budget?',
+      'Did one incident consume a large share, triggering a postmortem?',
+      'If the budget is never spent, is the SLO stricter than users need?',
+    ],
+    approach: [
+      'Compute the budget as 1 minus the SLO times the eligible requests (or minutes) in the window.',
+      'Write the policy in advance with product and engineering: normal, cautious and frozen states and their exceptions.',
+      'Show the remaining budget on a dashboard everyone can see.',
+      'When the budget runs out, shift effort to reliability work until it recovers, as the policy says.',
+      'Review the SLO each quarter against user feedback and unspent budget.',
+    ],
+    rulesOfThumb: [
+      'Agree on the policy before the incident, never during it.',
+      'The budget is meant to be spent on change; a budget at 100% unused is a signal too.',
+      'Large single incidents deserve a postmortem even if budget remains.',
+      'Toil competes with reliability work; track it.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The goal is to never spend the error budget.',
+        reality: 'Unspent budget means you could ship faster or relax the SLO; the budget exists to be used.',
+      },
+      {
+        myth: 'Error budgets are an SRE-only concern.',
+        reality: 'They only work when product and engineering agree to the policy and follow it.',
+      },
+    ],
+    models: ['name-the-tradeoff', 'estimate-first', 'reversible-decisions'],
+  },
 }

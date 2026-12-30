@@ -673,4 +673,39 @@ if e != nil && e.InScope(tenantOf(r), requestID(r)) {
     { title: 'Chaos Mesh', url: 'https://chaos-mesh.org/', kind: 'official' },
     { title: 'Go: package net/http/httptest', url: 'https://pkg.go.dev/net/http/httptest', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'Chaos engineering is the scientific method aimed at your own confidence: state what users should experience, predict that it holds when something breaks, break it in a small controlled way, and look for evidence that you were wrong.',
+    questions: [
+      'What user-visible steady state are we measuring?',
+      'What do we predict will happen when this fault is injected?',
+      'Which fault is realistic: latency, errors, a dead instance, a lost zone?',
+      'How small can the blast radius be, and what automatically stops the experiment?',
+      'Is there a control group to compare against?',
+    ],
+    approach: [
+      'Define steady state from user-facing metrics such as success rate and latency.',
+      "Write a hypothesis: 'with X failing, success stays above Y'.",
+      'Choose injection at the application level for precise paths or at the infrastructure level for real failures.',
+      'Scope tightly (a few hosts or opt-in tenants), set automatic abort conditions and a time limit, and keep a kill switch.',
+      'Compare against a control group, record findings, fix them, and automate the experiments that pass.',
+    ],
+    rulesOfThumb: [
+      'No hypothesis, no experiment.',
+      'Abort conditions must be automatic, not a person watching a graph.',
+      'Start in tests and staging; earn your way into production.',
+      'A difference from control is a finding, not a failure of the experiment.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Chaos engineering means randomly breaking production.',
+        reality: 'It is controlled experimentation with a hypothesis, a small blast radius and automatic abort.',
+      },
+      {
+        myth: 'If nothing broke, the experiment was useless.',
+        reality: 'A confirmed hypothesis raises justified confidence and becomes a regression test.',
+      },
+    ],
+    models: ['predict-then-check', 'blast-radius', 'what-if-it-fails'],
+  },
 }

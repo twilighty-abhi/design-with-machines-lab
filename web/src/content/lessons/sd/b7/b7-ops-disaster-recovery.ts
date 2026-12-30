@@ -691,4 +691,39 @@ recovery_target_time = '2026-05-04 10:42:06+00'`, 'ini'),
     { title: 'AWS: Disaster recovery options in the cloud', url: 'https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html', kind: 'official' },
     { title: 'AWS Well-Architected: Reliability pillar', url: 'https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'A backup is not a file you have; it is a restore you have done. Plan backwards from two numbers the business chose, how much data you may lose and how long you may be down, and prove you can meet them by restoring on a schedule.',
+    questions: [
+      'What RPO and RTO did the business agree for this system?',
+      'Would a bad migration or deletion also be copied to every replica?',
+      'Where are the backups, and can the same credentials that run production delete them?',
+      'When did we last restore, how long did it take, and was the data correct?',
+      'Do we have every log segment needed for point-in-time recovery since the last base backup?',
+    ],
+    approach: [
+      'Agree RPO and RTO per system with the business, based on the cost of loss and downtime.',
+      'Choose a DR strategy that meets them at acceptable cost: backup and restore, pilot light, warm standby or active-active.',
+      'Take base backups plus continuous WAL archiving for point-in-time recovery.',
+      'Store copies off-site, in a separate account, immutable or write-once.',
+      'Automate restore tests, measure their duration and data loss, and compare against RPO and RTO.',
+    ],
+    rulesOfThumb: [
+      'Replicas protect against hardware failure, not against your own mistakes.',
+      'If production credentials can delete the backups, an attacker can too.',
+      'RTO is measured, not promised; time a real restore.',
+      'Cheaper DR strategies mean longer recovery; pick knowingly.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Replication is a backup.',
+        reality: 'Replication copies deletes and corruption almost instantly; backups keep history.',
+      },
+      {
+        myth: 'Daily snapshots mean we can lose at most a day.',
+        reality: 'Only if restores work; untested backups often turn out incomplete or too slow.',
+      },
+    ],
+    models: ['data-outlives-code', 'what-if-it-fails', 'think-like-an-attacker'],
+  },
 }

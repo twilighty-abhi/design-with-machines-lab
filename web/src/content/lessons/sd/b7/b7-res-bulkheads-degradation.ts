@@ -732,4 +732,39 @@ true 2`,
     { title: 'Google SRE book: Handling Overload', url: 'https://sre.google/sre-book/handling-overload/', kind: 'book' },
     { title: 'golang.org/x/sync/semaphore', url: 'https://pkg.go.dev/golang.org/x/sync/semaphore', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'A ship has watertight compartments so one hole does not sink it. In a service, the water is waiting goroutines and borrowed connections; give each dependency its own compartment, and decide in advance which rooms you will close first when water comes in.',
+    questions: [
+      'If this dependency became slow (not down), which shared pools would fill up?',
+      'How many concurrent calls to this dependency can we afford before others suffer?',
+      'When the bulkhead is full, what does this call site return: cached data, a default, nothing, or an error?',
+      'Is a fallback ever unsafe here, such as an authorization or payment check?',
+      'Which features are optional, and in what order would we switch them off?',
+    ],
+    approach: [
+      'List every dependency on the request path and the pools they share.',
+      'Give each one a concurrency cap (a buffered channel as a semaphore) sized from its latency and the traffic you need.',
+      'Decide the fallback per call site, and fail closed for security and correctness checks.',
+      'Rank features by importance and wire switches to turn optional ones off under stress.',
+      'Emit metrics for every rejection and every fallback served, and exercise fallbacks regularly.',
+    ],
+    rulesOfThumb: [
+      'Timeouts limit how long one call waits; bulkheads limit how many wait at once. You need both.',
+      'A fallback that is never exercised will fail when you need it.',
+      'Make sure the fallback does not move the load onto something weaker.',
+      'Degradation should be visible to operators, and often to users too.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Good timeouts are enough to contain a slow dependency.',
+        reality: 'With enough traffic, calls pile up within the timeout and exhaust shared pools anyway.',
+      },
+      {
+        myth: 'Any answer is better than an error.',
+        reality: 'A wrong answer, such as allowing access when the auth check fails, is worse than a clear error.',
+      },
+    ],
+    models: ['blast-radius', 'what-if-it-fails', 'everything-is-a-queue'],
+  },
 }

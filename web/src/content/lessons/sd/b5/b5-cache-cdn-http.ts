@@ -474,4 +474,39 @@ func TestSharedTTL(t *testing.T) {
     { title: 'MDN: Cache-Control', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control', kind: 'official' },
   ],
   glossary: ['sd-cdn', 'sd-http-caching', 'sd-ttl', 'sd-cache-hit-ratio', 'sd-etag'],
+  thinking: {
+    model:
+      "Every response carries its own instructions to every cache between you and the user. Write `Cache-Control` as if a stranger's CDN will obey it literally, because it will: the question is always who may keep this copy, for how long, and how they check it is still good.",
+    questions: [
+      'Is this response the same for every user, or does it depend on cookies, auth or headers?',
+      'If a stale copy is served for the whole TTL, what is the worst that happens?',
+      'Does the URL change when the content changes (a fingerprint or version in the path)?',
+      'Can an expired copy be revalidated cheaply with an ETag or Last-Modified?',
+      'Which request headers change the response, and are they listed in Vary or part of the cache key?',
+    ],
+    approach: [
+      'Sort responses into three buckets: per-user (private or no-store), shared but changing (short s-maxage plus revalidation), immutable assets (long max-age with a fingerprinted URL).',
+      'Decide the staleness each bucket can tolerate and turn it into max-age and s-maxage values.',
+      'Add a strong, content-derived ETag so expired copies come back as 304s instead of full bodies.',
+      'Check Vary and the CDN cache key so variants (language, encoding) never mix and per-user data never lands in a shared key.',
+      'Plan how to fix a mistake: purge by URL or tag, and keep TTLs on unversioned URLs short enough to wait out.',
+    ],
+    rulesOfThumb: [
+      'Fingerprinted assets: cache for a year with immutable. HTML: short TTL or no-cache plus revalidation.',
+      'Anything that reads a cookie or Authorization header is private unless you have proved otherwise.',
+      "no-cache means 'revalidate before use', not 'do not store'; no-store is the one that keeps data out of caches.",
+      'An ETag must be derived from content; one that changes on every response turns revalidation into full downloads.',
+    ],
+    misconceptions: [
+      {
+        myth: 'no-cache stops the response from being cached.',
+        reality: 'no-cache allows storing but requires revalidation before each use; no-store forbids storing.',
+      },
+      {
+        myth: 'A CDN only caches what you configure in the CDN console.',
+        reality: 'Most CDNs honour origin Cache-Control headers by default, so one wrong header on a personalized page can share it.',
+      },
+    ],
+    models: ['read-write-ratio', 'think-like-an-attacker', 'boundaries-and-contracts'],
+  },
 }

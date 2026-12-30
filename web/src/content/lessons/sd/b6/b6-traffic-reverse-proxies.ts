@@ -633,4 +633,39 @@ func main() {
     { title: 'MDN: X-Forwarded-For', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For', kind: 'official' },
     { title: 'RFC 9110 §7.6.1: Connection (hop-by-hop headers)', url: 'https://www.rfc-editor.org/rfc/rfc9110#section-7.6.1', kind: 'spec' },
   ],
+  thinking: {
+    model:
+      'A reverse proxy is a doorman who speaks for the backend: it answers the client, opens its own conversation with the backend, and must decide what to pass along, what to rewrite, and when to give up. Every header it forwards is a claim, so trust only claims your own doormen made.',
+    questions: [
+      'Which hops between the client and this service are ours, and how many?',
+      'Which forwarding headers does each hop add or overwrite, and which do we trust?',
+      'Is this request idempotent, so a retry at the proxy is safe?',
+      'Are timeouts ordered so the backend gives up before the proxy, and the proxy before the client?',
+      'Is the proxy reusing upstream connections, or opening a new one per request?',
+    ],
+    approach: [
+      'Map the hops and count trusted proxies; parse X-Forwarded-For from the right by that count.',
+      'In Go, use httputil.ReverseProxy with Rewrite, SetURL and SetXForwarded, so client-sent forwarding headers are not trusted.',
+      'Allow retries only for idempotent methods or requests carrying idempotency keys.',
+      'Set timeouts from the inside out: backend deadline less than proxy timeout less than client timeout.',
+      'Enable upstream keep-alive pools and watch connection counts on the backend.',
+    ],
+    rulesOfThumb: [
+      'The left-most X-Forwarded-For entry is whatever the client wanted it to be.',
+      'Never let a proxy retry a POST without an idempotency key.',
+      'Strip path prefixes on segment boundaries, not as raw string prefixes.',
+      'No upstream keep-alive means a TCP and TLS handshake per request and port exhaustion under load.',
+    ],
+    misconceptions: [
+      {
+        myth: "X-Forwarded-For tells you the client's real IP.",
+        reality: 'Only the entries appended by your own proxies are reliable; earlier ones can be forged.',
+      },
+      {
+        myth: 'Proxy retries make the system more reliable.',
+        reality: 'Retrying non-idempotent requests can double side effects, and retrying under overload multiplies load.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'boundaries-and-contracts', 'assume-it-happens-twice'],
+  },
 }
