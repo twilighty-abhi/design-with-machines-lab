@@ -164,7 +164,7 @@ function Meter({ label, used, limit, unit, bad, badText, warnOnly, fmt = (v) => 
         {bad ? <Tag tone={warnOnly ? 'warn' : 'err'}>{badText}</Tag> : <Tag tone="ok">{fmt(used)} / {fmt(limit)} {unit}</Tag>}
       </div>
       <div className="mt-1 h-2 rounded bg-surface-2" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={Math.min(used, limit)}>
-        <div className={cx('h-2 rounded transition-all duration-300', bad ? (warnOnly ? 'bg-warn' : 'bg-err') : 'bg-ok')} style={{ width: `${pct}%` }} />
+        <div className={cx('h-2 rounded transition-[width,background-color] duration-300', bad ? (warnOnly ? 'bg-warn' : 'bg-err') : 'bg-ok')} style={{ width: `${pct}%` }} />
       </div>
     </li>
   )

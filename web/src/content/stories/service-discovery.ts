@@ -2,19 +2,19 @@ import type { Scene, SceneEntity, SceneFlow, SceneLink, Story } from '../../type
 
 // --- scene helpers (local to this story) -----------------------------------
 const checkout = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: -8, y: 0, label: 'checkout', sub: 'Go service', go: 'http.Client', load: 0.35, ...extra,
+  kind: 'service', x: -12, y: 0, label: 'checkout', sub: 'Go service', go: 'http.Client', load: 0.35, ...extra,
 })
-const pricing = (y: number, ip: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: 5, y, label: 'pricing', sub: ip, go: 'http.Server', load: 0.35, ...extra,
+const pricing = (x: number, y: number, ip: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
+  kind: 'service', x, y, label: 'pricing', sub: ip, go: 'http.Server', load: 0.35, ...extra,
 })
 type Pods = Partial<Record<'p1' | 'p2' | 'p3', Partial<SceneEntity>>>
 const pods = (o: Pods = {}) => ({
-  p1: pricing(-5, '10.0.3.8', o.p1),
-  p2: pricing(0, '10.0.5.21', o.p2),
-  p3: pricing(5, '10.0.6.4', o.p3),
+  p1: pricing(5, -6, '10.0.3.8', o.p1),
+  p2: pricing(7, -2, '10.0.5.21', o.p2),
+  p3: pricing(5, 6, '10.0.6.4', o.p3),
 })
 const registry = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'registry', x: -2, y: -8, label: 'service registry', sub: 'pricing → 3 addresses', ...extra,
+  kind: 'registry', x: -2, y: -9, label: 'service registry', sub: 'pricing → 3 addresses', ...extra,
 })
 const P = ['p1', 'p2', 'p3'] as const
 
@@ -47,7 +47,7 @@ const behindLb = (o: { pods?: Pods; lb?: Partial<SceneEntity>; reg?: Partial<Sce
   return {
     entities: {
       checkout: checkout(),
-      lb: { kind: 'lb', x: -2, y: 0, label: 'pricing.internal', sub: 'one stable address', ...o.lb },
+      lb: { kind: 'lb', x: -2, y: 2, label: 'pricing.internal', sub: 'one stable address', ...o.lb },
       reg: registry(o.reg),
       ...pods(o.pods),
       ...o.extra?.entities,
@@ -68,7 +68,7 @@ const withGateway = (): Scene => {
       ...base.entities,
       checkout: checkout({ tags: [{ text: 'sidecar', icon: 'shield' }] }),
       reg: registry({ label: 'mesh control plane', sub: 'pushes routes + certs' }),
-      users: { kind: 'users', x: -8, y: 10, count: 6, label: 'Shoppers', sub: 'web + mobile' },
+      users: { kind: 'users', x: -8, y: 11, count: 6, label: 'Shoppers', sub: 'web + mobile' },
       gw: { kind: 'gateway', x: -8, y: 5, label: 'API gateway', sub: 'the public front door', tags: [{ text: 'auth', icon: 'lock' }, { text: 'rate limits', icon: 'gauge' }] },
     },
     links: {
@@ -127,7 +127,7 @@ export const story: Story = {
       scene: {
         entities: {
           checkout: checkout({ tags: [{ text: 'config: .3.7, .3.8', tone: 'amber', icon: 'file' }] }),
-          old: { kind: 'service', x: 5, y: -9, label: 'pricing (old)', sub: '10.0.3.7', state: 'ghost', tags: [{ text: 'replaced', tone: 'gray' }] },
+          old: { kind: 'service', x: 3, y: -9, label: 'pricing (old)', sub: '10.0.3.7', state: 'ghost', tags: [{ text: 'replaced', tone: 'gray' }] },
           ...pods({
             p1: { load: 0.9, state: 'hot', tags: [{ text: 'all the traffic', tone: 'red', icon: 'alert' }] },
             p2: { load: 0, state: 'off', tags: [{ text: 'idle · unknown', tone: 'gray' }] },
@@ -315,8 +315,8 @@ go func() {
           ...direct().entities,
           checkout: checkout({ tags: [{ text: 'cached list still works', tone: 'green', icon: 'check' }] }),
           reg: registry({ state: 'down', label: 'registry node 1', tags: [{ text: 'down', tone: 'red', icon: 'alert' }] }),
-          r2: { kind: 'registry', x: -7, y: -11, label: 'registry node 2', tags: [{ text: 'leader', tone: 'green', icon: 'flag' }] },
-          r3: { kind: 'registry', x: 3, y: -11, label: 'registry node 3' },
+          r2: { kind: 'registry', x: -4, y: -13, label: 'registry node 2', tags: [{ text: 'leader', tone: 'green', icon: 'flag' }] },
+          r3: { kind: 'registry', x: 5, y: -11, label: 'registry node 3' },
         },
         links: {
           ...direct({ beat: false }).links,
@@ -354,7 +354,7 @@ go func() {
             p2: { state: 'off', load: 0, tags: [{ text: 'unready: db slow', tone: 'red' }] },
             p3: { state: 'off', load: 0, tags: [{ text: 'unready: db slow', tone: 'red' }] },
           }),
-          pdb: { kind: 'db', x: 12, y: 0, label: 'prices db', sub: 'shared by every pod', state: 'slow', tags: [{ text: 'stalled 10 s', tone: 'amber', icon: 'clock' }] },
+          pdb: { kind: 'db', x: 16, y: 1, label: 'prices db', sub: 'shared by every pod', state: 'slow', tags: [{ text: 'stalled 10 s', tone: 'amber', icon: 'clock' }] },
         },
         links: {
           cr: { from: 'checkout', to: 'reg', style: 'dashed', label: 'where is pricing?' },

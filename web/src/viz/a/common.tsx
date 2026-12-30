@@ -55,7 +55,7 @@ export function stepperKeys(s: Stepper) {
     if (t.closest('input, textarea, select, button')) return
     if (e.key === 'ArrowRight') { e.preventDefault(); s.next() }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); s.prev() }
-    else if (e.key === ' ') { e.preventDefault(); s.setPlaying(!s.playing) }
+    else if (e.key === ' ') { e.preventDefault(); s.toggle() }
     else if (e.key === 'Home') { e.preventDefault(); s.reset() }
   }
 }

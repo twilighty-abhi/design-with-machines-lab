@@ -3,15 +3,15 @@ import type { Scene, SceneEntity, SceneFlow, SceneLink, Story } from '../../type
 // --- scene helpers (local to this story) -----------------------------------
 type Over = Partial<SceneEntity>
 
-const orders = (o: Over = {}): SceneEntity => ({ kind: 'service', x: -10, y: 0, label: 'orders service', sub: 'producer · Go', go: 'json.Marshal', ...o })
+const orders = (o: Over = {}): SceneEntity => ({ kind: 'service', x: -11, y: 0, label: 'orders service', sub: 'producer · Go', go: 'json.Marshal', ...o })
 const topic = (o: Over = {}): SceneEntity => ({ kind: 'topic', x: -2, y: 0, label: 'orders.events', sub: 'retained 30 days', ...o })
-const billing = (o: Over = {}): SceneEntity => ({ kind: 'service', x: 6, y: -6, label: 'billing', sub: 'consumer', load: 0.35, ...o })
+const billing = (o: Over = {}): SceneEntity => ({ kind: 'service', x: 8, y: -8, label: 'billing', sub: 'consumer', load: 0.35, ...o })
 const email = (o: Over = {}): SceneEntity => ({ kind: 'service', x: 7, y: 0, label: 'email', sub: 'consumer', load: 0.2, ...o })
-const warehouse = (o: Over = {}): SceneEntity => ({ kind: 'job', x: 6, y: 6, label: 'warehouse loader', sub: 'analytics team', load: 0.3, ...o })
-const registry = (o: Over = {}): SceneEntity => ({ kind: 'registry', x: -5, y: -7, label: 'schema registry', sub: 'mode: FULL', ...o })
+const warehouse = (o: Over = {}): SceneEntity => ({ kind: 'job', x: 7, y: 5, label: 'warehouse loader', sub: 'analytics team', load: 0.3, ...o })
+const registry = (o: Over = {}): SceneEntity => ({ kind: 'registry', x: -4, y: -7, label: 'schema registry', sub: 'mode: FULL', ...o })
 const ci = (o: Over = {}): SceneEntity => ({ kind: 'ci', x: -13, y: -7, label: 'CI pipeline', sub: 'schema check', ...o })
 const store = (o: Over = {}): SceneEntity => ({ kind: 'log', x: -6, y: 7, label: 'event archive', sub: 'kept for years', ...o })
-const dlq = (o: Over = {}): SceneEntity => ({ kind: 'queue', x: 0, y: 11, label: 'dead letters', sub: 'failed validation', ...o })
+const dlq = (o: Over = {}): SceneEntity => ({ kind: 'queue', x: -2, y: 13, label: 'dead letters', sub: 'failed validation', ...o })
 
 const core = (o: { orders?: Over; topic?: Over; billing?: Over; email?: Over; warehouse?: Over } = {}) => ({
   orders: orders(o.orders),

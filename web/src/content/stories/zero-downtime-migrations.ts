@@ -2,20 +2,20 @@ import type { Scene, SceneEntity, SceneFlow, SceneLink, SceneTag, Story } from '
 
 // --- scene helpers (local to this story) -----------------------------------
 type PodId = 'a' | 'b' | 'c'
-const customers = (): SceneEntity => ({ kind: 'users', x: -12, y: 0, count: 7, label: 'customers', sub: '11k req/s' })
+const customers = (): SceneEntity => ({ kind: 'users', x: -14, y: 2, count: 7, label: 'customers', sub: '11k req/s' })
 const pod = (y: number, n: number, version: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'service', x: -5, y, label: `order-svc ${n}`, sub: version, go: 'database/sql', load: 0.4, ...extra,
 })
 const pods = (versions: [string, string, string] = ['v1', 'v1', 'v1'], ex: Partial<Record<PodId, Partial<SceneEntity>>> = {}) => ({
-  a: pod(-5, 1, versions[0], ex.a),
+  a: pod(-7, 1, versions[0], ex.a),
   b: pod(0, 2, versions[1], ex.b),
-  c: pod(5, 3, versions[2], ex.c),
+  c: pod(7, 3, versions[2], ex.c),
 })
 const db = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'db', x: 4, y: 0, label: 'orders db', sub: 'PostgreSQL, 400M rows', load: 0.45, tags, ...extra,
 })
 const replica = (lag: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'replica', x: 11, y: -4, label: 'read replica', sub: `lag ${lag}`, ...extra,
+  kind: 'replica', x: 15, y: -5, label: 'read replica', sub: `lag ${lag}`, ...extra,
 })
 const migrate = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'ci', x: 4, y: -8, label: 'migrate step', sub: 'runs before deploy', ...extra,
@@ -115,7 +115,7 @@ export const story: Story = {
           }),
           db: db([{ text: '1,900 queries queued', tone: 'red', icon: 'hourglass' }], { state: 'slow', load: 0.2 }),
           replica: replica('0.2 s'),
-          eng: { kind: 'user', x: 4, y: -8, label: 'engineer', sub: 'ALTER TABLE, by hand', tags: [{ text: 'waits: ACCESS EXCLUSIVE', tone: 'amber', icon: 'lock' }] },
+          eng: { kind: 'user', x: 5, y: -11, label: 'engineer', sub: 'ALTER TABLE, by hand', tags: [{ text: 'waits: ACCESS EXCLUSIVE', tone: 'amber', icon: 'lock' }] },
           olap: { kind: 'job', x: 11, y: 5, label: 'analytics query', sub: 'running 20 min', state: 'slow', tags: [{ text: 'holds ACCESS SHARE', icon: 'lock' }] },
         },
         links: { ...coreLinks({ ad: { fail: 0.6 }, bd: { fail: 0.6 }, cd: { fail: 0.6 } }), md: { from: 'eng', to: 'db' }, od: { from: 'olap', to: 'db' } },
@@ -248,7 +248,7 @@ export const story: Story = {
           ...pods(['v2', 'v2', 'v2']),
           db: db([{ text: '40% backfilled', tone: 'blue', icon: 'refresh' }], { load: 0.55 }),
           replica: replica('0.9 s', { tags: [{ text: 'pause if > 2 s', tone: 'amber', icon: 'timer' }] }),
-          bf: { kind: 'job', x: 11, y: -11, label: 'backfill job', sub: 'Go, 5,000 rows/batch', go: 'context.Context', state: 'new' },
+          bf: { kind: 'job', x: 9, y: -12, label: 'backfill job', sub: 'Go, 5,000 rows/batch', go: 'context.Context', state: 'new' },
         },
         links: { ...coreLinks(), bfd: { from: 'bf', to: 'db' }, bfr: { from: 'bf', to: 'replica', style: 'dashed', label: 'lag?' } },
         flows: [...traffic(3), { route: ['bfd'], kind: 'heavy', rate: 0.8, back: true }, { route: ['bfr'], kind: 'req', rate: 0.4, back: true }],

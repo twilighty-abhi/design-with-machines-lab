@@ -1,22 +1,25 @@
 import type { SceneEntity, SceneFlow, SceneLink, Story } from '../../types/story.ts'
 
+// Positions are in screen units (sx right, sy down); `at` turns them into board x/y.
+const at = (sx: number, sy: number) => ({ x: (sx - sy) / 2, y: (sx + sy) / 2 })
+
 // --- scene helpers (local to this story) -----------------------------------
 const E: Record<string, SceneEntity> = {
-  users: { kind: 'users', x: 0, y: -10, count: 8, label: 'Shoppers' },
-  lb: { kind: 'lb', x: 0, y: -5, label: 'Load balancer' },
-  checkout: { kind: 'server', x: 0, y: 0, label: 'checkout', sub: 'Go API · v2.13', go: 'http.Server', load: 0.45 },
-  db: { kind: 'db', x: 5, y: 6, label: 'orders db', load: 0.4 },
-  recs: { kind: 'service', x: 8, y: 1, label: 'recs-svc', sub: 'recommendations' },
-  ci: { kind: 'ci', x: 6, y: -6, label: 'Deploy pipeline' },
-  monitor: { kind: 'monitor', x: -7, y: -3, label: 'Alerting', sub: 'metrics + rules' },
-  tickets: { kind: 'queue', x: -13, y: -7, label: 'Ticket queue', count: 2, capacity: 6 },
-  oncall: { kind: 'user', x: -12, y: 2, label: 'On-call engineer' },
-  ops: { kind: 'user', x: -6, y: 6, label: 'Ops lead', sub: 'hands on keyboard' },
-  comms: { kind: 'user', x: -14, y: 8, label: 'Comms lead', sub: 'status + support' },
-  status: { kind: 'browser', x: -19, y: 3, label: 'Status page' },
-  timeline: { kind: 'log', x: -17, y: -2, label: 'Incident timeline' },
-  next: { kind: 'user', x: -1, y: 11, label: 'Next on-call', sub: 'takes over at 02:00' },
-  review: { kind: 'log', x: -17, y: -2, label: 'Postmortem doc' },
+  users: { kind: 'users', ...at(6, -32), count: 8, label: 'Shoppers' },
+  lb: { kind: 'lb', ...at(6, -17), label: 'Load balancer' },
+  checkout: { kind: 'server', ...at(6, 0), label: 'checkout', sub: 'Go API · v2.13', go: 'http.Server', load: 0.45 },
+  db: { kind: 'db', ...at(20, 8), label: 'orders db', load: 0.4 },
+  recs: { kind: 'service', ...at(20, -8), label: 'recs-svc', sub: 'recommendations' },
+  ci: { kind: 'ci', ...at(20, -24), label: 'Deploy pipeline' },
+  monitor: { kind: 'monitor', ...at(-8, -8), label: 'Alerting', sub: 'metrics + rules' },
+  tickets: { kind: 'queue', ...at(-22, -16), label: 'Ticket queue', count: 2, capacity: 6 },
+  oncall: { kind: 'user', ...at(-10, 12), label: 'On-call engineer' },
+  ops: { kind: 'user', ...at(4, 22), label: 'Ops lead', sub: 'hands on keyboard' },
+  comms: { kind: 'user', ...at(-20, 26), label: 'Comms lead', sub: 'status + support' },
+  status: { kind: 'browser', ...at(-32, 22), label: 'Status page' },
+  timeline: { kind: 'log', ...at(-26, 6), label: 'Incident timeline' },
+  next: { kind: 'user', ...at(16, 24), label: 'Next on-call', sub: 'takes over at 02:00' },
+  review: { kind: 'log', ...at(-26, 6), label: 'Postmortem doc' },
 }
 const ents = (ids: string[], over: Record<string, Partial<SceneEntity>> = {}) =>
   Object.fromEntries(ids.map((id) => [id, { ...E[id], ...over[id] }]))

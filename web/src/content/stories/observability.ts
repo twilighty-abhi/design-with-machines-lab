@@ -8,11 +8,11 @@ const svc = (x: number, y: number, label: string, sub: string, extra: Partial<Sc
 })
 const system = (o: { gw?: Tags; orders?: Tags; rest?: Tags; dispatch?: Tags; db?: Partial<SceneEntity>; dispatchState?: SceneEntity['state']; mon?: Partial<SceneEntity> | null } = {}): Scene['entities'] => {
   const e: Scene['entities'] = {
-    shoppers: { kind: 'users', x: 0, y: -12, count: 8, label: 'Hungry customers' },
+    shoppers: { kind: 'users', x: -1, y: -12, count: 8, label: 'Hungry customers' },
     gw: { kind: 'gateway', x: 0, y: -6, label: 'API gateway', tags: o.gw },
-    orders: svc(0, 0, 'orders', 'Go service', { go: 'http.Server', tags: o.orders }),
-    rest: svc(-7, 0, 'restaurants', 'menus, opening hours', { tags: o.rest }),
-    dispatch: svc(7, 0, 'dispatch', 'finds a courier', { tags: o.dispatch, state: o.dispatchState }),
+    orders: svc(2, -2, 'orders', 'Go service', { go: 'http.Server', tags: o.orders }),
+    rest: svc(-9, 0, 'restaurants', 'menus, opening hours', { tags: o.rest }),
+    dispatch: svc(11, -4, 'dispatch', 'finds a courier', { tags: o.dispatch, state: o.dispatchState }),
     db: { kind: 'db', x: 7, y: 6, label: 'couriers db', sub: 'Postgres', load: 0.5, ...o.db },
   }
   if (o.mon !== null) e.mon = { kind: 'monitor', x: -7, y: 6, label: 'Telemetry', sub: 'metrics, logs, traces', ...o.mon }

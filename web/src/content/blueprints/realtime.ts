@@ -11,27 +11,27 @@ const ent = (kind: EntityKind, sx: number, sy: number, label: string, sub?: stri
 
 // --- the parts, in the places they keep across stages -------------------------------
 // Left: attachments, then the two people. Middle: connections and logic. Right: storage.
-const media = (x: Extra = {}) => ent('storage', -36, -6, 'Attachments', 'object storage', x)
-const cdn = (x: Extra = {}) => ent('cdn', -36, 6, 'CDN', 'photos, voice notes', x)
-const ana = (x: Extra = {}) => ent('phone', -24, -8, "Ana's phone", 'sends', x)
-const ben = (x: Extra = {}) => ent('phone', -24, 8, "Ben's phone", 'receives', x)
+const media = (x: Extra = {}) => ent('storage', -35, -14, 'Attachments', 'object storage', x)
+const cdn = (x: Extra = {}) => ent('cdn', -35, 14, 'CDN', 'photos, voice notes', x)
+const ana = (x: Extra = {}) => ent('phone', -24, -14, "Ana's phone", 'sends', x)
+const ben = (x: Extra = {}) => ent('phone', -24, 14, "Ben's phone", 'receives', x)
 const gw1 = (sx: number, sy: number, x: Extra = {}) => ent('server', sx, sy, 'Gateway 1', 'holds WebSockets', { go: 'http.Server', ...x })
-const gw2 = (x: Extra = {}) => ent('server', -12, 8, 'Gateway 2', 'holds WebSockets', { go: 'http.Server', ...x })
-const chat = (x: Extra = {}) => ent('service', 0, 0, 'Chat service', 'stateless Go', { go: 'chat.Service', ...x })
-const registry = (x: Extra = {}) => ent('kv', 8, -12, 'Who is where', 'user → gateway', x)
-const presence = (x: Extra = {}) => ent('kv', -4, -16, 'Presence', 'online, typing', x)
-const bus = (x: Extra = {}) => ent('topic', 2, 10, 'Gateway topics', 'one per gateway', x)
+const gw2 = (x: Extra = {}) => ent('server', -12, 14, 'Gateway 2', 'holds WebSockets', { go: 'http.Server', ...x })
+const chat = (x: Extra = {}) => ent('service', 1, 0, 'Chat service', 'stateless Go', { go: 'chat.Service', ...x })
+const registry = (x: Extra = {}) => ent('kv', 10, -26, 'Who is where', 'user → gateway', x)
+const presence = (x: Extra = {}) => ent('kv', -4, -30, 'Presence', 'online, typing', x)
+const bus = (x: Extra = {}) => ent('topic', 1, 18, 'Gateway topics', 'one per gateway', x)
 const db = (sx: number, sy: number, x: Extra = {}) => ent('db', sx, sy, 'Messages', 'by conversation, seq', x)
-const db2 = (x: Extra = {}) => ent('shard', 16, 2, 'Messages shard 2', 'conversations B', x)
-const db3 = (x: Extra = {}) => ent('shard', 18, 10, 'Messages shard 3', 'conversations C', x)
-const push = (x: Extra = {}) => ent('worker', 6, 19, 'Push sender', 'for offline devices', { go: 'push.Run', ...x })
-const apns = (x: Extra = {}) => ent('service', -10, 21, 'APNs / FCM', "Apple's + Google's", x)
-const region2 = (x: Extra = {}) => ent('region', 44, 3, 'Second region', undefined, { w: 26, h: 15, ...x })
-const relay = (x: Extra = {}) => ent('stream', 26, -10, 'Region relay', 'messages between regions', x)
-const chat3 = (x: Extra = {}) => ent('service', 34, 2, 'Chat service', 'region 2', x)
-const gw3 = (x: Extra = {}) => ent('server', 44, -4, 'Gateways', 'region 2', x)
-const cara = (x: Extra = {}) => ent('phone', 54, -4, "Cara's phone", 'same group, far away', x)
-const db4 = (x: Extra = {}) => ent('shard', 36, 12, 'Messages shards', 'region 2 chats', x)
+const db2 = (x: Extra = {}) => ent('shard', 21, 1, 'Messages shard 2', 'conversations B', x)
+const db3 = (x: Extra = {}) => ent('shard', 20, 14, 'Messages shard 3', 'conversations C', x)
+const push = (x: Extra = {}) => ent('worker', 12, 30, 'Push sender', 'for offline devices', { go: 'push.Run', ...x })
+const apns = (x: Extra = {}) => ent('service', -18, 30, 'APNs / FCM', "Apple's + Google's", x)
+const region2 = (x: Extra = {}) => ent('region', 38, 0, 'Second region', undefined, { w: 20, h: 14, ...x })
+const relay = (x: Extra = {}) => ent('stream', 29, -24, 'Region relay', 'messages between regions', x)
+const chat3 = (x: Extra = {}) => ent('service', 33, 0, 'Chat service', 'region 2', x)
+const gw3 = (x: Extra = {}) => ent('server', 42, -12, 'Gateways', 'region 2', x)
+const cara = (x: Extra = {}) => ent('phone', 51, -2, "Cara's phone", 'same group, far away', x)
+const db4 = (x: Extra = {}) => ent('shard', 38, 14, 'Messages shards', 'region 2 chats', x)
 
 // --- every wire used in any stage --------------------------------------------------
 const L: Record<string, SceneLink> = {
@@ -47,15 +47,15 @@ const L: Record<string, SceneLink> = {
   cb: { from: 'chat', to: 'bus' },
   bg: { from: 'bus', to: 'gw2' },
   g2b: { from: 'gw2', to: 'ben', label: 'WebSocket' },
-  cp: { from: 'chat', to: 'push', style: 'dashed' },
+  cp: { from: 'chat', to: 'push', style: 'dashed', via: [[0.5, 21]] },
   am: { from: 'ana', to: 'media', label: 'upload' },
   bc: { from: 'ben', to: 'cdn' },
   cm: { from: 'cdn', to: 'media' },
   g1p: { from: 'gw1', to: 'presence', style: 'beat' },
-  g2p: { from: 'gw2', to: 'presence', style: 'beat' },
+  g2p: { from: 'gw2', to: 'presence', style: 'beat', via: [[-13, -6], [13, -6]] },
   cd2: { from: 'chat', to: 'db2' },
   cd3: { from: 'chat', to: 'db3' },
-  cx: { from: 'chat', to: 'relay', style: 'dashed' },
+  cx: { from: 'chat', to: 'relay', style: 'dashed', via: [[0.5, -3], [26.5, -3]] },
   xc: { from: 'relay', to: 'chat3', style: 'dashed' },
   c3g: { from: 'chat3', to: 'gw3' },
   g3c: { from: 'gw3', to: 'cara', label: 'WebSocket' },
@@ -100,7 +100,7 @@ const s2: Scene = {
   entities: {
     ana: ana(),
     ben: ben(),
-    gw1: gw1(-12, -8, { load: 0.4 }),
+    gw1: gw1(-12, -14, { load: 0.4 }),
     gw2: gw2({ state: 'new', load: 0.4 }),
     chat: chat({ state: 'new', load: 0.35 }),
     registry: registry({ state: 'new' }),
@@ -125,7 +125,7 @@ const s3: Scene = {
     cdn: cdn({ state: 'new', load: 0.3 }),
     ana: ana({ tags: [{ text: 'group of 40', tone: 'blue', icon: 'users' }] }),
     ben: ben(),
-    gw1: gw1(-12, -8, { load: 0.5 }),
+    gw1: gw1(-12, -14, { load: 0.5 }),
     gw2: gw2({ load: 0.5 }),
     chat: chat({ load: 0.45, tags: [{ text: 'store once, fan out', tone: 'blue', icon: 'split' }] }),
     registry: registry(),
@@ -154,13 +154,13 @@ const s4: Scene = {
     cdn: cdn({ load: 0.4 }),
     ana: ana(),
     ben: ben(),
-    gw1: gw1(-12, -8, { sub: '~100k sockets each', load: 0.55 }),
+    gw1: gw1(-12, -14, { sub: '~100k sockets each', load: 0.55 }),
     gw2: gw2({ sub: '~100k sockets each', load: 0.55 }),
     chat: chat({ load: 0.5, tags: [{ text: 'hash(chat id) → shard', tone: 'blue', icon: 'hash' }] }),
     registry: registry(),
     presence: presence(),
     bus: bus({ sub: 'partitioned by chat id', load: 0.5 }),
-    db: db(14, -6, { kind: 'shard', label: 'Messages shard 1', sub: 'conversations A', load: 0.45 }),
+    db: db(20, -14, { kind: 'shard', label: 'Messages shard 1', sub: 'conversations A', load: 0.45 }),
     db2: db2({ state: 'new', load: 0.45 }),
     db3: db3({ state: 'new', load: 0.45 }),
     push: push({ load: 0.45 }),
@@ -185,13 +185,13 @@ const s5: Scene = {
     cdn: cdn({ load: 0.4 }),
     ana: ana(),
     ben: ben(),
-    gw1: gw1(-12, -8, { sub: '~100k sockets each', load: 0.55 }),
+    gw1: gw1(-12, -14, { sub: '~100k sockets each', load: 0.55 }),
     gw2: gw2({ sub: '~100k sockets each', load: 0.55 }),
     chat: chat({ load: 0.5 }),
     registry: registry({ sub: 'per region' }),
     presence: presence({ sub: 'per region' }),
     bus: bus({ sub: 'partitioned by chat id', load: 0.5 }),
-    db: db(14, -6, { kind: 'shard', label: 'Messages shard 1', sub: 'conversations A', load: 0.45 }),
+    db: db(20, -14, { kind: 'shard', label: 'Messages shard 1', sub: 'conversations A', load: 0.45 }),
     db2: db2({ load: 0.45 }),
     db3: db3({ load: 0.45 }),
     relay: relay({ state: 'new', load: 0.35 }),

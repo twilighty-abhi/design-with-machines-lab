@@ -3,7 +3,7 @@
  * look and behave the same: a framed panel, a fidelity badge, and stepper
  * controls (play / pause / back / next / reset / speed) with keyboard support.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 
 /** exact: shows real Go behavior/values. model: a simplified conceptual model. */
 export type Fidelity = 'exact' | 'model'
@@ -59,24 +59,43 @@ export function VizFrame({
   )
 }
 
-/** True when the OS or the in-app setting asks for reduced motion. */
-export function useReducedMotion(): boolean {
-  const get = () =>
-    (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) ||
+// One shared subscription for the whole app: every animated element asks this, and a page can
+// hold hundreds of them (a MutationObserver + media listener each used to add up).
+const reducedListeners = new Set<() => void>()
+let reducedCleanup: (() => void) | null = null
+function readReduced(): boolean {
+  return (
+    (typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) ||
     (typeof document !== 'undefined' && document.documentElement.classList.contains('reduce-motion'))
-  const [reduced, setReduced] = useState(get)
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const on = () => setReduced(get())
-    mq.addEventListener('change', on)
+  )
+}
+let reducedNow = readReduced()
+function subscribeReduced(fn: () => void) {
+  reducedListeners.add(fn)
+  if (!reducedCleanup && typeof window !== 'undefined') {
+    const on = () => {
+      const v = readReduced()
+      if (v === reducedNow) return
+      reducedNow = v
+      reducedListeners.forEach((l) => l())
+    }
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    mq?.addEventListener('change', on)
     const obs = new MutationObserver(on)
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-    return () => {
-      mq.removeEventListener('change', on)
-      obs.disconnect()
-    }
-  }, [])
-  return reduced
+    reducedNow = readReduced()
+    reducedCleanup = () => { mq?.removeEventListener('change', on); obs.disconnect() }
+  }
+  return () => {
+    reducedListeners.delete(fn)
+    if (!reducedListeners.size && reducedCleanup) { reducedCleanup(); reducedCleanup = null }
+  }
+}
+const getReduced = () => (reducedCleanup ? reducedNow : readReduced())
+
+/** True when the OS or the in-app setting asks for reduced motion. */
+export function useReducedMotion(): boolean {
+  return useSyncExternalStore(subscribeReduced, getReduced, () => true)
 }
 
 /**
@@ -95,14 +114,30 @@ export function useStepper(count: number, baseMs = 1200) {
     setPlaying(false)
     setIndex(0)
   }, [])
+  /** Play / pause. Play at the last step starts over from the first (instead of doing nothing). */
+  const toggle = useCallback(() => {
+    if (playing) { setPlaying(false); return }
+    if (index >= count - 1) setIndex(0)
+    setPlaying(true)
+  }, [playing, index, count])
 
+  // Ticks keep a steady cadence: each is due one period after the previous one was due, not one
+  // period after the last render finished (that drifted by the render time every step, so motion
+  // timed to one period, e.g. a message gliding for exactly one tick, stopped short and stuttered).
+  const due = useRef({ at: 0, index: -1 })
   useEffect(() => {
-    if (!playing) return
+    if (!playing) { due.current = { at: 0, index: -1 }; return }
     if (index >= count - 1) {
       setPlaying(false)
       return
     }
-    timer.current = window.setTimeout(next, baseMs / speed)
+    const period = baseMs / speed
+    const now = performance.now()
+    const d = due.current
+    // Same step re-scheduled (speed or count changed): keep its slot. Next step: one period on,
+    // unless we fell more than a period behind (tab was hidden), then restart the cadence from now.
+    if (d.index !== index) due.current = { index, at: d.at && d.at > now - period ? d.at + period : now + period }
+    timer.current = window.setTimeout(next, Math.max(0, due.current.at - now))
     return () => window.clearTimeout(timer.current)
   }, [playing, index, count, next, baseMs, speed])
 
@@ -110,20 +145,24 @@ export function useStepper(count: number, baseMs = 1200) {
     if (index > count - 1) setIndex(Math.max(0, count - 1))
   }, [count, index])
 
-  return { index, setIndex, playing, setPlaying, speed, setSpeed, next, prev, reset, count }
+  return { index, setIndex, playing, setPlaying, speed, setSpeed, next, prev, reset, toggle, count }
 }
 
 export type Stepper = ReturnType<typeof useStepper>
 
+/**
+ * A disabled control stays focusable (aria-disabled, click ignored): a native `disabled` button
+ * drops keyboard focus to <body> the moment it disables, e.g. pressing Next onto the last step.
+ */
 function Btn({ onClick, label, children, disabled }: { onClick: () => void; label: string; children: ReactNode; disabled?: boolean }) {
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={disabled ? undefined : onClick}
       aria-label={label}
       title={label}
-      disabled={disabled}
-      className="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-line bg-surface px-2 text-sm text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-40"
+      aria-disabled={disabled || undefined}
+      className="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-line bg-surface px-2 text-sm text-ink-2 hover:bg-surface-2 hover:text-ink aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-surface aria-disabled:hover:text-ink-2"
     >
       {children}
     </button>
@@ -132,24 +171,28 @@ function Btn({ onClick, label, children, disabled }: { onClick: () => void; labe
 
 /**
  * Standard controls. Keyboard: when the controls (or the frame) have focus,
- * ← / → step, Space toggles play, Home resets.
+ * ← / → step, Space toggles play, Home resets. (Not while the speed menu has focus:
+ * there the arrow keys pick a speed.)
  */
 export function StepControls({ s, label }: { s: Stepper; label?: string }) {
   const onKey = (e: React.KeyboardEvent) => {
+    if ((e.target as HTMLElement).tagName === 'SELECT') return
     if (e.key === 'ArrowRight') { e.preventDefault(); s.next() }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); s.prev() }
-    else if (e.key === ' ') { e.preventDefault(); s.setPlaying(!s.playing) }
+    else if (e.key === ' ') { e.preventDefault(); s.toggle() }
     else if (e.key === 'Home') { e.preventDefault(); s.reset() }
   }
+  const digits = String(Math.max(1, s.count)).length
   return (
     <div role="group" aria-label={label ?? 'Step controls'} onKeyDown={onKey} className="flex flex-wrap items-center gap-1.5">
       <Btn onClick={s.reset} label="Reset">⟲</Btn>
       <Btn onClick={s.prev} label="Previous step" disabled={s.index === 0}>◀</Btn>
-      <Btn onClick={() => s.setPlaying(!s.playing)} label={s.playing ? 'Pause' : 'Play'}>
+      <Btn onClick={s.toggle} label={s.playing ? 'Pause' : s.count > 1 && s.index >= s.count - 1 ? 'Play from the start' : 'Play'}>
         {s.playing ? '❚❚' : '▶'}
       </Btn>
       <Btn onClick={s.next} label="Next step" disabled={s.index >= s.count - 1}>▶|</Btn>
-      <span className="ml-1 font-mono text-xs text-ink-3" aria-live="polite">
+      {/* Fixed width (tabular digits) so "step 9/12" → "step 10/12" does not shift the controls. */}
+      <span className="ml-1 inline-block whitespace-nowrap font-mono text-xs tabular-nums text-ink-3" style={{ minWidth: `${5 + digits * 2 + 1}ch` }} aria-live="polite">
         step {s.count ? s.index + 1 : 0}/{s.count}
       </span>
       {s.count > 1 && (

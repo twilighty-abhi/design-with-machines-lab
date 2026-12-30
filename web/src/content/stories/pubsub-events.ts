@@ -1,25 +1,28 @@
 import type { Scene, SceneEntity, SceneFlow, SceneLink, Story } from '../../types/story.ts'
 
 // --- scene helpers (local to this story) -----------------------------------
-const fans = (): SceneEntity => ({ kind: 'users', x: -11, y: 0, count: 7, label: 'Fans', sub: 'buying tickets' })
+// Laid out in screen space: sx grows to the right of the screen, sy grows down it.
+const at = (sx: number, sy: number) => ({ x: (sx - sy) / 2, y: (sx + sy) / 2 })
+const SUB_SX = 16
+const fans = (): SceneEntity => ({ kind: 'users', ...at(-20, 0), count: 7, label: 'Fans', sub: 'buying tickets' })
 const booking = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: -6, y: 0, label: 'booking', sub: 'Go service', go: 'http.Server', load: 0.35, ...extra,
+  kind: 'service', ...at(-8, 0), label: 'booking', sub: 'Go service', go: 'http.Server', load: 0.35, ...extra,
 })
 const bookingsDb = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: -6, y: 6, label: 'bookings db', ...extra,
+  kind: 'db', ...at(-8, 18), label: 'bookings db', ...extra,
 })
 const topic = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'topic', x: 0, y: 0, label: 'TicketBooked', sub: 'topic', ...extra,
+  kind: 'topic', ...at(4, 0), label: 'TicketBooked', sub: 'topic', ...extra,
 })
-const sub = (y: number, label: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: 6, y, label, load: 0.3, ...extra,
+const sub = (sy: number, label: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
+  kind: 'service', ...at(SUB_SX, sy), label, load: 0.3, ...extra,
 })
 type Subs = Partial<Record<'email' | 'loyalty' | 'analytics' | 'seats', Partial<SceneEntity>>>
 const subscribers = (o: Subs = {}) => ({
-  email: sub(-6, 'email', o.email),
-  loyalty: sub(-2, 'loyalty points', o.loyalty),
-  analytics: sub(2, 'analytics', o.analytics),
-  seats: sub(6, 'seat map', o.seats),
+  email: sub(-21, 'email', o.email),
+  loyalty: sub(-7, 'loyalty points', o.loyalty),
+  analytics: sub(7, 'analytics', o.analytics),
+  seats: sub(21, 'seat map', o.seats),
 })
 const SUBS = ['email', 'loyalty', 'analytics', 'seats'] as const
 
@@ -49,7 +52,7 @@ const withOutbox = (o: Subs = {}, topicExtra: Partial<SceneEntity> = {}, subFlow
     fans: fans(),
     booking: booking(),
     db: bookingsDb({ label: 'bookings + outbox', tags: [{ text: 'one transaction', tone: 'green', icon: 'lock' }] }),
-    relay: { kind: 'worker', x: 0, y: 6, label: 'outbox relay', sub: 'Go goroutine', go: 'time.Ticker' },
+    relay: { kind: 'worker', ...at(4, 18), label: 'outbox relay', sub: 'Go goroutine', go: 'time.Ticker' },
     topic: topic(topicExtra),
     ...subscribers(o),
   },
@@ -185,10 +188,10 @@ export const story: Story = {
       scene: {
         entities: {
           ...published().entities,
-          email: sub(-6, 'email #1', { tags: [{ text: 'group: email', icon: 'users' }] }),
-          email2: { kind: 'service', x: 11, y: -6, label: 'email #2', load: 0.3, state: 'new', tags: [{ text: 'group: email', icon: 'users' }] },
+          email: sub(-21, 'email #1', { tags: [{ text: 'group: email', icon: 'users' }] }),
+          email2: { kind: 'service', ...at(SUB_SX + 12, -21), label: 'email #2', load: 0.3, state: 'new', tags: [{ text: 'group: email', icon: 'users' }] },
         },
-        links: { ...topicLinks(), 't-email2': { from: 'topic', to: 'email2', style: 'dashed', via: [[0, -9], [11, -9]] } },
+        links: { ...topicLinks(), 't-email2': { from: 'topic', to: 'email2', style: 'dashed', via: [[24.5, 1]] } },
         flows: [
           { route: ['ub'], rate: 1.2, back: true, speed: 1.5 },
           { route: ['bd'], rate: 1.2, kind: 'write' },
@@ -238,12 +241,12 @@ func (b *Bus) Publish(topic string, e Event) {
           fans: fans(),
           booking: booking({ tags: [{ text: 'key = show id', icon: 'key' }] }),
           db: bookingsDb(),
-          p0: topic({ y: -4, label: 'partition 0', sub: 'shows 12, 40…' }),
+          p0: topic({ ...at(4, -15), label: 'partition 0', sub: 'shows 12, 40…' }),
           topic: topic({ label: 'partition 1', sub: 'show 81: held → released', tags: [{ text: 'in order', tone: 'green', icon: 'check' }] }),
-          p2: topic({ y: 4, label: 'partition 2', sub: 'shows 7, 66…' }),
-          seats0: sub(-4, 'seat map #1'),
+          p2: topic({ ...at(4, 15), label: 'partition 2', sub: 'shows 7, 66…' }),
+          seats0: sub(-14, 'seat map #1'),
           seats: sub(0, 'seat map #2'),
-          seats2: sub(4, 'seat map #3'),
+          seats2: sub(14, 'seat map #3'),
         },
         links: {
           ub: { from: 'fans', to: 'booking' },
@@ -290,9 +293,9 @@ var p = partitionFor("show-81", 12)`,
       scene: {
         entities: {
           ...published({ analytics: { state: 'down', load: 0, tags: [{ text: '4,200 waiting', tone: 'amber', icon: 'list' }] } }).entities,
-          recs: { kind: 'service', x: 6, y: 10, label: 'recommendations', load: 0.2, state: 'new', tags: [{ text: 'new subscriber', tone: 'green', icon: 'zap' }] },
+          recs: { kind: 'service', ...at(4, 18), label: 'recommendations', load: 0.2, state: 'new', tags: [{ text: 'new subscriber', tone: 'green', icon: 'zap' }] },
         },
-        links: { ...topicLinks({ 't-analytics': { style: 'off' } }), 't-recs': { from: 'topic', to: 'recs', style: 'dashed', via: [[0, 10]] } },
+        links: { ...topicLinks({ 't-analytics': { style: 'off' } }), 't-recs': { from: 'topic', to: 'recs', style: 'dashed' } },
         flows: [
           { route: ['ub'], rate: 1.2, back: true, speed: 1.5 },
           { route: ['bd'], rate: 1.2, kind: 'write' },

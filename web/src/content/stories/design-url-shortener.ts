@@ -3,21 +3,21 @@ import type { SceneEntity, SceneLink, Story } from '../../types/story.ts'
 // --- scene helpers (local to this story) -----------------------------------
 // Every entity the design ever uses, at a fixed place, so ids animate between steps.
 const base: Record<string, SceneEntity> = {
-  readers: { kind: 'users', x: -11, y: -3, count: 8, label: 'readers', sub: 'click short links' },
-  creator: { kind: 'user', x: -11, y: 4, label: 'creators', sub: 'make short links' },
+  readers: { kind: 'users', x: -13, y: 0, count: 8, label: 'readers', sub: 'click short links' },
+  creator: { kind: 'user', x: -11, y: 5, label: 'creators', sub: 'make short links' },
   bot: { kind: 'user', x: -11, y: 9, label: 'scraper' },
   dest: { kind: 'server', x: -6, y: -7, label: 'target site', sub: 'the long URL' },
   lb: { kind: 'lb', x: -6, y: 0, label: 'Load balancer' },
-  api: { kind: 'server', x: 0, y: 0, label: 'link-svc', sub: 'Go, stateless', go: 'http.Server', load: 0.4 },
+  api: { kind: 'server', x: -1, y: 1, label: 'link-svc', sub: 'Go, stateless', go: 'http.Server', load: 0.4 },
   idgen: { kind: 'kv', x: 0, y: -6, label: 'id ranges', sub: 'hands out blocks' },
-  cache: { kind: 'cache', x: 5, y: -5, label: 'redirect cache', sub: 'code → URL' },
+  cache: { kind: 'cache', x: 6, y: -7, label: 'redirect cache', sub: 'code → URL' },
   db: { kind: 'db', x: 6, y: 0, label: 'links', sub: 'code → URL, owner', load: 0.5 },
   sh1: { kind: 'shard', x: 10, y: -4, label: 'links shard 1', load: 0.2 },
   sh2: { kind: 'shard', x: 10, y: 0, label: 'links shard 2', load: 0.2 },
   sh3: { kind: 'shard', x: 10, y: 4, label: 'links shard 3', load: 0.2 },
   stream: { kind: 'stream', x: 0, y: 6, label: 'click events' },
   agg: { kind: 'worker', x: 5, y: 9, label: 'click counter', sub: 'per-minute totals', load: 0.3 },
-  checker: { kind: 'worker', x: -5, y: 6, label: 'link checker', sub: 'known-bad domains' },
+  checker: { kind: 'worker', x: -5, y: 9, label: 'link checker', sub: 'known-bad domains' },
 }
 
 const allLinks: Record<string, SceneLink> = {

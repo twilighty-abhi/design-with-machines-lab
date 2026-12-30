@@ -1,21 +1,21 @@
 import type { Scene, SceneEntity, SceneFlow, SceneLink, Story } from '../../types/story.ts'
 
 // --- scene helpers (local to this story) -----------------------------------
-const sellers = (count = 6): SceneEntity => ({ kind: 'users', x: -10, y: -1, count, label: 'Sellers', sub: 'uploading photos' })
+const sellers = (count = 6): SceneEntity => ({ kind: 'users', x: -15, y: -1, count, label: 'Sellers', sub: 'uploading photos' })
 const api = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: -5, y: -1, label: 'listings API', sub: 'Go', go: 'http.Server', load, ...extra,
+  kind: 'server', x: -9, y: -1, label: 'listings API', sub: 'Go', go: 'http.Server', load, ...extra,
 })
 const queue = (count: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'queue', x: 0, y: -1, label: 'resize jobs', sub: 'durable queue', count, capacity: 12, ...extra,
 })
 const worker = (y: number, name: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'worker', x: 5, y, label: name, sub: 'Go consumer', go: 'for job := range', load: 0.7, ...extra,
+  kind: 'worker', x: 10, y, label: name, sub: 'Go consumer', go: 'for job := range', load: 0.7, ...extra,
 })
 const storage = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'storage', x: 10, y: -1, label: 'photo storage', sub: '6 sizes per photo', ...extra,
+  kind: 'storage', x: 17, y: -1, label: 'photo storage', sub: '6 sizes per photo', ...extra,
 })
 const dlq = (count: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'queue', x: 0, y: 7, label: 'dead letters', sub: 'DLQ', count, capacity: 6, ...extra,
+  kind: 'queue', x: 0, y: 13, label: 'dead letters', sub: 'DLQ', count, capacity: 6, ...extra,
 })
 
 const front = (): Record<string, SceneLink> => ({
@@ -42,9 +42,9 @@ const three = (q: number, extra: Record<string, Partial<SceneEntity>> = {}): Sce
     sellers: sellers(),
     api: api(0.2),
     q: queue(q),
-    w1: worker(-5, 'worker 2', extra.w1),
+    w1: worker(-8, 'worker 2', extra.w1),
     w2: worker(-1, 'worker 1', extra.w2),
-    w3: worker(3, 'worker 3', extra.w3),
+    w3: worker(6, 'worker 3', extra.w3),
     storage: storage(),
   },
   links: { ...front(), ...workerLinks(['w1', 'w2', 'w3']) },
@@ -288,12 +288,12 @@ func consume(ctx context.Context, in <-chan Delivery) {
         entities: {
           sellers: sellers(),
           api: api(0.2, { tags: [{ text: 'key = listing id', icon: 'key' }] }),
-          p0: queue(3, { y: -5, label: 'partition 0', sub: 'listings …0, …3' }),
-          q: queue(4, { label: 'partition 1', sub: 'lamp: 40 → 35', tags: [{ text: 'in order', tone: 'green', icon: 'check' }] }),
-          p2: queue(2, { y: 3, label: 'partition 2', sub: 'listings …2, …5' }),
-          w1: worker(-5, 'worker 2'),
+          p0: queue(3, { x: 2, y: -9, capacity: 5, label: 'partition 0', sub: 'listings …0, …3' }),
+          q: queue(4, { capacity: 5, label: 'partition 1', sub: 'lamp: 40 → 35', tags: [{ text: 'in order', tone: 'green', icon: 'check' }] }),
+          p2: queue(2, { y: 6, capacity: 5, label: 'partition 2', sub: 'listings …2, …5' }),
+          w1: worker(-8, 'worker 2'),
           w2: worker(-1, 'worker 1'),
-          w3: worker(3, 'worker 3'),
+          w3: worker(6, 'worker 3'),
           dlq: dlq(1),
         },
         links: {
@@ -335,9 +335,9 @@ func consume(ctx context.Context, in <-chan Delivery) {
           sellers: sellers(12),
           api: api(0.5, { tags: [{ text: '503 · Retry-After 30', tone: 'amber', icon: 'ban' }] }),
           q: queue(12, { state: 'hot', tags: [{ text: '+20 / s', tone: 'red', icon: 'trend' }] }),
-          w1: worker(-5, 'worker 2', { load: 1 }),
+          w1: worker(-8, 'worker 2', { load: 1 }),
           w2: worker(-1, 'worker 1', { load: 1 }),
-          w3: worker(3, 'worker 3', { load: 1 }),
+          w3: worker(6, 'worker 3', { load: 1 }),
           dlq: dlq(1),
         },
         links: { ...front(), ...workerLinks(['w1', 'w2', 'w3']), ua: { from: 'sellers', to: 'api', fail: 0.2 } },
@@ -384,8 +384,8 @@ func consume(ctx context.Context, in <-chan Delivery) {
         entities: {
           ...three(3).entities,
           q: queue(3, { tags: [{ text: 'oldest 12 s', tone: 'green', icon: 'clock' }] }),
-          w1: worker(-5, 'worker 2', { tags: [{ text: 'SIGTERM · draining', tone: 'amber', icon: 'undo' }], load: 0.3 }),
-          mon: { kind: 'monitor', x: -5, y: 6, label: 'metrics + alerts', sub: 'age, depth, DLQ', state: 'new' },
+          w1: worker(-8, 'worker 2', { tags: [{ text: 'SIGTERM · draining', tone: 'amber', icon: 'undo' }], load: 0.3 }),
+          mon: { kind: 'monitor', x: -5, y: 8, label: 'metrics + alerts', sub: 'age, depth, DLQ', state: 'new' },
         },
         links: {
           ...front(),

@@ -13,9 +13,14 @@ export const chapterMeta: Record<StoryChapter, { label: string; color: string }>
   recap: { label: 'Recap', color: 'var(--ink-2)' },
 }
 
+/** Widgets that use arrow keys, Home/End or Space themselves; the page keys stay out of their way. */
+const OWN_KEYS = '[role="tablist"],[role="radiogroup"],[role="listbox"],[role="menu"],[role="menubar"],[role="slider"],[role="spinbutton"],[role="grid"],[role="tree"],[role="textbox"],[role="combobox"],[data-own-keys]'
+
 /**
  * Page keys for a story: ←/→ and k/j step, Space pauses packets, Home/End jump.
- * Ignored while typing, with modifiers, or when a dialog is open (same guard as Layout).
+ * Ignored while typing (inputs, editors, IME composition), with modifiers, inside widgets that
+ * use those keys themselves, or when a dialog is open (same guard as Layout). Handled keys are
+ * marked with preventDefault, so Layout's global shortcuts never see them a second time.
  */
 export function useStoryKeys(h: { prev: () => void; next: () => void; first: () => void; last: () => void; togglePause: () => void }, enabled = true) {
   const ref = useRef(h)
@@ -23,10 +28,10 @@ export function useStoryKeys(h: { prev: () => void; next: () => void; first: () 
   useEffect(() => {
     if (!enabled) return
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return
-      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return
-      if (document.querySelector('[role="dialog"]')) return
+      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || e.isComposing) return
+      const t = e.target instanceof HTMLElement ? e.target : document.body
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable || t.closest(OWN_KEYS)) return
+      if (document.querySelector('[role="dialog"],[aria-modal="true"]')) return
       const k = ref.current
       switch (e.key) {
         case 'ArrowRight': case 'j': e.preventDefault(); k.next(); break
@@ -34,8 +39,9 @@ export function useStoryKeys(h: { prev: () => void; next: () => void; first: () 
         case 'Home': e.preventDefault(); k.first(); break
         case 'End': e.preventDefault(); k.last(); break
         case ' ':
-          // a focused button or link keeps Space for itself
-          if (/^(BUTTON|A|SUMMARY)$/.test(t.tagName)) return
+          // a focused control keeps Space for itself (buttons press, links and summaries open)
+          if (/^(BUTTON|A|SUMMARY)$/.test(t.tagName) || t.closest('button,a,summary,[role="button"]')) return
+          if (e.repeat) { e.preventDefault(); return }
           e.preventDefault(); k.togglePause(); break
       }
     }

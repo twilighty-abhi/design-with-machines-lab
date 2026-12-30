@@ -4,26 +4,26 @@ import type { EntityKind, SceneEntity } from '../../types/story.ts'
 // Board positions, one per part, so parts keep their place (and glide) between stages.
 // Shoppers enter top-left; data sits bottom-right; the payment provider stays outside, far right.
 const P = {
-  users: [0, -12],
-  room: [6, -10],
-  cdn: [-9, -7],
-  lb: [0, -6],
+  users: [0, -16],
+  room: [11, -13],
+  cdn: [-11, -7],
+  lb: [1, -6],
   pay: [16, -6],
   shop: [-4, 0],
-  shop2: [4, 0],
-  catalog: [-4, 0],
+  shop2: [2, 0],
+  catalog: [-5, 1],
   checkout: [6, 1],
-  cache: [-11, 1],
+  cache: [-10, 0],
   queue: [10, -1],
   workers: [15, 3],
-  db: [0, 7],
+  db: [0, 9],
   photos: [-14, 6],
-  search: [-9, 13],
+  search: [-10, 13],
   replica: [6, 12],
   cdb: [-5, 8],
   stock: [12, 4],
-  events: [9, 15],
-  shard2: [10, 9],
+  events: [7, 20],
+  shard2: [8, 13],
 } satisfies Record<string, [number, number]>
 
 const at = (id: keyof typeof P, kind: EntityKind, label: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
@@ -189,7 +189,7 @@ export const blueprint: Blueprint = {
           box: { kind: 'zone', x: -3.5, y: 3.5, w: 12, h: 13, label: 'one server' },
           shop: at('shop', 'server', 'Shop server', { sub: 'Go: pages + cart', go: 'http.Server', load: 0.2 }),
           db: at('db', 'db', 'Postgres', { sub: 'orders, products', load: 0.15 }),
-          photos: { ...at('photos', 'storage', 'Photos on disk'), x: -8, y: 6 },
+          photos: { ...at('photos', 'storage', 'Photos on disk'), x: -9, y: 7 },
           pay: at('pay', 'service', 'Payment provider', { sub: 'hosted card page', tags: [{ text: 'no cards here', icon: 'lock', tone: 'green' }] }),
         },
         links: {
@@ -509,7 +509,7 @@ func (s *Stock) Reserve(ctx context.Context, orderID int64, sku string, n int) e
       values: { users: ['5M (sale day)', 'none'], peak: ['~50k req/s at the edge', 'warn'], data: ['2 TB', 'none'], servers: ['15 → 60 for the sale', 'warn'], bill: ['~$40k (sale month)', 'none'] },
       scene: {
         entities: {
-          users: { ...at('users', 'users', 'Shoppers', { count: 12, sub: 'sale starts now' }), y: -14 },
+          users: at('users', 'users', 'Shoppers', { count: 12, sub: 'sale starts now' }),
           room: at('room', 'gateway', 'Waiting room', { sub: 'admit N per second', state: 'new', tags: [{ text: 'queue: 40k', icon: 'hourglass', tone: 'amber' }] }),
           cdn: at('cdn', 'cdn', 'CDN', { sub: 'photos + pages', tags: [{ text: 'hit 97%', icon: 'zap', tone: 'green' }] }),
           lb: at('lb', 'lb', 'Load balancer', { tags: [{ text: 'route by path', icon: 'split', tone: 'blue' }] }),

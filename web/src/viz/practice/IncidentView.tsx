@@ -2,7 +2,7 @@
  * Incident: read the brief, think it through, pick a fix and watch what it does. The first
  * pick is scored; the learner can then try the other options and compare.
  */
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { Incident } from '../../types/practice.ts'
 import { useProgress } from '../../store/progress.ts'
 import { Markdown, Inline } from '../../components/Markdown.tsx'
@@ -41,12 +41,14 @@ export function IncidentView({ item, reduced }: { item: Incident; reduced: boole
   const values = out ? out.values : item.start.values
   const foundBest = tried.some((i) => item.options[i].verdict === 'best')
   const v = out ? verdictMeta[out.verdict] : null
+  const reserve = useMemo(() => [item.start.values, ...item.options.map((o) => o.values)], [item])
 
   return (
     <PracticeStage
       item={item}
       gauges={item.gauges}
       values={values}
+      reserve={reserve}
       scene={scene}
       reduced={reduced}
       label={out ? `After: ${out.text}` : 'The situation'}
@@ -90,7 +92,7 @@ export function IncidentView({ item, reduced }: { item: Incident; reduced: boole
                 )}
               >
                 <span aria-hidden className={cx('mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-xs font-semibold tabular-nums', on ? 'border-accent bg-accent text-on-accent' : 'border-line bg-surface-2 text-ink-2')}>{i + 1}</span>
-                <span className="min-w-0 flex-1 text-ink"><Inline text={o.text} /></span>
+                <span className="min-w-0 flex-1 break-words text-ink"><Inline text={o.text} /></span>
                 {was && (
                   <span className={cx('ml-1 inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[0.6875rem] font-semibold', vm.chip)}>
                     <Icon name={vm.icon} size={11} className="[stroke-width:2.8]" />{vm.label}
@@ -102,7 +104,7 @@ export function IncidentView({ item, reduced }: { item: Incident; reduced: boole
         </div>
         <p className="mt-2 hidden text-xs text-ink-3 sm:block">Keys: <Kbd>1</Kbd>–<Kbd>{item.options.length}</Kbd> pick an option</p>
 
-        <div ref={outcomeRef} id="pr-outcome" className="scroll-mt-24">
+        <div ref={outcomeRef} id="pr-outcome" className="scroll-mt-4">
           {out && v && (
             <div key={shown} className={cx('pr-enter mt-5 rounded-xl border p-4', v.box)} role="status">
               <p className={cx('flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.06em]', v.text)}>

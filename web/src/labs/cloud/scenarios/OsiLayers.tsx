@@ -119,7 +119,7 @@ $ ip neigh         # ARP cache: IP -> MAC on this link`
                   <div
                     key={h}
                     role="listitem"
-                    className="flex min-w-14 flex-col justify-center border-r border-line px-1.5 py-1 text-[11px] transition-all duration-300 last:border-r-0"
+                    className="flex min-w-14 flex-col justify-center border-r border-line px-1.5 py-1 text-[11px] transition-[flex-grow] duration-300 last:border-r-0"
                     style={{ flexGrow: Math.max(HDR_INFO[h].size, 8), background: `color-mix(in oklab, ${kindColor[hdrKind[h]]} 18%, transparent)`, borderLeft: `3px solid ${kindColor[hdrKind[h]]}` }}
                   >
                     <span className="font-semibold text-ink"><span aria-hidden>{kindGlyph[hdrKind[h]]} </span>{HDR_INFO[h].label}</span>

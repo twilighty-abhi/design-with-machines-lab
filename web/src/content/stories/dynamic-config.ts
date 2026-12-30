@@ -6,7 +6,7 @@ import type { SceneEntity, SceneFlow, SceneIcon, SceneLink, SceneTag, Story, Ton
 // through a load balancer on the right.
 type S = 's1' | 's2' | 's3' | 's4'
 const SL: S[] = ['s1', 's2', 's3', 's4']
-const Y: Record<S, number> = { s1: -9, s2: -4, s3: 1, s4: 6 }
+const Y: Record<S, number> = { s1: -10.5, s2: -3.5, s3: 3.5, s4: 10.5 }
 const SUB: Record<S, string> = { s1: 'host 1 · canary', s2: 'zone A · 5%', s3: 'region EU · 30%', s4: 'all other regions' }
 const t = (text: string, tone: Tone = 'gray', icon?: SceneIcon): SceneTag => ({ text, tone, icon })
 
@@ -15,28 +15,28 @@ const fleet = (o: FleetOpts = {}, base: Partial<SceneEntity> = {}): Record<strin
   Object.fromEntries(
     SL.map((s) => [
       s,
-      { kind: 'server', x: 6, y: Y[s], label: 'Checkout API', sub: SUB[s], go: 'http.Server', load: 0.4, tags: [t('cfg v41')], ...base, ...o[s] } as SceneEntity,
+      { kind: 'server', x: 6, y: Y[s], label: 'Checkout API', sub: SUB[s], load: 0.4, tags: [t('cfg v41')], ...base, ...o[s] } as SceneEntity,
     ]),
   )
 const edge = (): Record<string, SceneEntity> => ({
-  users: { kind: 'users', x: 19, y: -1.5, count: 8, label: 'Shoppers' },
-  lb: { kind: 'lb', x: 13, y: -1.5, label: 'Load balancer' },
+  users: { kind: 'users', x: 24, y: 0, count: 8, label: 'Shoppers' },
+  lb: { kind: 'lb', x: 18, y: 0, label: 'Load balancer' },
 })
 const pipeline = (label: string, sub: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'ci', x: -12, y: -6, label, sub, ...extra,
+  kind: 'ci', x: -6, y: -9, label, sub, ...extra,
 })
 const cfgSvc = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'kv', x: -4, y: -6, label: 'Config service', sub: 'stores + pushes versions', ...extra,
+  kind: 'kv', x: -6, y: 0, label: 'Config service', sub: 'stores + pushes versions', ...extra,
 })
 const monitor = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'monitor', x: -12, y: 4, label: 'Health + versions', sub: 'per host', ...extra,
+  kind: 'monitor', x: -8, y: 14, label: 'Health + versions', sub: 'per host', ...extra,
 })
 const kill = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'kv', x: -4, y: 11, label: 'Kill switches', sub: 'tiny separate store', ...extra,
+  kind: 'kv', x: 1, y: 22, label: 'Kill switches', sub: 'tiny separate store', ...extra,
 })
-const oncall = (): SceneEntity => ({ kind: 'user', x: -12, y: 11, label: 'On-call', sub: '03:07' })
+const oncall = (): SceneEntity => ({ kind: 'user', x: -9, y: 16, label: 'On-call', sub: '03:07' })
 const recs = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: 14, y: 9, label: 'Recs service', sub: '"you may also like"', go: 'http.Server', ...extra,
+  kind: 'service', x: 18, y: 15, label: 'Recs service', sub: '"you may also like"', go: 'http.Server', ...extra,
 })
 
 type PerS = Partial<Record<S, Partial<SceneLink>>>
@@ -49,7 +49,10 @@ const shoppers = (rate = 3, kind?: 'fail'): SceneFlow =>
   kind ? { route: ['ul', ids('l')], pick: 'weights', weights: [1, 2, 3, 4], rate, kind } : { route: ['ul', ids('l')], pick: 'weights', weights: [1, 2, 3, 4], rate, back: true }
 const push = (extra: PerS = {}, base: Partial<SceneLink> = {}): Record<string, SceneLink> => ({ rc: { from: 'ci', to: 'cfg' }, ...each('c', 'cfg', extra, base) })
 const pushTo = (only: S[] = SL, rate = 1, kind: 'write' | 'retry' = 'write'): SceneFlow => ({ route: [ids('c', only)], pick: 'rr', kind, rate })
-const health = (): Record<string, SceneLink> => each('m', 'mon', {}, { style: 'beat' })
+const health = (): Record<string, SceneLink> => Object.fromEntries(SL.map((s) => [`m${s}`, { from: 'mon', to: s, style: 'beat', via: [[-2, 14], [-2, Y[s]]] }]))
+// kill switches sit below the fleet: their wires climb a trunk left of the fleet, then turn in
+const killLinks = (): Record<string, SceneLink> => Object.fromEntries(SL.map((s) => [`k${s}`, { from: 'ks', to: s, style: 'dashed', via: [[1, Y[s]]] }]))
+const recsLinks = (style?: 'off'): Record<string, SceneLink> => Object.fromEntries(SL.map((s) => [`r${s}`, { from: s, to: 'recs', via: [[13, Y[s]]], ...(style ? { style } : {}) }]))
 const pings: SceneFlow = { route: [ids('m')], pick: 'rr', kind: 'ping', bounce: true, rate: 1.2 }
 
 export const story: Story = {
@@ -104,7 +107,7 @@ export const story: Story = {
           ...fleet({}, { tags: [t('timeout 2s · env', 'amber', 'clock')] }),
           ci: pipeline('Build + deploy', 'CI pipeline', { tags: [t('redeploy · 45 min', 'amber', 'hourglass')] }),
         },
-        links: { ...traffic(), ...each('d', 'ci', {}, { style: 'dashed' }) },
+        links: { ...traffic(), ...Object.fromEntries(SL.map((s) => [`d${s}`, { from: 'ci', to: s, style: 'dashed' as const, via: [[-6, Y[s]]] as [number, number][] }])) },
         flows: [shoppers(3), { route: [ids('d')], pick: 'rr', kind: 'slow', rate: 0.5, speed: 0.4 }],
       },
     },
@@ -121,7 +124,7 @@ export const story: Story = {
       scene: {
         entities: {
           ...edge(),
-          ...fleet({}, { tags: [t('cfg v41 · timeout 5s', 'green', 'check')] }),
+          ...fleet({}, { tags: [t('v41 · timeout 5s', 'green', 'check')] }),
           ci: pipeline('Config editor', 'web form, no review'),
           cfg: cfgSvc({ state: 'new' }),
         },
@@ -172,7 +175,7 @@ func apply(next *Config) { current.Store(next) }`,
       scene: {
         entities: {
           ...edge(),
-          ...fleet({}, { state: 'down', load: 0, tags: [t('v42 · panic', 'red', 'alert'), t('crash loop', 'red', 'refresh')] }),
+          ...fleet({}, { state: 'down', load: 0, tags: [t('v42 · crash loop', 'red', 'alert')] }),
           ci: pipeline('Config editor', 'web form, no review', { tags: [t('saved v42', 'gray')] }),
           cfg: cfgSvc({ tags: [t('v42 → everyone', 'red', 'globe')] }),
         },
@@ -216,7 +219,7 @@ func apply(next *Config) { current.Store(next) }`,
       scene: {
         entities: {
           ...edge(),
-          ...fleet({}, { tags: [t('rejected v42', 'amber', 'ban'), t('serving v41', 'green', 'check')] }),
+          ...fleet({}, { tags: [t('v42 rejected · v41', 'amber', 'ban')] }),
           ci: pipeline('config repo + CI', 'reviewed, validated'),
           cfg: cfgSvc({ tags: [t('v42 (bad)', 'red', 'alert')] }),
         },
@@ -303,8 +306,8 @@ func onNewVersion(raw []byte) {
         entities: {
           ...edge(),
           ...fleet(
-            { s3: { state: 'new', tags: [t('restarted → LKG v42', 'blue', 'file')] } },
-            { tags: [t('serving v42', 'green', 'check'), t('LKG on disk', 'blue', 'file')] },
+            { s3: { state: 'new', tags: [t('restart → LKG v42', 'blue', 'file')] } },
+            { tags: [t('v42 · LKG on disk', 'green', 'file')] },
           ),
           ci: pipeline('config repo + CI', 'reviewed, validated'),
           cfg: cfgSvc({ state: 'down', tags: [t('unreachable', 'red', 'alert')] }),
@@ -350,7 +353,7 @@ func loadAtStartup(ctx context.Context, path string) (*Config, error) {
       scene: {
         entities: {
           ...edge(),
-          ...fleet({}, { tags: [t('cfg v42', 'gray'), t('recs: on', 'green', 'flag')] }),
+          ...fleet({}, { tags: [t('v42 · recs on', 'green', 'flag')] }),
           cfg: cfgSvc(),
           ks: kill({ state: 'new', tags: [t('recs.enabled', 'blue', 'flag')] }),
           op: oncall(),
@@ -360,8 +363,8 @@ func loadAtStartup(ctx context.Context, path string) (*Config, error) {
           ...traffic(),
           ...each('c', 'cfg'),
           oks: { from: 'op', to: 'ks' },
-          ...each('k', 'ks', {}, { style: 'dashed' }),
-          ...Object.fromEntries(SL.map((s) => [`r${s}`, { from: s, to: 'recs' }])),
+          ...killLinks(),
+          ...recsLinks(),
         },
         flows: [shoppers(3), { route: [ids('r')], pick: 'rr', rate: 1.2, back: true }, { route: [ids('k')], pick: 'rr', kind: 'ping', bounce: true, rate: 0.8 }],
       },
@@ -383,7 +386,7 @@ func loadAtStartup(ctx context.Context, path string) (*Config, error) {
       scene: {
         entities: {
           ...edge(),
-          ...fleet({}, { load: 0.55, tags: [t('cfg v42', 'gray'), t('recs: off', 'amber', 'ban')] }),
+          ...fleet({}, { load: 0.55, tags: [t('v42 · recs off', 'amber', 'ban')] }),
           cfg: cfgSvc(),
           ks: kill({ tags: [t('recs.enabled = false', 'amber', 'flag')] }),
           op: oncall(),
@@ -393,8 +396,8 @@ func loadAtStartup(ctx context.Context, path string) (*Config, error) {
           ...traffic(),
           ...each('c', 'cfg'),
           oks: { from: 'op', to: 'ks' },
-          ...each('k', 'ks', {}, { style: 'dashed' }),
-          ...Object.fromEntries(SL.map((s) => [`r${s}`, { from: s, to: 'recs', style: 'off' as const }])),
+          ...killLinks(),
+          ...recsLinks('off'),
         },
         flows: [shoppers(3), { route: ['oks', ids('k')], pick: 'rr', kind: 'msg', rate: 1 }],
       },
@@ -415,12 +418,12 @@ func loadAtStartup(ctx context.Context, path string) (*Config, error) {
           ...edge(),
           ...fleet({
             s1: { tags: [t('v43 → v42', 'blue', 'undo')] },
-            s2: { state: 'hot', load: 0.9, tags: [t('v43 · errors ↑', 'red', 'alert'), t('→ v42', 'blue', 'undo')] },
+            s2: { state: 'hot', load: 0.9, tags: [t('v43 errors ↑ → v42', 'red', 'alert')] },
             s3: { tags: [t('v42 · not reached', 'green', 'check')] },
             s4: { tags: [t('v42 · not reached', 'green', 'check')] },
           }),
           ci: pipeline('config repo + CI', 'reviewed, validated', { tags: [t('revert v43', 'blue', 'undo')] }),
-          cfg: cfgSvc({ tags: [t('halted · rolling back', 'amber', 'ban')] }),
+          cfg: cfgSvc({ tags: [t('halted · rollback', 'amber', 'ban')] }),
           mon: monitor({ tags: [t('2 versions live', 'amber', 'layers')] }),
         },
         links: { ...traffic({ s2: { fail: 0.25 } }), ...push(), ...health(), mh: { from: 'mon', to: 'cfg', label: 'halt' } },
@@ -441,10 +444,10 @@ func loadAtStartup(ctx context.Context, path string) (*Config, error) {
       scene: {
         entities: {
           ...edge(),
-          ...fleet({ s4: { tags: [t('v42 + hand edit', 'red', 'alert'), t('drift', 'amber', 'split')] } }, { tags: [t('cfg v42', 'green', 'check')] }),
+          ...fleet({ s4: { tags: [t('drift · hand edit', 'red', 'alert')] } }, { tags: [t('cfg v42', 'green', 'check')] }),
           ci: pipeline('config repo + CI', 'source of truth', { tags: [t('only writer', 'violet', 'lock')] }),
           cfg: cfgSvc(),
-          vault: { kind: 'vault', x: -12, y: 4, label: 'Secrets manager', sub: 'rotated, audited', state: 'new', tags: [t('not in config', 'blue', 'key')] },
+          vault: { kind: 'vault', x: -12, y: 12, label: 'Secrets manager', sub: 'rotated, audited', state: 'new', tags: [t('not in config', 'blue', 'key')] },
         },
         links: { ...traffic(), ...push(), vs: { from: 'vault', to: 's3', style: 'dashed', label: 'secrets path' } },
         flows: [shoppers(3), pushTo(SL, 0.8), { route: ['vs'], kind: 'req', rate: 0.4, back: true }],
@@ -462,13 +465,13 @@ func loadAtStartup(ctx context.Context, path string) (*Config, error) {
       scene: {
         entities: {
           ...edge(),
-          ...fleet({}, { tags: [t('cfg v42 ✓', 'green', 'check'), t('LKG on disk', 'blue', 'file')] }),
+          ...fleet({}, { tags: [t('v42 · LKG on disk', 'green', 'check')] }),
           ci: pipeline('config repo + CI', 'reviewed, validated', { tags: [t('review + schema', 'green', 'check')] }),
           cfg: cfgSvc({ tags: [t('staged pushes', 'violet', 'flag')] }),
           mon: monitor({ tags: [t('1 version live', 'green', 'layers')] }),
           ks: kill({ tags: [t('drilled monthly', 'green', 'flag')] }),
         },
-        links: { ...traffic(), ...push(), ...health(), ...each('k', 'ks', {}, { style: 'dashed' }) },
+        links: { ...traffic(), ...push(), ...health(), ...killLinks() },
         flows: [shoppers(3), pushTo(SL, 0.6), pings],
       },
     },

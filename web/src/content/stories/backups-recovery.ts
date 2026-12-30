@@ -8,17 +8,17 @@ const primary = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): Scene
   kind: 'db', x: -2, y: 0, label: 'invoices db', sub: 'PostgreSQL, 600 GB', load: 0.45, tags, ...extra,
 })
 const replica = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'replica', x: 5, y: -5, label: 'replica', sub: 'zone B, streaming', ...extra,
+  kind: 'replica', x: 8, y: -6, label: 'replica', sub: 'zone B, streaming', ...extra,
 })
 const bucket = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'storage', x: 5, y: 6, label: 'backup bucket', sub: 'same account', tags, ...extra,
+  kind: 'storage', x: 6, y: 6, label: 'backup bucket', sub: 'same account', tags, ...extra,
 })
 const wal = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'log', x: -2, y: 8, label: 'WAL archiver', sub: 'ships every segment', state: 'new', ...extra,
+  kind: 'log', x: -2, y: 9, label: 'WAL archiver', sub: 'ships every segment', state: 'new', ...extra,
 })
 const offsite = (tags: SceneTag[] = []): Record<string, SceneEntity> => ({
-  vaultArea: { kind: 'region', x: 14, y: 6, w: 7, h: 7, label: 'backup account' },
-  off: { kind: 'storage', x: 14, y: 6, label: 'offsite copy', sub: 'other region', tags },
+  vaultArea: { kind: 'region', x: 16, y: 8, w: 8, h: 7, label: 'backup account' },
+  off: { kind: 'storage', x: 17, y: 8, label: 'offsite copy', sub: 'other region', tags },
 })
 
 type Opts = {
@@ -213,7 +213,7 @@ func staleness(s BackupStatus, now time.Time, rpo time.Duration) []string {
         withWal: true,
         bucketSub: 'base backups + WAL',
         bucketTags: [{ text: 'WAL: 40 s ago', tone: 'green', icon: 'clock' }],
-        extra: { restore: { kind: 'db', x: 13, y: -3, label: 'restored copy', sub: 'target 14:01:59', state: 'new', tags: [{ text: 'replaying WAL', tone: 'blue', icon: 'replay' }] } },
+        extra: { restore: { kind: 'db', x: 15, y: -3, label: 'restored copy', sub: 'target 14:01:59', state: 'new', tags: [{ text: 'replaying WAL', tone: 'blue', icon: 'replay' }] } },
         links: { br: { from: 'bucket', to: 'restore', label: 'restore' } },
         flows: [{ route: ['br'], kind: 'heavy', rate: 0.8 }],
       }),
@@ -248,8 +248,8 @@ func staleness(s BackupStatus, now time.Time, rpo time.Duration) []string {
         bucketTags: protectedTags,
         offTags: [{ text: 'object lock 35 d', tone: 'green', icon: 'lock' }],
         dbTags: [{ text: 'encrypted by attacker', tone: 'red', icon: 'alert' }],
-        extra: { attacker: { kind: 'user', x: -9, y: 9, label: 'intruder', sub: 'stolen admin creds', state: 'hot', tags: [{ text: 'delete backups', tone: 'red', icon: 'bug' }] } },
-        links: { xb: { from: 'attacker', to: 'bucket', fail: 1 }, xd: { from: 'attacker', to: 'db', fail: 1 } },
+        extra: { attacker: { kind: 'user', x: -11, y: 10, label: 'intruder', sub: 'stolen admin creds', state: 'hot', tags: [{ text: 'delete backups', tone: 'red', icon: 'bug' }] } },
+        links: { xb: { from: 'attacker', to: 'bucket', via: [[-11, 13], [6, 13]], fail: 1 }, xd: { from: 'attacker', to: 'db', fail: 1 } },
         flows: [{ route: ['xb'], kind: 'fail', rate: 1 }, { route: ['xd'], kind: 'fail', rate: 0.6 }],
       }),
     },
@@ -269,7 +269,7 @@ func staleness(s BackupStatus, now time.Time, rpo time.Duration) []string {
         bucketSub: 'write-only from prod',
         bucketTags: protectedTags,
         offTags: [{ text: 'object lock 35 d', tone: 'green', icon: 'lock' }],
-        extra: { kms: { kind: 'vault', x: -9, y: 9, label: 'KMS', sub: 'backup keys', state: 'new', tags: [{ text: 'key copy offsite', icon: 'key' }] } },
+        extra: { kms: { kind: 'vault', x: -10, y: 10, label: 'KMS', sub: 'backup keys', state: 'new', tags: [{ text: 'key copy offsite', icon: 'key' }] } },
         links: { kw: { from: 'kms', to: 'wal', style: 'dashed' } },
         flows: [{ route: ['kw'], kind: 'req', rate: 0.4, back: true }],
       }),
@@ -317,8 +317,8 @@ func upload(ctx context.Context, u Uploader, key string, src io.Reader) (Manifes
         bucketTags: protectedTags,
         offTags: [{ text: 'object lock 35 d', tone: 'green', icon: 'lock' }],
         extra: {
-          drill: { kind: 'job', x: 13, y: -10, label: 'restore drill', sub: 'monthly, automated', go: 'time.Since', state: 'new', tags: [{ text: 'took 50 min', tone: 'green', icon: 'timer' }] },
-          restore: { kind: 'db', x: 13, y: -3, label: 'drill instance', sub: 'isolated, then deleted', tags: [{ text: 'checks pass', tone: 'green', icon: 'check' }] },
+          drill: { kind: 'job', x: 15, y: -10, label: 'restore drill', sub: 'monthly, automated', go: 'time.Since', state: 'new', tags: [{ text: 'took 50 min', tone: 'green', icon: 'timer' }] },
+          restore: { kind: 'db', x: 15, y: -3, label: 'drill instance', sub: 'isolated, then deleted', tags: [{ text: 'checks pass', tone: 'green', icon: 'check' }] },
         },
         links: { br: { from: 'bucket', to: 'restore', label: 'restore' }, dri: { from: 'drill', to: 'restore' } },
         flows: [{ route: ['br'], kind: 'heavy', rate: 0.8 }, { route: ['dri'], rate: 0.6, back: true }],
@@ -366,7 +366,7 @@ func upload(ctx context.Context, u Uploader, key string, src io.Reader) (Manifes
         offTags: [{ text: 'DB + PDFs + secrets', tone: 'green', icon: 'check' }],
         extra: {
           pdfs: { kind: 'storage', x: -9, y: -8, label: 'invoice PDFs', sub: 'versioned', state: 'new', tags: [{ text: 'versioning on', tone: 'green', icon: 'layers' }] },
-          secrets: { kind: 'vault', x: -9, y: 9, label: 'secrets manager', sub: 'backed up', state: 'new', tags: [{ text: 'snapshot daily', icon: 'key' }] },
+          secrets: { kind: 'vault', x: -10, y: 10, label: 'secrets manager', sub: 'backed up', state: 'new', tags: [{ text: 'snapshot daily', icon: 'key' }] },
         },
         links: { sp: { from: 'svc', to: 'pdfs' }, ss: { from: 'svc', to: 'secrets', style: 'dashed' } },
         flows: [{ route: ['sp'], kind: 'write', rate: 0.6 }, { route: ['ss'], kind: 'req', rate: 0.3, back: true }],

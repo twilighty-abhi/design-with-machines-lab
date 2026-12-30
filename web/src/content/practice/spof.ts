@@ -16,20 +16,21 @@ const ents = (down: Part | undefined, patch: Partial<Record<string, E>>): Record
     ...patch[id],
   })
   return {
-    users: e('users', { kind: 'users', x: -15, y: 0, count: 6, label: 'Nurses', sub: 'phones and ward PCs' }),
-    lb: e('lb', { kind: 'lb', x: -9, y: 0, label: 'Load balancer', sub: 'one VM' }),
-    a: e('a', { kind: 'server', x: -3, y: -6, label: 'App A', sub: 'Go app', go: 'http.Server', load: 0.35 }),
-    b: e('b', { kind: 'server', x: -3, y: 0, label: 'App B', sub: 'Go app', go: 'http.Server', load: 0.35 }),
-    c: e('c', { kind: 'server', x: -3, y: 6, label: 'App C', sub: 'Go app', go: 'http.Server', load: 0.35 }),
-    sess: e('sess', { kind: 'kv', x: 4, y: -6, label: 'Session store', sub: 'Redis, one node', load: 0.2 }),
-    cache: e('cache', { kind: 'cache', x: 4, y: 6, label: 'Page cache', sub: 'Redis, one node', load: 0.3 }),
-    db: e('db', { kind: 'db', x: 10, y: 0, label: 'Postgres', sub: 'primary, no replica', load: 0.3 }),
-    mon: e('mon', { kind: 'monitor', x: -9, y: 8, label: 'Metrics', sub: 'scrapes every 15 s' }),
+    users: e('users', { kind: 'users', x: -18, y: 2, count: 6, label: 'Nurses', sub: 'phones and ward PCs' }),
+    lb: e('lb', { kind: 'lb', x: -12, y: 2, label: 'Load balancer', sub: 'one VM' }),
+    a: e('a', { kind: 'server', x: -4, y: -7, label: 'App A', sub: 'Go app', go: 'http.Server', load: 0.35 }),
+    b: e('b', { kind: 'server', x: -4, y: 0, label: 'App B', sub: 'Go app', go: 'http.Server', load: 0.35 }),
+    c: e('c', { kind: 'server', x: -4, y: 7, label: 'App C', sub: 'Go app', go: 'http.Server', load: 0.35 }),
+    sess: e('sess', { kind: 'kv', x: 6, y: -10, label: 'Session store', sub: 'Redis, one node', load: 0.2 }),
+    cache: e('cache', { kind: 'cache', x: 6, y: 10, label: 'Page cache', sub: 'Redis, one node', load: 0.3 }),
+    db: e('db', { kind: 'db', x: 12, y: 0, label: 'Postgres', sub: 'primary, no replica', load: 0.3 }),
+    mon: e('mon', { kind: 'monitor', x: -16, y: 11, label: 'Metrics', sub: 'scrapes every 15 s' }),
   }
 }
 
 const servers = ['a', 'b', 'c'] as const
 const lbLink: Record<string, string> = { a: 'la', b: 'lb2', c: 'lc' }
+const laneX: Record<string, number> = { a: 2, b: 1, c: 3 }
 
 const links = (down: Part | undefined, fail: Partial<Record<string, number>> = {}): Record<string, SceneLink> => {
   const l: Record<string, SceneLink> = {
@@ -37,12 +38,16 @@ const links = (down: Part | undefined, fail: Partial<Record<string, number>> = {
     la: { from: 'lb', to: 'a' },
     lb2: { from: 'lb', to: 'b' },
     lc: { from: 'lb', to: 'c' },
-    mon: { from: 'mon', to: 'lb', style: 'dashed', label: 'scrape' },
+    mon: { from: 'mon', to: 'lb', style: 'dashed', label: 'scrape', via: [[-12, 11]] },
   }
   for (const s of servers) {
-    l[`${s}s`] = { from: s, to: 'sess' }
-    l[`${s}c`] = { from: s, to: 'cache' }
-    l[`${s}d`] = { from: s, to: 'db' }
+    // each server has its own vertical lane between the servers and the stores, so the
+    // nine wires never share a stretch or run behind another box
+    const sy = ents(undefined, {})[s].y
+    const lane = laneX[s]
+    l[`${s}s`] = { from: s, to: 'sess', via: [[lane, sy]] }
+    l[`${s}c`] = { from: s, to: 'cache', via: [[lane, sy]] }
+    l[`${s}d`] = { from: s, to: 'db', via: [[lane, sy]] }
   }
   for (const [id, link] of Object.entries(l)) {
     if (down && (link.from === down || link.to === down)) link.style = 'cut'

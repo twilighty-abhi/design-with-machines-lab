@@ -2,18 +2,18 @@ import type { Scene, SceneEntity, SceneLink, Story } from '../../types/story.ts'
 
 // --- scene helpers (local to this story) -----------------------------------
 // A parcel-tracking API: couriers' scanners and customers ask "where is my parcel?".
-const users = (): SceneEntity => ({ kind: 'users', x: 0, y: -11, count: 8, label: 'Customers + scanners' })
+const users = (): SceneEntity => ({ kind: 'users', x: -1, y: -15, count: 8, label: 'Customers + scanners' })
 const lb = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'lb', x: 0, y: -6, label: 'Load balancer', sub: 'one VM', ...extra,
+  kind: 'lb', x: 3, y: -10, label: 'Load balancer', sub: 'one VM', ...extra,
 })
 const api = (x: number, name: string, load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'server', x, y: 0, label: name, sub: 'tracking API', go: 'http.Server', load, ...extra,
 })
 const primary = (x: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x, y: 6, label: 'Postgres primary', sub: 'parcels, scans', ...extra,
+  kind: 'db', x, y: 7, label: 'Postgres primary', sub: 'parcels, scans', ...extra,
 })
 const standby = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'replica', x: 6, y: 6, label: 'Postgres standby', sub: 'streaming replica', state: 'off',
+  kind: 'replica', x: 7, y: 7, label: 'Postgres standby', sub: 'streaming replica', state: 'off',
   tags: [{ text: 'standby', tone: 'gray' }], ...extra,
 })
 const spof: SceneEntity['tags'] = [{ text: 'SPOF', tone: 'red', icon: 'alert' }]
@@ -247,7 +247,7 @@ export const story: Story = {
           users: users(),
           lb: lb({ sub: 'active-passive pair', state: 'down' }),
           ...pair({ a: { state: 'down', load: 0 }, b: { state: 'down', load: 0 }, db: { state: 'down' }, rep: { state: 'down', tags: [] } }),
-          dc: { kind: 'region', x: 0, y: -1, w: 20, h: 14, label: 'one data center', tags: [{ text: 'power lost', tone: 'red', icon: 'zap' }] },
+          dc: { kind: 'region', x: 0, y: -2, w: 20, h: 19, label: 'one data center', tags: [{ text: 'power lost', tone: 'red', icon: 'zap' }] },
         },
         links: pairLinks({ la: { style: 'off' }, lb2: { style: 'off' }, adb: { style: 'off' }, bdb: { style: 'off' }, rep: { style: 'off' } }),
         flows: [{ route: ['ul'], kind: 'fail', rate: 3 }],
@@ -356,15 +356,15 @@ export const story: Story = {
       scene: {
         entities: {
           users: users(),
-          dns: { kind: 'dns', x: 0, y: -6, label: 'Global DNS', sub: 'nearest healthy region', tags: [{ text: 'health-checked', icon: 'heart' }] },
+          dns: { kind: 'dns', x: 1, y: -6, label: 'Global DNS', sub: 'nearest healthy region', tags: [{ text: 'health-checked', icon: 'heart' }] },
           eu: { kind: 'region', x: -7, y: 4, w: 10, h: 14, label: 'region EU' },
           us: { kind: 'region', x: 7, y: 4, w: 10, h: 14, label: 'region US' },
-          lb: lb({ x: -7, y: -1, sub: 'EU' }),
-          a: api(-7, 'API (EU)', 0.4, { y: 4 }),
-          db: primary(-7, { y: 9 }),
-          usLb: { kind: 'lb', x: 7, y: -1, label: 'Load balancer', sub: 'US' },
-          usApi: { kind: 'server', x: 7, y: 4, label: 'API (US)', sub: 'tracking API', go: 'http.Server', load: 0.38 },
-          usDb: { kind: 'replica', x: 7, y: 9, label: 'Postgres replica', sub: 'async, ≈ 90 ms behind' },
+          lb: lb({ x: -9, y: 1, sub: 'EU' }),
+          a: api(-5, 'API (EU)', 0.4, { y: 4 }),
+          db: primary(-3, { y: 10 }),
+          usLb: { kind: 'lb', x: 5, y: 1, label: 'Load balancer', sub: 'US' },
+          usApi: { kind: 'server', x: 9, y: 4, label: 'API (US)', sub: 'tracking API', go: 'http.Server', load: 0.38 },
+          usDb: { kind: 'replica', x: 11, y: 10, label: 'Postgres replica', sub: 'async, ≈ 90 ms behind' },
         },
         links: {
           ud: { from: 'users', to: 'dns' },

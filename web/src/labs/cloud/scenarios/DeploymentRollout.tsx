@@ -271,7 +271,7 @@ function useCanary() {
           {[['stable v1', stable, 100 - share], ['canary v2', canary, share]].map(([label, n, pct]) => (
             <div key={label as string} className="grid grid-cols-[6.5rem_minmax(0,1fr)_3.5rem] items-center gap-2 text-xs">
               <span className="text-ink-2">{label} · {n} Pods</span>
-              <div className="h-4 rounded bg-surface-2"><div className="h-4 rounded transition-all duration-300" style={{ width: `${pct}%`, background: label === 'canary v2' ? 'var(--e-req)' : 'var(--e-gor)' }} /></div>
+              <div className="h-4 rounded bg-surface-2"><div className="h-4 rounded transition-[width] duration-300" style={{ width: `${pct}%`, background: label === 'canary v2' ? 'var(--e-req)' : 'var(--e-gor)' }} /></div>
               <span className="font-mono text-ink">{pct}%</span>
             </div>
           ))}

@@ -68,7 +68,7 @@ export function ScaleTrack({ stages, index, onPick }: { stages: { title: string;
             const past = i < index
             return (
               <span key={i} aria-hidden title={`${i + 1}. ${s.title} (${s.scale})`} className="absolute top-0 flex -translate-x-1/2 flex-col items-center gap-1 text-center" style={{ left: pct(i) + '%', width: `calc(${gap}% - 4px)`, minWidth: '1.5rem' }}>
-                <span className={cx('bp-stop mt-[0.45rem] block h-3.5 w-3.5 rounded-full border-2', on ? 'scale-[1.45] border-accent bg-accent shadow-[0_0_0_4px_var(--accent-soft)]' : past ? 'border-accent bg-accent' : 'border-ink-3/60 bg-surface')} />
+                <span className={cx('bp-stop mt-[0.45rem] block h-3.5 w-3.5 rounded-full border-2', on ? 'bp-stop-on scale-[1.45] border-accent bg-accent' : past ? 'border-accent bg-accent' : 'border-ink-3/60 bg-surface')} />
                 <span className={cx('mt-0.5 whitespace-nowrap font-mono text-[0.6875rem] leading-none tabular-nums sm:hidden', on ? 'font-bold text-ink' : 'text-ink-3')}>{i + 1}</span>
                 <span className={cx('hidden max-w-full truncate text-[0.6875rem] leading-tight sm:block', on ? 'font-semibold text-ink' : 'text-ink-3')}>{shortScale(s.scale)}</span>
               </span>

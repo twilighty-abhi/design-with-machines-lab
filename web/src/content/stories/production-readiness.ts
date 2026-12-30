@@ -5,24 +5,24 @@ type Part = 'users' | 'gw' | 'a' | 'b' | 'db' | 'tax' | 'q'
 type Extra = Partial<Record<Part, Partial<SceneEntity>>>
 
 const api = (y: number, n: number, load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: -1, y, label: `receipts-api ${n}`, sub: 'Go service', go: 'http.Server', load, ...extra,
+  kind: 'server', x: -1, y, label: `receipts-api ${n}`, sub: 'Go service', load, ...extra,
 })
 
 /** The service and its dependencies: the same seven boxes in every step. */
 const core = (load = 0.35, ex: Extra = {}): Record<string, SceneEntity> => ({
-  users: { kind: 'users', x: -13, y: 0, count: 6, label: 'customers', sub: 'web + mobile', ...ex.users },
-  gw: { kind: 'gateway', x: -7, y: 0, label: 'API gateway', sub: 'TLS, auth, limits', ...ex.gw },
+  users: { kind: 'users', x: -21.5, y: 5.5, count: 6, label: 'customers', sub: 'web + mobile', ...ex.users },
+  gw: { kind: 'gateway', x: -11.5, y: 5.5, label: 'API gateway', sub: 'TLS, auth, limits', ...ex.gw },
   a: api(-4, 1, load, ex.a),
-  b: api(4, 2, load, ex.b),
-  db: { kind: 'db', x: 6, y: -7, label: 'receipts db', sub: 'PostgreSQL', load: 0.3, ...ex.db },
-  tax: { kind: 'service', x: 7, y: 1, label: 'tax-rates', sub: 'another team', ...ex.tax },
-  q: { kind: 'queue', x: 6, y: 8, label: 'email jobs', sub: 'sent async', count: 2, capacity: 6, ...ex.q },
+  b: api(4, 2, load, { x: 0, ...ex.b }),
+  db: { kind: 'db', x: 10, y: -11, label: 'receipts db', sub: 'PostgreSQL', load: 0.3, ...ex.db },
+  tax: { kind: 'service', x: 12, y: -2, label: 'tax-rates', sub: 'another team', ...ex.tax },
+  q: { kind: 'queue', x: 5, y: 12, label: 'email jobs', sub: 'sent async', count: 2, capacity: 6, ...ex.q },
 })
 const mon = (tags: SceneTag[], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'monitor', x: -7, y: -8, label: 'Dashboards', sub: 'SLO · golden signals', tags, ...extra,
+  kind: 'monitor', x: -10, y: -7, label: 'Dashboards', sub: 'SLO · golden signals', tags, ...extra,
 })
 const oncall = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'user', x: -13, y: -8, label: 'on-call', sub: 'receipts team', ...extra,
+  kind: 'user', x: -12, y: -17, label: 'on-call', sub: 'receipts team', ...extra,
 })
 
 const coreLinks = (extra: Partial<Record<string, Partial<SceneLink>>> = {}): Record<string, SceneLink> => ({
@@ -30,9 +30,9 @@ const coreLinks = (extra: Partial<Record<string, Partial<SceneLink>>> = {}): Rec
   ga: { from: 'gw', to: 'a', ...extra.ga },
   gb: { from: 'gw', to: 'b', ...extra.gb },
   ad: { from: 'a', to: 'db', ...extra.ad },
-  bd: { from: 'b', to: 'db', ...extra.bd },
-  at: { from: 'a', to: 'tax', ...extra.at },
-  bt: { from: 'b', to: 'tax', ...extra.bt },
+  bd: { from: 'b', to: 'db', via: [[4, 4], [4, -11]], ...extra.bd },
+  at: { from: 'a', to: 'tax', via: [[3, -4], [3, -2]], ...extra.at },
+  bt: { from: 'b', to: 'tax', via: [[3, 4], [3, -2]], ...extra.bt },
   bq: { from: 'b', to: 'q', style: 'dashed', ...extra.bq },
 })
 const monLinks = (page = false): Record<string, SceneLink> => ({
@@ -334,9 +334,9 @@ func taxRate(ctx context.Context, region string) (float64, error) {
             users: { tags: [{ text: 'id walking: 404', tone: 'red', icon: 'ban' }] },
           }),
           mon: mon([{ text: 'no PII in logs', icon: 'eye' }]),
-          oncall: { kind: 'vault', x: -13, y: -8, label: 'secrets manager', sub: 'db password, rotated', state: 'new' },
+          oncall: { kind: 'vault', x: -12, y: -17, label: 'secrets manager', sub: 'db password, rotated', state: 'new' },
         },
-        links: { ...coreLinks(), am: { from: 'a', to: 'mon', style: 'dashed' }, va: { from: 'oncall', to: 'a', style: 'dashed', label: 'secret' } },
+        links: { ...coreLinks(), am: { from: 'a', to: 'mon', style: 'dashed' }, va: { from: 'oncall', to: 'a', style: 'dashed', label: 'secret', via: [[-12, -13], [-1, -13]] } },
         flows: [...traffic(), ...taxCalls(), emails, metricsFlow],
       },
     },
@@ -363,12 +363,12 @@ func taxRate(ctx context.Context, region string) (float64, error) {
             db: { tags: [{ text: 'old + new columns', icon: 'layers' }] },
           }),
           mon: mon([{ text: 'canary vs stable', icon: 'split' }]),
-          oncall: { kind: 'ci', x: -13, y: -8, label: 'deploy pipeline', sub: 'one-click rollback', tags: [{ text: 'rehearsed', tone: 'green', icon: 'undo' }] },
+          oncall: { kind: 'ci', x: -12, y: -17, label: 'deploy pipeline', sub: 'one-click rollback', tags: [{ text: 'rehearsed', tone: 'green', icon: 'undo' }] },
         },
         links: {
           ...coreLinks(),
           am: { from: 'a', to: 'mon', style: 'dashed' },
-          cg: { from: 'oncall', to: 'gw', style: 'dashed', label: 'deploy' },
+          cg: { from: 'oncall', to: 'gw', style: 'dashed', label: 'deploy', via: [[-12, -12], [-6, -12], [-6, 5.5]] },
         },
         flows: [
           { route: ['ug', ['ga', 'gb']], pick: 'weights', weights: [0.85, 0.15], rate: 2.4, back: true },
@@ -430,13 +430,13 @@ func taxRate(ctx context.Context, region string) (float64, error) {
             b: { state: 'hot' },
             db: { load: 0.95, state: 'hot', tags: [{ text: 'export scan', tone: 'red', icon: 'alert' }] },
           }),
-          q: { kind: 'job', x: 6, y: 8, label: 'finance export', sub: 'monthly batch', state: 'new', tags: [{ text: 'paused by on-call', tone: 'amber', icon: 'ban' }] },
+          q: { kind: 'job', x: 5, y: 12, label: 'finance export', sub: 'monthly batch', state: 'new', tags: [{ text: 'paused by on-call', tone: 'amber', icon: 'ban' }] },
           mon: mon([{ text: 'burn rate x30', tone: 'red', icon: 'alert' }, { text: 'runbook: heavy queries', icon: 'file' }]),
           oncall: oncall({ tags: [{ text: 'paged 00:09', tone: 'amber', icon: 'clock' }] }),
         },
         links: {
           ...coreLinks({ ad: { fail: 0.08 }, bd: { fail: 0.08 }, bq: { style: 'off' } }),
-          qd: { from: 'q', to: 'db', label: 'full scan' },
+          qd: { from: 'q', to: 'db', label: 'full scan', via: [[5, -11]] },
           ...monLinks(true),
         },
         flows: [

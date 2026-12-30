@@ -337,8 +337,9 @@ export function LineChart({
           </text>
         </g>
       ))}
-      {xs.map((x) => (
-        <text key={x} x={X(x)} y={H - 8} textAnchor="middle" fontSize="9" fill="var(--ink-3)">
+      {xs.map((x, i) => (
+        // The last label sits on the right edge: end-anchor it so it is not cut off by the viewBox.
+        <text key={x} x={X(x)} y={H - 8} textAnchor={i === xs.length - 1 ? 'end' : 'middle'} fontSize="9" fill="var(--ink-3)">
           {xFmt ? xFmt(x) : x}
         </text>
       ))}

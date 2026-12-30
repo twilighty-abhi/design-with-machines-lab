@@ -5,7 +5,7 @@ const app = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'server', x: 0, y: -8, label: 'shop-api', sub: 'Go service', go: '*sql.DB', load: 0.4, ...extra,
 })
 const primary = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: 0, y: -1, label: 'Primary', sub: 'orders · takes writes', load, ...extra,
+  kind: 'db', x: 2, y: -3, label: 'Primary', sub: 'orders · takes writes', load, ...extra,
 })
 const replica = (x: number, label: string, load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'replica', x, y: 5, label, sub: 'read-only copy', load, ...extra,

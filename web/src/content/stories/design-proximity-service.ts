@@ -3,19 +3,19 @@ import type { SceneEntity, SceneLink, Story } from '../../types/story.ts'
 // --- scene helpers (local to this story) -----------------------------------
 // Places (static, read-heavy) along the top; drivers (moving, write-heavy) along the bottom.
 const base: Record<string, SceneEntity> = {
-  diners: { kind: 'users', x: -14, y: -4, count: 8, label: 'people searching', sub: '"coffee near me"' },
-  lb: { kind: 'lb', x: -8, y: -4, label: 'Load balancer' },
-  search: { kind: 'service', x: -2, y: -4, label: 'search-svc', sub: 'Go, stateless', go: 'http.Server', load: 0.4 },
-  cache: { kind: 'cache', x: -2, y: -10, label: 'cell cache', sub: 'cell → place ids' },
-  geoidx: { kind: 'index', x: 4, y: -4, label: 'geo index', sub: 'in memory, replicated', load: 0.4 },
-  geo2: { kind: 'index', x: 8, y: 1, label: 'geo index: Asia', sub: 'cells of its region', load: 0.4 },
-  placesdb: { kind: 'db', x: 10, y: -4, label: 'places db', sub: 'source of truth', load: 0.3 },
-  builder: { kind: 'job', x: 10, y: -10, label: 'index builder', sub: 'rebuild + changes' },
-  owner: { kind: 'user', x: 16, y: -8, label: 'business owner', sub: 'edits hours, moves' },
-  drivers: { kind: 'phone', x: -14, y: 6, label: 'drivers', sub: 'GPS every 4 s' },
-  locsvc: { kind: 'service', x: -2, y: 6, label: 'location-svc', sub: 'Go, stateless', go: 'http.Server', load: 0.4 },
-  locstore: { kind: 'kv', x: 4, y: 6, label: 'driver cells', sub: 'in memory, TTL 30 s', load: 0.4 },
-  stream: { kind: 'stream', x: 10, y: 6, label: 'location history', sub: 'for trips + analytics' },
+  diners: { kind: 'users', x: -6, y: -12, count: 8, label: 'people searching', sub: '"coffee near me"' },
+  lb: { kind: 'lb', x: -2, y: -8, label: 'Load balancer' },
+  search: { kind: 'service', x: 2, y: -4, label: 'search-svc', sub: 'Go, stateless', go: 'http.Server', load: 0.4 },
+  cache: { kind: 'cache', x: 8, y: -11, label: 'cell cache', sub: 'cell → place ids' },
+  geoidx: { kind: 'index', x: 5.5, y: 1.5, label: 'geo index', sub: 'in memory, replicated', load: 0.4 },
+  geo2: { kind: 'index', x: 5.5, y: 8.5, label: 'geo index: Asia', sub: 'cells of its region', load: 0.4 },
+  placesdb: { kind: 'db', x: 11.5, y: 4.5, label: 'places db', sub: 'source of truth', load: 0.3 },
+  builder: { kind: 'job', x: 16.5, y: -4.5, label: 'index builder', sub: 'rebuild + changes' },
+  owner: { kind: 'user', x: 18, y: 2, label: 'business owner', sub: 'edits hours, moves' },
+  drivers: { kind: 'phone', x: -14.5, y: -2.5, label: 'drivers', sub: 'GPS every 4 s' },
+  locsvc: { kind: 'service', x: -9, y: 3, label: 'location-svc', sub: 'Go, stateless', go: 'http.Server', load: 0.4 },
+  locstore: { kind: 'kv', x: -4, y: 10, label: 'driver cells', sub: 'in memory, TTL 30 s', load: 0.4 },
+  stream: { kind: 'stream', x: 1, y: 15, label: 'location history', sub: 'for trips + analytics' },
 }
 
 const allLinks: Record<string, SceneLink> = {
@@ -24,14 +24,14 @@ const allLinks: Record<string, SceneLink> = {
   sc: { from: 'search', to: 'cache' },
   sg: { from: 'search', to: 'geoidx' },
   sg2: { from: 'search', to: 'geo2' },
-  sp: { from: 'search', to: 'placesdb', via: [[-2, -1], [10, -1]], label: 'details by id' },
+  sp: { from: 'search', to: 'placesdb', via: [[2, 6.5]], label: 'details by id' },
   pb: { from: 'placesdb', to: 'builder' },
   bg: { from: 'builder', to: 'geoidx', style: 'dashed', label: 'new index' },
   op: { from: 'owner', to: 'placesdb' },
   dv: { from: 'drivers', to: 'locsvc' },
   vl: { from: 'locsvc', to: 'locstore' },
   vs: { from: 'locstore', to: 'stream', style: 'dashed' },
-  sk: { from: 'search', to: 'locstore', via: [[1, -4], [1, 3], [4, 3]], label: 'drivers nearby' },
+  sk: { from: 'search', to: 'locstore', via: [[-4, -4]], label: 'drivers nearby' },
 }
 
 type Over = Partial<Record<string, Partial<SceneEntity>>>
@@ -322,7 +322,7 @@ func (s *Search) Nearby(ctx context.Context, lat, lng, km float64) ([]Place, err
           placesdb: { state: 'hot', load: 1, tags: [{ text: '250k writes/s', tone: 'red', icon: 'alert' }] },
           locsvc: { state: 'new' },
         }),
-        links: { ...links(['dl', 'ls', 'sg', 'sp', 'dv']), lp: { from: 'locsvc', to: 'placesdb', via: [[-2, 1], [10, 1]], fail: 0.4 } },
+        links: { ...links(['dl', 'ls', 'sg', 'sp', 'dv']), lp: { from: 'locsvc', to: 'placesdb', via: [[2, 6.5]], fail: 0.4 } },
         flows: [searchFlow(1.5), { route: ['dv', 'lp'], kind: 'msg', rate: 5 }],
       },
     },

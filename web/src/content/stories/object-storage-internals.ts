@@ -6,9 +6,9 @@ const NODES = {
   n1: { x: -6, y: 1, label: 'Node A1', rack: 'rack A' },
   n2: { x: 0, y: 1, label: 'Node B1', rack: 'rack B' },
   n3: { x: 6, y: 1, label: 'Node C1', rack: 'rack C' },
-  n4: { x: -6, y: 7, label: 'Node A2', rack: 'rack A' },
-  n5: { x: 0, y: 7, label: 'Node B2', rack: 'rack B' },
-  n6: { x: 6, y: 7, label: 'Node C2', rack: 'rack C' },
+  n4: { x: -6, y: 8, label: 'Node A2', rack: 'rack A' },
+  n5: { x: 0, y: 8, label: 'Node B2', rack: 'rack B' },
+  n6: { x: 6, y: 8, label: 'Node C2', rack: 'rack C' },
 } as const
 type NodeId = keyof typeof NODES
 const ALL: NodeId[] = ['n1', 'n2', 'n3', 'n4', 'n5', 'n6']
@@ -18,16 +18,27 @@ const node = (id: NodeId, load: number, extra: Partial<SceneEntity> = {}): Scene
 })
 const frag = (text: string, tone: SceneTag['tone'] = 'blue'): SceneTag => ({ text, tone, icon: 'box' })
 
-const app = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'service', x: 0, y: -11, label: 'Client apps', sub: 'PUT / GET over HTTP', ...extra })
-const gw = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'server', x: 0, y: -5, label: 'Front end', sub: 'Go blob API', go: 'http.Server', load: 0.4, ...extra })
-const meta = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'kv', x: -9, y: -5, label: 'Metadata service', sub: 'key → version, chunks', load: 0.3, ...extra })
+const app = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'service', x: 0, y: -15, label: 'Client apps', sub: 'PUT / GET over HTTP', ...extra })
+const gw = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'server', x: 0, y: -9, label: 'Front end', sub: 'Go blob API', go: 'http.Server', load: 0.4, ...extra })
+const meta = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'kv', x: -12, y: -4, label: 'Metadata service', sub: 'key → version, chunks', load: 0.3, ...extra })
+
+// Front end → node wires: row 1 drops from a lane at y = −2, row 2 runs down the gaps between columns.
+const GW_VIA: Record<NodeId, [number, number][] | undefined> = {
+  n1: [[-6, -2]], n2: undefined, n3: [[6, -2]],
+  n4: [[-3, -2], [-3, 8]], n5: [[3, -2], [3, 8]], n6: [[3, -2], [3, 8]],
+}
+// Repair wires: every node drops into the lane between the rows (y = 4) that leads to the worker.
+const REPAIR_VIA: Record<NodeId, [number, number][]> = {
+  n1: [[-6, 4], [16, 4]], n2: [[0, 4], [16, 4]], n3: [[6, 4], [16, 4]], n4: [[-6, 4], [16, 4]], n5: [[0, 4], [16, 4]], n6: [[6, 4], [16, 4]],
+}
+const WORKER = { x: 16, y: 2 }
 
 const links = (ids: NodeId[], extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => {
   const out: Record<string, SceneLink> = {
     ag: { from: 'app', to: 'gw', ...extra.ag },
     gm: { from: 'gw', to: 'meta', ...extra.gm },
   }
-  for (const id of ids) out[`g-${id}`] = { from: 'gw', to: id, ...extra[`g-${id}`] }
+  for (const id of ids) out[`g-${id}`] = { from: 'gw', to: id, via: GW_VIA[id], ...extra[`g-${id}`] }
   return out
 }
 
@@ -294,7 +305,7 @@ func binom(n, k int) float64 {
           app: app(),
           gw: gw(),
           meta: meta({ tags: [{ text: 'commit point', tone: 'green', icon: 'check' }, { text: 'v7 → chunk 9f', icon: 'key' }] }),
-          ...ecNodes(0.45, { n4: { tags: [ecTags.n4, { text: 'orphan: GC later', tone: 'gray', icon: 'refresh' }] } }),
+          ...ecNodes(0.45, { n4: { tags: [ecTags.n4, { text: 'orphan → GC', tone: 'gray', icon: 'refresh' }] } }),
         },
       }),
       go: {
@@ -360,17 +371,17 @@ func binom(n, k int) float64 {
           gw: gw(),
           meta: meta({ tags: [{ text: '1,840 stripes degraded', tone: 'amber', icon: 'alert' }] }),
           ...ecNodes(0.45, { n5: { state: 'down', load: 0, tags: [{ text: 'disk failed', tone: 'red', icon: 'alert' }] } }),
-          worker: { kind: 'worker', x: 9, y: -7, label: 'Repair worker', sub: 'goroutine per stripe', go: 'errgroup', load: 0.6, state: 'new', tags: [{ text: 'worst stripes first', icon: 'list' }] },
-          spare: { kind: 'storage', x: 13, y: 4, label: 'Spare node', sub: 'rack D', load: 0.2, state: 'new', tags: [frag('p1 rebuilt', 'violet')] },
+          worker: { kind: 'worker', ...WORKER, label: 'Repair worker', sub: 'goroutine per stripe', go: 'errgroup', load: 0.6, state: 'new', tags: [{ text: 'worst stripes first', icon: 'list' }] },
+          spare: { kind: 'storage', x: 12, y: -6, label: 'Spare node', sub: 'rack D', load: 0.2, state: 'new', tags: [frag('p1 rebuilt', 'violet')] },
         },
         links: {
           gm: { from: 'gw', to: 'meta' },
-          ...Object.fromEntries(ALL.map((id) => [`g-${id}`, { from: 'gw', to: id, style: id === 'n5' ? ('off' as const) : undefined }])),
-          wm: { from: 'worker', to: 'meta', style: 'dashed' },
-          r1: { from: 'n1', to: 'worker', style: 'dashed' },
-          r2: { from: 'n2', to: 'worker', style: 'dashed' },
-          r3: { from: 'n3', to: 'worker', style: 'dashed' },
-          r4: { from: 'n4', to: 'worker', style: 'dashed' },
+          ...Object.fromEntries(ALL.map((id) => [`g-${id}`, { from: 'gw', to: id, via: GW_VIA[id], style: id === 'n5' ? ('off' as const) : undefined }])),
+          wm: { from: 'worker', to: 'meta', style: 'dashed', via: [[16, 4], [-12, 4]] },
+          r1: { from: 'n1', to: 'worker', style: 'dashed', via: REPAIR_VIA.n1 },
+          r2: { from: 'n2', to: 'worker', style: 'dashed', via: REPAIR_VIA.n2 },
+          r3: { from: 'n3', to: 'worker', style: 'dashed', via: REPAIR_VIA.n3 },
+          r4: { from: 'n4', to: 'worker', style: 'dashed', via: REPAIR_VIA.n4 },
           ws: { from: 'worker', to: 'spare' },
         },
         flows: [
@@ -402,12 +413,12 @@ func binom(n, k int) float64 {
             n3: { state: 'down', load: 0, tags: [{ text: 'rack C dark', tone: 'red', icon: 'ban' }] },
             n6: { state: 'down', load: 0, tags: [{ text: 'rack C dark', tone: 'red', icon: 'ban' }] },
           }),
-          worker: { kind: 'worker', x: 9, y: -7, label: 'Repair worker', sub: 'capped at 30% of NIC', go: 'errgroup', load: 0.9, state: 'hot', tags: [{ text: 'repair storm', tone: 'red', icon: 'zap' }] },
+          worker: { kind: 'worker', ...WORKER, label: 'Repair worker', sub: 'capped at 30% of NIC', go: 'errgroup', load: 0.9, state: 'hot', tags: [{ text: 'repair storm', tone: 'red', icon: 'zap' }] },
         },
         links: {
           ...links(ALL, { 'g-n3': { style: 'cut' }, 'g-n6': { style: 'cut' } }),
-          r1: { from: 'n1', to: 'worker', style: 'dashed' },
-          r2: { from: 'n2', to: 'worker', style: 'dashed' },
+          r1: { from: 'n1', to: 'worker', style: 'dashed', via: REPAIR_VIA.n1 },
+          r2: { from: 'n2', to: 'worker', style: 'dashed', via: REPAIR_VIA.n2 },
         },
         flows: [
           { route: ['ag'], kind: 'slow', rate: 1.2, speed: 0.6 },

@@ -1,9 +1,9 @@
 import type { Scene, SceneEntity, SceneLink, Story } from '../../types/story.ts'
 
 // --- scene helpers (local to this story) -----------------------------------
-const users = (count = 8, label = '200k users'): SceneEntity => ({ kind: 'users', x: 0, y: -9, count, label })
+const users = (count = 8, label = '200k users'): SceneEntity => ({ kind: 'users', x: 0, y: -13, count, label })
 const server = (x: number, name: string, load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x, y: 3, label: name, sub: 'Go API', go: 'http.Server', load, ...extra,
+  kind: 'server', x, y: 4, label: name, sub: 'Go API', go: 'http.Server', load, ...extra,
 })
 const pool = (a: Partial<SceneEntity> = {}, b: Partial<SceneEntity> = {}, c: Partial<SceneEntity> = {}) => ({
   a: server(-6, 'Server A', 0.35, a),
@@ -11,14 +11,14 @@ const pool = (a: Partial<SceneEntity> = {}, b: Partial<SceneEntity> = {}, c: Par
   c: server(6, 'Server C', 0.34, c),
 })
 const lb = (tag?: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'lb', x: 0, y: -3, label: 'Load balancer', sub: 'one public address',
+  kind: 'lb', x: 0, y: -6, label: 'Load balancer', sub: 'one public address',
   tags: tag ? [{ text: tag, icon: 'replay' }] : undefined, ...extra,
 })
 const lbLinks = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
   ul: { from: 'users', to: 'lb' },
-  la: { from: 'lb', to: 'a', ...extra.la },
+  la: { from: 'lb', to: 'a', via: [[-6, -6]], ...extra.la },
   lb2: { from: 'lb', to: 'b', ...extra.lb2 },
-  lc: { from: 'lb', to: 'c', ...extra.lc },
+  lc: { from: 'lb', to: 'c', via: [[6, -6]], ...extra.lc },
 })
 const balanced = (rate = 4.5, extra = {}) => [{ route: ['ul', ['la', 'lb2', 'lc']], pick: 'rr' as const, rate, back: true, ...extra }]
 
@@ -228,8 +228,8 @@ func (r *RoundRobin) Pick() *url.URL {
       scene: {
         entities: {
           users: users(),
-          lb: lb(undefined, { x: -3, tags: [{ text: 'active', tone: 'green', icon: 'check' }] }),
-          lb2x: { kind: 'lb', x: 3, y: -3, label: 'Standby LB', state: 'off', tags: [{ text: 'standby', tone: 'gray' }] },
+          lb: lb(undefined, { tags: [{ text: 'active', tone: 'green', icon: 'check' }] }),
+          lb2x: { kind: 'lb', x: 7, y: -9, label: 'Standby LB', state: 'off', tags: [{ text: 'standby', tone: 'gray' }] },
           ...pool(),
         },
         links: { ...lbLinks(), hb: { from: 'lb', to: 'lb2x', style: 'beat' } },

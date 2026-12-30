@@ -13,7 +13,10 @@
 
 .bp-track-fill { transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .bp-stop { transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), background-color 0.3s, border-color 0.3s, box-shadow 0.3s; }
-.bp-track:focus-visible { outline-offset: 6px; }
+/* the current stop is the slider's thumb: it carries the focus ring, so no outline cuts through the labels */
+.bp-stop-on { box-shadow: 0 0 0 4px var(--accent-soft); }
+.bp-track:focus-visible { outline: none; }
+.bp-track:focus-visible .bp-stop-on { box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 4.5px var(--accent); }
 
 .bp-part { animation: bp-part-in 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
 @keyframes bp-part-in {

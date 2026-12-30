@@ -8,26 +8,26 @@ type E = Partial<SceneEntity>
 type Patch = Partial<Record<string, E>>
 
 const tag = (text: string, tone: SceneTag['tone'], icon?: SceneTag['icon']): SceneTag => ({ text, tone, icon })
-const hang = tag('accepts, never replies', 'red', 'hourglass')
+const hang = tag('never replies', 'red', 'hourglass')
 
 const ents = (p: Patch = {}): Record<string, SceneEntity> => {
   const e = (id: string, b: SceneEntity): SceneEntity => ({ ...b, ...p[id] })
   return {
-    client: e('client', { kind: 'users', x: -15, y: 0, count: 6, label: 'Shoppers', sub: '≈ 2,000 req/s' }),
-    srv: e('srv', { kind: 'server', x: -9, y: 0, label: 'checkout API', go: 'http.Server', load: 0.3 }),
-    h: e('h', { kind: 'goroutine', x: -3, y: 0, label: 'handler', sub: 'ctx deadline 2 s', go: 'ServeHTTP' }),
-    mu: e('mu', { kind: 'mutex', x: 4, y: -10, label: 'token cache lock', sub: 'held during refresh', go: 'sync.Mutex' }),
-    auth: e('auth', { kind: 'auth', x: 11, y: -11, label: 'token service' }),
-    price: e('price', { kind: 'service', x: 4, y: -5, label: 'pricing client', sub: 'no Timeout, no ctx', go: '&http.Client{}' }),
-    pricing: e('pricing', { kind: 'service', x: 11, y: -5, label: 'pricing API' }),
-    pool: e('pool', { kind: 'queue', x: 4, y: 0, label: 'DB pool', sub: 'QueryRowContext(ctx)', go: '*sql.DB', count: 3, capacity: 10 }),
-    db: e('db', { kind: 'db', x: 11, y: 0, label: 'Postgres', load: 0.3 }),
-    audit: e('audit', { kind: 'channel', x: 4, y: 5, label: 'audit channel', sub: 'unbuffered, plain send', go: 'chan Event', count: 0 }),
-    auditor: e('auditor', { kind: 'goroutine', x: 11, y: 5, label: 'audit writer', sub: 'one goroutine' }),
-    shipper: e('shipper', { kind: 'service', x: 17, y: 6, label: 'log shipper' }),
-    res: e('res', { kind: 'channel', x: 4, y: 10, label: 'recs results', sub: 'buffered, select', go: 'make(chan, 2)', count: 0, capacity: 2 }),
-    fan: e('fan', { kind: 'goroutine', x: 11, y: 10, label: 'recs fan-out', sub: '2 goroutines, ctx' }),
-    recs: e('recs', { kind: 'service', x: 17, y: 11, label: 'recs shards' }),
+    client: e('client', { kind: 'users', x: -16, y: -16, count: 6, label: 'Shoppers', sub: '≈ 2,000 req/s' }),
+    srv: e('srv', { kind: 'server', x: -11, y: -11, label: 'checkout API', go: 'http.Server', load: 0.3 }),
+    h: e('h', { kind: 'goroutine', x: -6, y: -6, label: 'handler', sub: 'ctx deadline 2 s', go: 'ServeHTTP' }),
+    mu: e('mu', { kind: 'mutex', x: 17.5, y: -17.5, label: 'token cache lock', sub: 'held during refresh' }),
+    auth: e('auth', { kind: 'auth', x: 22.5, y: -12.5, label: 'token service' }),
+    price: e('price', { kind: 'service', x: 9, y: -9, label: 'pricing client', sub: 'no Timeout, no ctx' }),
+    pricing: e('pricing', { kind: 'service', x: 14, y: -4, label: 'pricing API' }),
+    pool: e('pool', { kind: 'queue', x: 0, y: 0, label: 'DB pool', sub: 'QueryRowContext(ctx)', count: 3, capacity: 10 }),
+    db: e('db', { kind: 'db', x: 5, y: 5, label: 'Postgres', load: 0.3 }),
+    audit: e('audit', { kind: 'channel', x: -9, y: 9, label: 'audit channel', sub: 'unbuffered, plain send', count: 0 }),
+    auditor: e('auditor', { kind: 'goroutine', x: -4, y: 14, label: 'audit writer', sub: 'one goroutine' }),
+    shipper: e('shipper', { kind: 'service', x: 1, y: 19, label: 'log shipper' }),
+    res: e('res', { kind: 'channel', x: -17, y: 17, label: 'recs results', sub: 'buffered, select', count: 0, capacity: 2 }),
+    fan: e('fan', { kind: 'goroutine', x: -12, y: 22, label: 'recs fan-out', sub: '2 goroutines, ctx' }),
+    recs: e('recs', { kind: 'service', x: -7, y: 27, label: 'recs shards' }),
   }
 }
 
@@ -177,7 +177,7 @@ defer resp.Body.Close()`,
         'It is not painless: by Little\'s law, 2,000 req/s × 2 s ≈ 4,000 goroutines waiting at any moment, and users get errors. But the number is *bounded* and recovers the moment Postgres does. Pair it with a pool limit (`SetMaxOpenConns`) and a shorter deadline if 2 s is longer than users will wait.',
       ],
       scene: scene(
-        { db: { state: 'slow', tags: [hang] }, pool: { count: 10, tags: [tag('ctx: gives up at 2 s', 'amber', 'timer')] }, h: { tags: [tag('503 after 2 s', 'amber', 'timer')] } },
+        { db: { state: 'slow', tags: [hang] }, pool: { count: 10, tags: [tag('gives up at 2 s', 'amber', 'timer')] }, h: { tags: [tag('503 after 2 s', 'amber', 'timer')] } },
         { pd: { fail: 1 } },
         [{ route: ['cs', 'sh'], rate: 2.4, back: true }, ...healthy.slice(1)],
       ),
@@ -232,7 +232,7 @@ default:
         'Nothing leaks either. The buffer has a slot for every sender, so when the late answers come they drop into the buffer and the goroutines exit. The fetches got `ctx`, so they are cancelled at 300 ms rather than waiting on the shards. Remove either the buffer or the ctx and this becomes a slow goroutine leak.',
       ],
       scene: scene(
-        { recs: { state: 'slow', tags: [hang] }, res: { tags: [tag('Done() at 300 ms', 'green', 'timer')] }, h: { tags: [tag('renders without recs', 'green', 'check')] } },
+        { recs: { state: 'slow', tags: [hang] }, res: { tags: [tag('Done() at 300 ms', 'green', 'timer')] }, h: { tags: [tag('renders, no recs', 'green', 'check')] } },
         { fr: { fail: 1 } },
         [{ route: ['cs', 'sh'], rate: 2.4, back: true }, ...healthy.slice(1)],
       ),

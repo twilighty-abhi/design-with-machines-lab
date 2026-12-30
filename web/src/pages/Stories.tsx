@@ -7,11 +7,14 @@ import { ButtonLink, Empty, PageHeader, Pill, ProgressBar, StatusDot } from '../
 import { Icon } from '../components/icons.tsx'
 import { StoryThumb } from '../viz/scene/Thumb.tsx'
 import '../viz/scene/scene.css'
+import { useHashScroll } from './useHashScroll.ts'
 
 const NONE = {}
 const levelLabel = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' } as const
 
 export default function Stories() {
+  // /stories#part (the breadcrumb on a story) lands on that part, not the top of the page
+  useHashScroll()
   const done = useProgress((s) => s.storiesDone ?? NONE) as Record<string, { completedAt?: number; step?: number }>
   const list = storyEntries.filter((e) => availableStories.has(e.id))
   const finished = list.filter((e) => done[e.id]?.completedAt).length
@@ -38,7 +41,7 @@ export default function Stories() {
           const items = list.filter((e) => e.part === part.id)
           if (!items.length) return null
           return (
-            <section key={part.id} id={part.id} aria-labelledby={`part-${part.id}`} className="scroll-mt-24">
+            <section key={part.id} id={part.id} aria-labelledby={`part-${part.id}`} className="scroll-mt-2">
               <div className="mb-3 flex flex-wrap items-baseline gap-x-3">
                 <span className="font-mono text-xs text-ink-3">{String(pi + 1).padStart(2, '0')}</span>
                 <h2 id={`part-${part.id}`} className="text-lg font-semibold tracking-tight text-ink">{part.title}</h2>

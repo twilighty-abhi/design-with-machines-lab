@@ -7,7 +7,7 @@ const api = (label: string, load: number, extra: Partial<SceneEntity> = {}): Sce
   kind: 'server', x: -2, y: 0, label, sub: 'Go API, 4 vCPU each', go: 'http.Server', load, ...extra,
 })
 const note = (label: string, sub?: string): SceneEntity => ({ kind: 'note', x: -11, y: -7, label, sub })
-const db = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'db', x: 7, y: -4, label: 'Postgres', sub: 'note metadata', load: 0.2, ...extra })
+const db = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'db', x: 7, y: -6, label: 'Postgres', sub: 'note metadata', load: 0.2, ...extra })
 const storage = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'storage', x: 7, y: 4, label: 'Object storage', sub: 'audio files', ...extra })
 const cdn = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'cdn', x: -2, y: 8, label: 'CDN', sub: 'serves audio', ...extra })
 const cache = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'cache', x: -2, y: -7, label: 'Cache', sub: 'hot metadata', ...extra })

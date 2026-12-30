@@ -1,17 +1,20 @@
 import type { SceneEntity, SceneFlow, SceneLink, Story } from '../../types/story.ts'
 
 // --- scene helpers (local to this story) -----------------------------------
+// Positions are in screen units (sx right, sy down); `at` turns them into board x/y.
+// Write path across the top, read path across the bottom.
+const at = (sx: number, sy: number) => ({ x: (sx - sy) / 2, y: (sx + sy) / 2 })
 const base: Record<string, SceneEntity> = {
-  author: { kind: 'user', x: -10, y: -5, label: 'Maya', sub: '300 followers' },
-  readers: { kind: 'users', x: -10, y: 4, count: 9, label: 'readers', sub: '150M a day' },
-  postsvc: { kind: 'service', x: -4, y: -5, label: 'post-svc', go: 'http.Server', load: 0.2 },
-  feedsvc: { kind: 'service', x: -4, y: 4, label: 'feed-svc', go: 'http.Server', load: 0.3 },
-  postsdb: { kind: 'db', x: 1, y: -9, label: 'posts', sub: 'source of truth', load: 0.3 },
-  queue: { kind: 'queue', x: 1, y: -3, label: 'new posts', count: 2 },
-  fanout: { kind: 'worker', x: 6, y: -3, label: 'fan-out workers', go: 'goroutines', load: 0.4 },
-  graph: { kind: 'db', x: 6, y: -9, label: 'follow graph', sub: 'who follows whom', load: 0.3 },
-  feedcache: { kind: 'cache', x: 6, y: 3, label: 'feed cache', sub: 'user → post ids', load: 0.4 },
-  postcache: { kind: 'cache', x: 1, y: 8, label: 'post cache', sub: 'id → post', load: 0.3 },
+  author: { kind: 'user', ...at(-28, -14), label: 'Maya', sub: '300 followers' },
+  readers: { kind: 'users', ...at(-26, 12), count: 9, label: 'readers', sub: '150M a day' },
+  postsvc: { kind: 'service', ...at(-14, -6), label: 'post-svc', go: 'http.Server', load: 0.2 },
+  feedsvc: { kind: 'service', ...at(-14, 12), label: 'feed-svc', go: 'http.Server', load: 0.3 },
+  postsdb: { kind: 'db', ...at(-14, -20), label: 'posts', sub: 'source of truth', load: 0.3 },
+  queue: { kind: 'queue', ...at(-2, -6), label: 'new posts', count: 2 },
+  fanout: { kind: 'worker', ...at(10, -6), label: 'fan-out workers', go: 'goroutines', load: 0.4 },
+  graph: { kind: 'db', ...at(10, -20), label: 'follow graph', sub: 'who follows whom', load: 0.3 },
+  feedcache: { kind: 'cache', ...at(10, 10), label: 'feed cache', sub: 'user → post ids', load: 0.4 },
+  postcache: { kind: 'cache', ...at(-2, 24), label: 'post cache', sub: 'id → post', load: 0.3 },
 }
 
 const allLinks: Record<string, SceneLink> = {
@@ -24,8 +27,8 @@ const allLinks: Record<string, SceneLink> = {
   fc: { from: 'fanout', to: 'feedcache' },
   ff: { from: 'feedsvc', to: 'feedcache' },
   fp: { from: 'feedsvc', to: 'postcache' },
-  fgr: { from: 'feedsvc', to: 'graph', via: [[-4, -1], [3, -1], [3, -9]] },
-  fdb: { from: 'feedsvc', to: 'postsdb', via: [[-1, 4], [-1, -9]] },
+  fgr: { from: 'feedsvc', to: 'graph', via: [[6, 0]] },
+  fdb: { from: 'feedsvc', to: 'postsdb', via: [[-13, -17]] },
 }
 
 type Over = Partial<Record<string, Partial<SceneEntity>>>

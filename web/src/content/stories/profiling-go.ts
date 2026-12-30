@@ -5,8 +5,8 @@ const clients = (): SceneEntity => ({ kind: 'users', x: -11, y: 0, count: 7, lab
 const api = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'server', x: -3, y: 0, label: 'search-api', sub: 'Go service, v1.42', go: 'http.Server', load, ...extra,
 })
-const db = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'db', x: 6, y: -5, label: 'docs db', sub: 'PostgreSQL', load: 0.3, ...extra })
-const you = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'user', x: -3, y: 8, label: 'You', sub: 'go tool pprof', ...extra })
+const db = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'db', x: 9.5, y: -7.5, label: 'docs db', sub: 'PostgreSQL', load: 0.3, ...extra })
+const you = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'user', x: -1, y: 9, label: 'You', sub: 'go tool pprof', ...extra })
 const profiler = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'monitor', x: 6, y: 6, label: 'Profiles', sub: 'stored per version', ...extra,
 })
@@ -206,7 +206,7 @@ func snippet(words []string, terms map[string]bool) string {
       metrics: { p99: 95, cpu: 41, alloc: 120000000, gc: 4 },
       scene: {
         entities: {
-          you: you({ sub: 'go test -bench', x: -3, y: 8 }),
+          you: you({ sub: 'go test -bench' }),
           ci: { kind: 'ci', x: -11, y: 8, label: 'CI', sub: 'benchmarks on PRs', state: 'new', tags: [{ text: 'benchstat', icon: 'gauge' }] },
           api: api(0.41, { tags: [{ text: '6 µs/op', tone: 'green' }, { text: '3 allocs/op', tone: 'green' }] }),
           clients: clients(),
@@ -251,7 +251,7 @@ func snippet(words []string, terms map[string]bool) string {
         entities: {
           clients: clients(),
           api: api(0.41, { tags: [{ text: 'goroutines 640', tone: 'amber', icon: 'go' }] }),
-          g1: { kind: 'goroutine', x: 3, y: -6, label: 'handler', state: 'slow', tags: [{ text: 'Lock()', tone: 'amber', icon: 'hourglass' }] },
+          g1: { kind: 'goroutine', x: 4, y: -7, label: 'handler', state: 'slow', tags: [{ text: 'Lock()', tone: 'amber', icon: 'hourglass' }] },
           g2: { kind: 'goroutine', x: 3, y: 0, label: 'handler', state: 'slow', tags: [{ text: 'Lock()', tone: 'amber', icon: 'hourglass' }] },
           g3: { kind: 'goroutine', x: 3, y: 6, label: 'handler', tags: [{ text: 'holds lock + DB call', tone: 'red', icon: 'lock' }] },
           mu: { kind: 'mutex', x: 10, y: 0, label: 'resultCache.mu', go: 'sync.Mutex', state: 'hot', tags: [{ text: '300 waiting', tone: 'red', icon: 'users' }] },

@@ -6,15 +6,15 @@ type Over = Record<string, Partial<SceneEntity>>
 const base: Record<string, SceneEntity> = {
   dev: { kind: 'user', x: -11, y: 1, label: 'Developer', sub: 'go get, git push' },
   proxy: { kind: 'storage', x: -6, y: -7, label: 'Module proxy', sub: 'proxy.golang.org' },
-  sumdb: { kind: 'log', x: 0, y: -9, label: 'Checksum database', sub: 'sum.golang.org' },
-  evil: { kind: 'storage', x: -12, y: -6, label: 'Look-alike module', sub: 'one letter off' },
+  sumdb: { kind: 'log', x: 3, y: -12, label: 'Checksum database', sub: 'sum.golang.org' },
+  evil: { kind: 'storage', x: -14, y: -6, label: 'Look-alike module', sub: 'one letter off' },
   ci: { kind: 'ci', x: -4, y: 1, label: 'CI build', sub: 'go build, go test', go: 'go build' },
-  reg: { kind: 'storage', x: 2, y: 1, label: 'Image registry', sub: 'checkout:1.42' },
-  gate: { kind: 'firewall', x: 7, y: 1, label: 'Admission policy', sub: 'verify before run' },
-  prod: { kind: 'server', x: 12, y: 1, label: 'checkout', sub: 'Go service in prod', go: 'http.Server', load: 0.4 },
-  attacker: { kind: 'server', x: 12, y: -6, label: 'Unknown host', sub: 'attacker controlled' },
+  reg: { kind: 'storage', x: 4.5, y: 1, label: 'Image registry', sub: 'checkout:1.42' },
+  gate: { kind: 'firewall', x: 9.5, y: 1, label: 'Admission policy', sub: 'verify before run' },
+  prod: { kind: 'server', x: 16.5, y: 1, label: 'checkout', sub: 'Go service in prod', go: 'http.Server', load: 0.4 },
+  attacker: { kind: 'server', x: 15, y: -8, label: 'Unknown host', sub: 'attacker controlled' },
   vault: { kind: 'vault', x: -4, y: 8, label: 'CI credentials', sub: 'deploy rights' },
-  sbom: { kind: 'storage', x: 2, y: 8, label: 'SBOM + provenance', sub: 'stored per image' },
+  sbom: { kind: 'storage', x: 2, y: 9.5, label: 'SBOM + provenance', sub: 'stored per image' },
 }
 
 const allLinks: Record<string, SceneLink> = {
@@ -27,9 +27,9 @@ const allLinks: Record<string, SceneLink> = {
   rg: { from: 'reg', to: 'gate' },
   gp: { from: 'gate', to: 'prod' },
   pa: { from: 'prod', to: 'attacker' },
-  ar: { from: 'attacker', to: 'reg' },
+  ar: { from: 'attacker', to: 'reg', via: [[4.5, -8]] },
   vc: { from: 'vault', to: 'ci', style: 'dashed' },
-  cs: { from: 'ci', to: 'sbom', style: 'dashed' },
+  cs: { from: 'ci', to: 'sbom', style: 'dashed', via: [[2, 1]] },
 }
 
 const ents = (ids: string[], over: Over = {}): Record<string, SceneEntity> =>

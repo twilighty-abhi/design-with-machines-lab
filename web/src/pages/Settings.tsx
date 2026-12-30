@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useProgress } from '../store/progress.ts'
+import { pickData, useProgress } from '../store/progress.ts'
 import { badges } from '../lib/stats.ts'
 import { flatById, readyLessons } from '../lib/course.ts'
 import { INSTALL_URL, STATIC_SITE } from '../lib/site.ts'
@@ -16,14 +16,18 @@ export default function Settings() {
   const [health, setHealth] = useState<Health | null | undefined>()
   const [msg, setMsg] = useState<string>()
   useEffect(() => { runnerHealth(true).then(setHealth) }, [])
+  // Everything the store persists (stories and practice included), so an export round-trips.
   const exportData = () => {
-    const { version, lessons, projects, challenges, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion } = useProgress.getState()
-    const blob = new Blob([JSON.stringify({ version, lessons, projects, challenges, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion }, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify(pickData(useProgress.getState()), null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = `design-with-machines-lab-progress-${new Date().toISOString().slice(0, 10)}.json`
+    document.body.appendChild(a)
     a.click()
-    URL.revokeObjectURL(a.href)
+    a.remove()
+    // revoking in the same tick can cancel the download in some browsers
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    setMsg('Exported. Keep the file somewhere safe; Import JSON restores it.')
   }
   const bookmarks = Object.entries(s.lessons).filter(([, l]) => l.bookmarked).map(([id]) => flatById[id]).filter(Boolean)
   const prefs = usePrefs()
@@ -75,7 +79,7 @@ export default function Settings() {
         {bookmarks.length ? <ul className="space-y-0.5">{bookmarks.map((f) => <li key={f.meta.id}><Link to={`/lesson/${f.meta.id}`} className="-mx-2 block rounded-md px-2 py-1.5 text-ink hover:bg-surface-2 hover:text-accent-ink">★ {f.meta.title}</Link></li>)}</ul> : <p className="text-sm text-ink-2">No bookmarks yet. Use the bookmark button in a lesson's header to add one.</p>}
       </Card>
       <Card>
-        <div id="badges" className="scroll-mt-20"><Eyebrow>Badges</Eyebrow></div>
+        <div id="badges"><Eyebrow>Badges</Eyebrow></div>
         <p className="mb-3 text-sm text-ink-3">Earned by completing lessons, exercises and projects. {earned.length} of {allBadges.length} earned.</p>
         <ul className="grid gap-2 sm:grid-cols-2">
           {allBadges.map((b) => <li key={b.id} className={'rounded-lg border px-3 py-2.5 ' + (b.earned ? 'border-ok/40 bg-ok/5 text-ink' : 'border-dashed border-line text-ink-2')}><span className="flex items-center justify-between gap-2"><span className="font-medium">{b.earned ? '★' : '☆'} {b.title}</span><Pill tone={b.earned ? 'ok' : 'neutral'}>{b.earned ? 'Earned' : 'Not yet'}</Pill></span><span className="mt-0.5 block text-sm text-ink-3">{b.description}</span></li>)}
@@ -87,7 +91,15 @@ export default function Settings() {
         <div className="mt-3 flex flex-wrap gap-2">
           <Button variant="ghost" onClick={exportData}>Export JSON</Button>
           <label className={buttonClass('ghost') + ' cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-accent'}>Import JSON
-            <input type="file" accept="application/json" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { s.importData(await f.text()); setMsg('Imported.') } catch (err) { setMsg('Import failed: ' + (err as Error).message) } }} />
+            <input type="file" accept="application/json,.json" className="sr-only" onChange={async (e) => {
+              const input = e.currentTarget
+              const f = input.files?.[0]
+              // clear it so choosing the same file again still fires a change
+              input.value = ''
+              if (!f) return
+              if (!confirm('Replace the progress in this browser with the progress in this file?')) return
+              try { s.importData(await f.text()); setMsg(`Imported progress from ${f.name}.`) } catch (err) { setMsg('Import failed: ' + (err as Error).message) }
+            }} />
           </label>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">

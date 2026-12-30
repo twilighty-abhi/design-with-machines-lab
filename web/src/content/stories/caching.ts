@@ -3,19 +3,19 @@ import type { SceneEntity, SceneFlow, SceneLink, Story } from '../../types/story
 // --- scene helpers (local to this story) -----------------------------------
 // A trail-guide app: hikers read trail pages, rangers update trail status.
 const users = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'users', x: 0, y: -9, count: 8, label: 'Hikers', sub: 'reading trail pages', ...extra,
+  kind: 'users', x: 0, y: -10, count: 8, label: 'Hikers', sub: 'reading trail pages', ...extra,
 })
 const api = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'server', x: 0, y: -3, label: 'Trails API', sub: 'Go service', go: 'http.Server', load: 0.3, ...extra,
 })
 const cache = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'cache', x: -6, y: 3, label: 'Redis cache', sub: 'shared, in memory', load: 0.3, ...extra,
+  kind: 'cache', x: -6, y: 6, label: 'Redis cache', sub: 'shared, in memory', load: 0.3, ...extra,
 })
 const db = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: 6, y: 3, label: 'Postgres', sub: 'source of truth', load, ...extra,
+  kind: 'db', x: 6, y: 6, label: 'Postgres', sub: 'source of truth', load, ...extra,
 })
 const ranger = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'user', x: 8, y: -8, label: 'Ranger', sub: 'edits trail status', ...extra,
+  kind: 'user', x: 10, y: -8, label: 'Ranger', sub: 'edits trail status', ...extra,
 })
 
 const links = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
@@ -154,7 +154,7 @@ export const story: Story = {
           cache: cache({ load: 0.4, tags: [{ text: 'ridge-loop: open', tone: 'red', icon: 'alert' }] }),
           db: db(0.07, { tags: [{ text: 'ridge-loop: closed', tone: 'green', icon: 'check' }] }),
         },
-        links: { ...links(), ra: { from: 'ranger', to: 'api' } },
+        links: { ...links(), ra: { from: 'ranger', to: 'api', via: [[2, -8]] } },
         flows: [...traffic(5, 0.4), { route: ['ra', 'ad'], rate: 0.5, kind: 'write' }],
       },
     },
@@ -178,7 +178,7 @@ export const story: Story = {
           cache: cache({ load: 0.4, tags: [{ text: 'TTL 60 s', icon: 'timer' }, { text: 'delete on write', icon: 'refresh' }] }),
           db: db(0.07, { tags: [{ text: 'ridge-loop: closed', tone: 'green', icon: 'check' }] }),
         },
-        links: { ...links(), ra: { from: 'ranger', to: 'api' } },
+        links: { ...links(), ra: { from: 'ranger', to: 'api', via: [[2, -8]] } },
         flows: [...traffic(5, 0.5), { route: ['ra', 'ad'], rate: 0.5, kind: 'write' }, { route: ['ra', 'ac'], rate: 0.5, kind: 'write' }],
       },
     },
@@ -200,12 +200,12 @@ export const story: Story = {
           api: api(),
           cache: cache({ load: 0.4 }),
           db: db(0.05, { tags: [{ text: 'batched inserts', icon: 'layers' }] }),
-          buf: { kind: 'channel', x: 5, y: -3, label: 'Check-in buffer', go: 'chan CheckIn', count: 6, capacity: 8 },
-          flush: { kind: 'goroutine', x: 11, y: 0, label: 'Flusher', sub: 'every 1 s', go: 'time.Ticker' },
+          buf: { kind: 'channel', x: 7, y: -3, label: 'Check-in buffer', go: 'chan CheckIn', count: 6, capacity: 8 },
+          flush: { kind: 'goroutine', x: 13, y: -3, label: 'Flusher', sub: 'every 1 s', go: 'time.Ticker' },
         },
         links: {
           ...links(),
-          ra: { from: 'ranger', to: 'api' },
+          ra: { from: 'ranger', to: 'api', via: [[2, -8]] },
           ab: { from: 'api', to: 'buf', style: 'dashed' },
           bf: { from: 'buf', to: 'flush', style: 'dashed' },
           fd: { from: 'flush', to: 'db' },

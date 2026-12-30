@@ -9,22 +9,22 @@ const roleTag = (role: Role, term: number): SceneTag => ({
   tone: role === 'leader' ? 'green' : role === 'candidate' ? 'amber' : 'gray',
   icon: role === 'leader' ? 'flag' : role === 'candidate' ? 'hourglass' : undefined,
 })
-const pos: Record<string, [number, number]> = { n1: [-7, 0], n2: [7, 0], n3: [0, 6], n4: [-7, 11], n5: [7, 11] }
+const pos: Record<string, [number, number]> = { n1: [-3.5, -5.5], n2: [5.5, 3.5], n3: [-6, 6], n4: [5.5, 13.5], n5: [-5, 16] }
 const node = (id: string, role: Role, term: number, log: string, extra: Partial<SceneEntity> = {}, more: SceneTag[] = []): SceneEntity => ({
   kind: 'server', x: pos[id][0], y: pos[id][1], label: `Node ${id.slice(1)}`, sub: log, go: 'raft.Node',
   load: role === 'leader' ? 0.45 : 0.2, tags: [roleTag(role, term), ...more], ...extra,
 })
 const clients = (): Record<string, SceneEntity> => ({
-  cW: { kind: 'users', x: -8, y: -8, count: 4, label: 'Clients west' },
-  cE: { kind: 'users', x: 8, y: -8, count: 4, label: 'Clients east' },
+  cW: { kind: 'users', x: 2.5, y: -17.5, count: 4, label: 'Clients west' },
+  cE: { kind: 'users', x: 17.5, y: -2.5, count: 4, label: 'Clients east' },
 })
 const mesh = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
   c12: { from: 'n1', to: 'n2', ...extra.c12 },
   c13: { from: 'n1', to: 'n3', ...extra.c13 },
   c23: { from: 'n2', to: 'n3', ...extra.c23 },
 })
-const toN1 = { wl: { from: 'cW', to: 'n1' }, el: { from: 'cE', to: 'n1', via: [[8, -4], [-7, -4]] as [number, number][] } }
-const toN2 = { w2: { from: 'cW', to: 'n2', via: [[-8, -4], [7, -4]] as [number, number][] }, e2: { from: 'cE', to: 'n2' } }
+const toN1 = { wl: { from: 'cW', to: 'n1' }, el: { from: 'cE', to: 'n1' } }
+const toN2 = { w2: { from: 'cW', to: 'n2' }, e2: { from: 'cE', to: 'n2' } }
 const isolatedN1 = { c12: { style: 'cut' as const, label: 'partition' }, c13: { style: 'cut' as const } }
 const beats = (links: string[], rate = 0.6) => links.map((l) => ({ route: [l], kind: 'ping' as const, bounce: true, rate }))
 
@@ -262,7 +262,7 @@ func commitIndex(match []int) int {
           n4: node('n4', 'follower', 2, 'zone a', { state: 'new' }),
           n5: node('n5', 'follower', 2, 'zone b', { state: 'new' }),
         },
-        links: { ...toN2, ...mesh(), c24: { from: 'n2', to: 'n4', via: [[7, 8], [-7, 8]] }, c25: { from: 'n2', to: 'n5' } },
+        links: { ...toN2, ...mesh(), c24: { from: 'n2', to: 'n4' }, c25: { from: 'n2', to: 'n5' } },
         flows: [
           { route: ['e2', ['c12', 'c23', 'c24', 'c25']], pick: 'rr', kind: 'write', rate: 1.2, back: true },
           ...beats(['c24', 'c25'], 0.5),
@@ -289,7 +289,7 @@ func commitIndex(match []int) int {
           n1: node('n1', 'leader', 3, 'running payouts'),
           n2: node('n2', 'leader', 2, 'woke after 20 s', { state: 'slow' }, [{ text: 'still thinks it leads', tone: 'red', icon: 'alert' }]),
           n3: node('n3', 'follower', 3, 'voted for Node 1'),
-          ledger: { kind: 'db', x: 0, y: -8, label: 'Payout ledger', sub: 'bank transfers', state: 'hot', tags: [{ text: 'paid twice', tone: 'red', icon: 'alert' }] },
+          ledger: { kind: 'db', x: 9, y: -9, label: 'Payout ledger', sub: 'bank transfers', state: 'hot', tags: [{ text: 'paid twice', tone: 'red', icon: 'alert' }] },
         },
         links: { ...mesh(), l1: { from: 'n1', to: 'ledger' }, l2: { from: 'n2', to: 'ledger' } },
         flows: [
@@ -315,7 +315,7 @@ func commitIndex(match []int) int {
           n1: node('n1', 'leader', 3, 'payouts · token 3'),
           n2: node('n2', 'follower', 3, 'token 2 refused'),
           n3: node('n3', 'follower', 3, 'log 1–7'),
-          ledger: { kind: 'db', x: 0, y: -8, label: 'Payout ledger', sub: 'bank transfers', tags: [{ text: 'highest token: 3', tone: 'green', icon: 'shield' }] },
+          ledger: { kind: 'db', x: 9, y: -9, label: 'Payout ledger', sub: 'bank transfers', tags: [{ text: 'highest token: 3', tone: 'green', icon: 'shield' }] },
         },
         links: { ...mesh(), l1: { from: 'n1', to: 'ledger' }, l2: { from: 'n2', to: 'ledger', fail: 1 } },
         flows: [
@@ -362,7 +362,7 @@ func (l *Ledger) Write(token uint64, apply func() error) error {
           n1: node('n1', 'leader', 3, 'us-east · fsync 2 ms'),
           n2: node('n2', 'follower', 3, 'eu-west', { state: 'slow' }, [{ text: '~70 ms away', tone: 'amber', icon: 'clock' }]),
           n3: node('n3', 'follower', 3, 'ap-south', { state: 'slow' }, [{ text: '~90 ms away', tone: 'amber', icon: 'clock' }]),
-          mon: { kind: 'monitor', x: 0, y: -8, label: 'Cluster metrics', sub: 'leader changes · fsync', tags: [{ text: '0 elections today', tone: 'green', icon: 'activity' }] },
+          mon: { kind: 'monitor', x: 9, y: -9, label: 'Cluster metrics', sub: 'leader changes · fsync', tags: [{ text: '0 elections today', tone: 'green', icon: 'activity' }] },
         },
         links: { ...mesh({ c12: { label: '70 ms' }, c13: { label: '90 ms' } }), m1: { from: 'n1', to: 'mon', style: 'dashed' } },
         flows: [
@@ -384,13 +384,13 @@ func (l *Ledger) Write(token uint64, apply func() error) error {
       metrics: { leaders: '1', term: 3, writesOk: 100, writeMs: 9 },
       scene: {
         entities: {
-          wA: { kind: 'worker', x: -8, y: -8, label: 'Payout worker A', go: 'goroutine', tags: [{ text: 'holds lease', tone: 'green', icon: 'key' }] },
-          wB: { kind: 'worker', x: 8, y: -8, label: 'Payout worker B', go: 'goroutine', state: 'off', tags: [{ text: 'waiting', tone: 'gray', icon: 'hourglass' }] },
+          wA: { kind: 'worker', x: 2.5, y: -17.5, label: 'Payout worker A', go: 'goroutine', tags: [{ text: 'holds lease', tone: 'green', icon: 'key' }] },
+          wB: { kind: 'worker', x: 17.5, y: -2.5, label: 'Payout worker B', go: 'goroutine', state: 'off', tags: [{ text: 'waiting', tone: 'gray', icon: 'hourglass' }] },
           n1: node('n1', 'leader', 3, 'etcd-style store'),
           n2: node('n2', 'follower', 3, 'etcd-style store'),
           n3: node('n3', 'follower', 3, 'etcd-style store'),
         },
-        links: { ...mesh(), a1: { from: 'wA', to: 'n1' }, b1: { from: 'wB', to: 'n1', via: [[8, -4], [-7, -4]], style: 'dashed' } },
+        links: { ...mesh(), a1: { from: 'wA', to: 'n1' }, b1: { from: 'wB', to: 'n1', style: 'dashed' } },
         flows: [
           { route: ['a1'], kind: 'ping', bounce: true, rate: 0.6 },
           { route: ['b1'], rate: 0.3, back: true },

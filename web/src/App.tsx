@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
-import { Layout } from './components/Layout.tsx'
+import { Layout, PageFallback } from './components/Layout.tsx'
 
 // Every page is its own chunk: the entry chunk carries only the shell (Layout, search over
 // titles, progress store) and the slim catalog. Data a page alone needs (projects,
@@ -35,7 +35,9 @@ const NotFound = lazy(() => import('./pages/NotFound.tsx'))
 export default function App() {
   return (
     <Layout>
-      <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-surface-2" aria-label="Loading" />}>
+      {/* Navigations run in a transition (React Router 7), so after the first page the old page
+          stays up while the next chunk loads; this fallback only covers the very first load. */}
+      <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/roadmap" element={<Roadmap />} />

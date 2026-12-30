@@ -3,7 +3,7 @@ import type { Scene, SceneEntity, SceneFlow, SceneLink, Story } from '../../type
 // --- scene helpers (local to this story) -----------------------------------
 // A Go checkout service calls a shipping-quote service (and a tax service) on every checkout.
 const shoppers = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'users', x: 0, y: -11, count: 8, label: 'Shoppers', ...extra,
+  kind: 'users', x: -1, y: -12, count: 8, label: 'Shoppers', ...extra,
 })
 const checkout = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'service', x: 0, y: -4, label: 'checkout', sub: 'Go service', go: 'http.Client', load, ...extra,

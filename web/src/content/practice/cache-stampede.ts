@@ -7,7 +7,7 @@ type E = Partial<SceneEntity>
 
 const fans = (x: E = {}): SceneEntity => ({ kind: 'users', x: -14, y: 0, count: 10, label: 'Visitors', sub: '3,000 home page views/s', ...x })
 const api = (load: number, x: E = {}): SceneEntity => ({ kind: 'service', x: -6, y: 0, label: 'events API', sub: '12 Go pods', go: 'http.Server', load, ...x })
-const cache = (x: E = {}): SceneEntity => ({ kind: 'cache', x: 2, y: -6, label: 'Redis', sub: '4 GB, 31% used', load: 0.3, ...x })
+const cache = (x: E = {}): SceneEntity => ({ kind: 'cache', x: 3, y: -10, label: 'Redis', sub: '4 GB, 31% used', load: 0.3, ...x })
 const db = (load: number, x: E = {}): SceneEntity => ({ kind: 'db', x: 3, y: 4, label: 'Postgres', sub: 'week query ~800 ms', load, ...x })
 
 interface Opts {

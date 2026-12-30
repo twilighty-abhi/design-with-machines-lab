@@ -14,7 +14,7 @@ const quotesDb = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'db', x: 10, y: 0, label: 'quotes db', sub: 'PostgreSQL', ...extra,
 })
 const carrier = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: 10, y: -7, label: 'Carrier API', sub: 'external, paid calls', ...extra,
+  kind: 'service', x: 10, y: -9, label: 'Carrier API', sub: 'external, paid calls', ...extra,
 })
 const warehouse = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'service', x: 3, y: -7, label: 'Warehouse service', sub: 'owned by team Ops', ...extra,
@@ -156,7 +156,7 @@ export const story: Story = {
           dev: dev({ sub: 'git push' }),
           ci: runner([{ text: 'all green', tone: 'green', icon: 'check' }]),
           rates: rates([{ text: 'depends on Carrier', icon: 'layers' }]),
-          fake: { kind: 'service', x: 10, y: -7, label: 'fakeCarrier', sub: 'in memory', go: 'Carrier', state: 'new', tags: [{ text: 'counts calls', icon: 'list' }] },
+          fake: { kind: 'service', x: 10, y: -9, label: 'fakeCarrier', sub: 'in memory', go: 'Carrier', state: 'new', tags: [{ text: 'counts calls', icon: 'list' }] },
           db: quotesDb({ state: 'off' }),
         },
         links: { dc: link('dev', 'ci'), cr: link('ci', 'rates'), rf: link('rates', 'fake', { via: [[10, -3]] }) },
@@ -207,7 +207,7 @@ func TestTotalAddsHandling(t *testing.T) {
           ci: runner([{ text: 'integration', icon: 'layers' }]),
           rates: rates([{ text: 'httptest', icon: 'go' }]),
           db: quotesDb({ sub: 'real, in a container', state: 'new', tags: [{ text: 'migrations run', icon: 'check', tone: 'green' }] }),
-          fake: { kind: 'service', x: 10, y: -7, label: 'fakeCarrier', sub: 'in memory', go: 'Carrier' },
+          fake: { kind: 'service', x: 10, y: -9, label: 'fakeCarrier', sub: 'in memory', go: 'Carrier' },
         },
         links: { dc: link('dev', 'ci'), cr: link('ci', 'rates'), rd: link('rates', 'db'), rf: link('rates', 'fake', { via: [[10, -3]] }) },
         flows: [{ route: ['dc'], kind: 'req', rate: 0.5 }, { route: ['cr', 'rd'], rate: 1.6, back: true }, { route: ['rf'], rate: 0.6, back: true }],
@@ -250,7 +250,7 @@ func TestTotalAddsHandling(t *testing.T) {
           rates: rates([{ text: 'consumer', icon: 'user' }]),
           warehouse: warehouse({ tags: [{ text: 'provider', icon: 'server' }] }),
           contract: { kind: 'note', x: -4, y: -7, label: 'Contract', sub: 'GET /box → weight_g:int', state: 'new' },
-          opsCi: { kind: 'ci', x: 10, y: -7, label: 'Ops pipeline', sub: 'verifies contract', tags: [{ text: 'rename rejected', tone: 'red', icon: 'ban' }] },
+          opsCi: { kind: 'ci', x: 10, y: -9, label: 'Ops pipeline', sub: 'verifies contract', tags: [{ text: 'rename rejected', tone: 'red', icon: 'ban' }] },
           db: quotesDb(),
         },
         links: {

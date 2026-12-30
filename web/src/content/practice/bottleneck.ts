@@ -11,12 +11,12 @@ const tag = (text: string, tone: SceneTag['tone'], icon?: SceneTag['icon']): Sce
 const base = (p: Patch = {}): Record<string, SceneEntity> => {
   const e = (id: string, b: SceneEntity): SceneEntity => ({ ...b, ...p[id] })
   return {
-    users: e('users', { kind: 'users', x: -14, y: 0, count: 8, label: 'Cooks', sub: '≈ 2,200 req/s' }),
-    lb: e('lb', { kind: 'lb', x: -8, y: 0, label: 'Load balancer', load: 0.15, tags: [tag('CPU 15%', 'green', 'gauge')] }),
-    a: e('a', { kind: 'server', x: -2, y: -4, label: 'App A', sub: 'Go API', go: 'http.Server', load: 0.72, tags: [tag('CPU 72%', 'amber', 'gauge'), tag('goroutines ×6', 'amber', 'activity')] }),
-    b: e('b', { kind: 'server', x: -2, y: 4, label: 'App B', sub: 'Go API', go: 'http.Server', load: 0.72, tags: [tag('CPU 72%', 'amber', 'gauge'), tag('goroutines ×6', 'amber', 'activity')] }),
-    redis: e('redis', { kind: 'cache', x: 5, y: -5, label: 'Redis', sub: '4 vCPU host', load: 0.99, state: 'hot', tags: [tag('host CPU 27%', 'green', 'gauge'), tag('main thread 99%', 'red', 'alert')] }),
-    db: e('db', { kind: 'db', x: 8, y: 4, label: 'Postgres', sub: 'recipes', load: 0.58, tags: [tag('CPU 58%', 'amber', 'gauge'), tag('disk 40%', 'green')] }),
+    users: e('users', { kind: 'users', x: -14, y: -8, count: 8, label: 'Cooks', sub: '≈ 2,200 req/s' }),
+    lb: e('lb', { kind: 'lb', x: -9.5, y: -3.5, label: 'Load balancer', load: 0.15, tags: [tag('CPU 15%', 'green', 'gauge')] }),
+    a: e('a', { kind: 'server', x: 2, y: -5, label: 'App A', sub: 'Go API', go: 'http.Server', load: 0.72, tags: [tag('CPU 72%', 'amber', 'gauge'), tag('goroutines ×6', 'amber', 'activity')] }),
+    b: e('b', { kind: 'server', x: -9.5, y: 8.5, label: 'App B', sub: 'Go API', go: 'http.Server', load: 0.72, tags: [tag('CPU 72%', 'amber', 'gauge'), tag('goroutines ×6', 'amber', 'activity')] }),
+    redis: e('redis', { kind: 'cache', x: 8, y: 3, label: 'Redis', sub: '4 vCPU host', load: 0.99, state: 'hot', tags: [tag('host CPU 27%', 'green', 'gauge'), tag('main thread 99%', 'red', 'alert')] }),
+    db: e('db', { kind: 'db', x: -1, y: 13, label: 'Postgres', sub: 'recipes', load: 0.58, tags: [tag('CPU 58%', 'amber', 'gauge'), tag('disk 40%', 'green')] }),
   }
 }
 
@@ -26,7 +26,7 @@ const baseLinks = (): Record<string, SceneLink> => ({
   lb2: { from: 'lb', to: 'b' },
   ar: { from: 'a', to: 'redis' },
   br: { from: 'b', to: 'redis' },
-  ad: { from: 'a', to: 'db' },
+  ad: { from: 'a', to: 'db', via: [[2, 13]] },
   bd: { from: 'b', to: 'db' },
 })
 
@@ -51,14 +51,14 @@ const appDoubled = (): Scene => {
     a: { load: 0.36, tags: [tag('CPU 36%', 'green', 'gauge'), tag('waiting on Redis', 'amber', 'hourglass')] },
     b: { load: 0.36, tags: [tag('CPU 36%', 'green', 'gauge'), tag('waiting on Redis', 'amber', 'hourglass')] },
   })
-  entities.c = { kind: 'server', x: -2, y: -12, label: 'App C', sub: 'new', go: 'http.Server', load: 0.36, state: 'new' }
-  entities.d = { kind: 'server', x: -2, y: 12, label: 'App D', sub: 'new', go: 'http.Server', load: 0.36, state: 'new' }
+  entities.c = { kind: 'server', x: -1, y: -13, label: 'App C', sub: 'new', go: 'http.Server', load: 0.36, state: 'new' }
+  entities.d = { kind: 'server', x: -19, y: 5, label: 'App D', sub: 'new', go: 'http.Server', load: 0.36, state: 'new' }
   const links: Record<string, SceneLink> = {
     ...baseLinks(),
     lc: { from: 'lb', to: 'c' },
     ld: { from: 'lb', to: 'd' },
-    cr: { from: 'c', to: 'redis' },
-    dr: { from: 'd', to: 'redis' },
+    cr: { from: 'c', to: 'redis', via: [[8, -13]] },
+    dr: { from: 'd', to: 'redis', via: [[-19, 16], [8, 16]] },
   }
   return {
     entities,
@@ -79,10 +79,10 @@ const redisDoubled = (): Scene => {
     a: { load: 0.7, tags: [tag('CPU 70%', 'amber', 'gauge'), tag('goroutines normal', 'green', 'check')] },
     b: { load: 0.7, tags: [tag('CPU 70%', 'amber', 'gauge'), tag('goroutines normal', 'green', 'check')] },
   })
-  entities.redis2 = { kind: 'cache', x: 5, y: -11, label: 'Redis 2', sub: 'the other half', ...relaxed('host CPU 13%'), state: 'new' }
+  entities.redis2 = { kind: 'cache', x: 17, y: -9, label: 'Redis 2', sub: 'the other half', ...relaxed('host CPU 13%'), state: 'new' }
   return {
     entities,
-    links: { ...baseLinks(), ar2: { from: 'a', to: 'redis2' }, br2: { from: 'b', to: 'redis2' } },
+    links: { ...baseLinks(), ar2: { from: 'a', to: 'redis2' }, br2: { from: 'b', to: 'redis2', via: [[11, 8.5], [11, -9]] } },
     flows: [
       { route: ['ul', ['la', 'lb2']], pick: 'rr', rate: 3, back: true },
       { route: [['ar', 'br', 'ar2', 'br2']], pick: 'rr', rate: 3.5, back: true },

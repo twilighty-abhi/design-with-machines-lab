@@ -4,25 +4,25 @@ import type { SceneEntity, SceneLink, Story } from '../../types/story.ts'
 // Every entity the design ever uses, at a fixed place, so ids animate between steps.
 const base: Record<string, SceneEntity> = {
   users: { kind: 'users', x: -12, y: -2, count: 9, label: 'people', sub: 'clicking ads' },
-  bot: { kind: 'user', x: -12, y: 5, label: 'click bot', sub: 'one device, many clicks' },
-  site: { kind: 'server', x: -6, y: -7, label: 'advertiser site', sub: 'landing page' },
-  clicksvc: { kind: 'server', x: -6, y: 0, label: 'click-svc', sub: 'Go, stateless', go: 'http.Server', load: 0.4 },
+  bot: { kind: 'user', x: -9, y: 9, label: 'click bot', sub: 'one device, many clicks' },
+  site: { kind: 'server', x: -7, y: -8, label: 'advertiser site', sub: 'landing page' },
+  clicksvc: { kind: 'server', x: -7, y: 0, label: 'click-svc', sub: 'Go, stateless', go: 'http.Server', load: 0.4 },
   db: { kind: 'db', x: 0, y: 0, label: 'clicks table', sub: 'one row per click' },
-  log: { kind: 'topic', x: 0, y: 0, label: 'click log', sub: 'partitioned by ad id', load: 0.4 },
-  raw: { kind: 'storage', x: 0, y: 7, label: 'raw click archive', sub: 'hourly files' },
-  agg: { kind: 'worker', x: 6, y: 0, label: 'aggregator', sub: 'windows + dedupe state', load: 0.5 },
-  topk: { kind: 'kv', x: 10, y: -6, label: 'top ads', sub: 'per minute' },
-  olap: { kind: 'db', x: 12, y: 0, label: 'minute rollups', sub: 'OLAP, (ad, minute)', load: 0.3 },
-  advertisers: { kind: 'users', x: 17, y: -4, count: 4, label: 'advertisers', sub: 'dashboards' },
-  batch: { kind: 'job', x: 6, y: 7, label: 'nightly recount', sub: 'reads raw files' },
-  recon: { kind: 'job', x: 12, y: 7, label: 'reconciler', sub: 'stream vs batch' },
-  billing: { kind: 'service', x: 17, y: 4, label: 'billing', sub: 'monthly invoices' },
+  log: { kind: 'topic', x: 1, y: 0, label: 'click log', sub: 'partitioned by ad id', load: 0.4 },
+  raw: { kind: 'storage', x: 1, y: 9, label: 'raw click archive', sub: 'hourly files' },
+  agg: { kind: 'worker', x: 9, y: 0, label: 'aggregator', sub: 'windows + dedupe state', load: 0.5 },
+  topk: { kind: 'kv', x: 14, y: -10, label: 'top ads', sub: 'per minute' },
+  olap: { kind: 'db', x: 16, y: 0, label: 'minute rollups', sub: 'OLAP, (ad, minute)', load: 0.3 },
+  advertisers: { kind: 'users', x: 24, y: 0, count: 4, label: 'advertisers', sub: 'dashboards' },
+  batch: { kind: 'job', x: 9, y: 9, label: 'nightly recount', sub: 'reads raw files' },
+  recon: { kind: 'job', x: 16, y: 9, label: 'reconciler', sub: 'stream vs batch' },
+  billing: { kind: 'service', x: 23, y: 9, label: 'billing', sub: 'monthly invoices' },
 }
 
 const allLinks: Record<string, SceneLink> = {
   uc: { from: 'users', to: 'clicksvc' },
   bc: { from: 'bot', to: 'clicksvc' },
-  us: { from: 'users', to: 'site', style: 'dashed', label: '302 redirect' },
+  us: { from: 'users', to: 'site', via: [[-12, -8]], style: 'dashed', label: '302 redirect' },
   qc: { from: 'advertisers', to: 'clicksvc', style: 'dashed' },
   cd: { from: 'clicksvc', to: 'db' },
   qd: { from: 'advertisers', to: 'db' },
@@ -32,7 +32,7 @@ const allLinks: Record<string, SceneLink> = {
   ao: { from: 'agg', to: 'olap' },
   at: { from: 'agg', to: 'topk' },
   qo: { from: 'advertisers', to: 'olap' },
-  qt: { from: 'advertisers', to: 'topk', style: 'dashed' },
+  qt: { from: 'advertisers', to: 'topk', via: [[24, -10]], style: 'dashed' },
   rb: { from: 'raw', to: 'batch' },
   br: { from: 'batch', to: 'recon' },
   or: { from: 'olap', to: 'recon', style: 'dashed' },
@@ -184,7 +184,7 @@ export const story: Story = {
       metrics: { clicks: 20_000_000, fresh: 90_000 },
       scene: {
         entities: ents(['users', 'clicksvc', 'log', 'raw', 'agg', 'olap', 'advertisers'], {
-          agg: { state: 'new', tags: [{ text: 'count by (ad, minute)', icon: 'timer' }] },
+          agg: { state: 'new', tags: [{ text: 'count (ad, minute)', icon: 'timer' }] },
           olap: { state: 'new' },
           advertisers: { state: 'new' },
         }),
@@ -323,7 +323,7 @@ func (s *Seen) Expire(oldestOpen int64) {
       metrics: { clicks: 20_000_000, fresh: 90_000, dupes: '< 0.01%' },
       scene: {
         entities: ents(pipe, {
-          agg: { tags: [{ text: 'checkpoint every 30 s', icon: 'refresh' }, { text: 'state + offsets', icon: 'lock' }] },
+          agg: { tags: [{ text: 'checkpoint 30 s', icon: 'refresh' }, { text: 'state + offsets', icon: 'lock' }] },
           olap: { tags: [{ text: 'UPSERT (ad, minute)', icon: 'key' }] },
         }),
         links: links(pipeLinks),

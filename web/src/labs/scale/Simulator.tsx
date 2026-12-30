@@ -3,7 +3,8 @@
  * analytic cross-check, A/B comparison, load sweep and the assumptions.
  * Used by ScaleViz (lesson embed) and Page (/labs/scalability).
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { flushSync } from 'react-dom'
 import type { ScaleInitial, ScaleScenario } from '../../types/viz.ts'
 import { useReducedMotion, VizFrame } from '../../viz/kit.tsx'
 import { AnimatedNumber, useInView, usePageVisible } from '../../viz/motion.tsx'
@@ -50,6 +51,16 @@ function useRun(cfg: SimConfig, reduced: boolean, active: boolean) {
   const resume = useRef<(() => void) | null>(null)
   useEffect(() => {
     const sim = new Simulation(cfg)
+    // Buckets are appended only when complete (one every ~2.5 frames): hand React the same array
+    // until one is added, so the charts (memoised on it) re-render only when they really change.
+    // The live snapshot (per-server CPU, queues, connections) is taken at the same moments: an
+    // instant reading every frame just flickers (1–2 busy cores read 0 / 50 / 100 % frame to frame).
+    let published: Bucket[] = []
+    let snap: ReturnType<Simulation['snapshot']> | null = null
+    const bucketsNow = () => {
+      if (published.length !== sim.buckets.length || !snap) { published = sim.buckets.slice(); snap = sim.snapshot() }
+      return published
+    }
     let cancelled = false
     let parked = false
     const timer = window.setTimeout(() => {
@@ -67,7 +78,11 @@ function useRun(cfg: SimConfig, reduced: boolean, active: boolean) {
         }
         const done = sim.done
         if (!reduced || done) {
-          setSt({ buckets: sim.buckets.slice(), summary: done ? sim.summary() : null, snap: sim.snapshot(), progress: sim.progress, running: !done, t: sim.now })
+          const buckets = done ? sim.buckets.slice() : bucketsNow()
+          const next = { buckets, summary: done ? sim.summary() : null, snap: done ? sim.snapshot() : snap, progress: sim.progress, running: !done, t: sim.now }
+          // Commit inside this animation frame, before it paints (a plain setState from rAF renders
+          // in a later task, so every frame painted the previous step and laid out twice).
+          flushSync(() => setSt(next))
         }
         if (!done) raf.current = requestAnimationFrame(tick)
       }
@@ -145,13 +160,40 @@ export function Simulator({ scenario, full = false, initial }: { scenario: Scale
   const pageVisible = usePageVisible()
   const run = useRun(cfg, reduced, inView && pageVisible)
   const [snapA, setSnapA] = useState<Snap | null>(null)
-  const set = <K extends keyof SimConfig>(k: K, v: SimConfig[K]) => setCfg((c) => ({ ...c, [k]: v }))
+  const set: SetCfg = useCallback((k, v) => setCfg((c) => ({ ...c, [k]: v })), [])
   const s = useMemo(() => seriesOf(run.buckets, cfg), [run.buckets, cfg])
   const lambda = cfg.arrival === 'open' ? cfg.rps : run.summary?.offered ?? 0
   const an = useMemo(() => analyze(cfg, lambda), [cfg, lambda])
   const sum = run.summary
-
-  const open = (g: ControlGroup) => showAll || def.focus.includes(g)
+  // Static panels (the Go snippet is syntax-highlighted): built once per setting, not per frame.
+  // The charts depend only on the completed buckets and the settings (see useRun).
+  const charts = useMemo(() => (
+    <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+      <LineChart title="Throughput" unit="requests / s" x={s.x} xMax={cfg.durationS} series={[{ label: 'offered', values: s.offered }, { label: 'succeeded', values: s.ok }, { label: 'errors', values: s.errs, style: 3 }]} />
+      <LineChart title="Response time (successful requests)" unit="ms" x={s.x} xMax={cfg.durationS} series={[{ label: 'mean', values: s.mean }, { label: 'p50', values: s.p50 }, { label: 'p95', values: s.p95 }, { label: 'p99', values: s.p99, style: 3 }]} refs={cfg.timeoutMs ? [{ y: cfg.timeoutMs, label: 'timeout' }] : []} fmt={(v) => fmtNum(v)} />
+      <LineChart title="Error rate" unit="% of arrivals" x={s.x} xMax={cfg.durationS} series={[{ label: 'rejected', values: s.rejPct }, { label: 'timed out', values: s.toPct, style: 3 }]} yMax={undefined} />
+      <LineChart title="Utilization" unit="% busy" x={s.x} xMax={cfg.durationS} series={[{ label: 'CPU', values: s.cpu }, ...(cfg.db ? [{ label: 'DB conns', values: s.dbUtil, style: 2 }] : [])]} yMax={100} />
+      <LineChart title="Memory per server (average)" unit="MB" x={s.x} xMax={cfg.durationS} series={[{ label: 'used', values: s.mem }]} refs={[{ y: cfg.memMB, label: 'limit' }]} fmt={(v) => fmtNum(v)} />
+      {cfg.db && (
+        <LineChart title="Database connections" unit="connections (avg)" x={s.x} xMax={cfg.durationS} series={[{ label: 'in use', values: s.dbIn, style: 2 }, { label: 'waiting', values: s.dbWait, style: 3 }]} refs={[{ y: cfg.dbConns * (1 + cfg.replicas), label: 'max' }]} />
+      )}
+      {cfg.dep && (
+        <LineChart title="Dependency" unit="calls in flight (avg) · fallbacks %" x={s.x} xMax={cfg.durationS} series={[{ label: 'calls in flight', values: s.depIn, style: 2 }, ...(cfg.bulkhead ? [{ label: 'fallbacks % of arrivals', values: s.fbPct, style: 3 }] : [])]} refs={cfg.bulkhead ? [{ y: cfg.bulkheadCap * effectiveServers(cfg), label: 'bulkhead slots' }] : []} />
+      )}
+      <LineChart title="Queue length" unit="requests (avg)" x={s.x} xMax={cfg.durationS} series={[{ label: 'server queues', values: s.queue }, ...(cfg.async && cfg.db ? [{ label: 'async backlog', values: s.backlog, style: 1 }] : [])]} refs={cfg.queueBounded ? [{ y: cfg.queueCap * effectiveServers(cfg), label: 'total cap' }] : []} />
+    </div>
+  ), [s, cfg])
+  const guide = useMemo(() => <Guide guide={def.guide} />, [def.guide])
+  const staticTail = useMemo(() => (
+    <>
+      <Assumptions items={ASSUMPTIONS} open={full} />
+      {cfg.dep ? (
+        <GoPanel title="In Go: a per-dependency bulkhead with a fallback" code={GO_SNIPPETS.bulkhead} note="The bulkhead of this simulator in Go: a buffered channel of N slots per dependency; a non-blocking acquire rejects at once, and the caller serves a fallback." />
+      ) : (
+        <GoPanel title="In Go: a load-shedding middleware (bounded queue → fast 503)" code={GO_SNIPPETS.loadShedding} note="The bounded-queue behavior of this simulator, as real net/http middleware: a semaphore for running requests, a second one for running + queued, reject when both are full." />
+      )}
+    </>
+  ), [cfg.dep, full])
 
   return (
     <VizFrame
@@ -162,7 +204,7 @@ export function Simulator({ scenario, full = false, initial }: { scenario: Scale
     >
       <div ref={host} className="space-y-4">
         {!full && <p className="text-sm text-ink-2">{def.blurb}</p>}
-        <Guide guide={def.guide} />
+        {guide}
 
         <div className="grid gap-4 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
           {/* ---------------------------------------------------------------- controls */}
@@ -174,105 +216,7 @@ export function Simulator({ scenario, full = false, initial }: { scenario: Scale
             </div>
             <ProgressLine p={run.progress} running={run.running} t={run.t} dur={cfg.durationS} />
 
-            <Group title="Load" open={open('load')}>
-              <Segmented label="Load model" value={cfg.arrival} onChange={(v) => set('arrival', v)} options={[{ value: 'open', label: 'requests/s' }, { value: 'closed', label: 'users × think' }]} />
-              {cfg.arrival === 'open' ? (
-                <>
-                  <Slider label="Requests / s" value={cfg.rps} min={5} max={1500} step={5} onChange={(v) => set('rps', v)} />
-                  <Toggle label="Ramp load from 10 % to 100 % over the run" checked={cfg.ramp} onChange={(v) => set('ramp', v)} />
-                </>
-              ) : (
-                <>
-                  <Slider label="Users" value={cfg.users} min={10} max={3000} step={10} onChange={(v) => set('users', v)} />
-                  <Slider label="Think time" value={cfg.thinkMs} min={0} max={5000} step={50} onChange={(v) => set('thinkMs', v)} fmt={(v) => v + ' ms'} />
-                  <p className="text-[11px] text-ink-3">Max offered ≈ users ÷ (think + response) = {fmtNum(cfg.users / ((cfg.thinkMs + cfg.netMs) / 1000 || 1))} req/s at best.</p>
-                </>
-              )}
-              <Segmented label="Service time distribution" value={cfg.service} onChange={(v) => set('service', v)} options={[{ value: 'exp', label: 'exponential' }, { value: 'det', label: 'fixed' }]} />
-              {showAll && (
-                <div className="flex flex-wrap items-end gap-2">
-                  <label className="text-xs text-ink-3">
-                    seed{' '}
-                    <input type="number" value={cfg.seed} onChange={(e) => set('seed', Number(e.target.value) || 0)} className="w-20 rounded border border-line bg-surface px-1 py-0.5 font-mono text-xs text-ink" />
-                  </label>
-                  <Btn onClick={() => set('seed', Math.floor(Math.random() * 1e6))} label="New random seed">🎲 new seed</Btn>
-                  <label className="text-xs text-ink-3">
-                    duration{' '}
-                    <select value={cfg.durationS} onChange={(e) => set('durationS', Number(e.target.value))} className="rounded border border-line bg-surface px-1 py-0.5 text-xs text-ink">
-                      {[30, 60, 120, 300].map((d) => <option key={d} value={d}>{d} s</option>)}
-                    </select>
-                  </label>
-                </div>
-              )}
-            </Group>
-
-            <Group title="App servers" open={open('app')}>
-              <Toggle label={<><b>Load balancer</b> in front</>} checked={cfg.lb} onChange={(v) => set('lb', v)} />
-              <Slider label="App servers" value={cfg.servers} min={1} max={16} onChange={(v) => set('servers', v)} disabled={!cfg.lb} hint={cfg.lb ? undefined : 'Turn on the load balancer to use more than one server'} />
-              {!cfg.lb && cfg.servers > 1 && <p className="text-[11px] text-warn">Without a load balancer clients reach only server 1.</p>}
-              {cfg.lb && (
-                <Segmented label="LB policy" value={cfg.lbPolicy} onChange={(v) => set('lbPolicy', v)} options={[{ value: 'round-robin', label: 'round robin' }, { value: 'random', label: 'random' }, { value: 'least-conn', label: 'least conn' }]} />
-              )}
-              <Slider label="CPU cores / server" value={cfg.cores} min={1} max={16} onChange={(v) => set('cores', v)} />
-              <Slider label="CPU per request" value={cfg.cpuMs} min={1} max={200} onChange={(v) => set('cpuMs', v)} fmt={(v) => v + ' ms'} />
-              <Slider label="Memory / server" value={cfg.memMB} min={512} max={16384} step={256} onChange={(v) => set('memMB', v)} fmt={(v) => fmtNum(v) + ' MB'} />
-              <Slider label="Memory / in-flight request" value={cfg.memPerReqMB} min={0} max={256} onChange={(v) => set('memPerReqMB', v)} fmt={(v) => (v ? v + ' MB' : 'ignore')} />
-              {showAll && <Slider label="Base memory (runtime, code)" value={cfg.baseMemMB} min={0} max={Math.max(0, cfg.memMB - 64)} step={32} onChange={(v) => set('baseMemMB', v)} fmt={(v) => v + ' MB'} />}
-              <p className="text-[11px] text-ink-3">→ at most {Number.isFinite(maxInflight(cfg)) ? maxInflight(cfg) : '∞'} requests in flight per server; capacity ≈ {fmtNum((effectiveServers(cfg) * cfg.cores * 1000) / cfg.cpuMs)} req/s of CPU.</p>
-            </Group>
-
-            <Group title="Queues & backpressure" open={open('queue')}>
-              <Toggle label="Bound each server’s queue (reject when full)" checked={cfg.queueBounded} onChange={(v) => set('queueBounded', v)} />
-              {cfg.queueBounded && <Slider label="Queue capacity / server" value={cfg.queueCap} min={1} max={500} onChange={(v) => set('queueCap', v)} />}
-              <Toggle label={<><b>Async queue + workers</b> for writes</>} checked={cfg.async} onChange={(v) => set('async', v)} disabled={!cfg.db} hint={cfg.db ? undefined : 'Needs the database (async jobs perform the DB writes)'} />
-              {cfg.async && cfg.db && (
-                <>
-                  <Slider label="Workers" value={cfg.workers} min={1} max={32} onChange={(v) => set('workers', v)} />
-                  <Toggle label="Bound the async queue" checked={cfg.asyncBounded} onChange={(v) => set('asyncBounded', v)} />
-                  {cfg.asyncBounded && <Slider label="Async queue capacity" value={cfg.asyncCap} min={10} max={10000} step={10} onChange={(v) => set('asyncCap', v)} />}
-                </>
-              )}
-            </Group>
-
-            <Group title="Database" open={open('db')}>
-              <Toggle label={<><b>Database</b> behind the app</>} checked={cfg.db} onChange={(v) => setCfg((c) => ({ ...c, db: v, async: v && c.async, cache: v && c.cache }))} />
-              {cfg.db && (
-                <>
-                  <Slider label="Connections / DB node" value={cfg.dbConns} min={1} max={100} onChange={(v) => set('dbConns', v)} />
-                  <Slider label="Query time" value={cfg.dbMs} min={1} max={200} onChange={(v) => set('dbMs', v)} fmt={(v) => v + ' ms'} />
-                  <Slider label="Writes (share of requests)" value={cfg.writeFrac} min={0} max={1} step={0.05} onChange={(v) => set('writeFrac', v)} fmt={(v) => Math.round(v * 100) + ' %'} />
-                  <Slider label="Read replicas" value={cfg.replicas} min={0} max={4} onChange={(v) => set('replicas', v)} />
-                </>
-              )}
-            </Group>
-
-            <Group title="Slow dependency & bulkhead" open={open('dep')}>
-              <Toggle label={<><b>Dependency</b> called after CPU (e.g. recommendations)</>} checked={cfg.dep} onChange={(v) => set('dep', v)} />
-              {cfg.dep && (
-                <>
-                  <Slider label="Requests that call it" value={cfg.depFrac} min={0.05} max={1} step={0.05} onChange={(v) => set('depFrac', v)} fmt={(v) => Math.round(v * 100) + ' %'} />
-                  <Slider label="Dependency time" value={cfg.depMs} min={5} max={5000} step={5} onChange={(v) => set('depMs', v)} fmt={(v) => fmtNum(v) + ' ms'} />
-                  <Toggle label={<><b>Bulkhead</b>: cap calls per server, fall back when full</>} checked={cfg.bulkhead} onChange={(v) => set('bulkhead', v)} />
-                  {cfg.bulkhead && <Slider label="Bulkhead slots / server" value={cfg.bulkheadCap} min={1} max={100} onChange={(v) => set('bulkheadCap', v)} />}
-                  <p className="text-[11px] text-ink-3">Healthy concurrency (Little’s law) ≈ {fmtNum(((cfg.arrival === 'open' ? cfg.rps : 0) * cfg.depFrac * cfg.depMs) / 1000 / effectiveServers(cfg), 1)} calls per server{cfg.arrival === 'open' ? '' : ' (open load only)'}.</p>
-                </>
-              )}
-            </Group>
-
-            <Group title="Cache" open={open('cache')}>
-              <Toggle label={<><b>Cache</b> in front of the DB (reads)</>} checked={cfg.cache} onChange={(v) => set('cache', v)} disabled={!cfg.db} hint={cfg.db ? undefined : 'Needs the database'} />
-              {cfg.cache && cfg.db && (
-                <>
-                  <Slider label="Hit rate" value={cfg.hitRate} min={0} max={1} step={0.05} onChange={(v) => set('hitRate', v)} fmt={(v) => Math.round(v * 100) + ' %'} />
-                  <Slider label="Cache latency" value={cfg.cacheMs} min={0.5} max={20} step={0.5} onChange={(v) => set('cacheMs', v)} fmt={(v) => v + ' ms'} />
-                </>
-              )}
-            </Group>
-
-            <Group title="Client & network" open={open('client')}>
-              <Slider label="Network round trip" value={cfg.netMs} min={0} max={300} step={5} onChange={(v) => set('netMs', v)} fmt={(v) => v + ' ms'} />
-              <Slider label="Client timeout" value={cfg.timeoutMs} min={0} max={10000} step={100} onChange={(v) => set('timeoutMs', v)} fmt={(v) => (v ? fmtNum(v) + ' ms' : 'none')} />
-            </Group>
+            <Knobs cfg={cfg} set={set} setCfg={setCfg} showAll={showAll} focus={def.focus} />
           </div>
 
           {/* ---------------------------------------------------------------- results */}
@@ -286,42 +230,140 @@ export function Simulator({ scenario, full = false, initial }: { scenario: Scale
             </section>
             <Topology cfg={cfg} snap={run.snap} t={run.t} />
             <Kpis sum={sum} an={an} cfg={cfg} />
-            <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
-              <LineChart title="Throughput" unit="requests / s" x={s.x} xMax={cfg.durationS} series={[{ label: 'offered', values: s.offered }, { label: 'succeeded', values: s.ok }, { label: 'errors', values: s.errs, style: 3 }]} />
-              <LineChart title="Response time (successful requests)" unit="ms" x={s.x} xMax={cfg.durationS} series={[{ label: 'mean', values: s.mean }, { label: 'p50', values: s.p50 }, { label: 'p95', values: s.p95 }, { label: 'p99', values: s.p99, style: 3 }]} refs={cfg.timeoutMs ? [{ y: cfg.timeoutMs, label: 'timeout' }] : []} fmt={(v) => fmtNum(v)} />
-              <LineChart title="Error rate" unit="% of arrivals" x={s.x} xMax={cfg.durationS} series={[{ label: 'rejected', values: s.rejPct }, { label: 'timed out', values: s.toPct, style: 3 }]} yMax={undefined} />
-              <LineChart title="Utilization" unit="% busy" x={s.x} xMax={cfg.durationS} series={[{ label: 'CPU', values: s.cpu }, ...(cfg.db ? [{ label: 'DB conns', values: s.dbUtil, style: 2 }] : [])]} yMax={100} />
-              <LineChart title="Memory per server (average)" unit="MB" x={s.x} xMax={cfg.durationS} series={[{ label: 'used', values: s.mem }]} refs={[{ y: cfg.memMB, label: 'limit' }]} fmt={(v) => fmtNum(v)} />
-              {cfg.db && (
-                <LineChart title="Database connections" unit="connections (avg)" x={s.x} xMax={cfg.durationS} series={[{ label: 'in use', values: s.dbIn, style: 2 }, { label: 'waiting', values: s.dbWait, style: 3 }]} refs={[{ y: cfg.dbConns * (1 + cfg.replicas), label: 'max' }]} />
-              )}
-              {cfg.dep && (
-                <LineChart title="Dependency" unit="calls in flight (avg) · fallbacks %" x={s.x} xMax={cfg.durationS} series={[{ label: 'calls in flight', values: s.depIn, style: 2 }, ...(cfg.bulkhead ? [{ label: 'fallbacks % of arrivals', values: s.fbPct, style: 3 }] : [])]} refs={cfg.bulkhead ? [{ y: cfg.bulkheadCap * effectiveServers(cfg), label: 'bulkhead slots' }] : []} />
-              )}
-              <LineChart title="Queue length" unit="requests (avg)" x={s.x} xMax={cfg.durationS} series={[{ label: 'server queues', values: s.queue }, ...(cfg.async && cfg.db ? [{ label: 'async backlog', values: s.backlog, style: 1 }] : [])]} refs={cfg.queueBounded ? [{ y: cfg.queueCap * effectiveServers(cfg), label: 'total cap' }] : []} />
-            </div>
+            {charts}
             <CrossCheck cfg={cfg} sum={sum} an={an} lambda={lambda} />
           </div>
         </div>
 
         <Compare cfg={cfg} sum={sum} buckets={run.buckets} snapA={snapA} setSnapA={setSnapA} />
         {(def.sweep || full) && <Sweep cfg={cfg} />}
-        <Assumptions items={ASSUMPTIONS} open={full} />
-        {cfg.dep ? (
-          <GoPanel title="In Go: a per-dependency bulkhead with a fallback" code={GO_SNIPPETS.bulkhead} note="The bulkhead of this simulator in Go: a buffered channel of N slots per dependency; a non-blocking acquire rejects at once, and the caller serves a fallback." />
-        ) : (
-          <GoPanel title="In Go: a load-shedding middleware (bounded queue → fast 503)" code={GO_SNIPPETS.loadShedding} note="The bounded-queue behavior of this simulator, as real net/http middleware: a semaphore for running requests, a second one for running + queued, reject when both are full." />
-        )}
+        {staticTail}
       </div>
     </VizFrame>
   )
 }
 
+type SetCfg = <K extends keyof SimConfig>(k: K, v: SimConfig[K]) => void
+
+/**
+ * The settings column. Memoised: while a run plays, the simulator re-renders every frame, and
+ * these ~30 controls depend only on the settings, so they are skipped.
+ */
+const Knobs = memo(function Knobs({ cfg, set, setCfg, showAll, focus }: { cfg: SimConfig; set: SetCfg; setCfg: Dispatch<SetStateAction<SimConfig>>; showAll: boolean; focus: readonly ControlGroup[] }) {
+  const open = (g: ControlGroup) => showAll || focus.includes(g)
+  return (
+    <>
+      <Group title="Load" open={open('load')}>
+        <Segmented label="Load model" value={cfg.arrival} onChange={(v) => set('arrival', v)} options={[{ value: 'open', label: 'requests/s' }, { value: 'closed', label: 'users × think' }]} />
+        {cfg.arrival === 'open' ? (
+          <>
+            <Slider label="Requests / s" value={cfg.rps} min={5} max={1500} step={5} onChange={(v) => set('rps', v)} />
+            <Toggle label="Ramp load from 10 % to 100 % over the run" checked={cfg.ramp} onChange={(v) => set('ramp', v)} />
+          </>
+        ) : (
+          <>
+            <Slider label="Users" value={cfg.users} min={10} max={3000} step={10} onChange={(v) => set('users', v)} />
+            <Slider label="Think time" value={cfg.thinkMs} min={0} max={5000} step={50} onChange={(v) => set('thinkMs', v)} fmt={(v) => v + ' ms'} />
+            <p className="text-[11px] text-ink-3">Max offered ≈ users ÷ (think + response) = {fmtNum(cfg.users / ((cfg.thinkMs + cfg.netMs) / 1000 || 1))} req/s at best.</p>
+          </>
+        )}
+        <Segmented label="Service time distribution" value={cfg.service} onChange={(v) => set('service', v)} options={[{ value: 'exp', label: 'exponential' }, { value: 'det', label: 'fixed' }]} />
+        {showAll && (
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="text-xs text-ink-3">
+              seed{' '}
+              <input type="number" value={cfg.seed} onChange={(e) => set('seed', Number(e.target.value) || 0)} className="w-20 rounded border border-line bg-surface px-1 py-0.5 font-mono text-xs text-ink" />
+            </label>
+            <Btn onClick={() => set('seed', Math.floor(Math.random() * 1e6))} label="New random seed">🎲 new seed</Btn>
+            <label className="text-xs text-ink-3">
+              duration{' '}
+              <select value={cfg.durationS} onChange={(e) => set('durationS', Number(e.target.value))} className="rounded border border-line bg-surface px-1 py-0.5 text-xs text-ink">
+                {[30, 60, 120, 300].map((d) => <option key={d} value={d}>{d} s</option>)}
+              </select>
+            </label>
+          </div>
+        )}
+      </Group>
+
+      <Group title="App servers" open={open('app')}>
+        <Toggle label={<><b>Load balancer</b> in front</>} checked={cfg.lb} onChange={(v) => set('lb', v)} />
+        <Slider label="App servers" value={cfg.servers} min={1} max={16} onChange={(v) => set('servers', v)} disabled={!cfg.lb} hint={cfg.lb ? undefined : 'Turn on the load balancer to use more than one server'} />
+        {!cfg.lb && cfg.servers > 1 && <p className="text-[11px] text-warn">Without a load balancer clients reach only server 1.</p>}
+        {cfg.lb && (
+          <Segmented label="LB policy" value={cfg.lbPolicy} onChange={(v) => set('lbPolicy', v)} options={[{ value: 'round-robin', label: 'round robin' }, { value: 'random', label: 'random' }, { value: 'least-conn', label: 'least conn' }]} />
+        )}
+        <Slider label="CPU cores / server" value={cfg.cores} min={1} max={16} onChange={(v) => set('cores', v)} />
+        <Slider label="CPU per request" value={cfg.cpuMs} min={1} max={200} onChange={(v) => set('cpuMs', v)} fmt={(v) => v + ' ms'} />
+        <Slider label="Memory / server" value={cfg.memMB} min={512} max={16384} step={256} onChange={(v) => set('memMB', v)} fmt={(v) => fmtNum(v) + ' MB'} />
+        <Slider label="Memory / in-flight request" value={cfg.memPerReqMB} min={0} max={256} onChange={(v) => set('memPerReqMB', v)} fmt={(v) => (v ? v + ' MB' : 'ignore')} />
+        {showAll && <Slider label="Base memory (runtime, code)" value={cfg.baseMemMB} min={0} max={Math.max(0, cfg.memMB - 64)} step={32} onChange={(v) => set('baseMemMB', v)} fmt={(v) => v + ' MB'} />}
+        <p className="text-[11px] text-ink-3">→ at most {Number.isFinite(maxInflight(cfg)) ? maxInflight(cfg) : '∞'} requests in flight per server; capacity ≈ {fmtNum((effectiveServers(cfg) * cfg.cores * 1000) / cfg.cpuMs)} req/s of CPU.</p>
+      </Group>
+
+      <Group title="Queues & backpressure" open={open('queue')}>
+        <Toggle label="Bound each server’s queue (reject when full)" checked={cfg.queueBounded} onChange={(v) => set('queueBounded', v)} />
+        {cfg.queueBounded && <Slider label="Queue capacity / server" value={cfg.queueCap} min={1} max={500} onChange={(v) => set('queueCap', v)} />}
+        <Toggle label={<><b>Async queue + workers</b> for writes</>} checked={cfg.async} onChange={(v) => set('async', v)} disabled={!cfg.db} hint={cfg.db ? undefined : 'Needs the database (async jobs perform the DB writes)'} />
+        {cfg.async && cfg.db && (
+          <>
+            <Slider label="Workers" value={cfg.workers} min={1} max={32} onChange={(v) => set('workers', v)} />
+            <Toggle label="Bound the async queue" checked={cfg.asyncBounded} onChange={(v) => set('asyncBounded', v)} />
+            {cfg.asyncBounded && <Slider label="Async queue capacity" value={cfg.asyncCap} min={10} max={10000} step={10} onChange={(v) => set('asyncCap', v)} />}
+          </>
+        )}
+      </Group>
+
+      <Group title="Database" open={open('db')}>
+        <Toggle label={<><b>Database</b> behind the app</>} checked={cfg.db} onChange={(v) => setCfg((c) => ({ ...c, db: v, async: v && c.async, cache: v && c.cache }))} />
+        {cfg.db && (
+          <>
+            <Slider label="Connections / DB node" value={cfg.dbConns} min={1} max={100} onChange={(v) => set('dbConns', v)} />
+            <Slider label="Query time" value={cfg.dbMs} min={1} max={200} onChange={(v) => set('dbMs', v)} fmt={(v) => v + ' ms'} />
+            <Slider label="Writes (share of requests)" value={cfg.writeFrac} min={0} max={1} step={0.05} onChange={(v) => set('writeFrac', v)} fmt={(v) => Math.round(v * 100) + ' %'} />
+            <Slider label="Read replicas" value={cfg.replicas} min={0} max={4} onChange={(v) => set('replicas', v)} />
+          </>
+        )}
+      </Group>
+
+      <Group title="Slow dependency & bulkhead" open={open('dep')}>
+        <Toggle label={<><b>Dependency</b> called after CPU (e.g. recommendations)</>} checked={cfg.dep} onChange={(v) => set('dep', v)} />
+        {cfg.dep && (
+          <>
+            <Slider label="Requests that call it" value={cfg.depFrac} min={0.05} max={1} step={0.05} onChange={(v) => set('depFrac', v)} fmt={(v) => Math.round(v * 100) + ' %'} />
+            <Slider label="Dependency time" value={cfg.depMs} min={5} max={5000} step={5} onChange={(v) => set('depMs', v)} fmt={(v) => fmtNum(v) + ' ms'} />
+            <Toggle label={<><b>Bulkhead</b>: cap calls per server, fall back when full</>} checked={cfg.bulkhead} onChange={(v) => set('bulkhead', v)} />
+            {cfg.bulkhead && <Slider label="Bulkhead slots / server" value={cfg.bulkheadCap} min={1} max={100} onChange={(v) => set('bulkheadCap', v)} />}
+            <p className="text-[11px] text-ink-3">Healthy concurrency (Little’s law) ≈ {fmtNum(((cfg.arrival === 'open' ? cfg.rps : 0) * cfg.depFrac * cfg.depMs) / 1000 / effectiveServers(cfg), 1)} calls per server{cfg.arrival === 'open' ? '' : ' (open load only)'}.</p>
+          </>
+        )}
+      </Group>
+
+      <Group title="Cache" open={open('cache')}>
+        <Toggle label={<><b>Cache</b> in front of the DB (reads)</>} checked={cfg.cache} onChange={(v) => set('cache', v)} disabled={!cfg.db} hint={cfg.db ? undefined : 'Needs the database'} />
+        {cfg.cache && cfg.db && (
+          <>
+            <Slider label="Hit rate" value={cfg.hitRate} min={0} max={1} step={0.05} onChange={(v) => set('hitRate', v)} fmt={(v) => Math.round(v * 100) + ' %'} />
+            <Slider label="Cache latency" value={cfg.cacheMs} min={0.5} max={20} step={0.5} onChange={(v) => set('cacheMs', v)} fmt={(v) => v + ' ms'} />
+          </>
+        )}
+      </Group>
+
+      <Group title="Client & network" open={open('client')}>
+        <Slider label="Network round trip" value={cfg.netMs} min={0} max={300} step={5} onChange={(v) => set('netMs', v)} fmt={(v) => v + ' ms'} />
+        <Slider label="Client timeout" value={cfg.timeoutMs} min={0} max={10000} step={100} onChange={(v) => set('timeoutMs', v)} fmt={(v) => (v ? fmtNum(v) + ' ms' : 'none')} />
+      </Group>
+    </>
+  )
+})
+
 function ProgressLine({ p, running, t, dur }: { p: number; running: boolean; t: number; dur: number }) {
   return (
-    <div className="flex items-center gap-2 text-[11px] text-ink-3" aria-live="polite">
-      <span className="h-1 flex-1 overflow-hidden rounded-full bg-surface-2"><span className="motion-progress-fill block h-full bg-accent" style={{ width: p * 100 + '%' }} /></span>
-      <span className="font-mono">{running ? `simulating t=${t.toFixed(0)}/${dur} s` : p >= 1 ? `done · ${dur} s simulated` : 'waiting'}</span>
+    <div className="flex items-center gap-2 text-[11px] text-ink-3">
+      {/* Updated every frame while running: no CSS transition (it would restart each frame and lag behind). */}
+      <span className="h-1 flex-1 overflow-hidden rounded-full bg-surface-2"><span className={'block h-full bg-accent' + (running ? '' : ' motion-progress-fill')} style={{ width: p * 100 + '%' }} /></span>
+      <span className="font-mono tabular-nums" aria-hidden>{running ? `simulating t=${t.toFixed(0)}/${dur} s` : p >= 1 ? `done · ${dur} s simulated` : 'waiting'}</span>
+      {/* Announce the state, not every simulated second. */}
+      <span className="sr-only" aria-live="polite">{running ? 'Simulation running' : p >= 1 ? `Simulation done, ${dur} seconds simulated` : ''}</span>
     </div>
   )
 }
@@ -428,9 +470,13 @@ function Counting({ v, f }: { v: number; f: (x: number) => string }) {
 const Num = ({ v }: { v: number }) => <Counting v={v} f={(x) => fmtNum(x)} />
 const Ms = ({ v }: { v: number | undefined }) => (v == null || !Number.isFinite(v) ? <>–</> : <Counting v={v} f={(x) => fmtNum(x) + ' ms'} />)
 
-function Kpis({ sum, an, cfg }: { sum: Summary | null; an: ReturnType<typeof analyze>; cfg: SimConfig }) {
+const Kpis = memo(function Kpis({ sum, an, cfg }: { sum: Summary | null; an: ReturnType<typeof analyze>; cfg: SimConfig }) {
+  // Sized by its own column (container query), not the viewport: in the two-column layout the
+  // results column is ~500 px wide even on a wide screen, and six tiles there truncated every
+  // caption and wrapped the numbers.
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-live="polite">
+    <div className="@container">
+    <div className="grid grid-cols-2 gap-2 @sm:grid-cols-3 @3xl:grid-cols-6" aria-live="polite">
       <Stat label="Goodput" value={sum ? <Num v={sum.throughput} /> : '…'} sub={sum ? `of ${fmtNum(sum.offered)} req/s offered` : 'req/s'} />
       <Stat label="Mean" value={<Ms v={sum?.lat?.mean} />} sub={`analytic ${ms(an.meanMs)}`} />
       <Stat label="p50 / p95" value={sum?.lat ? <><Num v={sum.lat.p50} /> / <Num v={sum.lat.p95} /></> : '–'} sub="ms" />
@@ -447,10 +493,11 @@ function Kpis({ sum, an, cfg }: { sum: Summary | null; an: ReturnType<typeof ana
       <Stat label="Bottleneck" value={<span className="text-sm">{an.bottleneck}</span>} sub={`max ≈ ${fmtNum(an.capacity)} req/s`} />
       {sum?.truncated && <p className="col-span-full text-xs text-warn">Run stopped early at {MAX_REQUESTS.toLocaleString()} requests (event cap). Shorten the duration or lower the load.</p>}
     </div>
+    </div>
   )
-}
+})
 
-function CrossCheck({ cfg, sum, an, lambda }: { cfg: SimConfig; sum: Summary | null; an: ReturnType<typeof analyze>; lambda: number }) {
+const CrossCheck = memo(function CrossCheck({ cfg, sum, an, lambda }: { cfg: SimConfig; sum: Summary | null; an: ReturnType<typeof analyze>; lambda: number }) {
   const simFor = (name: string) => {
     if (!sum) return null
     if (name.startsWith('App')) return sum.tiers.find((t) => t.name === 'App CPU') ?? null
@@ -511,7 +558,7 @@ function CrossCheck({ cfg, sum, an, lambda }: { cfg: SimConfig; sum: Summary | n
       )}
     </section>
   )
-}
+})
 
 // --------------------------------------------------------------------------- A/B comparison
 function Compare({ cfg, sum, buckets, snapA, setSnapA }: { cfg: SimConfig; sum: Summary | null; buckets: Bucket[]; snapA: Snap | null; setSnapA: (s: Snap | null) => void }) {
@@ -580,7 +627,7 @@ function Compare({ cfg, sum, buckets, snapA, setSnapA }: { cfg: SimConfig; sum: 
 
 // --------------------------------------------------------------------------- load sweep (the knee)
 interface SweepPoint { lambda: number; rho: number; mean: number | null; p99: number | null; model: number | null; err: number }
-function Sweep({ cfg }: { cfg: SimConfig }) {
+const Sweep = memo(function Sweep({ cfg }: { cfg: SimConfig }) {
   const [res, setRes] = useState<{ cfg: SimConfig; pts: SweepPoint[] } | null>(null)
   const pts = res && res.cfg === cfg ? res.pts : []
   const [busy, setBusy] = useState(false)
@@ -640,4 +687,4 @@ function Sweep({ cfg }: { cfg: SimConfig }) {
       )}
     </section>
   )
-}
+})

@@ -7,7 +7,7 @@ import { useProgress } from '../store/progress.ts'
 import { flatById } from '../lib/course.ts'
 import { Callout, Card, Empty, Eyebrow, PageHeader, Pill, ProgressBar, ButtonLink, buttonClass, cx } from '../components/ui.tsx'
 import { Icon } from '../components/icons.tsx'
-import { Markdown } from '../components/Markdown.tsx'
+import { Inline, Markdown } from '../components/Markdown.tsx'
 import { Viz } from '../viz/index.tsx'
 
 const ArchDesigner = lazy(() => import('../labs/arch/ArchDesigner.tsx'))
@@ -54,7 +54,7 @@ export function ChallengeList() {
                       <span className="ml-auto text-xs capitalize text-ink-3">{c.tier}</span>
                     </div>
                     <h3 className="mt-2 font-semibold text-ink group-hover:text-accent-ink">{c.title}</h3>
-                    <p className="mt-1 text-sm text-ink-2">{c.summary}</p>
+                    <p className="md-inline mt-1 text-sm text-ink-2"><Inline text={c.summary} /></p>
                     <div className="mt-auto pt-3">
                       <ProgressBar value={answered / STEPS.length} label={`${c.title} progress`} tone="ok" />
                       <p className="mt-1.5 text-xs text-ink-3">{answered}/{STEPS.length} design steps answered</p>
@@ -90,7 +90,7 @@ function StepCard({ c, k, n, title, step }: { c: DesignChallenge; k: StepKey; n:
   const revealed = !!p?.revealed[k]
   const current = STEPS.find((st) => !stepDone(p, st.key))?.key === k
   return (
-    <section id={k} className="scroll-mt-20">
+    <section id={k}>
       <Card className={current ? 'border-accent/60' : ''}>
         <StepHead n={n} title={title} revealed={revealed} current={current} />
         <Markdown text={step.prompt} className="text-[0.95rem]" />
@@ -130,7 +130,7 @@ function HighLevelCard({ c }: { c: DesignChallenge }) {
   const ready = nodes >= 3 || note.trim().length > 0
   const current = STEPS.find((st) => !stepDone(p, st.key))?.key === 'highLevel'
   return (
-    <section id="highLevel" className="scroll-mt-20">
+    <section id="highLevel">
       <Card className={current ? 'border-accent/60' : ''}>
         <StepHead n={8} title="High-level architecture" revealed={revealed} current={current} />
         <Markdown text={c.highLevel.prompt} className="text-[0.95rem]" />
@@ -162,6 +162,11 @@ function HighLevelCard({ c }: { c: DesignChallenge }) {
 
 export function ChallengeDetail() {
   const { id = '' } = useParams()
+  // remount per challenge: each step card keeps its draft answer in local state
+  return <ChallengeView key={id} id={id} />
+}
+
+function ChallengeView({ id }: { id: string }) {
   const c = challenges.find((x) => x.id === id)
   const p = useProgress((s) => s.challenges?.[id])
   const { revealClarification, toggleChallengeRubric, completeChallenge } = useProgress.getState()
@@ -176,7 +181,7 @@ export function ChallengeDetail() {
         <header>
           <p className="text-sm text-ink-3"><Link to="/challenges" className="text-accent-ink hover:underline">Challenges</Link> / {c.tier}</p>
           <h1 className="mt-2 text-[1.75rem] font-semibold leading-tight tracking-tight text-ink sm:text-[2rem]">{c.title}</h1>
-          <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-2">{c.summary}</p>
+          <p className="md-inline mt-1.5 text-[0.9375rem] leading-relaxed text-ink-2"><Inline text={c.summary} /></p>
           <p className="mt-2 text-sm text-ink-2">How it works: read the problem (1 to 4), write your own answer for each design step (5 to 13) and compare it with the reference, then evaluate your design (14).</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <Pill tone={p?.completedAt ? 'ok' : 'neutral'}>{p?.completedAt && <Icon name="check" size={12} className="[stroke-width:3]" />}{p?.completedAt ? 'Completed' : answered ? 'In progress' : 'Not started'}</Pill>
@@ -196,32 +201,32 @@ export function ChallengeDetail() {
           </ol>
           {answered > 0 && <a href={`#${nextStep?.key ?? 'evaluation'}`} className={buttonClass('ghost', 'sm') + ' mt-3'}>{nextStep ? `Continue at step ${nextStep.n}: ${nextStep.title}` : 'Go to step 14: evaluate your design'}<Icon name="arrowRight" size={14} /></a>}
         </header>
-        <section id="problem" className="scroll-mt-20"><Card>
+        <section id="problem"><Card>
           <Eyebrow>01 · Problem</Eyebrow><Markdown text={c.problem} />
           <div className="mt-4 grid gap-5 md:grid-cols-2">
-            <div><Eyebrow>02 · Functional requirements</Eyebrow><ul className="list-disc space-y-1 pl-4 text-sm text-ink-2 marker:text-ink-3">{c.functional.map((x) => <li key={x}>{x}</li>)}</ul></div>
-            <div><Eyebrow>03 · Non-functional requirements</Eyebrow><ul className="list-disc space-y-1 pl-4 text-sm text-ink-2 marker:text-ink-3">{c.nonFunctional.map((x) => <li key={x}>{x}</li>)}</ul></div>
+            <div><Eyebrow>02 · Functional requirements</Eyebrow><ul className="md-inline list-disc space-y-1 pl-4 text-sm text-ink-2 marker:text-ink-3">{c.functional.map((x) => <li key={x}><Inline text={x} /></li>)}</ul></div>
+            <div><Eyebrow>03 · Non-functional requirements</Eyebrow><ul className="md-inline list-disc space-y-1 pl-4 text-sm text-ink-2 marker:text-ink-3">{c.nonFunctional.map((x) => <li key={x}><Inline text={x} /></li>)}</ul></div>
           </div>
         </Card></section>
-        <section id="clarify" className="scroll-mt-20"><Card>
+        <section id="clarify"><Card>
           <Eyebrow>04 · Clarifying questions</Eyebrow>
           <p className="mb-3 text-sm text-ink-2">Decide what you'd ask and what you'd assume, then reveal the interviewer's answer.</p>
           <ul className="space-y-2">
             {c.clarifyingQuestions.map((q, i) => (
               <li key={i} className="rounded-lg border border-line px-3 py-2.5">
-                <p className="text-[0.9375rem] font-medium text-ink">{q.q}</p>
+                <p className="md-inline text-[0.9375rem] font-medium text-ink"><Inline text={q.q} /></p>
                 {p?.clarified[i] ? <Callout tone="note" title="Interviewer's answer" className="mt-2"><Markdown text={q.a} className="text-sm" /></Callout> : <button type="button" onClick={() => revealClarification(c.id, i)} className={buttonClass('ghost', 'sm') + ' mt-2'}>Reveal answer</button>}
               </li>
             ))}
           </ul>
         </Card></section>
         {STEPS.map((st) => st.key === 'highLevel' ? <HighLevelCard key={st.key} c={c} /> : <StepCard key={st.key} c={c} k={st.key} n={st.n} title={st.title} step={c[st.key] as ChallengeStep} />)}
-        <section id="evaluation" className="scroll-mt-20"><Card>
+        <section id="evaluation"><Card>
           <Eyebrow>14 · Evaluate your design</Eyebrow>
           <p className="mb-3 text-sm text-ink-2">Be honest: tick what your own answers covered.</p>
           <ul className="space-y-1.5">
             {c.evaluation.map((e, i) => (
-              <li key={i}><label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line px-3 py-2.5 text-[0.9375rem] leading-snug text-ink-2 transition-colors hover:border-ink-3/50"><input type="checkbox" checked={!!p?.rubric[i]} onChange={() => toggleChallengeRubric(c.id, i)} className="mt-px h-[1.125rem] w-[1.125rem] shrink-0 accent-[var(--accent)]" /><span className="min-w-0 flex-1">{e}</span></label></li>
+              <li key={i}><label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line px-3 py-2.5 text-[0.9375rem] leading-snug text-ink-2 transition-colors hover:border-ink-3/50"><input type="checkbox" checked={!!p?.rubric[i]} onChange={() => toggleChallengeRubric(c.id, i)} className="mt-px h-[1.125rem] w-[1.125rem] shrink-0 accent-[var(--accent)]" /><span className="md-inline min-w-0 flex-1"><Inline text={e} /></span></label></li>
             ))}
           </ul>
           <p className="mt-3 text-sm text-ink-2">{rubricMet}/{c.evaluation.length} criteria met</p>

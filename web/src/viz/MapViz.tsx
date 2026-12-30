@@ -430,7 +430,7 @@ export default function MapViz({ initial = { alice: 31, bob: 27, carol: 45 } }: 
                                 <li
                                   key={s ? 'k:' + s.k : 'e:' + si}
                                   className={cx(
-                                    'flex min-h-7 items-center justify-between gap-2 rounded-md border px-2 font-mono text-xs transition-all duration-300',
+                                    'flex min-h-7 items-center justify-between gap-2 rounded-md border px-2 font-mono text-xs transition-[background-color,border-color,color] duration-300',
                                     s && 'motion-pop',
                                     hit && 'motion-pulse',
                                     s ? 'border-e-var/40 bg-e-var/5 text-ink' : 'border-dashed border-line text-ink-3',

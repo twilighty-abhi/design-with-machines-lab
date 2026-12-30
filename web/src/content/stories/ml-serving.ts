@@ -3,19 +3,19 @@ import type { SceneEntity, SceneLink, Story } from '../../types/story.ts'
 // --- scene helpers (local to this story) -----------------------------------
 // Every entity the design ever uses, at a fixed place, so ids animate between steps.
 const base: Record<string, SceneEntity> = {
-  users: { kind: 'users', x: -12, y: 0, count: 8, label: 'app users', sub: 'ask the assistant' },
-  docs: { kind: 'storage', x: -12, y: 8, label: 'help articles', sub: 'source documents' },
+  users: { kind: 'users', x: -11, y: -1, count: 8, label: 'app users', sub: 'ask the assistant' },
+  docs: { kind: 'storage', x: -12, y: 6, label: 'help articles', sub: 'source documents' },
   gw: { kind: 'gateway', x: -6, y: 0, label: 'AI gateway', sub: 'Go, stateless', go: 'http.Server', load: 0.3 },
   quota: { kind: 'kv', x: -6, y: -6, label: 'token quotas', sub: 'per tenant' },
-  cache: { kind: 'cache', x: 0, y: -6, label: 'answer cache', sub: 'exact match' },
-  vec: { kind: 'search', x: -6, y: 7, label: 'vector index', sub: 'ANN over doc chunks' },
-  batch: { kind: 'channel', x: 0, y: 0, label: 'batcher', go: 'chan *Request', capacity: 8, count: 2 },
-  gpu1: { kind: 'server', x: 6, y: -3, label: 'model server A', sub: '1 GPU · model v7', load: 0.5 },
-  gpu2: { kind: 'server', x: 6, y: 3, label: 'model server B', sub: '1 GPU · model v7', load: 0.5 },
+  cache: { kind: 'cache', x: 2, y: -9, label: 'answer cache', sub: 'exact match' },
+  vec: { kind: 'search', x: -7, y: 11, label: 'vector index', sub: 'ANN over doc chunks' },
+  batch: { kind: 'channel', x: 0, y: 1, label: 'batcher', go: 'chan *Request', capacity: 8, count: 2 },
+  gpu1: { kind: 'server', x: 6, y: -6, label: 'model server A', sub: '1 GPU · model v7', load: 0.5 },
+  gpu2: { kind: 'server', x: 4, y: 4, label: 'model server B', sub: '1 GPU · model v7', load: 0.5 },
   small: { kind: 'server', x: 6, y: 9, label: 'small model', sub: 'fallback, cheaper' },
-  canary: { kind: 'server', x: 12, y: 0, label: 'model v8', sub: 'candidate' },
+  canary: { kind: 'server', x: 11, y: -1, label: 'model v8', sub: 'candidate' },
   evals: { kind: 'job', x: 12, y: -7, label: 'offline eval', sub: '600 graded questions' },
-  mon: { kind: 'monitor', x: 12, y: 7, label: 'dashboards', sub: 'TTFT, tokens, cost' },
+  mon: { kind: 'monitor', x: 10, y: 6, label: 'dashboards', sub: 'TTFT, tokens, cost' },
 }
 
 const allLinks: Record<string, SceneLink> = {

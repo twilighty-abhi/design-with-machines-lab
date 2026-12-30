@@ -2,17 +2,17 @@ import type { Scene, SceneEntity, SceneLink, Story } from '../../types/story.ts'
 
 // --- scene helpers (local to this story) -----------------------------------
 // A Go ticketing API for concerts. Capacities and prices are illustrative.
-const users = (count: number, label: string): SceneEntity => ({ kind: 'users', x: 0, y: -10, count, label })
+const users = (count: number, label: string): SceneEntity => ({ kind: 'users', x: 0, y: -12, count, label })
 const box = (label: string, sub: string, load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'server', x: 0, y: 0, label, sub, go: 'http.Server', load, ...extra,
 })
 const node = (x: number, name: string, load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x, y: 2, label: name, sub: '16 vCPU', go: 'http.Server', load, ...extra,
+  kind: 'server', x, y: 3, label: name, sub: '16 vCPU', go: 'http.Server', load, ...extra,
 })
 const lb = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'lb', x: 0, y: -5, label: 'Load balancer', ...extra })
-const db = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'db', x: 0, y: 9, label: 'Postgres', sub: 'seats and orders', load: 0.3, ...extra })
+const db = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'db', x: 0, y: 10, label: 'Postgres', sub: 'seats and orders', load: 0.3, ...extra })
 const scaler = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'monitor', x: 13, y: -5, label: 'Autoscaler', sub: 'target CPU 60%', ...extra,
+  kind: 'monitor', x: 14, y: -8, label: 'Autoscaler', sub: 'target CPU 60%', ...extra,
 })
 
 /** Four nodes; pass per-node overrides. */
@@ -24,10 +24,10 @@ const fleet = (load: number, o: Record<string, Partial<SceneEntity>> = {}) => ({
 })
 const outLinks = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
   ul: { from: 'users', to: 'lb' },
-  la: { from: 'lb', to: 'a', ...extra.la },
-  lb2: { from: 'lb', to: 'b', ...extra.lb2 },
-  lc: { from: 'lb', to: 'c', ...extra.lc },
-  ld: { from: 'lb', to: 'd', ...extra.ld },
+  la: { from: 'lb', to: 'a', via: [[-9, -5]], ...extra.la },
+  lb2: { from: 'lb', to: 'b', via: [[-3, -5]], ...extra.lb2 },
+  lc: { from: 'lb', to: 'c', via: [[3, -5]], ...extra.lc },
+  ld: { from: 'lb', to: 'd', via: [[9, -5]], ...extra.ld },
 })
 const spread = (rate: number, links = ['la', 'lb2', 'lc', 'ld']) => [{ route: ['ul', links], pick: 'rr' as const, rate, back: true }]
 const single = (u: SceneEntity, server: SceneEntity, rate: number, fail?: number): Scene => ({

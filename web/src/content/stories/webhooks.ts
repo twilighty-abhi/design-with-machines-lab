@@ -3,35 +3,38 @@ import type { Scene, SceneEntity, SceneFlow, SceneLink, Story } from '../../type
 // --- scene helpers (local to this story) -----------------------------------
 // Layout: the billing API and its database on the left, a dispatcher in the middle,
 // delivery queues next, and three customer endpoints on the right.
+// Positions are in screen units: `at(sx, sy)` turns them into board x/y, so a column of
+// queues or shops stacks straight down the screen instead of along a diagonal.
+const at = (sx: number, sy: number) => ({ x: (sx - sy) / 2, y: (sx + sy) / 2 })
 const api = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: -14, y: 0, label: 'Billing API', sub: 'Go service', go: 'http.Server', load: 0.3, ...extra,
+  kind: 'service', ...at(-28, -4), label: 'Billing API', sub: 'Go service', go: 'http.Server', load: 0.3, ...extra,
 })
 const db = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: -9, y: 5, label: 'billing db', sub: 'invoices + outbox', ...extra,
+  kind: 'db', ...at(-18, 14), label: 'billing db', sub: 'invoices + outbox', ...extra,
 })
 const disp = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'worker', x: -4, y: 0, label: 'Dispatcher', sub: 'reads the outbox', go: 'go dispatch(ctx)', ...extra,
+  kind: 'worker', ...at(-8, 0), label: 'Dispatcher', sub: 'reads the outbox', go: 'go dispatch(ctx)', ...extra,
 })
-const shop = (name: string, y: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: 9, y, label: name, sub: 'customer endpoint', load: 0.3, ...extra,
+const shop = (name: string, sy: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
+  kind: 'server', ...at(20, sy), label: name, sub: 'customer endpoint', load: 0.3, ...extra,
 })
 const shops = (a: Partial<SceneEntity> = {}, b: Partial<SceneEntity> = {}, c: Partial<SceneEntity> = {}) => ({
-  a: shop('Shop A', -6, a),
+  a: shop('Shop A', -20, a),
   b: shop('Shop B', 0, b),
-  c: shop('Shop C', 6, c),
+  c: shop('Shop C', 20, c),
 })
-const q = (name: string, y: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'queue', x: 2, y, label: name, sub: 'per-endpoint queue', count: 1, capacity: 8, ...extra,
+const q = (name: string, sy: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
+  kind: 'queue', ...at(6, sy), label: name, sub: 'per-endpoint queue', count: 1, capacity: 8, ...extra,
 })
 const queues = (a: Partial<SceneEntity> = {}, b: Partial<SceneEntity> = {}, c: Partial<SceneEntity> = {}) => ({
-  qa: q('Queue A', -6, a),
+  qa: q('Queue A', -20, a),
   qb: q('Queue B', 0, b),
-  qc: q('Queue C', 6, { count: 6, ...c }),
+  qc: q('Queue C', 20, { count: 6, ...c }),
 })
 const core = (d: Partial<SceneEntity> = {}) => ({ api: api(), db: db(), disp: disp(d) })
 
 const fanLinks = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
-  adb: { from: 'api', to: 'db', label: 'one transaction' },
+  adb: { from: 'api', to: 'db', label: 'one transaction', via: [[-16, -7]] },
   dbd: { from: 'db', to: 'disp' },
   dqa: { from: 'disp', to: 'qa', ...extra.dqa },
   dqb: { from: 'disp', to: 'qb', ...extra.dqb },
@@ -102,7 +105,7 @@ export const story: Story = {
           ...shops({}, {}, { state: 'slow', tags: [{ text: '8 s to answer', tone: 'amber', icon: 'clock' }] }),
         },
         links: {
-          adb: { from: 'api', to: 'db' },
+          adb: { from: 'api', to: 'db', via: [[-16, -7]] },
           aa: { from: 'api', to: 'a' },
           ab: { from: 'api', to: 'b' },
           ac: { from: 'api', to: 'c', fail: 0.3 },
@@ -129,11 +132,11 @@ export const story: Story = {
       scene: {
         entities: {
           ...core({ tags: [{ text: 'polls new rows', icon: 'list' }] }),
-          q: { kind: 'queue', x: 2, y: 0, label: 'Deliveries', sub: 'one shared queue', count: 2, capacity: 8 },
+          q: { kind: 'queue', ...at(6, 0), label: 'Deliveries', sub: 'one shared queue', count: 2, capacity: 8 },
           ...shops(),
         },
         links: {
-          adb: { from: 'api', to: 'db', label: 'one transaction' },
+          adb: { from: 'api', to: 'db', label: 'one transaction', via: [[-16, -7]] },
           dbd: { from: 'db', to: 'disp' },
           dq: { from: 'disp', to: 'q' },
           qa: { from: 'q', to: 'a' },
@@ -164,7 +167,7 @@ export const story: Story = {
       scene: {
         entities: {
           ...core(),
-          q: { kind: 'queue', x: 2, y: 0, label: 'Deliveries', sub: 'one shared queue', count: 8, capacity: 8, state: 'hot', tags: [{ text: '32/32 workers on C', tone: 'red', icon: 'alert' }] },
+          q: { kind: 'queue', ...at(6, 0), label: 'Deliveries', sub: 'one shared queue', count: 8, capacity: 8, state: 'hot', tags: [{ text: '32/32 workers on C', tone: 'red', icon: 'alert' }] },
           ...shops(
             { load: 0.05, tags: [{ text: 'idle, waiting', tone: 'gray', icon: 'hourglass' }] },
             { load: 0.05, tags: [{ text: 'idle, waiting', tone: 'gray', icon: 'hourglass' }] },
@@ -172,7 +175,7 @@ export const story: Story = {
           ),
         },
         links: {
-          adb: { from: 'api', to: 'db', label: 'one transaction' },
+          adb: { from: 'api', to: 'db', label: 'one transaction', via: [[-16, -7]] },
           dbd: { from: 'db', to: 'disp' },
           dq: { from: 'disp', to: 'q' },
           qa: { from: 'q', to: 'a', style: 'dashed' },
@@ -221,10 +224,10 @@ export const story: Story = {
       scene: {
         entities: {
           ...core(),
-          vault: { kind: 'vault', x: -4, y: -7, label: 'Signing secrets', sub: 'one per endpoint' },
+          vault: { kind: 'vault', ...at(-12, -20), label: 'Signing secrets', sub: 'one per endpoint' },
           ...queues(),
           ...shops({ tags: [{ text: 'verifies HMAC', tone: 'green', icon: 'shield' }] }),
-          evil: { kind: 'user', x: 15, y: -11, label: 'Attacker', sub: 'replays a capture', tags: [{ text: 'stale timestamp', tone: 'red', icon: 'ban' }] },
+          evil: { kind: 'user', ...at(32, -30), label: 'Attacker', sub: 'replays a capture', tags: [{ text: 'stale timestamp', tone: 'red', icon: 'ban' }] },
         },
         links: { ...fanLinks(), vd: { from: 'vault', to: 'disp', style: 'dashed' }, ea: { from: 'evil', to: 'a', fail: 1 } },
         flows: [
@@ -270,7 +273,7 @@ export const story: Story = {
       scene: {
         entities: {
           ...core({ tags: [{ text: 'signs with v1 and v2', icon: 'key' }] }),
-          vault: { kind: 'vault', x: -4, y: -7, label: 'Signing secrets', sub: 'Shop A: v1 + v2', tags: [{ text: 'v1 expires 24 h', tone: 'amber', icon: 'timer' }, { text: 'v2 new', tone: 'green', icon: 'key' }] },
+          vault: { kind: 'vault', ...at(-12, -20), label: 'Signing secrets', sub: 'Shop A: v1 + v2', tags: [{ text: 'v1 expires 24 h', tone: 'amber', icon: 'timer' }, { text: 'v2 new', tone: 'green', icon: 'key' }] },
           ...queues(),
           ...shops({ tags: [{ text: 'accepts v1 or v2', tone: 'green', icon: 'shield' }] }),
         },
@@ -292,7 +295,7 @@ export const story: Story = {
       scene: {
         entities: {
           ...core(),
-          ...queues({}, {}, { count: 8, tags: [{ text: 'next try in 30 min', tone: 'amber', icon: 'timer' }, { text: 'attempt 3 of 12', icon: 'replay' }] }),
+          ...queues({}, {}, { count: 8, tags: [{ text: 'in 30 min', tone: 'amber', icon: 'timer' }, { text: 'attempt 3/12', icon: 'replay' }] }),
           ...shops({}, {}, { state: 'down', load: 0, tags: [{ text: '503', tone: 'red', icon: 'alert' }] }),
         },
         links: fanLinks({ qcc: { fail: 0.8 } }),
@@ -318,7 +321,7 @@ export const story: Story = {
           ...core(),
           ...queues({}, {}, { count: 3 }),
           ...shops({}, {}, { tags: [{ text: 'dup ignored', tone: 'green', icon: 'check' }] }),
-          inbox: { kind: 'db', x: 15, y: 6, label: 'Shop C inbox', sub: 'event_id UNIQUE', state: 'new' },
+          inbox: { kind: 'db', ...at(32, 28), label: 'Shop C inbox', sub: 'event_id UNIQUE', state: 'new' },
         },
         links: { ...fanLinks(), ci: { from: 'c', to: 'inbox' } },
         flows: [
@@ -365,8 +368,8 @@ export const story: Story = {
         entities: {
           ...core(),
           ...queues({}, {}, { count: 0, state: 'off', tags: [{ text: 'disabled', tone: 'gray', icon: 'ban' }] }),
-          ...shops({}, {}, { label: 'Shop C', state: 'down', load: 0, tags: [{ text: 'failing 5 days', tone: 'red', icon: 'alert' }, { text: 'owner emailed', icon: 'mail' }] }),
-          dlq: { kind: 'queue', x: 2, y: 12, label: 'Dead letters', sub: 'kept 30 days', count: 6, capacity: 8, state: 'new' },
+          ...shops({}, {}, { label: 'Shop C', state: 'down', load: 0, tags: [{ text: 'failing 5 days', tone: 'red', icon: 'alert' }, { text: 'emailed', icon: 'mail' }] }),
+          dlq: { kind: 'queue', ...at(-6, 32), label: 'Dead letters', sub: 'kept 30 days', count: 6, capacity: 8, state: 'new' },
         },
         links: fanLinks({ qcc: { style: 'off' }, dqc: { style: 'off' } }),
         flows: [
@@ -391,7 +394,7 @@ export const story: Story = {
           ...core(),
           ...queues({}, {}, { count: 7, tags: [{ text: 'replaying, capped', tone: 'blue', icon: 'replay' }] }),
           ...shops({}, {}, { tags: [{ text: 'catching up', tone: 'blue', icon: 'refresh' }] }),
-          dlq: { kind: 'queue', x: 2, y: 12, label: 'Dead letters', sub: 'kept 30 days', count: 3, capacity: 8 },
+          dlq: { kind: 'queue', ...at(-6, 32), label: 'Dead letters', sub: 'kept 30 days', count: 3, capacity: 8 },
         },
         links: { ...fanLinks(), lq: { from: 'dlq', to: 'qc', label: 'replay' } },
         flows: [...fanFlows('msg', 0.9), { route: ['lq'], kind: 'retry', rate: 0.8 }],
@@ -412,13 +415,13 @@ export const story: Story = {
         entities: {
           ...core(),
           ...queues({}, {}, { label: 'Queue D', count: 1, tags: [{ text: '169.254.169.254', tone: 'red', icon: 'alert' }] }),
-          fw: { kind: 'firewall', x: 7, y: 0, label: 'Egress guard', sub: 'checks dialled IP', state: 'new' },
-          a: shop('Shop A', -6, { x: 13 }),
-          b: shop('Shop B', 0, { x: 13 }),
-          meta: { kind: 'kv', x: 7, y: 9, label: 'Cloud metadata', sub: 'internal only', tags: [{ text: 'blocked', tone: 'green', icon: 'lock' }] },
+          fw: { kind: 'firewall', ...at(20, 0), label: 'Egress guard', sub: 'checks dialled IP', state: 'new' },
+          a: shop('Shop A', -14, at(32, -14)),
+          b: shop('Shop B', 2, at(32, 2)),
+          meta: { kind: 'kv', ...at(32, 22), label: 'Cloud metadata', sub: 'internal only', tags: [{ text: 'blocked', tone: 'green', icon: 'lock' }] },
         },
         links: {
-          adb: { from: 'api', to: 'db', label: 'one transaction' },
+          adb: { from: 'api', to: 'db', label: 'one transaction', via: [[-16, -7]] },
           dbd: { from: 'db', to: 'disp' },
           dqa: { from: 'disp', to: 'qa' },
           dqb: { from: 'disp', to: 'qb' },
@@ -484,7 +487,7 @@ var deliveryClient = &http.Client{
             { tags: [{ text: '99.7% · p95 420 ms', tone: 'green', icon: 'check' }] },
             { tags: [{ text: '98.1% · oldest 2 min', tone: 'amber', icon: 'clock' }] },
           ),
-          mon: { kind: 'monitor', x: -4, y: -8, label: 'Delivery metrics', sub: 'per endpoint + platform', state: 'new' },
+          mon: { kind: 'monitor', ...at(-12, -20), label: 'Delivery metrics', sub: 'per endpoint + platform', state: 'new' },
         },
         links: { ...fanLinks(), md: { from: 'mon', to: 'disp', style: 'dashed' } },
         flows: fanFlows('msg', 0.8),

@@ -11,11 +11,13 @@ import { Icon } from '../../components/icons.tsx'
 import { Button, Kbd, cx } from '../../components/ui.tsx'
 import { LessonLinks, StoryLink, useNumberKeys } from './common.tsx'
 
-export function QuizView({ item }: { item: QuickCheck }) {
+export function QuizView({ item, reduced = false }: { item: QuickCheck; reduced?: boolean }) {
   const [picks, setPicks] = useState<Record<number, number>>({})
   const [attempt, setAttempt] = useState(0)
   const complete = useProgress((s) => s.completePractice)
   const refs = useRef<(HTMLLIElement | null)[]>([])
+  const top = useRef<HTMLDivElement>(null)
+  const doneRef = useRef<HTMLDivElement>(null)
   const qs = item.questions
   const answered = Object.keys(picks).length
   const right = qs.filter((q, i) => picks[i] === q.answer).length
@@ -29,32 +31,48 @@ export function QuizView({ item }: { item: QuickCheck }) {
     if (Object.keys(next).length === qs.length) {
       const r = qs.filter((q, i) => next[i] === q.answer).length
       complete(item.id, { score: r / qs.length, best: r === qs.length })
+      requestAnimationFrame(() => doneRef.current?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' }))
     } else {
       const nextOpen = qs.findIndex((_, i) => next[i] === undefined && i > qi)
-      if (nextOpen >= 0) refs.current[nextOpen]?.querySelector('button')?.focus({ preventScroll: true })
+      const el = nextOpen >= 0 ? refs.current[nextOpen] : null
+      if (el) {
+        el.querySelector('button')?.focus({ preventScroll: true })
+        // bring the next question up after the answer has rendered; "nearest" keeps the why just
+        // read on screen where it fits, and does nothing when the question is already visible
+        requestAnimationFrame(() => el.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' }))
+      }
     }
+  }
+  const restart = () => {
+    setPicks({})
+    setAttempt((a) => a + 1)
+    requestAnimationFrame(() => {
+      top.current?.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' })
+      refs.current[0]?.querySelector('button')?.focus({ preventScroll: true })
+    })
   }
   useNumberKeys((i) => { if (current >= 0 && i < qs[current].options.length) pick(current, i) })
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="sticky top-16 z-10 mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface/95 px-4 py-2.5 text-sm shadow-card backdrop-blur">
+    <div ref={top} className="mx-auto max-w-3xl scroll-mt-4">
+      {/* on phones: counts on one row, the question dots on the next, so the bar stays two rows tall */}
+      <div className="sticky top-16 z-10 mb-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-line bg-surface/95 px-3 py-2 text-sm shadow-card backdrop-blur sm:px-4 sm:py-2.5">
         <span className="font-medium text-ink"><span className="tabular-nums">{answered}</span> of <span className="tabular-nums">{qs.length}</span> answered</span>
-        <ol className="flex flex-wrap items-center gap-1.5" aria-label="Questions">
+        <ol className="order-last flex w-full flex-wrap items-center gap-1 sm:order-none sm:w-auto sm:gap-1.5" aria-label="Questions">
           {qs.map((q, i) => {
             const p = picks[i]
             const st = p === undefined ? 'open' : p === q.answer ? 'right' : 'wrong'
             const label = `Question ${i + 1}: ${st === 'open' ? 'not answered yet' : st === 'right' ? 'right' : 'wrong'}`
             return (
               <li key={i}>
-                <a href={`#pq${i + 1}`} title={label} aria-label={label} className={cx('flex h-6 w-6 items-center justify-center rounded-full border text-[0.6875rem] font-semibold tabular-nums', st === 'right' ? 'border-ok bg-ok text-on-accent' : st === 'wrong' ? 'border-err bg-err text-on-accent' : i === current ? 'border-accent text-accent-ink' : 'border-line bg-surface text-ink-3')}>
+                <a href={`#pq${i + 1}`} title={label} aria-label={label} className={cx('flex h-5 w-5 items-center justify-center rounded-full border text-[0.625rem] sm:h-6 sm:w-6 sm:text-[0.6875rem] font-semibold tabular-nums', st === 'right' ? 'border-ok bg-ok text-on-accent' : st === 'wrong' ? 'border-err bg-err text-on-accent' : i === current ? 'border-accent text-accent-ink' : 'border-line bg-surface text-ink-3')}>
                   {st === 'right' ? <Icon name="check" size={12} className="[stroke-width:3]" /> : st === 'wrong' ? <Icon name="x" size={12} className="[stroke-width:3]" /> : i + 1}
                 </a>
               </li>
             )
           })}
         </ol>
-        {answered > 0 && <span className="ml-auto text-ink-2"><span className="tabular-nums">{right}</span> right first time</span>}
+        {answered > 0 && <span className="ml-auto text-ink-2 sm:order-last"><span className="tabular-nums">{right}</span> right<span className="max-sm:hidden"> first time</span></span>}
       </div>
 
       <ol className="space-y-4" key={attempt}>
@@ -63,7 +81,7 @@ export function QuizView({ item }: { item: QuickCheck }) {
           const locked = p !== undefined
           const ok = p === q.answer
           return (
-            <li key={i} id={`pq${i + 1}`} ref={(el) => { refs.current[i] = el }} className={cx('card scroll-mt-32 p-5', locked && (ok ? 'border-ok/45' : 'border-err/45'), i === current && 'ring-1 ring-accent/40')}>
+            <li key={i} id={`pq${i + 1}`} ref={(el) => { refs.current[i] = el }} className={cx('card scroll-mt-16 p-5 sm:scroll-mt-12', locked && (ok ? 'border-ok/45' : 'border-err/45'), i === current && 'ring-1 ring-accent/40')}>
               <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-ink-3">Question {i + 1} of {qs.length}</p>
               <Markdown text={q.q} className="font-medium text-ink" />
               <div role="group" aria-label={`Options for question ${i + 1}`} className="mt-3 space-y-2">
@@ -89,7 +107,7 @@ export function QuizView({ item }: { item: QuickCheck }) {
                       <span aria-hidden className={cx('mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-xs font-semibold', state === 'answer' ? 'border-ok bg-ok text-on-accent' : state === 'wrong' ? 'border-err bg-err text-on-accent' : 'border-line bg-surface-2 text-ink-2')}>
                         {state === 'answer' ? <Icon name="check" size={13} className="[stroke-width:3]" /> : state === 'wrong' ? <Icon name="x" size={13} className="[stroke-width:3]" /> : oi + 1}
                       </span>
-                      <span className="min-w-0 flex-1 pt-px text-ink"><Inline text={o} /></span>
+                      <span className="min-w-0 flex-1 break-words pt-px text-ink"><Inline text={o} /></span>
                       {state === 'answer' && <span className="shrink-0 pt-0.5 text-xs font-semibold text-ok">{isPick ? 'your pick · right' : 'right answer'}</span>}
                       {state === 'wrong' && <span className="shrink-0 pt-0.5 text-xs font-semibold text-err">your pick</span>}
                     </button>
@@ -112,10 +130,10 @@ export function QuizView({ item }: { item: QuickCheck }) {
       {!done && <p className="mt-3 hidden text-xs text-ink-3 sm:block">Keys: <Kbd>1</Kbd>–<Kbd>{Math.max(...qs.map((q) => q.options.length))}</Kbd> answer the current question</p>}
 
       {done && (
-        <div className="pr-enter mt-6 rounded-xl border border-ok/40 bg-ok/5 p-4" role="status">
+        <div ref={doneRef} className="pr-enter mt-6 scroll-mb-6 rounded-xl border border-ok/40 bg-ok/5 p-4" role="status">
           <p className="flex items-center gap-2 font-semibold text-ink"><Icon name="check" size={16} className="text-ok" />{right} of {qs.length} right first time</p>
           <p className="mt-1 text-sm text-ink-2">{right === qs.length ? 'Clean sweep.' : 'Read the why under each miss, follow its story link, then try again.'}</p>
-          <Button variant="ghost" size="sm" className="mt-3" onClick={() => { setPicks({}); setAttempt((a) => a + 1); window.scrollTo({ top: 0 }) }}><Icon name="wrap" size={14} />Try again</Button>
+          <Button variant="ghost" size="sm" className="mt-3" onClick={restart}><Icon name="wrap" size={14} />Try again</Button>
         </div>
       )}
       <LessonLinks ids={item.lessons} />

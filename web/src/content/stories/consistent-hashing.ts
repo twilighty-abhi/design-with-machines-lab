@@ -1,11 +1,15 @@
 import type { Scene, SceneEntity, SceneLink, Story } from '../../types/story.ts'
 
 // --- scene helpers (local to this story) -----------------------------------
-// Ring positions: 0° at the top, angles grow clockwise (y grows down the page).
-const R = 8
-const at = (deg: number, r = R) => {
+// Ring positions: 0° at the top of the screen, angles grow clockwise. The ring is laid out in
+// screen space (sx to the right, sy down; one sy unit is half an sx unit on screen) and turned
+// into board coordinates, so it reads as a circle whatever the isometric projection does.
+const RX = 14
+const RY = 24
+const board = (sx: number, sy: number) => ({ x: Math.round(((sx - sy) / 2) * 100) / 100, y: Math.round(((sx + sy) / 2) * 100) / 100 })
+const at = (deg: number, r = 1) => {
   const rad = (deg * Math.PI) / 180
-  return { x: Math.round(r * Math.sin(rad) * 100) / 100, y: Math.round(-r * Math.cos(rad) * 100) / 100 }
+  return board(r * RX * Math.sin(rad), -r * RY * Math.cos(rad))
 }
 const node = (name: string, deg: number, share: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'cache', ...at(deg), label: `cache-${name}`, sub: `at ${deg}° · ${share}% of keys`, load: Math.min(1, share / 55), ...extra,
@@ -14,7 +18,7 @@ const client = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'server', x: 0, y: 0, label: 'session-api', sub: 'Go service', go: 'ring.Owner(key)', ...extra,
 })
 const key = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'kv', ...at(120), label: 'cart:9f2', sub: 'hash at 120°', ...extra,
+  kind: 'kv', ...at(120, 1.45), label: 'cart:9f2', sub: 'hash at 120°', ...extra,
 })
 
 // Initial ring: A 30°, B 95°, C 210°, D 300°. A key belongs to the next node clockwise.
@@ -102,17 +106,17 @@ export const story: Story = {
       metrics: { moved: 80, hit: 20, maxShare: 20, db: 98 },
       scene: {
         entities: {
-          client: client({ x: 0, y: -7, go: 'hash(key) % 5' }),
-          a: { kind: 'cache', x: -10, y: 0, label: 'cache-a', sub: 'mostly misses', load: 0.3 },
-          b: { kind: 'cache', x: -5, y: 0, label: 'cache-b', sub: 'mostly misses', load: 0.3 },
-          c: { kind: 'cache', x: 0, y: 0, label: 'cache-c', sub: 'mostly misses', load: 0.3 },
-          d: { kind: 'cache', x: 5, y: 0, label: 'cache-d', sub: 'mostly misses', load: 0.3 },
-          e: { kind: 'cache', x: 10, y: 0, label: 'cache-e', sub: 'empty', load: 0.3, state: 'new' },
-          db: { kind: 'db', x: 0, y: 7, label: 'carts db', load: 0.98, state: 'hot', tags: [{ text: 'stampede', tone: 'red', icon: 'alert' }] },
+          client: client({ ...board(0, -17), go: 'hash(key) % 5' }),
+          a: { kind: 'cache', ...board(-22, 0), label: 'cache-a', sub: 'mostly misses', load: 0.3 },
+          b: { kind: 'cache', ...board(-11, 0), label: 'cache-b', sub: 'mostly misses', load: 0.3 },
+          c: { kind: 'cache', ...board(0, 0), label: 'cache-c', sub: 'mostly misses', load: 0.3 },
+          d: { kind: 'cache', ...board(11, 0), label: 'cache-d', sub: 'mostly misses', load: 0.3 },
+          e: { kind: 'cache', ...board(22, 0), label: 'cache-e', sub: 'empty', load: 0.3, state: 'new' },
+          db: { kind: 'db', ...board(0, 17), label: 'carts db', load: 0.98, state: 'hot', tags: [{ text: 'stampede', tone: 'red', icon: 'alert' }] },
         },
         links: {
           ...clientLinks(['a', 'b', 'c', 'd', 'e']),
-          kdb: { from: 'client', to: 'db', via: [[-13, -7], [-13, 7]], label: 'misses', fail: 0.3 },
+          kdb: { from: 'client', to: 'db', via: [[-5.5, -2.5]], label: 'misses', fail: 0.3 },
         },
         flows: [
           { route: [['ka', 'kb', 'kc', 'kd', 'ke']], pick: 'rr', rate: 2.5, kind: 'fail' },
@@ -254,9 +258,9 @@ func (r *Ring) Owner(key string) string {
         ...evenRing(),
         entities: {
           ...evenRing().entities,
-          v1: { kind: 'cache', ...at(60), label: 'c#41', sub: 'virtual node', state: 'ghost' },
-          v2: { kind: 'cache', ...at(250), label: 'b#12', sub: 'virtual node', state: 'ghost' },
-          v3: { kind: 'cache', ...at(340), label: 'e#3', sub: 'virtual node', state: 'ghost' },
+          v1: { kind: 'cache', ...at(60, 1.4), label: 'c#41', sub: 'virtual node', state: 'ghost' },
+          v2: { kind: 'cache', ...at(250, 1.4), label: 'b#12', sub: 'virtual node', state: 'ghost' },
+          v3: { kind: 'cache', ...at(340, 1.4), label: 'e#3', sub: 'virtual node', state: 'ghost' },
         },
       },
       go: {
@@ -300,7 +304,7 @@ func (r *Ring) Owner(key string) string {
         },
         links: {
           ...ringLinks5({ cd: { style: 'off' }, da: { style: 'off' } }),
-          ca: { from: 'c', to: 'a', via: [[-9, 7], [-9, -9], [4, -9]], style: 'dashed' },
+          ca: { from: 'c', to: 'a', style: 'dashed', via: [[-13.9, -6.6]] },
           kk: { from: 'client', to: 'key' },
           ke: { from: 'key', to: 'e' },
         },
@@ -343,7 +347,7 @@ func (r *Ring) Replicas(key string, n int) []string {
         entities: {
           ...evenRing(false).entities,
           client: client({ tags: [{ text: 'ring v42', icon: 'layers' }] }),
-          members: { kind: 'registry', x: -14, y: -10, label: 'membership', sub: 'ring v42: a b c e', state: 'new' },
+          members: { kind: 'registry', ...board(-27, 6), label: 'membership', sub: 'ring v42: a b c e', state: 'new' },
         },
         links: {
           ...evenRing(false).links,

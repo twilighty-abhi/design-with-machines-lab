@@ -5,16 +5,16 @@ import type { Scene, SceneEntity, SceneLink, SceneTag, Story } from '../../types
 // on day 13, a charge on day 14, and a week of payment retries ("dunning") if the card fails.
 // The customer can cancel at any moment. One trial lives for weeks; we deploy every day.
 const customer = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'phone', x: 0, y: -13, label: 'Customer', sub: 'trial #812', ...extra,
+  kind: 'phone', x: 0, y: -16, label: 'Customer', sub: 'trial #812', ...extra,
 })
 const api = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: 0, y: -7, label: 'Billing API', sub: 'Go service', go: 'http.Server', load: 0.3, tags, ...extra,
+  kind: 'service', x: 0, y: -10, label: 'Billing API', sub: 'Go service', go: 'http.Server', load: 0.3, tags, ...extra,
 })
 const pay = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: 8, y: 5, label: 'Payment provider', sub: 'external API', tags, ...extra,
+  kind: 'service', x: 10, y: 3, label: 'Payment provider', sub: 'external API', tags, ...extra,
 })
 const mail = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'service', x: 8, y: 11, label: 'Email provider', sub: 'external API', tags, ...extra,
+  kind: 'service', x: 10, y: 11, label: 'Email provider', sub: 'external API', tags, ...extra,
 })
 
 // The hand-rolled version: a status column, a next_run_at column and a cron-style sweeper.
@@ -58,9 +58,9 @@ const engineWorld = (o: EngineOpts = {}): Record<string, SceneEntity> => ({
   user: customer(),
   api: api(o.api),
   engine: { kind: 'server', x: 0, y: -1, label: 'Workflow engine', sub: 'history, timers, queues', load: 0.35, tags: o.engine, ...o.engineX },
-  hist: { kind: 'log', x: -8, y: -1, label: 'Event history', sub: 'one per workflow', tags: o.hist },
-  tq: { kind: 'queue', x: 0, y: 5, label: 'Task queue', sub: 'billing', count: 2, capacity: 8, ...o.tq },
-  worker: { kind: 'worker', x: 0, y: 11, label: 'Go worker', sub: 'workflows + activities', go: 'worker.Worker', load: 0.3, tags: o.worker, ...o.workerX },
+  hist: { kind: 'log', x: -11, y: 0, label: 'Event history', sub: 'one per workflow', tags: o.hist },
+  tq: { kind: 'queue', x: 0, y: 7, label: 'Task queue', sub: 'billing', count: 2, capacity: 8, ...o.tq },
+  worker: { kind: 'worker', x: 0, y: 16, label: 'Go worker', sub: 'workflows + activities', go: 'worker.Worker', load: 0.3, tags: o.worker, ...o.workerX },
   pay: pay(o.pay, o.payX),
   mail: mail(o.mail),
 })
@@ -70,8 +70,8 @@ const engineLinks = (extra: Record<string, Partial<SceneLink>> = {}): Record<str
   eh: { from: 'engine', to: 'hist', ...extra.eh },
   et: { from: 'engine', to: 'tq', ...extra.et },
   tw: { from: 'tq', to: 'worker', label: 'poll', ...extra.tw },
-  wp: { from: 'worker', to: 'pay', via: [[4, 11], [4, 5]], ...extra.wp },
-  wm: { from: 'worker', to: 'mail', ...extra.wm },
+  wp: { from: 'worker', to: 'pay', via: [[4, 16], [4, 3]], ...extra.wp },
+  wm: { from: 'worker', to: 'mail', via: [[4, 16], [4, 11]], ...extra.wm },
 })
 const engineScene = (o: EngineOpts = {}, flows: Scene['flows'] = [], links: Record<string, Partial<SceneLink>> = {}): Scene => ({
   entities: engineWorld(o),
@@ -477,9 +477,9 @@ func goodTrial(ctx workflow.Context, sub Subscription) error {
             engine: [{ text: 'critical path', tone: 'amber', icon: 'alert' }, { text: 'payloads encrypted', tone: 'green', icon: 'lock' }],
             tq: { count: 5, tags: [{ text: 'queue wait ↑', tone: 'amber', icon: 'clock' }] },
           }),
-          mon: { kind: 'monitor', x: 8, y: -7, label: 'Dashboards', sub: 'search: open > 30 days', state: 'new', tags: [{ text: '3 runs stuck', tone: 'red', icon: 'alert' }] },
+          mon: { kind: 'monitor', x: 12, y: -4, label: 'Dashboards', sub: 'search: open > 30 days', state: 'new', tags: [{ text: '3 runs stuck', tone: 'red', icon: 'alert' }] },
         },
-        links: { ...engineLinks(), em: { from: 'engine', to: 'mon', style: 'dashed', via: [[8, -1]] } },
+        links: { ...engineLinks(), em: { from: 'engine', to: 'mon', style: 'dashed', via: [[12, -1]] } },
         flows: [
           { route: ['et', 'tw'], kind: 'msg', rate: 1.2 },
           { route: ['em'], kind: 'req', rate: 0.5 },

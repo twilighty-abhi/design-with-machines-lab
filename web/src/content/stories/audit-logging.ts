@@ -6,7 +6,7 @@ const t = (text: string, tone?: SceneTag['tone'], icon?: SceneTag['icon']): Scen
 const admin = (x: E = {}): SceneEntity => ({ kind: 'user', x: -11, y: 0, label: 'tenant admin', sub: 'Larkspur Ltd', ...x })
 const api = (x: E = {}): SceneEntity => ({ kind: 'server', x: -5, y: 0, label: 'Payroll API', sub: 'Go service', go: 'http.Server', ...x })
 const db = (x: E = {}): SceneEntity => ({ kind: 'db', x: 1, y: 0, label: 'payroll db', sub: 'payees, salaries', ...x })
-const applogs = (x: E = {}): SceneEntity => ({ kind: 'monitor', x: -5, y: 6, label: 'app logs', sub: 'kept 14 days', ...x })
+const applogs = (x: E = {}): SceneEntity => ({ kind: 'monitor', x: -7, y: 8, label: 'app logs', sub: 'kept 14 days', ...x })
 const outbox = (x: E = {}): SceneEntity => ({ kind: 'log', x: 1, y: 6, label: 'audit_outbox', sub: 'same db, same tx', ...x })
 const relay = (x: E = {}): SceneEntity => ({ kind: 'worker', x: 7, y: 6, label: 'audit relay', sub: 'ships in order', go: 'for { … }', ...x })
 const store = (x: E = {}): SceneEntity => ({ kind: 'log', x: 13, y: 6, label: 'audit log', sub: 'security account', ...x })

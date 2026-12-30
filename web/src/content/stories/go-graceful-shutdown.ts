@@ -2,13 +2,13 @@ import type { Scene, SceneEntity, SceneLink, SceneFlow, Story } from '../../type
 
 // --- scene helpers (local to this story) -----------------------------------
 type E = Partial<SceneEntity>
-const users = (x: E = {}): SceneEntity => ({ kind: 'users', x: -11, y: 0, count: 8, label: 'clients', sub: '600 req/s', ...x })
-const lb = (x: E = {}): SceneEntity => ({ kind: 'lb', x: -6, y: 0, label: 'load balancer', sub: 'follows readiness', ...x })
-const podA = (x: E = {}): SceneEntity => ({ kind: 'server', x: 0, y: -4, label: 'pod A', sub: 'v1 · old', go: 'http.Server', load: 0.45, ...x })
+const users = (x: E = {}): SceneEntity => ({ kind: 'users', x: -15, y: 3.5, count: 8, label: 'clients', sub: '600 req/s', ...x })
+const lb = (x: E = {}): SceneEntity => ({ kind: 'lb', x: -8.5, y: 3.5, label: 'load balancer', sub: 'follows readiness', ...x })
+const podA = (x: E = {}): SceneEntity => ({ kind: 'server', x: 0, y: -5, label: 'pod A', sub: 'v1 · old', go: 'http.Server', load: 0.45, ...x })
 const podB = (x: E = {}): SceneEntity => ({ kind: 'server', x: 0, y: 4, label: 'pod B', sub: 'v2 · new', go: 'http.Server', load: 0.45, ...x })
-const workers = (x: E = {}): SceneEntity => ({ kind: 'goroutine', x: 5, y: -4, label: 'job workers', sub: 'pod A', go: 'range jobs', load: 0.5, ...x })
-const db = (x: E = {}): SceneEntity => ({ kind: 'db', x: 10, y: -4, label: 'orders db', go: '*sql.DB', ...x })
-const k8s = (x: E = {}): SceneEntity => ({ kind: 'ci', x: 0, y: -10, label: 'Kubernetes', sub: 'rolling update', ...x })
+const workers = (x: E = {}): SceneEntity => ({ kind: 'goroutine', x: 7, y: -5, label: 'job workers', sub: 'pod A', go: 'range jobs', load: 0.5, ...x })
+const db = (x: E = {}): SceneEntity => ({ kind: 'db', x: 15, y: -5, label: 'orders db', go: '*sql.DB', ...x })
+const k8s = (x: E = {}): SceneEntity => ({ kind: 'ci', x: -2, y: -13, label: 'Kubernetes', sub: 'rolling update', ...x })
 
 type Parts = { u?: E; l?: E; a?: E; b?: E; w?: E; d?: E; k?: E }
 const ents = (o: Parts = {}) => ({
@@ -20,7 +20,7 @@ const links = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, S
   lb2: { from: 'lb', to: 'podB', ...extra.lb2 },
   aw: { from: 'podA', to: 'workers', style: 'dashed', ...extra.aw },
   wd: { from: 'workers', to: 'db', ...extra.wd },
-  bd: { from: 'podB', to: 'db', via: [[10, 4]], ...extra.bd },
+  bd: { from: 'podB', to: 'db', via: [[15, 4]], ...extra.bd },
   sig: { from: 'k8s', to: 'podA', label: 'SIGTERM', style: 'off', ...extra.sig },
 })
 const both = (rate = 3): SceneFlow[] => [
@@ -351,7 +351,7 @@ shutdown(srv)               // 3. drain what is in flight`,
       scene: {
         entities: {
           ...ents({ a: { state: 'ghost', load: 0 }, w: { state: 'ghost', load: 0 }, b: { load: 0.7 } }),
-          mon: { kind: 'monitor', x: -6, y: 7, label: 'deploy dashboard', sub: '5xx · drain · exit 137', state: 'new', tags: [{ text: 'drain 11 s / 30 s', tone: 'green', icon: 'gauge' }] },
+          mon: { kind: 'monitor', x: -2, y: 14, label: 'deploy dashboard', sub: '5xx · drain · exit 137', state: 'new', tags: [{ text: 'drain 11 s / 30 s', tone: 'green', icon: 'gauge' }] },
         },
         links: { ...links({ la: { style: 'off' }, aw: { style: 'off' }, wd: { style: 'off' } }), lm: { from: 'lb', to: 'mon', style: 'dashed' } },
         flows: [...onlyB(3.5), { route: ['lm'], rate: 0.6 }],

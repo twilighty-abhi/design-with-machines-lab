@@ -12,17 +12,17 @@ const tag = (text: string, tone: SceneTag['tone'], icon?: SceneTag['icon']): Sce
 const ents = (p: Patch = {}): Record<string, SceneEntity> => {
   const e = (id: string, b: SceneEntity): SceneEntity => ({ ...b, ...p[id] })
   return {
-    users: e('users', { kind: 'users', x: -19, y: 3, count: 7, label: 'Couples', sub: 'and photographers' }),
-    lb: e('lb', { kind: 'lb', x: -12, y: 3, label: 'Load balancer', sub: 'health-checked pool' }),
-    zone: e('zone', { kind: 'region', x: 1.5, y: -2, w: 15, h: 20, label: 'Server A (one of 3)' }),
-    a: e('a', { kind: 'server', x: -3, y: -2, label: 'Go app', sub: 'proofs binary', go: 'http.Server', load: 0.4 }),
-    sess: e('sess', { kind: 'kv', x: 5, y: -9, label: 'Sessions', sub: 'Go map in memory', go: 'map[string]Session' }),
-    disk: e('disk', { kind: 'storage', x: 5, y: -4, label: 'Uploads', sub: 'local disk /var/proofs', go: 'os.Create' }),
-    cron: e('cron', { kind: 'goroutine', x: 5, y: 1, label: 'Reminder loop', sub: 'started in main()', go: 'time.NewTicker' }),
-    lcache: e('lcache', { kind: 'cache', x: 5, y: 6, label: 'Price list cache', sub: 'in memory, 5 min TTL' }),
-    b: e('b', { kind: 'server', x: -3, y: 13, label: 'Server B', sub: 'same binary', go: 'http.Server', load: 0.4 }),
-    c: e('c', { kind: 'server', x: 4, y: 13, label: 'Server C', sub: 'same binary', go: 'http.Server', load: 0.4 }),
-    db: e('db', { kind: 'db', x: 13, y: 0, label: 'Postgres', sub: 'shared by all', load: 0.3 }),
+    users: e('users', { kind: 'users', x: -2, y: -11, count: 7, label: 'Couples', sub: 'and photographers' }),
+    lb: e('lb', { kind: 'lb', x: -9, y: -3, label: 'Load balancer', sub: 'health-checked pool' }),
+    zone: e('zone', { kind: 'region', x: 8, y: 0.5, w: 20, h: 18, label: 'Server A (one of 3)' }),
+    a: e('a', { kind: 'server', x: 3, y: -4, label: 'Go app', sub: 'proofs binary', go: 'http.Server', load: 0.4 }),
+    sess: e('sess', { kind: 'kv', x: 11, y: -5, label: 'Sessions', sub: 'Go map in memory', go: 'map[string]Session' }),
+    disk: e('disk', { kind: 'storage', x: 16, y: 0, label: 'Uploads', sub: 'local disk /var/proofs', go: 'os.Create' }),
+    cron: e('cron', { kind: 'goroutine', x: 3, y: 3, label: 'Reminder loop', sub: 'started in main()', go: 'time.NewTicker' }),
+    lcache: e('lcache', { kind: 'cache', x: 7.5, y: 8.5, label: 'Price list cache', sub: 'in memory, 5 min TTL' }),
+    b: e('b', { kind: 'server', x: -9.5, y: 4.5, label: 'Server B', sub: 'same binary', load: 0.4 }),
+    c: e('c', { kind: 'server', x: -4, y: 15, label: 'Server C', sub: 'same binary', load: 0.4 }),
+    db: e('db', { kind: 'db', x: 7, y: 15, label: 'Postgres', sub: 'shared by all', load: 0.3 }),
   }
 }
 
@@ -31,13 +31,13 @@ const links = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, S
     ul: { from: 'users', to: 'lb' },
     la: { from: 'lb', to: 'a' },
     lb2: { from: 'lb', to: 'b' },
-    lc: { from: 'lb', to: 'c' },
+    lc: { from: 'lb', to: 'c', via: [[-4, -3]] },
     as: { from: 'a', to: 'sess' },
     ad: { from: 'a', to: 'disk' },
     ac: { from: 'a', to: 'cron', style: 'dashed' },
-    al: { from: 'a', to: 'lcache' },
-    adb: { from: 'a', to: 'db' },
-    bdb: { from: 'b', to: 'db' },
+    al: { from: 'a', to: 'lcache', via: [[7.5, -4]] },
+    adb: { from: 'a', to: 'db', via: [[5, -4], [5, 15]] },
+    bdb: { from: 'b', to: 'db', via: [[-9.5, 10], [7, 10]] },
     cdb: { from: 'c', to: 'db' },
   }
   for (const [k, x] of Object.entries(extra)) l[k] = { ...l[k], ...x } as SceneLink
@@ -68,8 +68,8 @@ const cronScene = (): Scene => {
     b: { tags: [tag('own loop', 'amber', 'refresh')] },
     c: { tags: [tag('own loop', 'amber', 'refresh')] },
   })
-  s.entities.mail = { kind: 'service', x: 12, y: 8, label: 'Email provider', tags: [tag('3 copies each', 'red', 'mail')] }
-  s.links = { ...s.links, cm: { from: 'cron', to: 'mail' }, bm: { from: 'b', to: 'mail' }, cm2: { from: 'c', to: 'mail' } }
+  s.entities.mail = { kind: 'service', x: -4, y: 22, label: 'Email provider', tags: [tag('3 copies each', 'red', 'mail')] }
+  s.links = { ...s.links, cm: { from: 'cron', to: 'mail', via: [[3, 22]] }, bm: { from: 'b', to: 'mail', via: [[-9.5, 22]] }, cm2: { from: 'c', to: 'mail' } }
   s.flows = [
     ...flows(),
     { route: ['cm'], rate: 1.2, kind: 'msg' },

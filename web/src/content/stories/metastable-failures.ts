@@ -4,14 +4,14 @@ import type { Scene, SceneEntity, SceneLink, SceneTag, Story } from '../../types
 // A food-delivery menu API: phones ask for restaurant menus. Three Go servers behind a load
 // balancer read through a cache; misses go to Postgres. Later the fleet is split into cells.
 const users = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'users', x: 0, y: -14, count: 8, label: 'Mobile apps', sub: 'retry on timeout', ...extra,
+  kind: 'users', x: -1, y: -15, count: 8, label: 'Mobile apps', sub: 'retry on timeout', ...extra,
 })
 const lb = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'lb', x: 0, y: -9, label: 'Load balancer', ...extra })
 const api = (x: number, name: string, load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'server', x, y: -3, label: name, sub: 'menu API', go: 'http.Server', load, ...extra,
 })
-const cache = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'cache', x: 0, y: 3, label: 'Menu cache', sub: 'hit rate 95%', load: 0.3, ...extra })
-const db = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'db', x: 0, y: 9, label: 'Postgres', sub: 'menus · cap ~1.5k qps', load: 0.2, ...extra })
+const cache = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'cache', x: -1, y: 5, label: 'Menu cache', sub: 'hit rate 95%', load: 0.3, ...extra })
+const db = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'db', x: -1, y: 12, label: 'Postgres', sub: 'menus · cap ~1.5k qps', load: 0.2, ...extra })
 
 type PoolOpts = { users?: Partial<SceneEntity>; lb?: Partial<SceneEntity>; api?: Partial<SceneEntity>; load?: number; cache?: Partial<SceneEntity>; db?: Partial<SceneEntity> }
 const pool = (o: PoolOpts = {}): Record<string, SceneEntity> => ({
@@ -41,10 +41,10 @@ const reads = (rate = 3) => [
 // Cells: the same fleet split into three independent stacks behind a thin router.
 const CX = [-9, 0, 9]
 const router = (tags: SceneTag[] = [], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'gateway', x: 0, y: -8, label: 'Cell router', sub: 'customer → cell', tags, ...extra,
+  kind: 'gateway', x: 3, y: -9, label: 'Cell router', sub: 'customer → cell', tags, ...extra,
 })
 const cellZone = (i: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'zone', x: CX[i], y: 2, w: 7, h: 12, label: `cell ${i + 1}`, ...extra,
+  kind: 'zone', x: CX[i], y: 0.5, w: 7, h: 15, label: `cell ${i + 1}`, ...extra,
 })
 const cellApi = (i: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'server', x: CX[i], y: -1, label: `Cell ${i + 1} API`, sub: 'menu API', go: 'http.Server', load: 0.45, ...extra,
@@ -462,7 +462,7 @@ func shard(customer string, n, k int) []int {
       scene: {
         entities: {
           ...cells({ router: [{ text: 'cached map v42', tone: 'green', icon: 'layers' }], cell: [{ api: { load: 0.6 } }, { api: { load: 0.6 } }, { api: { load: 0.6 } }] }),
-          ctrl: { kind: 'registry', x: -10, y: -12, label: 'Cell map service', sub: 'control plane', state: 'down', tags: [{ text: 'down', tone: 'red', icon: 'alert' }] },
+          ctrl: { kind: 'registry', x: 10, y: -18, label: 'Cell map service', sub: 'control plane', state: 'down', tags: [{ text: 'down', tone: 'red', icon: 'alert' }] },
         },
         links: { ...cellLinks(), cr: { from: 'ctrl', to: 'router', style: 'cut' } },
         flows: [...cellFlows(), { route: ['c3'], rate: 0.5, back: true }, { route: ['cr'], kind: 'ping', rate: 0.4 }],

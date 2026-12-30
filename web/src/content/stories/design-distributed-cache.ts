@@ -3,13 +3,13 @@ import type { SceneEntity, SceneLink, Story } from '../../types/story.ts'
 // --- scene helpers (local to this story) -----------------------------------
 // Four cache nodes stand in for a fleet of about twenty. Ids stay fixed so they animate.
 const base: Record<string, SceneEntity> = {
-  apps: { kind: 'service', x: -13, y: 0, label: 'app servers', sub: 'many Go services', go: 'cache.Client', load: 0.4 },
+  apps: { kind: 'service', x: -15, y: 0, label: 'app servers', sub: 'many Go services', go: 'cache.Client', load: 0.4 },
   proxy: { kind: 'gateway', x: -6, y: 0, label: 'cache proxy', sub: 'routes by key' },
-  registry: { kind: 'registry', x: -6, y: -8, label: 'membership', sub: 'ring version + nodes' },
+  registry: { kind: 'registry', x: -9, y: -9, label: 'membership', sub: 'ring version + nodes' },
   db: { kind: 'db', x: -13, y: 8, label: 'database', sub: '~50k reads/s safe', load: 0.3 },
-  n1: { kind: 'cache', x: 2, y: -9, label: 'cache node 1', sub: '64 GB RAM', load: 0.5 },
-  n2: { kind: 'cache', x: 2, y: -3, label: 'cache node 2', sub: '64 GB RAM', load: 0.5 },
-  n3: { kind: 'cache', x: 2, y: 3, label: 'cache node 3', sub: '64 GB RAM', load: 0.5 },
+  n1: { kind: 'cache', x: 1, y: -9, label: 'cache node 1', sub: '64 GB RAM', load: 0.5 },
+  n2: { kind: 'cache', x: 4, y: -5, label: 'cache node 2', sub: '64 GB RAM', load: 0.5 },
+  n3: { kind: 'cache', x: -2, y: 3, label: 'cache node 3', sub: '64 GB RAM', load: 0.5 },
   n4: { kind: 'cache', x: 2, y: 9, label: 'cache node 4', sub: '64 GB RAM', load: 0.5 },
   n5: { kind: 'cache', x: 9, y: -6, label: 'cache node 5', sub: '64 GB RAM', load: 0.1 },
   monitor: { kind: 'monitor', x: 9, y: 6, label: 'cache metrics', sub: 'hits, evictions, top-K' },

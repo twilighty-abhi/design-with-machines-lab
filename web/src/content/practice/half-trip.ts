@@ -5,14 +5,16 @@ import type { Scene, SceneEntity, SceneFlow, SceneLink } from '../../types/story
 // Go service with its own database, and each service books with an outside partner.
 type E = Partial<SceneEntity>
 
-const traveler = (x: E = {}): SceneEntity => ({ kind: 'user', x: -14, y: 0, label: 'Traveler', sub: 'books a trip', ...x })
-const trip = (x: E = {}): SceneEntity => ({ kind: 'service', x: -6, y: 0, label: 'trip service', sub: 'runs the booking', go: 'http.Client', load: 0.4, ...x })
-const flight = (x: E = {}): SceneEntity => ({ kind: 'service', x: 2, y: -7, label: 'flights', sub: 'own Postgres', load: 0.4, ...x })
-const hotel = (x: E = {}): SceneEntity => ({ kind: 'service', x: 3, y: 0, label: 'hotels', sub: 'own Postgres', load: 0.4, ...x })
-const car = (x: E = {}): SceneEntity => ({ kind: 'service', x: 2, y: 7, label: 'cars', sub: 'own Postgres', load: 0.4, ...x })
-const airline = (x: E = {}): SceneEntity => ({ kind: 'gateway', x: 10, y: -7, label: 'airline API', sub: 'partner', ...x })
-const chain = (x: E = {}): SceneEntity => ({ kind: 'gateway', x: 11, y: 0, label: 'hotel chain API', sub: 'partner', ...x })
-const rental = (x: E = {}): SceneEntity => ({ kind: 'gateway', x: 10, y: 7, label: 'car rental API', sub: 'partner', ...x })
+// Laid out in screen space: sx grows to the right of the screen, sy grows down it.
+const at = (sx: number, sy: number) => ({ x: (sx - sy) / 2, y: (sx + sy) / 2 })
+const traveler = (x: E = {}): SceneEntity => ({ kind: 'user', ...at(-27, 0), label: 'Traveler', sub: 'books a trip', ...x })
+const trip = (x: E = {}): SceneEntity => ({ kind: 'service', ...at(-13, 0), label: 'trip service', sub: 'runs the booking', go: 'http.Client', load: 0.4, ...x })
+const flight = (x: E = {}): SceneEntity => ({ kind: 'service', ...at(0, -17), label: 'flights', sub: 'own Postgres', load: 0.4, ...x })
+const hotel = (x: E = {}): SceneEntity => ({ kind: 'service', ...at(0, 0), label: 'hotels', sub: 'own Postgres', load: 0.4, ...x })
+const car = (x: E = {}): SceneEntity => ({ kind: 'service', ...at(0, 17), label: 'cars', sub: 'own Postgres', load: 0.4, ...x })
+const airline = (x: E = {}): SceneEntity => ({ kind: 'gateway', ...at(14, -17), label: 'airline API', sub: 'partner', ...x })
+const chain = (x: E = {}): SceneEntity => ({ kind: 'gateway', ...at(14, 0), label: 'hotel chain API', sub: 'partner', ...x })
+const rental = (x: E = {}): SceneEntity => ({ kind: 'gateway', ...at(14, 17), label: 'car rental API', sub: 'partner', ...x })
 
 interface Opts {
   t?: E
@@ -139,7 +141,7 @@ export const item: Incident = {
         rent: { state: 'down' },
         carFail: 0.9,
         extra: {
-          entities: { script: { kind: 'job', x: -6, y: 9, label: 'nightly cleanup', sub: 'runs 03:00', tags: [{ text: 'cancels a day late', tone: 'amber', icon: 'clock' }] } },
+          entities: { script: { kind: 'job', ...at(-13, -19), label: 'nightly cleanup', sub: 'runs 03:00', tags: [{ text: 'cancels a day late', tone: 'amber', icon: 'clock' }] } },
           links: { sf: { from: 'script', to: 'flight', style: 'dashed' } },
         },
       }),
@@ -164,7 +166,7 @@ export const item: Incident = {
         rent: { state: 'down' },
         carFail: 0.9,
         extra: {
-          entities: { log: { kind: 'log', x: -6, y: 8, label: 'saga log', sub: 'step, status, key', state: 'new' } },
+          entities: { log: { kind: 'log', ...at(-13, 17), label: 'saga log', sub: 'step, status, key', state: 'new' } },
           links: { tl: { from: 'trip', to: 'log' } },
           flows: [
             { route: ['tl'], rate: 1, kind: 'write' },
@@ -220,7 +222,7 @@ func (o *Orchestrator) run(ctx context.Context, tripID string, steps []step) err
         rent: { state: 'down' },
         carFail: 0.9,
         extra: {
-          entities: { shared: { kind: 'db', x: -5, y: 9, label: 'one shared Postgres', sub: '3 teams, 1 schema', load: 0.7, state: 'new', tags: [{ text: 'one tx ✓', tone: 'green', icon: 'check' }] } },
+          entities: { shared: { kind: 'db', ...at(-14, -20), label: 'one shared Postgres', sub: '3 teams, 1 schema', load: 0.7, state: 'new', tags: [{ text: 'one tx ✓', tone: 'green', icon: 'check' }] } },
           links: { fs: { from: 'flight', to: 'shared', style: 'dashed' }, hs: { from: 'hotel', to: 'shared', style: 'dashed' }, cs: { from: 'car', to: 'shared', style: 'dashed' } },
         },
       }),

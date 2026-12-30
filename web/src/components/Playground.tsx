@@ -99,6 +99,8 @@ export function Playground({ initialCode, draftKey, expectedOutput, title = 'mai
   const race = raceOn && !!health?.race
   const abort = useRef<AbortController | null>(null)
   const saveTimer = useRef<number | undefined>(undefined)
+  // leaving the page cancels a run still in flight (its result would land nowhere)
+  useEffect(() => () => abort.current?.abort(), [])
 
   const onChange = (v: string) => {
     setCode(v)

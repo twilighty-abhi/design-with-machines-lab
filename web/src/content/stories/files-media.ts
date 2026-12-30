@@ -3,35 +3,35 @@ import type { SceneEntity, SceneLink, Story } from '../../types/story.ts'
 // --- scene helpers (local to this story) -----------------------------------
 // An online school: teachers upload lecture videos, enrolled students watch them.
 const teacher = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'phone', x: -9, y: -8, label: 'Teacher', sub: 'uploads lectures', ...extra,
+  kind: 'phone', x: -8, y: -8, label: 'Teacher', sub: 'uploads lectures', ...extra,
 })
 const students = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'users', x: 9, y: -8, count: 8, label: 'Students', sub: 'watch lectures', ...extra,
+  kind: 'users', x: 9.5, y: -6.5, count: 8, label: 'Students', sub: 'watch lectures', ...extra,
 })
 const api = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: 0, y: -3, label: 'Course API', sub: 'Go service', go: 'http.Server', load, ...extra,
+  kind: 'server', x: 0.5, y: -7.5, label: 'Course API', sub: 'Go service', go: 'http.Server', load, ...extra,
 })
 const db = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: -6, y: 3, label: 'Postgres', sub: 'lecture rows', load, ...extra,
+  kind: 'db', x: -9, y: 0, label: 'Postgres', sub: 'lecture rows', load, ...extra,
 })
 const obj = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'storage', x: 6, y: 3, label: 'Object storage', sub: 'bucket: lectures', ...extra,
+  kind: 'storage', x: 1.5, y: 1.5, label: 'Object storage', sub: 'bucket: lectures', ...extra,
 })
 const queue = (count = 3, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'queue', x: 12, y: -1, label: 'Upload events', count, capacity: 8, ...extra,
+  kind: 'queue', x: 5, y: 8, label: 'Upload events', count, capacity: 8, ...extra,
 })
 const workers = (load = 0.5, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'worker', x: 12, y: 6, label: 'Media workers', sub: 'goroutine pool', load, ...extra,
+  kind: 'worker', x: -2.5, y: 13.5, label: 'Media workers', sub: 'goroutine pool', load, ...extra,
 })
 const cdn = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'cdn', x: 6, y: -3, label: 'CDN', sub: 'origin: the bucket', load: 0.35, ...extra,
+  kind: 'cdn', x: 10.5, y: 1.5, label: 'CDN', sub: 'origin: the bucket', load: 0.35, ...extra,
 })
 
 // The pipeline once uploads go direct: teacher → bucket, events → workers → new files.
 const pipeLinks: Record<string, SceneLink> = {
   ta: { from: 'teacher', to: 'api' },
   ad: { from: 'api', to: 'db' },
-  to: { from: 'teacher', to: 'obj', via: [[-9, 0], [3, 0]] },
+  to: { from: 'teacher', to: 'obj' },
   oq: { from: 'obj', to: 'queue', style: 'dashed' },
   qw: { from: 'queue', to: 'workers' },
   wo: { from: 'workers', to: 'obj' },
@@ -415,7 +415,7 @@ export const story: Story = {
           api: api(0.22),
           db: db(0.2, { tags: [{ text: '12 stale pending', tone: 'amber', icon: 'clock' }] }),
           obj: obj({ tags: [{ text: '340 orphans', tone: 'amber', icon: 'file' }] }),
-          sweep: { kind: 'job', x: -1, y: 9, label: 'Nightly sweep', sub: 'rows ↔ objects', go: 'time.Ticker', state: 'new' },
+          sweep: { kind: 'job', x: -8.5, y: 6.5, label: 'Nightly sweep', sub: 'rows ↔ objects', go: 'time.Ticker', state: 'new' },
           queue: queue(2),
           workers: workers(0.3),
         },
@@ -449,7 +449,7 @@ export const story: Story = {
           api: api(0.22),
           db: db(0.2),
           obj: obj({ tags: [{ text: 'renditions: standard', tone: 'green', icon: 'zap' }] }),
-          archive: { kind: 'storage', x: 0, y: 9, label: 'Archive class', sub: 'raw uploads > 30 days', state: 'new', tags: [{ text: 'slow to read', tone: 'amber', icon: 'clock' }] },
+          archive: { kind: 'storage', x: -6.5, y: 9.5, label: 'Archive class', sub: 'raw uploads > 30 days', state: 'new', tags: [{ text: 'slow to read', tone: 'amber', icon: 'clock' }] },
           cdn: cdn(),
         },
         links: {

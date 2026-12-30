@@ -77,6 +77,7 @@ function BlueprintView({ bp }: { bp: Blueprint }) {
       .map(([eid, e]) => ({ id: eid, part: bp.parts[eid], kind: e.kind, isNew: index > 0 && !!prev && !prev[eid] }))
   }, [bp, stage, index])
   const hits = useMemo(() => items.map((i) => i.id), [items])
+  const reserve = useMemo(() => bp.stages.map((s) => s.values), [bp])
   const current = selected ? items.find((i) => i.id === selected) ?? null : null
   // a part that is not in this stage closes its panel
   useEffect(() => { if (selected && !current) setSelected(null) }, [selected, current])
@@ -147,9 +148,15 @@ function BlueprintView({ bp }: { bp: Blueprint }) {
       </header>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
-        <section aria-label="Scene" className="min-w-0 space-y-2.5 xl:sticky xl:top-20">
-          <GaugeStrip gauges={bp.gauges} values={stage.values} reduced={reduced} />
-          <div className="bp-scene overflow-hidden rounded-2xl border border-line shadow-card">
+        {/*
+          On wide screens the scene column sticks beside the reading column. It is a flex column
+          capped at the viewport height: the scene shrinks to make room, so the slider, legend and
+          parts list under it are always on screen (a sticky box taller than the screen would hide
+          them until the end of the page).
+        */}
+        <section aria-label="Scene" className="min-w-0 space-y-2.5 xl:sticky xl:top-20 xl:flex xl:max-h-[calc(100vh-6rem)] xl:flex-col">
+          <div className="shrink-0"><GaugeStrip gauges={bp.gauges} values={stage.values} reserve={reserve} reduced={reduced} /></div>
+          <div className="bp-scene relative aspect-[4/3] max-h-[64vh] min-h-[260px] w-full overflow-hidden rounded-2xl border border-line shadow-card sm:aspect-[16/10] xl:max-h-none xl:min-h-[240px] xl:shrink">
             <SceneStage
               scene={stage.scene}
               paused={paused}
@@ -157,11 +164,11 @@ function BlueprintView({ bp }: { bp: Blueprint }) {
               hits={hits}
               onHit={(pid) => pick(pid, false)}
               marks={marks}
-              className="aspect-[4/3] max-h-[64vh] min-h-[260px] w-full sm:aspect-[16/10] xl:max-h-[calc(100vh-24rem)] xl:min-h-[320px]"
+              className="absolute inset-0"
             />
           </div>
-          <ScaleTrack stages={bp.stages} index={index} onPick={go} />
-          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div className="shrink-0"><ScaleTrack stages={bp.stages} index={index} onPick={go} /></div>
+          <div className="flex shrink-0 flex-wrap items-start justify-between gap-x-4 gap-y-2">
             <PacketLegend legend={bp.legend} />
             {!reduced ? (
               <button type="button" onClick={() => setPaused((p) => !p)} aria-pressed={paused} title={paused ? 'Resume packets (Space)' : 'Pause packets (Space)'} className="inline-flex h-7 items-center gap-1 rounded-lg border border-line bg-surface px-2 text-xs font-medium text-ink-2 hover:text-ink">
@@ -169,16 +176,17 @@ function BlueprintView({ bp }: { bp: Blueprint }) {
               </button>
             ) : <span className="text-xs text-ink-3">Motion reduced · flows as arrows</span>}
           </div>
-          <PartsList items={items} selected={current?.id ?? null} onPick={(pid) => pick(pid, true)} />
         </section>
 
+        {/* the parts list heads the reading column, so the panel it opens appears right under it */}
         <div className="min-w-0 space-y-4">
+          <PartsList items={items} selected={current?.id ?? null} onPick={(pid) => pick(pid, true)} />
           {current && <PartPanel ref={panel} item={current} since={since} onClose={close} />}
-          <article key={index} className="bp-stage-enter bp-text card p-5" aria-live="polite">
+          <article key={index} className="bp-stage-enter bp-text card p-5" aria-labelledby="bp-stage-title">
             <p className="text-xs font-semibold uppercase tracking-[0.08em] text-accent-ink">
               Stage {index + 1} of {n} <span className="text-ink-3">· {stage.scale}</span>
             </p>
-            <h2 className="mt-1 text-[1.375rem] font-semibold leading-snug tracking-tight text-ink">{stage.title}</h2>
+            <h2 id="bp-stage-title" className="mt-1 text-[1.375rem] font-semibold leading-snug tracking-tight text-ink">{stage.title}</h2>
             {stage.trigger && (
               <Callout tone="warn" title="What forced this" className="mt-3 text-[0.9375rem] leading-relaxed">
                 <Inline text={stage.trigger} />
@@ -225,6 +233,8 @@ function BlueprintView({ bp }: { bp: Blueprint }) {
             </div>
             <p className="mt-3 hidden text-xs text-ink-3 md:block">Keys: ← → stage · Home / End first and last · Space pause · Esc close part</p>
           </article>
+          {/* a short announcement per stage (last, so it adds no gap); the article is far too long to read out on every step */}
+          <p className="sr-only" role="status">Stage {index + 1} of {n}: {stage.title}, {stage.scale}</p>
         </div>
       </div>
 

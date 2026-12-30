@@ -282,8 +282,8 @@ function FullLesson({ f, lesson }: { f: FlatLesson; lesson: Lesson }) {
                 <h3 className="font-semibold text-ink">{m.title}</h3>
                 {(m.wrong || m.right) && (
                   <div className="mt-2 grid gap-2 md:grid-cols-2">
-                    {m.wrong && <div><p className="mb-1 text-xs font-semibold uppercase tracking-[0.06em] text-err">✗ Wrong</p><CodeBlock code={m.wrong} compact /></div>}
-                    {m.right && <div><p className="mb-1 text-xs font-semibold uppercase tracking-[0.06em] text-ok">✓ Right</p><CodeBlock code={m.right} compact /></div>}
+                    {m.wrong && <div className="min-w-0"><p className="mb-1 text-xs font-semibold uppercase tracking-[0.06em] text-err">✗ Wrong</p><CodeBlock code={m.wrong} compact /></div>}
+                    {m.right && <div className="min-w-0"><p className="mb-1 text-xs font-semibold uppercase tracking-[0.06em] text-ok">✓ Right</p><CodeBlock code={m.right} compact /></div>}
                   </div>
                 )}
                 <Markdown text={m.explanation} className="mt-2 text-[0.95rem]" />

@@ -66,6 +66,26 @@ export interface DiagramProps {
 
 const truncate = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
 
+/**
+ * Truncate to a pixel width (not a character count: "Images bucket" fits 13 characters but not
+ * the card). Measured with a canvas in the diagram's font; falls back to the character limit.
+ */
+let measureCtx: CanvasRenderingContext2D | null | undefined
+function fit(s: string, maxPx: number, size: number, weight: number, fallbackChars: number): string {
+  if (measureCtx === undefined) measureCtx = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d')
+  const ctx = measureCtx
+  if (!ctx) return truncate(s, fallbackChars)
+  ctx.font = `${weight} ${size}px ${FONT}`
+  if (ctx.measureText(s).width <= maxPx) return s
+  let lo = 0, hi = s.length
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1
+    if (ctx.measureText(s.slice(0, mid).trimEnd() + '…').width <= maxPx) lo = mid
+    else hi = mid - 1
+  }
+  return s.slice(0, lo).trimEnd() + '…'
+}
+
 type ShapeKind = 'card' | 'chamfer' | 'bar' | 'cylinder' | 'pipe' | 'bucket' | 'client' | 'dotted'
 function shapeOf(k: ArchComponentKind): ShapeKind {
   switch (k) {
@@ -158,13 +178,17 @@ function NodeView({ n, p, state }: { n: ArchNode; p: DiagramProps; state: { sele
       <g transform={`translate(13,${H / 2 - 10 + yShift / 2}) scale(0.84)`} fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
         <KindGlyph kind={n.kind} />
       </g>
-      <text x={43} y={H / 2 - 2 + yShift} fontSize={13} fontWeight={600} fill="var(--ink)" fontFamily={FONT}>{truncate(n.label, 13)}</text>
-      <text x={43} y={H / 2 + 13 + yShift} fontSize={10.5} fill="var(--ink-3)" fontFamily={FONT}>{truncate(sub, 20)}</text>
+      <text x={43} y={H / 2 - 2 + yShift} fontSize={13} fontWeight={600} fill="var(--ink)" fontFamily={FONT}>{fit(n.label, W - 43 - (shape === 'bucket' || shape === 'chamfer' ? 12 : 7), 13, 600, 13)}</text>
+      <text x={43} y={H / 2 + 13 + yShift} fontSize={10.5} fill="var(--ink-3)" fontFamily={FONT}>{fit(sub, W - 43 - (shape === 'bucket' || shape === 'chamfer' ? 12 : 7), 10.5, 400, 20)}</text>
       </g>
       {state.health && (
-        <g transform={`translate(0,${-17 - (reps > 1 ? 6 : 0)})`} className={ex ? undefined : 'motion-pop'} key={state.health}>
-          <rect width={state.health === 'down' ? 52 : 74} height={15} rx={4} fill="var(--surface)" stroke={HEALTH_BADGE[state.health].color} />
-          <text x={6} y={11} fontSize={9.5} fontWeight={700} fill={HEALTH_BADGE[state.health].color} fontFamily={FONT}>{HEALTH_BADGE[state.health].text}</text>
+        // The pop animates CSS `transform`, which would override (and, with fill-mode both, keep
+        // overriding) a transform attribute on the same element: keep them on separate groups.
+        <g transform={`translate(0,${-17 - (reps > 1 ? 6 : 0)})`} key={state.health}>
+          <g className={ex ? undefined : 'motion-pop'}>
+            <rect width={state.health === 'down' ? 52 : 74} height={15} rx={4} fill="var(--surface)" stroke={HEALTH_BADGE[state.health].color} />
+            <text x={6} y={11} fontSize={9.5} fontWeight={700} fill={HEALTH_BADGE[state.health].color} fontFamily={FONT}>{HEALTH_BADGE[state.health].text}</text>
+          </g>
         </g>
       )}
       {state.hopEnd && <rect className={ex ? undefined : 'motion-pop'} x={-6} y={-6} width={W + 12} height={H + 12} rx={13} fill="none" stroke="var(--e-req)" strokeWidth={2.5} />}
@@ -251,6 +275,7 @@ function HopPill({ hop, d, nodes }: { hop: Hop; d: ArchDesign; nodes: Map<string
   const g = edgeGeom(d, hop.edge, nodes)
   const pill = useRef<SVGGElement>(null)
   const wire = useRef<SVGPathElement>(null)
+  const stopTween = useRef<(() => void) | null>(null)
   const s = g ? (hop.reverse ? g.b : g.a) : { x: 0, y: 0 }
   const t = g ? (hop.reverse ? g.a : g.b) : { x: 0, y: 0 }
   const at = (k: number) => ({ x: s.x + (t.x - s.x) * k, y: s.y + (t.y - s.y) * k })
@@ -264,8 +289,16 @@ function HopPill({ hop, d, nodes }: { hop: Hop; d: ArchDesign; nodes: Map<string
       wire.current?.setAttribute('stroke-dashoffset', String(1 - ease.inOutQuad(k)))
     }
     apply(0)
-    return tween(0, 1, (_v, k) => apply(k), { duration: hop.anim.dur, easing: ease.linear })
+    const stop = tween(0, 1, (_v, k) => apply(k), { duration: hop.anim.dur, easing: ease.linear })
+    stopTween.current = stop
+    return () => { stop(); stopTween.current = null }
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The player's "landed" render (t → 1) comes from a timer that can fire a frame before the
+  // tween's last frame. React has just written the end position: stop the tween so it cannot pull
+  // the pill back for a frame or two (a visible jitter at every arrival).
+  useLayoutEffect(() => {
+    if (hop.t >= 1) { stopTween.current?.(); stopTween.current = null }
+  }, [hop.t, key])
   if (!g) return null
   const k = hop.t < 0.5 ? 2 * hop.t * hop.t : 1 - Math.pow(-2 * hop.t + 2, 2) / 2
   const { x, y } = at(k)

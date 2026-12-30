@@ -7,9 +7,9 @@ type E = Partial<SceneEntity>
 
 const clients = (x: E = {}): SceneEntity => ({ kind: 'users', x: -14, y: 0, count: 8, label: 'SDK clients', sub: '1,500 batches/s a pod', ...x })
 const api = (x: E = {}): SceneEntity => ({ kind: 'server', x: -6, y: 0, label: 'ingest API', sub: '4 vCPU · GOMAXPROCS 4', go: 'http.Server', load: 0.75, ...x })
-const store = (x: E = {}): SceneEntity => ({ kind: 'storage', x: 3, y: -5, label: 'event store', sub: 'encoded batches', ...x })
-const gc = (load: number, x: E = {}): SceneEntity => ({ kind: 'scheduler', x: 2, y: 7, label: 'Go GC', sub: 'GOGC=100', go: 'runtime', load, ...x })
-const prof = (x: E = {}): SceneEntity => ({ kind: 'monitor', x: -8, y: 9, label: 'pprof', sub: 'heap · alloc_space', ...x })
+const store = (x: E = {}): SceneEntity => ({ kind: 'storage', x: 6, y: -6, label: 'event store', sub: 'encoded batches', ...x })
+const gc = (load: number, x: E = {}): SceneEntity => ({ kind: 'scheduler', x: 5, y: 3, label: 'Go GC', sub: 'GOGC=100', go: 'runtime', load, ...x })
+const prof = (x: E = {}): SceneEntity => ({ kind: 'monitor', x: -7, y: 12, label: 'pprof', sub: 'heap · alloc_space', ...x })
 
 interface Opts {
   /** allocation stream to the GC, packets per second */
@@ -198,7 +198,7 @@ func (s *Server) ingest(w http.ResponseWriter, r *http.Request) {
         a: { state: 'hot', tags: [{ text: 'p99 220 ms, for months', tone: 'red', icon: 'timer' }] },
         g: { state: 'hot', tags: [{ text: '8 cycles/s', tone: 'red', icon: 'refresh' }] },
         p: hotProfile,
-        extra: { entities: { rewrite: { kind: 'ci', x: -15, y: 8, label: 'rewrite branch', sub: '4% done', state: 'slow', tags: [{ text: 'ETA: two quarters', tone: 'amber', icon: 'clock' }] } } },
+        extra: { entities: { rewrite: { kind: 'ci', x: -15, y: 10, label: 'rewrite branch', sub: '4% done', state: 'slow', tags: [{ text: 'ETA: two quarters', tone: 'amber', icon: 'clock' }] } } },
       }),
       values: { p99: ['220 ms for months', 'bad'], gccpu: ['~30% until then', 'bad'], mem: ['0.6 GiB', 'good'], cost: ['8 pods + 2 engineers', 'bad'] },
       see: { story: 'profiling-go', step: 4 },

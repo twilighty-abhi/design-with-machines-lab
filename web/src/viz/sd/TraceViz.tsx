@@ -76,7 +76,7 @@ export default function TraceViz(props: TraceWaterfallVizProps) {
             trace duration <b className="font-mono text-ink">{ms(total)}</b>
           </span>
           <span>
-            {model.spans.length} spans · {services.length} services
+            {model.spans.length} span{model.spans.length === 1 ? '' : 's'} · {services.length} service{services.length === 1 ? '' : 's'}
           </span>
           <span>
             critical path: {model.critical.size} spans, {ms(critSelf)} of self time

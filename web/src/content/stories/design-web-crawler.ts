@@ -3,19 +3,19 @@ import type { SceneEntity, SceneLink, Story } from '../../types/story.ts'
 // --- scene helpers (local to this story) -----------------------------------
 // Every entity the design ever uses, at a fixed place, so ids animate between steps.
 const base: Record<string, SceneEntity> = {
-  seeds: { kind: 'storage', x: -15, y: -4, label: 'seed URLs', sub: 'hand-picked start list' },
-  prio: { kind: 'queue', x: -9, y: -4, label: 'priority queues', sub: 'front: by importance', count: 6, capacity: 8 },
-  hostq: { kind: 'queue', x: -3, y: -4, label: 'per-host queues', sub: 'back: one host each', count: 5, capacity: 8 },
-  robots: { kind: 'kv', x: -3, y: -10, label: 'robots.txt cache', sub: 'rules per host' },
-  fetch: { kind: 'worker', x: 3, y: -4, label: 'fetchers', sub: 'goroutine pool', go: 'http.Client', load: 0.5 },
-  dns: { kind: 'dns', x: 3, y: -10, label: 'DNS cache', sub: 'local resolver' },
-  web: { kind: 'server', x: 9, y: -10, label: 'websites', sub: 'millions of hosts' },
-  parser: { kind: 'worker', x: 9, y: 2, label: 'parser', sub: 'extract links + text', load: 0.4 },
-  store: { kind: 'storage', x: 15, y: -3, label: 'page store', sub: 'compressed HTML' },
-  content: { kind: 'index', x: 15, y: 4, label: 'content hashes', sub: 'SHA-256 + SimHash' },
-  urlseen: { kind: 'kv', x: 3, y: 5, label: 'URL seen?', sub: 'Bloom filter' },
-  sched: { kind: 'job', x: -9, y: 5, label: 'recrawl scheduler', sub: 'next visit per URL' },
-  monitor: { kind: 'monitor', x: -15, y: 5, label: 'crawl dashboard', sub: 'pages/s, 429s, dupes' },
+  seeds: { kind: 'storage', x: 0, y: -17, label: 'seed URLs', sub: 'hand-picked start list' },
+  prio: { kind: 'queue', x: -6.5, y: -6.5, label: 'priority queues', sub: 'front: by importance', count: 6, capacity: 8 },
+  hostq: { kind: 'queue', x: -1.75, y: -1.75, label: 'per-host queues', sub: 'back: one host each', count: 5, capacity: 8 },
+  robots: { kind: 'kv', x: 4.5, y: -12.5, label: 'robots.txt cache', sub: 'rules per host' },
+  fetch: { kind: 'worker', x: 2.75, y: 2.75, label: 'fetchers', sub: 'goroutine pool', go: 'http.Client', load: 0.5 },
+  dns: { kind: 'dns', x: 9, y: -8, label: 'DNS cache', sub: 'local resolver' },
+  web: { kind: 'server', x: 13.5, y: -3.5, label: 'websites', sub: 'millions of hosts' },
+  parser: { kind: 'worker', x: 6.5, y: 7.5, label: 'parser', sub: 'extract links + text', load: 0.4 },
+  store: { kind: 'storage', x: 17.5, y: 1.5, label: 'page store', sub: 'compressed HTML' },
+  content: { kind: 'index', x: -2.5, y: 15.5, label: 'content hashes', sub: 'SHA-256 + SimHash' },
+  urlseen: { kind: 'kv', x: -9, y: 11, label: 'URL seen?', sub: 'Bloom filter' },
+  sched: { kind: 'job', x: -12.5, y: 4.5, label: 'recrawl scheduler', sub: 'next visit per URL' },
+  monitor: { kind: 'monitor', x: -17, y: 0, label: 'crawl dashboard', sub: 'pages/s, 429s, dupes' },
 }
 
 const allLinks: Record<string, SceneLink> = {
@@ -29,7 +29,7 @@ const allLinks: Record<string, SceneLink> = {
   fp: { from: 'fetch', to: 'parser' },
   ps: { from: 'parser', to: 'store' },
   pc: { from: 'parser', to: 'content' },
-  pq: { from: 'parser', to: 'prio', style: 'dashed', label: 'new links' },
+  pq: { from: 'parser', to: 'prio', style: 'dashed', label: 'new links', via: [[-6.5, 7.5]] },
   pu: { from: 'parser', to: 'urlseen' },
   up: { from: 'urlseen', to: 'prio', label: 'only unseen' },
   sc: { from: 'sched', to: 'prio', style: 'dashed', label: 'due again' },

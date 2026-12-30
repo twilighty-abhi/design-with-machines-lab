@@ -2,13 +2,13 @@ import type { SceneEntity, SceneLink, SceneTag, Story } from '../../types/story.
 
 // --- scene helpers (local to this story) -----------------------------------
 const browser = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'browser', x: -9, y: 0, label: 'Customer', sub: 'signs in', ...extra,
+  kind: 'browser', x: -11, y: 0, label: 'Customer', sub: 'signs in', ...extra,
 })
 const api = (tags?: SceneTag[], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: -1, y: 0, label: 'Login service', sub: 'Go API', go: 'http.Server', tags, ...extra,
+  kind: 'server', x: -2, y: -1, label: 'Login service', sub: 'Go API', go: 'http.Server', tags, ...extra,
 })
 const usersDb = (sub: string, tags?: SceneTag[], extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: 7, y: 0, label: 'users table', sub, tags, ...extra,
+  kind: 'db', x: 4, y: 3, label: 'users table', sub, tags, ...extra,
 })
 const bot = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
   kind: 'users', x: -9, y: -7, count: 10, label: 'Stuffing bot', sub: 'leaked email+password',
@@ -402,7 +402,7 @@ func (l *loginLimiter) Allow(key string) bool {
       scene: {
         entities: {
           browser: browser(),
-          idp: { kind: 'auth', x: -1, y: -7, label: 'Identity provider', sub: 'OIDC', state: 'new', tags: [{ text: 'MFA, passkeys', icon: 'shield' }] },
+          idp: { kind: 'auth', x: -6, y: -8, label: 'Identity provider', sub: 'OIDC', state: 'new', tags: [{ text: 'MFA, passkeys', icon: 'shield' }] },
           api: api([{ text: 'verify ID token', icon: 'id', tone: 'green' }], { label: 'Our Go app' }),
           kv: kv('Session store', 'our own sessions'),
           db: usersDb('no passwords', [{ text: 'nothing to leak', tone: 'green', icon: 'check' }]),

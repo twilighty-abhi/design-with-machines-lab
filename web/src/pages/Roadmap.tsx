@@ -5,6 +5,7 @@ import type { Level, Module, TrackId } from '../types/content.ts'
 import { useProgress } from '../store/progress.ts'
 import { flatById, moduleById } from '../lib/course.ts'
 import { recommendNext } from '../lib/stats.ts'
+import { scrollBehavior } from '../lib/motion.ts'
 import { Button, Card, Eyebrow, PageHeader, Pill, ProgressBar, StatusDot, buttonClass, cx } from '../components/ui.tsx'
 import { Icon } from '../components/icons.tsx'
 import { Markdown } from '../components/Markdown.tsx'
@@ -69,7 +70,7 @@ function ModuleRow({ m, open, toggle, here }: { m: Module; open: boolean; toggle
   const isHere = m.id === here.moduleId
   const complete = done === m.lessons.length && done > 0
   return (
-    <li id={m.id} className={cx('scroll-mt-20 rounded-xl border bg-surface', isHere ? 'border-accent/50' : 'border-line')}>
+    <li id={m.id} className={cx('rounded-xl border bg-surface', isHere ? 'border-accent/50' : 'border-line')}>
       <button type="button" onClick={toggle} aria-expanded={open} className="flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-surface-2/50 sm:px-4">
         <span aria-hidden className={'text-xs text-ink-3 transition-transform ' + (open ? 'rotate-90' : '')}>▶</span>
         <span className="min-w-0 flex-1">
@@ -156,7 +157,7 @@ function LevelSection({ level, open, setOpen, here }: { level: Level; open: Reco
   const written = ready === all.length && all.length > 0
   const statusLabel = written ? 'Complete content' : ready ? `${ready}/${all.length} lessons written` : 'Planned'
   return (
-    <section id={level.id} className="scroll-mt-20">
+    <section id={level.id}>
       <Card as="div" className={cx('!p-0', isHere && 'border-accent/50')}>
         <button type="button" onClick={() => setOpen(level.id, !expanded)} aria-expanded={expanded} className="flex w-full items-start gap-3 rounded-[inherit] px-4 py-4 text-left hover:bg-surface-2/40 sm:gap-4 sm:px-5">
           <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg font-mono text-sm font-semibold', isHere ? 'bg-accent text-on-accent' : 'bg-surface-2 text-ink')}>{level.id.toUpperCase()}</span>
@@ -206,7 +207,7 @@ function LevelSection({ level, open, setOpen, here }: { level: Level; open: Reco
                 {ready < all.length && <ContentPlan levelId={level.id} />}
                 <div>
                   <Eyebrow>How the modules connect</Eyebrow>
-                  <ModuleGraph level={level} hereModuleId={here.moduleId} onPick={(id) => { setOpen(id, true); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} />
+                  <ModuleGraph level={level} hereModuleId={here.moduleId} onPick={(id) => { setOpen(id, true); document.getElementById(id)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }) }} />
                 </div>
               </div>
             </details>
@@ -271,7 +272,7 @@ export default function Roadmap() {
     if (!id) return
     const mod = moduleById[id]
     setOpenState((o) => ({ ...o, [id]: true, ...(mod ? { [mod.level.id]: true } : {}) }))
-    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }), 50)
   }, [loc.hash])
   const s = useProgress()
   const next = track === 'prod' ? undefined : recommendNext(s, track)
@@ -280,7 +281,7 @@ export default function Roadmap() {
   const showHere = () => {
     if (!next) return
     setOpenState((o) => ({ ...o, [next.level.id]: true, [next.module.id]: true }))
-    setTimeout(() => document.getElementById(next.module.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+    setTimeout(() => document.getElementById(next.module.id)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }), 50)
   }
   const info = tracks.find((t) => t.id === track)
   return (

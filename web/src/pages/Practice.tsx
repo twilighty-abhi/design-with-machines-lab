@@ -108,7 +108,15 @@ export default function Practice() {
       {list && !all.length && <Empty title="No practice items yet">They are being written.</Empty>}
       {list && all.length > 0 && !shown.length && (
         <Empty title="Nothing matches these filters">
-          <button type="button" className="text-accent-ink hover:underline" onClick={() => setParams({}, { replace: true })}>Clear the filters</button>
+          <span className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+            {kind && part && (
+              <>
+                <button type="button" className="text-accent-ink hover:underline" onClick={() => set('kind', null)}>Every kind in {storyParts.find((p) => p.id === part)?.title ?? part}</button>
+                <button type="button" className="text-accent-ink hover:underline" onClick={() => set('part', null)}>{kindMeta[kind].plural} in every part</button>
+              </>
+            )}
+            <button type="button" className="text-accent-ink hover:underline" onClick={() => setParams({}, { replace: true })}>Clear the filters</button>
+          </span>
         </Empty>
       )}
 

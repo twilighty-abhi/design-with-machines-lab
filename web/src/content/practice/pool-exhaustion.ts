@@ -5,11 +5,11 @@ import type { Scene, SceneEntity, SceneFlow, SceneLink } from '../../types/story
 // with max_connections = 100. A new CSV export holds connections for seconds at a time.
 type E = Partial<SceneEntity>
 
-const customers = (x: E = {}): SceneEntity => ({ kind: 'users', x: 0, y: -12, count: 8, label: 'Customers', sub: 'checking orders', ...x })
-const finance = (x: E = {}): SceneEntity => ({ kind: 'user', x: 9, y: -8, label: 'Finance team', sub: 'CSV export', ...x })
+const customers = (x: E = {}): SceneEntity => ({ kind: 'users', x: 0, y: -14, count: 8, label: 'Customers', sub: 'checking orders', ...x })
+const finance = (x: E = {}): SceneEntity => ({ kind: 'user', x: 12, y: -10, label: 'Finance team', sub: 'CSV export', ...x })
 const api = (load: number, x: E = {}): SceneEntity => ({ kind: 'server', x: 0, y: -5, label: 'orders API', sub: '3 instances', go: 'http.Server', load, ...x })
 const pool = (inUse: number, cap: number, x: E = {}): SceneEntity => ({
-  kind: 'queue', x: -6, y: 2, label: 'conn pool', sub: `MaxOpenConns ${cap}`, go: '*sql.DB', count: inUse, capacity: cap, ...x,
+  kind: 'queue', x: -6, y: 8, label: 'conn pool', sub: `MaxOpenConns ${cap}`, go: '*sql.DB', count: inUse, capacity: cap, ...x,
 })
 const pg = (load: number, x: E = {}): SceneEntity => ({ kind: 'db', x: 4, y: 9, label: 'Postgres', sub: 'max_connections 100', load, ...x })
 

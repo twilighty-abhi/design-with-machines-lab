@@ -5,9 +5,9 @@ import type { Scene, SceneEntity, SceneFlow, SceneLink } from '../../types/story
 // and reads a dental clinic's invoice. The session check passed; nothing else was checked.
 type E = Partial<SceneEntity>
 
-const admin = (x: E = {}): SceneEntity => ({ kind: 'user', x: -14, y: 0, label: 'Bakery admin', sub: 'tenant: Harbor Bakery', ...x })
-const api = (x: E = {}): SceneEntity => ({ kind: 'server', x: -5, y: 0, label: 'billing API', sub: 'Go, 14 invoice routes', go: 'http.ServeMux', load: 0.3, ...x })
-const db = (x: E = {}): SceneEntity => ({ kind: 'db', x: 4, y: 0, label: 'invoices', sub: '1.9M rows, 1,400 tenants', load: 0.3, ...x })
+const admin = (x: E = {}): SceneEntity => ({ kind: 'user', x: -12, y: -8, label: 'Bakery admin', sub: 'tenant: Harbor Bakery', ...x })
+const api = (x: E = {}): SceneEntity => ({ kind: 'server', x: -3.5, y: -1.5, label: 'billing API', sub: 'Go, 14 invoice routes', go: 'http.ServeMux', load: 0.3, ...x })
+const db = (x: E = {}): SceneEntity => ({ kind: 'db', x: 4, y: 6, label: 'invoices', sub: '1.9M rows, 1,400 tenants', load: 0.3, ...x })
 
 interface Opts {
   a?: E
@@ -106,7 +106,7 @@ export const item: Incident = {
         a: { tags: [{ text: '1 request a minute', tone: 'amber', icon: 'clock' }] },
         p: leaky,
         d: byIdOnly,
-        extra: { entities: { waf: { kind: 'firewall', x: -10, y: -5, label: 'WAF', sub: 'max 30 req/min', state: 'new', tags: [{ text: 'passes: under the limit', tone: 'amber', icon: 'shield' }] } } },
+        extra: { entities: { waf: { kind: 'firewall', x: -1.5, y: -13.5, label: 'WAF', sub: 'max 30 req/min', state: 'new', tags: [{ text: 'passes: under the limit', tone: 'amber', icon: 'shield' }] } } },
         front: {
           links: { uw: { from: 'admin', to: 'waf' }, wa: { from: 'waf', to: 'api', label: 'GET /invoices/{id}' } },
           route: ['uw', 'wa'],
@@ -128,7 +128,7 @@ export const item: Incident = {
         p: { tags: [{ text: 'tenant from session', tone: 'blue', icon: 'id' }] },
         d: { tags: [{ text: 'AND tenant_id = $2', tone: 'green', icon: 'shield' }] },
         extra: {
-          entities: { audit: { kind: 'monitor', x: -5, y: 9, label: 'audit log', sub: 'cross-tenant misses', state: 'new', tags: [{ text: 'alert on bursts', tone: 'blue', icon: 'eye' }] } },
+          entities: { audit: { kind: 'monitor', x: -12.5, y: 7.5, label: 'audit log', sub: 'cross-tenant misses', state: 'new', tags: [{ text: 'alert on bursts', tone: 'blue', icon: 'eye' }] } },
           links: { au: { from: 'api', to: 'audit', style: 'dashed' } },
           flows: [{ route: ['au'], rate: 0.5, kind: 'write' }],
         },

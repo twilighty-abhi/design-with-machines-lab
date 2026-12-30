@@ -66,7 +66,7 @@ export function ExerciseCard({ ex, lessonId }: { ex: Exercise; lessonId: string 
           <span className={diffColor[ex.difficulty]}>{ex.difficulty}</span>
           {rec?.passed && <span className="rounded-full bg-ok/10 px-2 py-0.5 normal-case text-ok">✓ passed{rec.solutionRevealed ? ' (after viewing solution)' : ''}</span>}
         </div>
-        <h4 className="text-lg font-semibold text-ink">{ex.title}</h4>
+        <h3 className="text-lg font-semibold text-ink">{ex.title}</h3>
         <Markdown text={ex.prompt} className="mt-1 text-[0.9375rem]" />
         {ex.check.type === 'output' && (
           <details className="mt-2 text-sm">

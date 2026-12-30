@@ -2,18 +2,18 @@ import type { SceneEntity, SceneFlow, SceneLink, Story } from '../../types/story
 
 // --- scene helpers (local to this story) -----------------------------------
 const E: Record<string, SceneEntity> = {
-  users: { kind: 'users', x: 0, y: -10, count: 8, label: '400k monthly users' },
-  cdn: { kind: 'cdn', x: 6, y: -5, label: 'CDN', sub: 'edge cache' },
-  lb: { kind: 'lb', x: 0, y: -5, label: 'Load balancer' },
-  a: { kind: 'server', x: -5, y: 0, label: 'api 1', sub: '8 vCPU', go: 'http.Server', load: 0.15 },
-  b: { kind: 'server', x: 0, y: 0, label: 'api 2', sub: '8 vCPU', go: 'http.Server', load: 0.16 },
-  c: { kind: 'server', x: 5, y: 0, label: 'api 3', sub: '8 vCPU', go: 'http.Server', load: 0.15 },
-  d: { kind: 'server', x: -10, y: 0, label: 'api (scale-out)', sub: '2 vCPU', state: 'ghost' },
-  db: { kind: 'db', x: -5, y: 6, label: 'photos db', sub: 'managed Postgres', load: 0.35 },
-  store: { kind: 'storage', x: 3, y: 7, label: 'photos bucket', sub: 'standard tier' },
-  cold: { kind: 'storage', x: 9, y: 10, label: 'archive tier', sub: 'cheap, slow to read' },
-  mon: { kind: 'monitor', x: 10, y: 3, label: 'logs + metrics', sub: 'vendor, priced by volume' },
-  job: { kind: 'worker', x: -10, y: 8, label: 'thumbnail backfill', sub: 'batch' },
+  users: { kind: 'users', x: -9, y: -9, count: 8, label: '400k monthly users' },
+  cdn: { kind: 'cdn', x: 5, y: -11, label: 'CDN', sub: 'edge cache' },
+  lb: { kind: 'lb', x: -6.5, y: -2.5, label: 'Load balancer' },
+  a: { kind: 'server', x: 3.5, y: -5.5, label: 'api 1', sub: '8 vCPU', go: 'http.Server', load: 0.15 },
+  b: { kind: 'server', x: 2, y: 2, label: 'api 2', sub: '8 vCPU', go: 'http.Server', load: 0.16 },
+  c: { kind: 'server', x: 0, y: 9, label: 'api 3', sub: '8 vCPU', go: 'http.Server', load: 0.15 },
+  d: { kind: 'server', x: 3, y: -13, label: 'api (scale-out)', sub: '2 vCPU', state: 'ghost' },
+  db: { kind: 'db', x: 9, y: 6, label: 'photos db', sub: 'managed Postgres', load: 0.35 },
+  store: { kind: 'storage', x: 13.5, y: -4.5, label: 'photos bucket', sub: 'standard tier' },
+  cold: { kind: 'storage', x: 20, y: 3, label: 'archive tier', sub: 'cheap, slow to read' },
+  mon: { kind: 'monitor', x: -13.5, y: 8.5, label: 'logs + metrics', sub: 'vendor, by volume' },
+  job: { kind: 'worker', x: 2.5, y: 19.5, label: 'thumbnail backfill', sub: 'batch' },
 }
 const ents = (ids: string[], over: Record<string, Partial<SceneEntity>> = {}) =>
   Object.fromEntries(ids.map((id) => [id, { ...E[id], ...over[id] }]))
@@ -24,7 +24,7 @@ const L: Record<string, SceneLink> = {
   lb2: { from: 'lb', to: 'b' },
   lc: { from: 'lb', to: 'c' },
   ld: { from: 'lb', to: 'd', style: 'off' },
-  adb: { from: 'a', to: 'db' },
+  adb: { from: 'a', to: 'db', via: [[9, -5.5]] },
   sb: { from: 'store', to: 'b' },
   cm: { from: 'c', to: 'mon', label: 'logs' },
   uc: { from: 'users', to: 'cdn' },

@@ -11,25 +11,25 @@ const ent = (kind: EntityKind, sx: number, sy: number, label: string, sub?: stri
 
 // --- the parts, in the places they keep across stages -------------------------------
 // Top band: the upload pipeline. Bottom band: watching. Middle: the small API.
-const creator = (x: Extra = {}) => ent('phone', -24, -10, 'Creators', 'record + upload', x)
-const viewers = (x: Extra = {}) => ent('users', -24, 10, 'Viewers', 'scroll + watch', { count: 8, ...x })
-const lb = (x: Extra = {}) => ent('lb', -13, 0, 'Load balancer', 'one address', x)
+const creator = (x: Extra = {}) => ent('phone', -24, -12, 'Creators', 'record + upload', x)
+const viewers = (x: Extra = {}) => ent('users', -24, 16, 'Viewers', 'scroll + watch', { count: 8, ...x })
+const lb = (x: Extra = {}) => ent('lb', -14, 0, 'Load balancer', 'one address', x)
 const api = (sx: number, sy: number, x: Extra = {}) => ent('server', sx, sy, 'API', 'Go, small JSON', { go: 'http.Server', ...x })
-const api2 = (x: Extra = {}) => ent('server', -2, 5, 'API (copy)', 'Go, small JSON', { go: 'http.Server', ...x })
-const db = (x: Extra = {}) => ent('db', 10, 3, 'Postgres', 'one row per video', x)
-const rep = (x: Extra = {}) => ent('replica', 10, 11, 'Follower', 'standby', x)
-const store = (x: Extra = {}) => ent('storage', 8, -15, 'Object storage', 'originals + renditions', x)
-const queue = (x: Extra = {}) => ent('queue', 17, -8, 'Transcode queue', 'one job per upload', { capacity: 8, ...x })
-const workers = (x: Extra = {}) => ent('worker', 26, -13, 'Transcoders', 'follow the queue', { go: 'worker.Run', ...x })
-const cold = (x: Extra = {}) => ent('storage', 20, -23, 'Cold tier', 'old originals', x)
-const cdn = (x: Extra = {}) => ent('cdn', -12, 14, 'CDN', 'video segments', x)
-const fcache = (x: Extra = {}) => ent('cache', 9, -5, 'Feed cache', 'video ids per user', x)
-const search = (x: Extra = {}) => ent('search', 20, 5, 'Search', 'creators, captions', x)
-const events = (x: Extra = {}) => ent('stream', 2, 21, 'View events', 'plays, skips, likes', x)
-const wh = (x: Extra = {}) => ent('storage', 13, 21, 'Warehouse', 'history of every view', x)
-const recs = (x: Extra = {}) => ent('job', 24, 14, 'Ranking jobs', 'recommendations', x)
-const edge = (x: Extra = {}) => ent('cdn', -18, 22, 'ISP caches', 'inside the networks', x)
-const store2 = (x: Extra = {}) => ent('storage', -4, -22, 'Region 2 bucket', 'nearest upload target', x)
+const api2 = (x: Extra = {}) => ent('server', -2, 9, 'API (copy)', 'Go, small JSON', { go: 'http.Server', ...x })
+const db = (x: Extra = {}) => ent('db', 12, 8, 'Postgres', 'one row per video', x)
+const rep = (x: Extra = {}) => ent('replica', 12, 24, 'Follower', 'standby', x)
+const store = (x: Extra = {}) => ent('storage', 10, -24, 'Object storage', 'originals + renditions', x)
+const queue = (x: Extra = {}) => ent('queue', 20, -8, 'Transcode queue', 'one job per upload', { capacity: 8, ...x })
+const workers = (x: Extra = {}) => ent('worker', 30, -24, 'Transcoders', 'follow the queue', { go: 'worker.Run', ...x })
+const cold = (x: Extra = {}) => ent('storage', 20, -36, 'Cold tier', 'old originals', x)
+const cdn = (x: Extra = {}) => ent('cdn', -12, 22, 'CDN', 'video segments', x)
+const fcache = (x: Extra = {}) => ent('cache', 10, -6, 'Feed cache', 'video ids per user', x)
+const search = (x: Extra = {}) => ent('search', 24, 8, 'Search', 'creators, captions', x)
+const events = (x: Extra = {}) => ent('stream', 2, 34, 'View events', 'plays, skips, likes', x)
+const wh = (x: Extra = {}) => ent('storage', 16, 36, 'Warehouse', 'history of every view', x)
+const recs = (x: Extra = {}) => ent('job', 26, 24, 'Ranking jobs', 'recommendations', x)
+const edge = (x: Extra = {}) => ent('cdn', -24, 36, 'ISP caches', 'inside the networks', x)
+const store2 = (x: Extra = {}) => ent('storage', -6, -32, 'Region 2 bucket', 'nearest upload target', x)
 
 // --- every wire used in any stage --------------------------------------------------
 const L: Record<string, SceneLink> = {
@@ -37,26 +37,26 @@ const L: Record<string, SceneLink> = {
   as: { from: 'api', to: 'store' },
   ad: { from: 'api', to: 'db' },
   va: { from: 'viewers', to: 'api' },
-  vs: { from: 'viewers', to: 'store', label: 'straight from the bucket' },
-  cs: { from: 'creator', to: 'store', label: 'resumable parts' },
-  sq: { from: 'store', to: 'queue', style: 'dashed', label: 'upload finished' },
+  vs: { from: 'viewers', to: 'store', label: 'straight from the bucket', via: [[7, -4]] },
+  cs: { from: 'creator', to: 'store', label: 'resumable parts', via: [[8, -18]] },
+  sq: { from: 'store', to: 'queue', style: 'dashed', label: 'uploaded', via: [[13, -7]] },
   qw: { from: 'queue', to: 'workers' },
   ws: { from: 'workers', to: 'store' },
   vc: { from: 'viewers', to: 'cdn' },
-  cst: { from: 'cdn', to: 'store', label: 'misses only' },
+  cst: { from: 'cdn', to: 'store', label: 'misses only', via: [[11, 11]] },
   cl: { from: 'creator', to: 'lb' },
   vl: { from: 'viewers', to: 'lb' },
   la: { from: 'lb', to: 'api' },
   la2: { from: 'lb', to: 'api2' },
   a2d: { from: 'api2', to: 'db' },
-  dr: { from: 'db', to: 'rep', style: 'dashed', label: 'replication' },
+  dr: { from: 'db', to: 'rep', style: 'dashed', label: 'replication', via: [[-7, 12]] },
   a2r: { from: 'api2', to: 'rep' },
   af: { from: 'api', to: 'fcache' },
   a2f: { from: 'api2', to: 'fcache' },
-  a2s: { from: 'api2', to: 'search' },
-  sc: { from: 'store', to: 'cold', style: 'dashed', label: 'lifecycle rule' },
-  wf: { from: 'workers', to: 'fcache', style: 'dashed', label: 'ready: fill feeds' },
-  ve: { from: 'viewers', to: 'events', style: 'dashed', label: 'player beacons' },
+  a2s: { from: 'api2', to: 'search', via: [[-4, 4]] },
+  sc: { from: 'store', to: 'cold', style: 'dashed', label: 'lifecycle rule', via: [[21, -10]] },
+  wf: { from: 'workers', to: 'fcache', style: 'dashed', label: 'fill feeds', via: [[8, 2]] },
+  ve: { from: 'viewers', to: 'events', style: 'dashed', label: 'player beacons', via: [[-23, -4]] },
   ew: { from: 'events', to: 'wh' },
   wr: { from: 'wh', to: 'recs' },
   rf: { from: 'recs', to: 'fcache', style: 'dashed' },
@@ -72,7 +72,7 @@ const s0: Scene = {
   entities: {
     creator: creator(),
     viewers: viewers({ count: 4 }),
-    api: api(-2, 0, { label: 'App server', sub: 'API + converts videos', load: 0.45 }),
+    api: api(-2, -9, { label: 'App server', sub: 'API + converts videos', load: 0.45 }),
     db: db({ sub: 'managed, nightly backup', load: 0.1 }),
     store: store({ tags: [{ text: 'from day one', tone: 'green', icon: 'check' }] }),
   },
@@ -89,7 +89,7 @@ const s1: Scene = {
   entities: {
     creator: creator(),
     viewers: viewers({ count: 6 }),
-    api: api(-2, 0, { load: 0.3, tags: [{ text: 'signs upload links', tone: 'green', icon: 'key' }] }),
+    api: api(-2, -9, { load: 0.3, tags: [{ text: 'signs upload links', tone: 'green', icon: 'key' }] }),
     db: db({ load: 0.15 }),
     store: store(),
     queue: queue({ state: 'new', count: 3 }),
@@ -113,7 +113,7 @@ const s2: Scene = {
     creator: creator(),
     viewers: viewers({ tags: [{ text: 'player picks quality', tone: 'blue', icon: 'gauge' }] }),
     lb: lb({ state: 'new' }),
-    api: api(-2, -5, { load: 0.45 }),
+    api: api(-2, -9, { load: 0.45 }),
     api2: api2({ state: 'new', load: 0.45 }),
     db: db({ load: 0.3 }),
     rep: rep({ state: 'new' }),
@@ -140,7 +140,7 @@ const s3: Scene = {
     creator: creator(),
     viewers: viewers(),
     lb: lb({ tags: [{ text: 'upload quota', tone: 'blue', icon: 'gauge' }] }),
-    api: api(-2, -5, { load: 0.4 }),
+    api: api(-2, -9, { load: 0.4 }),
     api2: api2({ load: 0.4 }),
     db: db({ load: 0.3 }),
     rep: rep({ sub: 'serves video pages', load: 0.4 }),
@@ -170,7 +170,7 @@ const s4: Scene = {
     creator: creator(),
     viewers: viewers(),
     lb: lb(),
-    api: api(-2, -5, { load: 0.45 }),
+    api: api(-2, -9, { load: 0.45 }),
     api2: api2({ load: 0.45 }),
     db: db({ kind: 'shard', label: 'Video metadata', sub: 'sharded by video id', load: 0.35 }),
     rep: rep({ sub: 'per shard', load: 0.4 }),
@@ -202,7 +202,7 @@ const s5: Scene = {
     creator: creator({ sub: 'on every continent' }),
     viewers: viewers(),
     lb: lb(),
-    api: api(-2, -5, { load: 0.45 }),
+    api: api(-2, -9, { load: 0.45 }),
     api2: api2({ load: 0.45 }),
     db: db({ kind: 'shard', label: 'Video metadata', sub: 'sharded by video id', load: 0.35 }),
     rep: rep({ sub: 'per shard, per region', load: 0.4 }),

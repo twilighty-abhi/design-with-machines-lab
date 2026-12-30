@@ -5,17 +5,17 @@ type Over = Record<string, Partial<SceneEntity>>
 
 const base: Record<string, SceneEntity> = {
   users: { kind: 'users', x: -11, y: 0, count: 8, label: 'Shoppers', sub: '1.5k searches/s' },
-  api: { kind: 'server', x: -4, y: 0, label: 'catalog-api', sub: 'Go service', go: 'http.Server', load: 0.4 },
-  db: { kind: 'db', x: 3, y: -6, label: 'listings db', sub: '20M rows, the truth', load: 0.3 },
-  search: { kind: 'search', x: 4, y: 4, label: 'Search index', sub: 'products (alias)' },
+  api: { kind: 'server', x: 1, y: 1, label: 'catalog-api', sub: 'Go service', go: 'http.Server', load: 0.4 },
+  db: { kind: 'db', x: 2, y: -7, label: 'listings db', sub: '20M rows, the truth', load: 0.3 },
+  search: { kind: 'search', x: 3, y: 7, label: 'Search index', sub: 'products (alias)' },
   batch: { kind: 'job', x: 10, y: -1, label: 'Nightly rebuild', sub: 'full export' },
-  queue: { kind: 'queue', x: 10, y: -6, label: 'Change stream', sub: 'outbox / CDC', count: 3, capacity: 8 },
+  queue: { kind: 'queue', x: 9, y: -5, label: 'Change stream', sub: 'outbox / CDC', count: 3, capacity: 8 },
   indexer: { kind: 'worker', x: 12, y: 1, label: 'Indexer', sub: 'goroutines', go: 'go index(ev)' },
   next: { kind: 'search', x: 11, y: 8, label: 'products_v8', sub: 'new analyzer' },
   cdn: { kind: 'cdn', x: -10, y: 7, label: 'Edge cache', sub: 'popular prefixes' },
-  ta: { kind: 'kv', x: -3, y: 8, label: 'Typeahead', sub: 'prefix trie in memory' },
+  ta: { kind: 'kv', x: -6, y: 9, label: 'Typeahead', sub: 'prefix trie in memory' },
   mon: { kind: 'monitor', x: -4, y: -7, label: 'Search analytics', sub: 'clicks, zero results' },
-  s1: { kind: 'shard', x: -1, y: 11, label: 'Shard 1', sub: 'IDs hash 0' },
+  s1: { kind: 'shard', x: -2, y: 11, label: 'Shard 1', sub: 'IDs hash 0' },
   s2: { kind: 'shard', x: 5, y: 11, label: 'Shard 2', sub: 'IDs hash 1' },
   s3: { kind: 'shard', x: 11, y: 11, label: 'Shard 3', sub: 'IDs hash 2' },
 }

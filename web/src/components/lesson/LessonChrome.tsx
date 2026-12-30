@@ -111,7 +111,7 @@ export function StageHeading({ stage, n }: { stage: StageId; n: number }) {
 /** One lesson section. `kicker` is a short line under the title saying what to do here. */
 export function LessonSection({ id, title, kicker, children }: { id: string; title: string; kicker?: ReactNode; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={id + '-h'} className="scroll-mt-32">
+    <section id={id} aria-labelledby={id + '-h'} className="scroll-mt-14">
       <h2 id={id + '-h'} className={'text-[1.375rem] font-semibold leading-snug tracking-tight text-ink ' + (kicker ? '' : 'mb-3')}>{title}</h2>
       {kicker && <p className="mb-3 mt-0.5 text-sm text-ink-3">{kicker}</p>}
       {/* children stay direct children of the section: the smoke test selects "#quiz > div > div" */}

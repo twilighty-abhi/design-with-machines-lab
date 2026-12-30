@@ -2,10 +2,10 @@ import type { Scene, SceneEntity, SceneLink, SceneTag, Story } from '../../types
 
 // --- scene helpers (local to this story) -----------------------------------
 // A Go app where teams register for a hackathon through a three-page form.
-const priya = (tags?: SceneTag[]): SceneEntity => ({ kind: 'user', x: 0, y: -10, label: 'Priya', sub: 'registering a team', tags })
-const lb = (tag?: SceneTag): SceneEntity => ({ kind: 'lb', x: 0, y: -5, label: 'Load balancer', tags: tag ? [tag] : undefined })
+const priya = (tags?: SceneTag[]): SceneEntity => ({ kind: 'user', x: -1, y: -14, label: 'Priya', sub: 'registering a team', tags })
+const lb = (tag?: SceneTag): SceneEntity => ({ kind: 'lb', x: 0, y: -7, label: 'Load balancer', tags: tag ? [tag] : undefined })
 const srv = (x: number, name: string, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x, y: 1, label: name, sub: 'Go app', go: 'http.Server', load: 0.35, ...extra,
+  kind: 'server', x, y: 2, label: name, sub: 'Go app', go: 'http.Server', load: 0.35, ...extra,
 })
 const memTag: SceneTag = { text: 'session in memory', tone: 'amber', icon: 'key' }
 const statelessTag: SceneTag = { text: 'stateless', tone: 'green', icon: 'check' }
@@ -16,18 +16,18 @@ const trio = (a: Partial<SceneEntity> = {}, b: Partial<SceneEntity> = {}, c: Par
 })
 const stateless = (a: Partial<SceneEntity> = {}, b: Partial<SceneEntity> = {}, c: Partial<SceneEntity> = {}) =>
   trio({ tags: [statelessTag], ...a }, { tags: [statelessTag], ...b }, { tags: [statelessTag], ...c })
-const kv = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'kv', x: -5, y: 8, label: 'Session store', sub: 'Redis', go: 'SessionStore', ...extra })
-const blobs = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'storage', x: 5, y: 8, label: 'Object storage', sub: 'logos and files', ...extra })
+const kv = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'kv', x: -5, y: 10, label: 'Session store', sub: 'Redis', go: 'SessionStore', ...extra })
+const blobs = (extra: Partial<SceneEntity> = {}): SceneEntity => ({ kind: 'storage', x: 5, y: 10, label: 'Object storage', sub: 'logos and files', ...extra })
 const front = (extra: Record<string, Partial<SceneLink>> = {}): Record<string, SceneLink> => ({
   pl: { from: 'user', to: 'lb' },
-  la: { from: 'lb', to: 'a', ...extra.la },
+  la: { from: 'lb', to: 'a', via: [[-7, -7]], ...extra.la },
   lb2: { from: 'lb', to: 'b', ...extra.lb2 },
-  lc: { from: 'lb', to: 'c', ...extra.lc },
+  lc: { from: 'lb', to: 'c', via: [[7, -7]], ...extra.lc },
 })
 const storeLinks: Record<string, SceneLink> = {
   ak: { from: 'a', to: 'kv' },
   bk: { from: 'b', to: 'kv' },
-  ck: { from: 'c', to: 'kv' },
+  ck: { from: 'c', to: 'kv', via: [[7, 5.5], [-5, 5.5]] },
 }
 const rr = (rate = 1.5, links = ['la', 'lb2', 'lc']) => ({ route: ['pl', links], pick: 'rr' as const, rate, back: true })
 const withStore = (user = priya(), servers = stateless()): Scene => ({
@@ -216,7 +216,7 @@ func (a *App) requireSession(next http.Handler) http.Handler {
           d: srv(13, 'Server D', { state: 'new', load: 0.2, tags: [{ text: 'just started', tone: 'blue' }] }),
           kv: kv(),
         },
-        links: { ...front({ la: { style: 'off' } }), ld: { from: 'lb', to: 'd' }, ...storeLinks, dk: { from: 'd', to: 'kv' } },
+        links: { ...front({ la: { style: 'off' } }), ld: { from: 'lb', to: 'd', via: [[14, -7]] }, ...storeLinks, dk: { from: 'd', to: 'kv', via: [[14, 5.5], [-5, 5.5]] } },
         flows: [rr(1.5, ['lb2', 'lc', 'ld']), { route: [['bk', 'ck', 'dk']], pick: 'rr', rate: 1.5, back: true }],
       },
     },
@@ -300,7 +300,7 @@ func verify(key []byte, token string) (string, bool) {
           kv: kv(),
           blobs: blobs({ state: 'new', tags: [{ text: 'logo.png', icon: 'file' }] }),
         },
-        links: { ...front(), ...storeLinks, ab: { from: 'a', to: 'blobs' }, bb: { from: 'b', to: 'blobs' }, cb: { from: 'c', to: 'blobs' } },
+        links: { ...front(), ...storeLinks, ab: { from: 'a', to: 'blobs', via: [[-7, 6.5], [5, 6.5]] }, bb: { from: 'b', to: 'blobs', via: [[0, 6.5], [5, 6.5]] }, cb: { from: 'c', to: 'blobs', via: [[7, 6.5], [5, 6.5]] } },
         flows: [rr(1.5), { route: ['ab'], kind: 'write', rate: 0.5 }, { route: [['bb', 'cb']], pick: 'rr', rate: 1, back: true }],
       },
     },
@@ -325,10 +325,10 @@ func verify(key []byte, token string) (string, bool) {
             { tags: [{ text: 'reminder job', tone: 'amber', icon: 'clock' }] },
             { tags: [{ text: 'reminder job', tone: 'amber', icon: 'clock' }] },
           ),
-          mail: { kind: 'service', x: 13, y: -5, label: 'Email provider', sub: 'sends to teams' },
+          mail: { kind: 'service', x: 18, y: -4, label: 'Email provider', sub: 'sends to teams' },
           kv: kv(),
         },
-        links: { ...front(), ...storeLinks, am: { from: 'a', to: 'mail' }, bm: { from: 'b', to: 'mail' }, cm: { from: 'c', to: 'mail' }, mp: { from: 'mail', to: 'user' } },
+        links: { ...front(), ...storeLinks, am: { from: 'a', to: 'mail', via: [[-7, -4]] }, bm: { from: 'b', to: 'mail', via: [[0, -4]] }, cm: { from: 'c', to: 'mail', via: [[7, -4]] }, mp: { from: 'mail', to: 'user', via: [[18, -14]] } },
         flows: [rr(1), { route: [['am', 'bm', 'cm'], 'mp'], pick: 'rr', kind: 'msg', rate: 1.5 }],
       },
     },

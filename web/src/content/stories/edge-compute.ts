@@ -3,23 +3,25 @@ import type { SceneEntity, SceneFlow, SceneLink, Story } from '../../types/story
 // --- scene helpers (local to this story) -----------------------------------
 // An online bookshop: a Go API and its Postgres primary in Virginia, shoppers in Sydney,
 // and a CDN point of presence (PoP) in Sydney that can run small functions.
+// Positions are in screen units (sx right, sy down); `at` turns them into board x/y.
+const at = (sx: number, sy: number) => ({ x: (sx - sy) / 2, y: (sx + sy) / 2 })
 const syd = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'users', x: -10, y: -2, count: 6, label: 'Sydney shoppers', ...extra,
+  kind: 'users', ...at(-26, -2), count: 6, label: 'Sydney shoppers', ...extra,
 })
 const pop = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'cdn', x: -4, y: -2, label: 'Edge Sydney', sub: 'CDN PoP', load: 0.3, ...extra,
+  kind: 'cdn', ...at(-12, -2), label: 'Edge Sydney', sub: 'CDN PoP', load: 0.3, ...extra,
 })
 const fn = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'function', x: -4, y: 3, label: 'Edge function', sub: 'runs inside the PoP', load: 0.25, ...extra,
+  kind: 'function', ...at(-12, 20), label: 'Edge function', sub: 'runs inside the PoP', load: 0.25, ...extra,
 })
 const origin = (load: number, extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'server', x: 6, y: -2, label: 'Origin', sub: 'Virginia · Go API', go: 'http.Server', load, ...extra,
+  kind: 'server', ...at(12, -2), label: 'Origin', sub: 'Virginia · Go API', go: 'http.Server', load, ...extra,
 })
 const db = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'db', x: 11, y: 2, label: 'Postgres primary', sub: 'Virginia', load: 0.35, ...extra,
+  kind: 'db', ...at(26, 10), label: 'Postgres primary', sub: 'Virginia', load: 0.35, ...extra,
 })
 const kv = (extra: Partial<SceneEntity> = {}): SceneEntity => ({
-  kind: 'kv', x: 2, y: 7, label: 'Edge KV', sub: 'replicated, read-only', ...extra,
+  kind: 'kv', ...at(4, 22), label: 'Edge KV', sub: 'replicated, read-only', ...extra,
 })
 
 const L: Record<string, SceneLink> = {
@@ -28,7 +30,7 @@ const L: Record<string, SceneLink> = {
   po: { from: 'pop', to: 'origin', label: '≈ 200 ms RTT' },
   od: { from: 'origin', to: 'db' },
   fk: { from: 'fn', to: 'kv' },
-  kr: { from: 'origin', to: 'kv', style: 'dashed', label: 'publish' },
+  kr: { from: 'origin', to: 'kv', style: 'dashed', label: 'publish', via: [[-9, 5]] },
 }
 const links = (...ids: string[]): Record<string, SceneLink> =>
   Object.fromEntries(ids.map((id) => [id, L[id]]))
@@ -144,7 +146,7 @@ export const story: Story = {
       scene: {
         entities: {
           syd: syd(),
-          bots: { kind: 'users', x: -10, y: 4, count: 4, label: 'Credential bots', tags: [{ text: 'forged cookies', tone: 'red', icon: 'bug' }] },
+          bots: { kind: 'users', ...at(-26, 14), count: 4, label: 'Credential bots', tags: [{ text: 'forged cookies', tone: 'red', icon: 'bug' }] },
           pop: pop(),
           fn: fn({ tags: [{ text: 'verify signature', icon: 'key' }] }),
           origin: origin(0.4, { tags: [{ text: 'authorise + revoke', icon: 'shield' }] }),
@@ -339,10 +341,10 @@ func verify(secret []byte, cookie string, now time.Time) (string, bool) {
           syd: syd(),
           pop: pop(),
           fn: fn({ state: 'hot', tags: [{ text: 'v42: throws', tone: 'red', icon: 'bug' }] }),
-          ci: { kind: 'ci', x: -10, y: 9, label: 'Edge deploy', sub: 'all PoPs in seconds', tags: [{ text: 'rollback → v41', icon: 'undo' }] },
+          ci: { kind: 'ci', ...at(-26, 30), label: 'Edge deploy', sub: 'all PoPs in seconds', tags: [{ text: 'rollback → v41', icon: 'undo' }] },
           origin: origin(0.24, { tags: [{ text: 'looks healthy', tone: 'green', icon: 'check' }] }),
           db: db(),
-          mon: { kind: 'monitor', x: 7, y: 8, label: 'Edge metrics', sub: 'errors by PoP + version', tags: [{ text: 'alert', tone: 'red', icon: 'alert' }] },
+          mon: { kind: 'monitor', ...at(20, 26), label: 'Edge metrics', sub: 'errors by PoP + version', tags: [{ text: 'alert', tone: 'red', icon: 'alert' }] },
         },
         links: { ...links('u', 'pf', 'po', 'od'), cf: { from: 'ci', to: 'fn', style: 'dashed', label: 'global deploy' }, fm: { from: 'fn', to: 'mon', style: 'dashed' } },
         flows: [
@@ -374,7 +376,7 @@ func verify(secret []byte, cookie string, now time.Time) (string, bool) {
           fn: fn({ tags: [{ text: 'strip + sign header', icon: 'key' }] }),
           origin: origin(0.24, { tags: [{ text: 'verifies edge sig', tone: 'green', icon: 'shield' }] }),
           db: db(),
-          attacker: { kind: 'user', x: 2, y: -8, label: 'Attacker', sub: 'found the origin IP', tags: [{ text: 'forged header', tone: 'red', icon: 'bug' }] },
+          attacker: { kind: 'user', ...at(26, -14), label: 'Attacker', sub: 'found the origin IP', tags: [{ text: 'forged header', tone: 'red', icon: 'bug' }] },
         },
         links: { ...links('u', 'pf', 'po', 'od'), ao: { from: 'attacker', to: 'origin', fail: 1, label: 'direct hit' } },
         flows: [
