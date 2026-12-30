@@ -113,7 +113,7 @@ export const item: Incident = {
       ],
       scene: sixServers(),
       values: { p95: ['910 ms', 'bad'], db: ['99%', 'bad'], err: ['6.4%', 'bad'], cost: ['$2.6k', 'warn'] },
-      see: { story: 'scale-up-out', step: 9 },
+      see: { story: 'scale-up-out', step: 10 },
     },
     {
       text: 'Move Postgres to a machine with twice the CPU and memory',
@@ -191,7 +191,7 @@ export const item: Incident = {
       ],
       scene: withCdn(),
       values: { p95: ['590 ms', 'bad'], db: ['93%', 'bad'], err: ['2.9%', 'bad'], cost: ['$2.2k', 'warn'] },
-      see: { story: 'content-delivery', step: 8 },
+      see: { story: 'content-delivery', step: 1 },
     },
   ],
   thinking: [

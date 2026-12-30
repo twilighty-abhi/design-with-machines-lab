@@ -83,7 +83,7 @@ export const blueprint: Blueprint = {
       name: 'Payments platform',
       what: 'A payment provider with marketplace features: it onboards and verifies sellers, takes the buyer\'s card, splits the money and pays sellers out. You never hold card numbers or, at first, the money itself.',
       go: 'The provider\'s Go SDK or `net/http` calls with an idempotency key on every request; webhooks verified by signature and handled idempotently.',
-      see: { story: 'encryption-secrets', step: 9 },
+      see: { story: 'encryption-secrets', step: 10 },
     },
     photos: {
       name: 'Photo storage',
@@ -107,7 +107,7 @@ export const blueprint: Blueprint = {
       name: 'Search index',
       what: 'The product, really: full-text, filters, location, sorting by relevance. Kept in sync from the database through an outbox, seconds behind at most.',
       go: 'An OpenSearch or Elasticsearch client behind a `Search(ctx, Query)` interface; an indexer goroutine pool upserts changed listings.',
-      see: { story: 'sql-vs-nosql', step: 8 },
+      see: { story: 'search-at-scale', step: 5 },
     },
     queue: {
       name: 'Job queue',
@@ -161,7 +161,7 @@ export const blueprint: Blueprint = {
       name: 'Event stream',
       what: 'Facts such as "order paid", "payout sent" and "listing sold" published from the ledger and orders through an outbox. The app, search, email and analytics react to them.',
       go: 'Kafka or NATS JetStream; Go consumers keep their own offsets and are idempotent by event id.',
-      see: { story: 'pubsub-events', step: 4 },
+      see: { story: 'pubsub-events', step: 8 },
     },
     recon: {
       name: 'Reconciliation',
@@ -190,7 +190,7 @@ export const blueprint: Blueprint = {
       name: 'EU listings data',
       what: 'Listings, users and messages for European markets, kept in the region for latency and for data-protection rules.',
       go: 'Ordinary pools from the region\'s config; a user\'s home region is recorded at sign-up.',
-      see: { story: 'sharding', step: 4 },
+      see: { story: 'multi-region', step: 4 },
     },
   },
   stages: [
@@ -239,7 +239,7 @@ export const blueprint: Blueprint = {
       ],
       changes: ['+ Object storage for listing photos', '+ Presigned direct uploads', '+ CDN for photos and assets', '~ Postgres becomes managed'],
       watch: ['Search is slow and misses obvious matches (typos, plurals, nearby places)', 'One server is still a single point of failure', 'Thumbnails and emails slow down requests'],
-      values: { users: ['20k', 'none'], peak: ['~20 req/s', 'none'], data: ['20 GB + 300 GB photos', 'none'], servers: ['1', 'none'], bill: ['~$400', 'none'] },
+      values: { users: ['20k', 'none'], peak: ['~20 req/s', 'none'], data: ['20 GB + 300 GB photos', 'none'], servers: ['1', 'good'], bill: ['~$400', 'none'] },
       scene: {
         entities: {
           buyers: at('buyers', 'users', 'Buyers', { count: 5 }),
@@ -363,7 +363,7 @@ func (ix *Indexer) runBatch(ctx context.Context) (int, error) {
       ],
       changes: ['+ Cache for hot listings and searches', '+ Chat gateway (WebSockets)', '+ Message store', '+ Risk checks on sign-up, listing, order', '~ Limits per IP and per account'],
       watch: ['Payout disputes: support cannot say where a seller\'s money is', 'Refunds, fees and partial payouts tangled through the orders code', 'Payment provider reports disagree with your own numbers'],
-      values: { users: ['500k', 'none'], peak: ['~500 req/s', 'none'], data: ['300 GB + messages', 'none'], servers: ['5', 'none'], bill: ['~$8k', 'none'] },
+      values: { users: ['500k', 'none'], peak: ['~500 req/s', 'warn'], data: ['300 GB + messages', 'none'], servers: ['5', 'none'], bill: ['~$8k', 'none'] },
       scene: {
         entities: {
           buyers: at('buyers', 'users', 'Buyers', { count: 9 }),
@@ -535,7 +535,7 @@ func (c *Checkout) riskDecision(ctx context.Context, o Order) Decision {
       ],
       changes: ['+ Geo routing by market', '+ EU region: app, search, listings data', '~ Search split into regional indexes', '~ Payments and ledger stay single-homed', '− One global search index'],
       watch: ['Cross-market searches and sellers who sell abroad', 'The ledger\'s single home becomes the throughput limit', 'Regions drift in config and versions'],
-      values: { users: ['10M+', 'none'], peak: ['~10k req/s', 'none'], data: ['5 TB', 'none'], servers: ['40 (two regions)', 'none'], bill: ['~$100k', 'none'] },
+      values: { users: ['10M+', 'none'], peak: ['~10k req/s', 'none'], data: ['5 TB', 'none'], servers: ['40 (two regions)', 'none'], bill: ['~$100k', 'warn'] },
       scene: {
         entities: {
           buyers: at('buyers', 'users', 'Buyers', { count: 12 }),

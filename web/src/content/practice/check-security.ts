@@ -56,7 +56,7 @@ export const item: QuickCheck = {
       ],
       answer: 3,
       why: 'A signed token stays valid until it expires; there is nothing to delete, because it is verified locally from its signature. Keeping access tokens short and revoking the refresh tokens means a leaked token dies within minutes. Rotating the signing key also kills them all, at the cost of logging everyone out. Encryption hides the claims but a stolen encrypted token still works.',
-      see: { story: 'authentication', step: 7 },
+      see: { story: 'authentication', step: 8 },
     },
     {
       q: 'Your password-reset flow emails a six-digit code that never expires, and the form says "no account with that email" for unknown addresses. What does a sound reset flow look like?',
@@ -68,7 +68,7 @@ export const item: QuickCheck = {
       ],
       answer: 1,
       why: 'Reset can sign anyone in, so it is a login flow and often the weakest one. A short code can be guessed, a link that never expires lives in old inboxes for ever, and a different reply for unknown emails hands out a list of real customers. Security questions have guessable or public answers, and a server that can email a password is not hashing it.',
-      see: { story: 'authentication', step: 8 },
+      see: { story: 'authentication', step: 9 },
     },
     {
       q: 'A signed-in member of workspace Red changes `/files/5120` to `/files/5121` in the URL and downloads workspace Blue’s file. Your Go handler runs `SELECT ... WHERE id = $1`. What is the fix?',
@@ -104,7 +104,7 @@ export const item: QuickCheck = {
       ],
       answer: 0,
       why: 'The worker was a confused deputy: it used its own broad powers for someone who had none. Every hop that acts for a user must check what *that user* may do, per object. Checking only in the handler is the tempting answer, but the job carried file ids the handler never matched against the user, and checks in one place are bypassed by the next feature that queues jobs. Least privilege for the worker limits the damage but does not stop the cross-workspace read.',
-      see: { story: 'authorization', step: 8 },
+      see: { story: 'authorization', step: 7 },
     },
     {
       q: 'Your load balancer terminates TLS and forwards plain HTTP to the API, and the API talks to Postgres unencrypted, because "the inside is safe". What does a zero-trust design add?',
@@ -116,7 +116,7 @@ export const item: QuickCheck = {
       ],
       answer: 2,
       why: 'With plain text inside, one compromised machine can read every request and any process can pretend to be the API. mTLS encrypts each hop and makes both sides present certificates, so "only the booking API may call this database" becomes enforceable. A perimeter firewall is the very assumption zero trust drops; encryption at rest protects copies on disk, not traffic.',
-      see: { story: 'encryption-secrets', step: 2 },
+      see: { story: 'encryption-secrets', step: 3 },
     },
     {
       q: 'Your Go service encrypts each record with its own data key, and stores that key encrypted by a master key in a KMS. Policy says rotate the master key yearly. Terabytes of data are involved. What does rotation require?',
@@ -128,7 +128,7 @@ export const item: QuickCheck = {
       ],
       answer: 3,
       why: 'This is envelope encryption: the master key never touches the data, only the data keys. Rotating means re-encrypting those small keys, which takes minutes rather than days; new records use the new version, and the old version stays available for unwrapping until nothing depends on it. Re-encrypting every record is what envelope encryption exists to avoid.',
-      see: { story: 'encryption-secrets', step: 6 },
+      see: { story: 'encryption-secrets', step: 7 },
     },
     {
       q: 'A developer pushes an SMS provider’s API key in a Go file to a public repository, notices an hour later and deletes the line in a new commit. What must happen?',
@@ -140,7 +140,7 @@ export const item: QuickCheck = {
       ],
       answer: 1,
       why: 'Automated scanners watch public pushes and use leaked keys within minutes. The key is in history and in every clone, so deleting or even rewriting history cannot take it back; only revoking it makes it worthless. Then fix the cause: secrets come from a secrets manager at runtime, and a scanner blocks pushes that contain them.',
-      see: { story: 'encryption-secrets', step: 7 },
+      see: { story: 'encryption-secrets', step: 8 },
     },
   ],
 }

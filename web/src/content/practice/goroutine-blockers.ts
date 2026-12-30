@@ -209,7 +209,7 @@ if errors.Is(err, context.DeadlineExceeded) {
         stuck('ha', { route: ['ha'], rate: 1, kind: 'slow', speed: 0.3 }),
       ),
       values: pileUp('every checkout'),
-      see: { story: 'go-channels-backpressure', step: 5 },
+      see: { story: 'go-goroutines-under-load', step: 10 },
       go: {
         code: `select {
 case auditCh <- ev:

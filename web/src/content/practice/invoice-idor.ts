@@ -113,7 +113,7 @@ export const item: Incident = {
         },
       }),
       values: { exposed: ['all, just slowly', 'bad'], effort: ['stay under 30 a minute', 'warn'], covered: ['0 of 14', 'bad'] },
-      see: { story: 'authorization', step: 9 },
+      see: { story: 'abuse-defence', step: 6 },
     },
     {
       text: 'Scope the data query itself: load invoices by id AND the tenant from the verified session, and answer 404 when nothing matches',

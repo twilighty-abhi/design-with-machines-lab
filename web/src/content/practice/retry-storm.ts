@@ -121,7 +121,7 @@ export const item: Incident = {
         retries: 4,
       }),
       values: { ok: ['9%', 'bad'], load: ['7.2k/s (9×)', 'bad'], cpu: ['100%', 'bad'], p99: ['31 s', 'bad'] },
-      see: { story: 'latency-throughput', step: 6 },
+      see: { story: 'latency-throughput', step: 7 },
     },
     {
       text: 'Raise inventory\'s worker limit from 200 to 1,000 concurrent requests',

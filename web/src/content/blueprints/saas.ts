@@ -124,7 +124,7 @@ export const blueprint: Blueprint = {
       name: 'Search index',
       what: 'Full-text search and filters across a tenant\'s records, kept in sync from the change stream. Every document carries its tenant id and every query filters on it.',
       go: 'An OpenSearch or Elasticsearch client behind a `Searcher` interface; a consumer upserts documents as change events arrive.',
-      see: { story: 'sql-vs-nosql', step: 8 },
+      see: { story: 'search-at-scale', step: 5 },
     },
     stream: {
       name: 'Change stream',
@@ -142,7 +142,7 @@ export const blueprint: Blueprint = {
       name: 'Tenant router',
       what: 'Knows which shard (and later which region) holds each tenant. Every request looks it up first; the answer changes only when a tenant is moved.',
       go: 'Usually a library inside the app: a `tenant_id → shard` table cached in memory with a short TTL. Some teams run a proxy layer instead, such as Vitess.',
-      see: { story: 'sharding', step: 4 },
+      see: { story: 'sharding', step: 9 },
     },
     shard2: {
       name: 'More shards',
@@ -154,7 +154,7 @@ export const blueprint: Blueprint = {
       name: 'Big-tenant shard',
       what: 'The few huge customers get a shard of their own, so their imports and reports cannot slow everyone else, and their contracts can promise more.',
       go: 'The same code and schema; only the directory entry differs. Moving a tenant is a copy, a short write freeze, then a directory flip.',
-      see: { story: 'sharding', step: 5 },
+      see: { story: 'multi-tenancy', step: 8 },
     },
     edge: {
       name: 'Global edge',
@@ -177,7 +177,7 @@ export const blueprint: Blueprint = {
       name: 'EU shards',
       what: 'The databases of EU tenants. Their rows, backups and replicas never leave the region, which is often a legal promise, not just a speed choice.',
       go: 'Ordinary pools from the cell\'s own config; cross-cell queries are not possible by design.',
-      see: { story: 'sharding', step: 4 },
+      see: { story: 'multi-region', step: 4 },
     },
     ci: {
       name: 'Deploy pipeline',
@@ -197,7 +197,7 @@ export const blueprint: Blueprint = {
       ],
       changes: ['+ One VM: Go app and Postgres', '+ `tenant_id` on every table and query', '+ Nightly backup to a bucket'],
       watch: ['CPU or memory above ~70% in the busiest hour', 'A deploy or reboot takes the whole product down', 'Users upload files that fill the disk'],
-      values: { users: ['1k', 'none'], peak: ['10 req/s', 'none'], data: ['5 GB', 'none'], servers: ['1', 'none'], bill: ['~$50', 'none'] },
+      values: { users: ['1k', 'none'], peak: ['10 req/s', 'none'], data: ['5 GB', 'none'], servers: ['1', 'none'], bill: ['~$50', 'good'] },
       scene: {
         entities: {
           users: at('users', 'users', 'First tenants', { count: 3, sub: '~100 companies' }),
@@ -290,7 +290,7 @@ func (r *ProjectRepo) List(ctx context.Context) ([]Project, error) {
       ],
       changes: ['+ Load balancer with health checks', '+ Second app server in another zone', '+ Standby database in another zone', '~ Rolling deploys, no downtime'],
       watch: ['Database CPU above ~60% while app servers idle', 'The same few queries dominate the slow-query log', 'Users wait seconds for exports and emails'],
-      values: { users: ['50k', 'none'], peak: ['400 req/s', 'none'], data: ['250 GB', 'none'], servers: ['2–3', 'none'], bill: ['~$1.5k', 'none'] },
+      values: { users: ['50k', 'none'], peak: ['400 req/s', 'none'], data: ['250 GB', 'none'], servers: ['2–3', 'good'], bill: ['~$1.5k', 'none'] },
       scene: {
         entities: {
           users: at('users', 'users', 'Users', { count: 7 }),
@@ -470,7 +470,7 @@ func (t *TenantLimits) Wrap(next http.Handler) http.Handler {
       ],
       changes: ['+ Tenant router (tenant → shard)', '~ Old primary becomes shard 1', '+ More shards, each with standby and replica', '+ Dedicated shard for the biggest tenants', '~ Migrations run shard by shard'],
       watch: ['Customers in another continent complain about latency', 'Contracts require data to stay in the EU', 'One bad deploy or config change still hits every customer at once'],
-      values: { users: ['5M', 'none'], peak: ['40k req/s', 'none'], data: ['25 TB', 'none'], servers: ['50', 'none'], bill: ['~$120k', 'none'] },
+      values: { users: ['5M', 'none'], peak: ['40k req/s', 'none'], data: ['25 TB', 'warn'], servers: ['50', 'none'], bill: ['~$120k', 'none'] },
       scene: {
         entities: {
           users: at('users', 'users', 'Users', { count: 11 }),
@@ -553,7 +553,7 @@ func (s *Shards) For(ctx context.Context, tenant int64) (*sql.DB, error) {
       ],
       changes: ['+ Global edge routing by tenant', '~ Tenant directory maps tenant → cell', '+ EU cell: same stack, own data', '+ Rollouts cell by cell', '~ Each cell keeps its own shards'],
       watch: ['Cells drift apart in config and versions', 'The global directory or sign-in becomes the new single point of failure', 'Tenants that need to share data across cells'],
-      values: { users: ['10M+', 'none'], peak: ['80k req/s', 'none'], data: ['50 TB', 'none'], servers: ['120 (all cells)', 'none'], bill: ['~$300k', 'none'] },
+      values: { users: ['10M+', 'none'], peak: ['80k req/s', 'none'], data: ['50 TB', 'none'], servers: ['120 (all cells)', 'none'], bill: ['~$300k', 'warn'] },
       scene: {
         entities: {
           users: { kind: 'users', x: 0, y: -14, count: 12, label: 'Users', sub: 'worldwide' },

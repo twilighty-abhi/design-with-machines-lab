@@ -78,7 +78,7 @@ export const blueprint: Blueprint = {
       name: 'Payment provider',
       what: 'Takes the card on its own hosted page or widget and tells you the result by webhook. Card data never touches your servers, which keeps most of PCI DSS off your plate.',
       go: 'The provider\'s Go SDK or plain `net/http` calls with an idempotency key; a webhook handler that verifies the signature and tolerates duplicates.',
-      see: { story: 'timeouts-retries', step: 7 },
+      see: { story: 'encryption-secrets', step: 10 },
     },
     photos: {
       name: 'Photo storage',
@@ -102,7 +102,7 @@ export const blueprint: Blueprint = {
       name: 'Cache',
       what: 'Keeps product data, category listings and sessions in memory, so busy pages rarely reach the database.',
       go: 'Redis with go-redis; cache-aside reads with a TTL, and `singleflight` so a hot expired key is rebuilt once, not a thousand times.',
-      see: { story: 'caching', step: 8 },
+      see: { story: 'caching', step: 1 },
     },
     queue: {
       name: 'Order jobs',
@@ -120,7 +120,7 @@ export const blueprint: Blueprint = {
       name: 'Search index',
       what: 'Full-text search, typo tolerance and filters (size, colour, price) over the catalog. SQL `LIKE` cannot do this well at any size.',
       go: 'An OpenSearch or Elasticsearch client behind a `Search(ctx, Query)` interface, updated by workers when products change.',
-      see: { story: 'sql-vs-nosql', step: 8 },
+      see: { story: 'search-at-scale', step: 1 },
     },
     replica: {
       name: 'Read replica',
@@ -132,13 +132,13 @@ export const blueprint: Blueprint = {
       name: 'Catalog service',
       what: 'Everything about browsing: products, categories, search, prices to display. Read-heavy, cache-friendly, and allowed to be a little stale.',
       go: 'Its own Go service and deploy, scaled wide; it owns the catalog store and publishes price changes.',
-      see: { story: 'monolith-microservices', step: 4 },
+      see: { story: 'monolith-microservices', step: 3 },
     },
     checkout: {
       name: 'Checkout service',
       what: 'Cart to paid order: reserve stock, create the order, take payment. Few requests but each one is worth money, so it gets its own servers, its own database and the strictest rules.',
       go: 'A separate Go service with strict timeouts, idempotency keys on every write and its own connection pool, so a browsing flood cannot use its capacity.',
-      see: { story: 'timeouts-retries', step: 9 },
+      see: { story: 'timeouts-retries', step: 10 },
     },
     cdb: {
       name: 'Catalog store',
@@ -162,7 +162,7 @@ export const blueprint: Blueprint = {
       name: 'Waiting room',
       what: 'On a sale day it lets shoppers into checkout at the rate checkout was load-tested for and gives everyone else a fair place in line, instead of letting everyone in to fail together.',
       go: 'An edge rule or a small Go service issuing signed, time-limited admission tokens that checkout verifies.',
-      see: { story: 'rate-limiting', step: 8 },
+      see: { story: 'design-ticket-booking', step: 7 },
     },
     shard2: {
       name: 'Order shards',
@@ -182,7 +182,7 @@ export const blueprint: Blueprint = {
       ],
       changes: ['+ One server: Go shop and Postgres', '+ Payment provider with hosted checkout', '+ Webhook handler for payment results', '+ Nightly database backup off the server'],
       watch: ['Photos fill the disk', 'Pages load slowly for shoppers far away', 'A deploy or restart takes the shop offline'],
-      values: { users: ['500', 'none'], peak: ['~2 req/s', 'none'], data: ['2 GB', 'none'], servers: ['1', 'none'], bill: ['~$40', 'none'] },
+      values: { users: ['500', 'none'], peak: ['~2 req/s', 'none'], data: ['2 GB', 'none'], servers: ['1', 'none'], bill: ['~$40', 'good'] },
       scene: {
         entities: {
           users: at('users', 'users', 'Shoppers', { count: 3 }),
@@ -284,7 +284,7 @@ export const blueprint: Blueprint = {
       ],
       changes: ['+ Load balancer', '+ Second shop server', '+ Cache for products and categories', '+ Order jobs and workers', '+ Standby database in another zone'],
       watch: ['Most database time goes to browsing reads', 'Shoppers search and get poor results from SQL', 'Promo spikes outgrow the servers you keep running'],
-      values: { users: ['50k', 'none'], peak: ['~100 req/s', 'none'], data: ['30 GB', 'none'], servers: ['2–3', 'none'], bill: ['~$1k', 'none'] },
+      values: { users: ['50k', 'none'], peak: ['~100 req/s', 'none'], data: ['30 GB', 'none'], servers: ['2–3', 'good'], bill: ['~$1k', 'none'] },
       scene: {
         entities: {
           users: at('users', 'users', 'Shoppers', { count: 7 }),
@@ -506,7 +506,7 @@ func (s *Stock) Reserve(ctx context.Context, orderID int64, sku string, n int) e
       ],
       changes: ['+ Waiting room in front of checkout', '~ Hot stock counters in memory, DB as record', '+ Order shards by customer', '~ Capacity scaled out ahead of the sale', '~ Deploy freeze and kill switches for extras'],
       watch: ['Payment provider rate limits or latency during the burst', 'Workers fall hours behind on emails and fulfilment', 'Cache hit rate at the CDN drops when a purge storm runs'],
-      values: { users: ['5M (sale day)', 'none'], peak: ['~50k req/s at the edge', 'none'], data: ['2 TB', 'none'], servers: ['15 → 60 for the sale', 'none'], bill: ['~$40k (sale month)', 'none'] },
+      values: { users: ['5M (sale day)', 'none'], peak: ['~50k req/s at the edge', 'warn'], data: ['2 TB', 'none'], servers: ['15 → 60 for the sale', 'warn'], bill: ['~$40k (sale month)', 'none'] },
       scene: {
         entities: {
           users: { ...at('users', 'users', 'Shoppers', { count: 12, sub: 'sale starts now' }), y: -14 },

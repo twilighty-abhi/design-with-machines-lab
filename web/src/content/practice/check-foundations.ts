@@ -92,7 +92,7 @@ export const item: QuickCheck = {
       ],
       answer: 1,
       why: 'A search is fast only if all 100 shards are fast: 0.99¹⁰⁰ ≈ 0.37, so about 63% of searches wait on somebody’s slow moment. Assuming 1% is the natural mistake, because each shard looks fine on its own. Fan-out turns a rare tail into the common case, which is why wide fan-outs use hedged requests or tighten each shard’s tail.',
-      see: { story: 'latency-throughput', step: 7 },
+      see: { story: 'latency-throughput', step: 8 },
     },
     {
       q: 'Your Go service handles 2,000 requests a second at 25 ms each. A database stall pushes latency to 500 ms while traffic stays the same. How many requests are in flight before and during the stall?',
@@ -104,7 +104,7 @@ export const item: QuickCheck = {
       ],
       answer: 2,
       why: 'Little’s Law: in flight = throughput × latency. 2,000 × 0.025 = 50, and 2,000 × 0.5 = 1,000. Twenty times more goroutines, open connections and buffered memory at once, from a slowdown alone. That is why a slow dependency can exhaust a pool or memory even though traffic never grew.',
-      see: { story: 'latency-throughput', step: 6 },
+      see: { story: 'latency-throughput', step: 7 },
     },
     {
       q: 'Your Go service writes one analytics row per request with a single-row `INSERT`, and Postgres tops out near 3,000 rows a second while its CPU is mostly idle. Which change raises throughput the most, and what does it cost?',
@@ -116,7 +116,7 @@ export const item: QuickCheck = {
       ],
       answer: 0,
       why: 'Most of the cost of a single-row insert is the round trip and the commit, not the row. Batching spreads that fixed cost over many rows, so throughput rises many times, at the price of a little latency per row and a buffer you must flush on shutdown. Replicas only serve reads, and turning off durability trades a real risk for a speed-up you can get safely.',
-      see: { story: 'latency-throughput', step: 8 },
+      see: { story: 'latency-throughput', step: 9 },
     },
     {
       q: 'A new app expects 10 million daily users making about 20 API requests each. Using a day ≈ 100,000 seconds and a 3× peak, what load do you plan for?',
@@ -152,7 +152,7 @@ export const item: QuickCheck = {
       ],
       answer: 1,
       why: 'A round trip inside one data centre is around 0.5 ms, so 200 sequential queries cost about 100 ms before the database does any work. Memory reads are around 100 ns, far cheaper. The fix is one query for all items, for example `WHERE id = ANY($1)`. Knowing a handful of these magnitudes lets you spot the problem before you profile.',
-      see: { story: 'napkin-math', step: 8 },
+      see: { story: 'napkin-math', step: 9 },
     },
   ],
 }

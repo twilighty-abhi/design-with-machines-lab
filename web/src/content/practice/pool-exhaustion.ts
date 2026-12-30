@@ -125,7 +125,7 @@ export const item: Incident = {
         fail: 0.28,
       }),
       values: { p99: ['4.1 s + errors', 'bad'], cpu: ['6%', 'none'], pool: ['25/25 · new pods erroring', 'bad'], pg: ['CPU 40% · 100/100 conns', 'bad'] },
-      see: { story: 'scale-up-out', step: 9 },
+      see: { story: 'scale-up-out', step: 10 },
     },
     {
       text: 'Cache order lookups in Redis',
@@ -146,7 +146,7 @@ export const item: Incident = {
         },
       }),
       values: { p99: ['3.2 s', 'bad'], cpu: ['11%', 'none'], pool: ['25/25 · 500 waiting', 'bad'], pg: ['CPU 28% · 75 conns', 'none'] },
-      see: { story: 'latency-throughput', step: 6 },
+      see: { story: 'latency-throughput', step: 7 },
     },
     {
       text: 'Turn the CSV export off with its feature flag',

@@ -20,7 +20,7 @@ export const item: QuickCheck = {
       ],
       answer: 2,
       why: '`ListenAndServe` uses a zero-value server, and a zero-value server has **no timeouts**: a client that never finishes its headers keeps its goroutine and buffers for ever. Server timeouts let net/http close those connections. The semaphore is tempting but sits in the wrong place: these clients never reach your middleware, because they are stuck before routing, while headers are still being read. `GOMAXPROCS` changes how many goroutines run on CPUs in parallel, not how many may wait.',
-      see: { story: 'go-request-lifecycle', step: 8 },
+      see: { story: 'go-request-lifecycle', step: 9 },
     },
     {
       q: 'A handler saves an order, starts `go sendReceipt(order)` and returns `201`. One evening `sendReceipt` writes to a nil map and panics. Your router has a recovery middleware. What happens?',
@@ -32,7 +32,7 @@ export const item: QuickCheck = {
       ],
       answer: 0,
       why: 'net/http recovers panics only on the connection goroutine that runs your handler, and a `recover` only catches panics in its own goroutine’s call stack. A goroutine you start yourself has nothing above it, and an unrecovered panic in **any** goroutine ends the program. "Only that goroutine dies" is the common belief, but goroutines are not isolated that way. Background goroutines you start need their own `defer` with `recover` and a log line.',
-      see: { story: 'go-request-lifecycle', step: 9 },
+      see: { story: 'go-request-lifecycle', step: 10 },
     },
     {
       q: 'Your orders API handles 1,500 requests a second, each running one query. The pool allows 20 connections. A bad plan ships and every query now takes 100 ms. What does the service do with the traffic it cannot serve?',
@@ -116,7 +116,7 @@ export const item: QuickCheck = {
       ],
       answer: 3,
       why: 'Cancellation is cooperative. A context closes a channel and sets `ctx.Err()`; nothing preempts your code. Library calls that take a `ctx` check it for you, but your own long loops must check `ctx.Err()` every so often (say every thousand items). Even if the client connection is gone, the goroutine keeps burning CPU until the loop ends.',
-      see: { story: 'go-context-deadlines', step: 8 },
+      see: { story: 'go-context-deadlines', step: 9 },
     },
     {
       q: 'After replying, your handler writes an audit row using `r.Context()`. A few percent of audit rows never appear, with no pattern. What is the right fix?',
@@ -128,7 +128,7 @@ export const item: QuickCheck = {
       ],
       answer: 1,
       why: '`r.Context()` is cancelled the moment the handler returns, so the write races the cancellation and sometimes loses. `context.WithoutCancel` keeps the request’s values, such as a trace ID, but drops its cancellation; a timeout of its own stops it hanging for ever, and since nothing tracks detached work, shutdown must wait for it on purpose. `context.Background()` also stops the cancellation, but it throws away the trace ID and has no bound unless you add one. The goroutine version still uses the cancelled context.',
-      see: { story: 'go-context-deadlines', step: 9 },
+      see: { story: 'go-context-deadlines', step: 10 },
     },
     {
       q: 'On every deploy a few dozen requests fail. Your `main` ends with `log.Fatal(srv.ListenAndServe())` and nothing else. Kubernetes sends SIGTERM and waits 30 seconds before SIGKILL. Why do requests fail, and what is the first fix?',

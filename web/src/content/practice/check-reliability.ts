@@ -116,7 +116,7 @@ export const item: QuickCheck = {
       ],
       answer: 1,
       why: 'A timeout means "unknown", not "failed": the work may have happened. An idempotency key makes repeating the operation have the same effect as doing it once. Longer timeouts shrink the window but a lost response is still possible, and no retries means transient blips become failed checkouts.',
-      see: { story: 'timeouts-retries', step: 7 },
+      see: { story: 'timeouts-retries', step: 8 },
     },
     {
       q: 'Your RED dashboard shows p99 for "place order" jumped from 300 ms to 3 s, and the orders service is where the time goes. Orders calls three services and a database. What is the fastest way to find which step is slow?',

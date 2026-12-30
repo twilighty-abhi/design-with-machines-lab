@@ -103,7 +103,7 @@ export const item: Incident = {
         p: hotProfile,
       }),
       values: { p99: ['95 ms', 'warn'], gccpu: ['~9%', 'warn'], mem: ['1.2 GiB of 2', 'warn'], cost: ['8 pods', 'none'] },
-      see: { story: 'go-goroutines-under-load', step: 6 },
+      see: { story: 'kubernetes-production', step: 3 },
       go: {
         code: `func init() {
 	// Same effect as GOGC=400 GOMEMLIMIT=1600MiB in the environment.
@@ -152,7 +152,7 @@ export const item: Incident = {
         p: { tags: [{ text: '~70 KB/req, was 1.2 MB', tone: 'green', icon: 'check' }] },
       }),
       values: { p99: ['35 ms', 'good'], gccpu: ['~3%', 'good'], mem: ['0.4 GiB', 'good'], cost: ['6 pods (was 8)', 'good'] },
-      see: { story: 'go-goroutines-under-load', step: 6 },
+      see: { story: 'profiling-go', step: 4 },
       go: {
         code: `var bufPool = sync.Pool{New: func() any { return new(bytes.Buffer) }}
 
@@ -201,7 +201,7 @@ func (s *Server) ingest(w http.ResponseWriter, r *http.Request) {
         extra: { entities: { rewrite: { kind: 'ci', x: -15, y: 8, label: 'rewrite branch', sub: '4% done', state: 'slow', tags: [{ text: 'ETA: two quarters', tone: 'amber', icon: 'clock' }] } } },
       }),
       values: { p99: ['220 ms for months', 'bad'], gccpu: ['~30% until then', 'bad'], mem: ['0.6 GiB', 'good'], cost: ['8 pods + 2 engineers', 'bad'] },
-      see: { story: 'go-goroutines-under-load', step: 6 },
+      see: { story: 'profiling-go', step: 4 },
     },
   ],
   thinking: [

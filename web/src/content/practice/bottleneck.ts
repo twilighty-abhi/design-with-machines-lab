@@ -138,7 +138,7 @@ export const item: Spot = {
       ],
       scene: appDoubled(),
       values: v('630 ms', 'bad', '2,200 / s', 'warn', 'Redis thread 99%', 'bad'),
-      see: { story: 'latency-throughput', step: 6 },
+      see: { story: 'latency-throughput', step: 7 },
     },
     b: {
       name: 'App servers',
@@ -151,7 +151,7 @@ export const item: Spot = {
       ],
       scene: appDoubled(),
       values: v('630 ms', 'bad', '2,200 / s', 'warn', 'Redis thread 99%', 'bad'),
-      see: { story: 'latency-throughput', step: 6 },
+      see: { story: 'latency-throughput', step: 7 },
     },
     redis: {
       name: 'Redis',

@@ -20,7 +20,7 @@ export const item: QuickCheck = {
       ],
       answer: 1,
       why: 'A document store sharded by user answers the questions it was designed for (one user’s workouts) very fast; an unplanned cross-cutting question means reading everything. Ages are not even in the document store, so indexes there cannot help. Joining in Go works once but scans every shard each time and loads production. Copy the data to a store built for ad-hoc questions. Squeezing every shape back into one table brings back the problem documents solved.',
-      see: { story: 'sql-vs-nosql', step: 6 },
+      see: { story: 'sql-vs-nosql', step: 7 },
     },
     {
       q: 'Your Postgres table has an index on `(tenant_id, status, created_at)`. Which query can **not** use it to find its rows efficiently?',

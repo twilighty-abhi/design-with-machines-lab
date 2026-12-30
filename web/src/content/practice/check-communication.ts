@@ -116,7 +116,7 @@ export const item: QuickCheck = {
       ],
       answer: 1,
       why: 'Two separate systems cannot be written atomically from your handler: whichever goes second can fail, and the process can die between them. Writing the event in the same local transaction makes the two facts commit together; the relay retries until the broker accepts. It may publish a row twice, which idempotent consumers absorb. Handler retries shrink the window, but a crash still loses the event, and publishing first just flips which half goes missing.',
-      see: { story: 'pubsub-events', step: 7 },
+      see: { story: 'pubsub-events', step: 8 },
     },
     {
       q: 'A bug made your analytics consumer count every booking twice for three days. The fix is deployed. The broker retains events for seven days. How do you correct the numbers?',
@@ -128,7 +128,7 @@ export const item: QuickCheck = {
       ],
       answer: 3,
       why: 'A log-style broker keeps events after delivery, and each consumer group tracks its own position, so one group can rewind without anyone else noticing. Replaying into rebuilt (or idempotent) tables recomputes the truth. Dividing by two assumes the bug doubled everything exactly; republishing would send duplicates to every other subscriber too.',
-      see: { story: 'pubsub-events', step: 8 },
+      see: { story: 'pubsub-events', step: 9 },
     },
     {
       q: 'An auction page polls `GET /auctions/7` every 3 seconds; in the final minutes 300,000 people watch, and almost every response says "no change". Updates only flow from server to browser. What fits best?',
