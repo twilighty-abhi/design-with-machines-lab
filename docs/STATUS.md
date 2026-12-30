@@ -24,6 +24,7 @@ _2026-12-30: the project was renamed from Go Academy to Design with Machines Lab
 | B · System design | B7 Reliability & security | **19/19** |
 | B · System design | B8 Real-world system design | **17/17** |
 | C · Production | path | 6 stages, 11 projects |
+| Stories | 10 parts | **45/45** step-through animated stories (`/stories`) |
 
 All 487 outlined lessons are written: 614 exercises graded by real Go, 1,876 quiz questions, 474 runnable examples,
 422 lessons with an interactive visual, 47 projects, 10 design challenges, 675 glossary terms (every lesson linked).

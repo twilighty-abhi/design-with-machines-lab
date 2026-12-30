@@ -5,7 +5,7 @@
  *
  * Contract (used by challenge pages):
  *   default export ArchDesigner({ initial?, storageKey?, compact?, onChange? })
- *   storageKey → autosaves the design JSON to localStorage `go-academy:arch:${storageKey}`.
+ *   storageKey → autosaves the design JSON to localStorage `dwm-lab:arch:${storageKey}`.
  *
  * Every pointer interaction has a keyboard/click alternative:
  *   palette: select an item → "Add"; canvas nodes: Tab to focus, arrows move (Shift = ×5),

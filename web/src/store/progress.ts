@@ -309,7 +309,7 @@ export const useProgress = create<State & Actions>()(
         setReduceMotion: (reduceMotion) => set({ reduceMotion }),
         importData: (json) => {
           const data = JSON.parse(json)
-          if (!data || data.version !== 1 || typeof data.lessons !== 'object') throw new Error('Not a Go Academy export (version 1).')
+          if (!data || data.version !== 1 || typeof data.lessons !== 'object') throw new Error('Not a Design with Machines Lab progress export (version 1).')
           set({ ...initial, ...data })
         },
         reset: () => set({ ...initial }),
