@@ -573,4 +573,35 @@ func TestYourTestFailsCleanlyOnError(t *testing.T) {
     { title: 'Using Subtests and Sub-benchmarks', url: 'https://go.dev/blog/subtests', kind: 'blog' },
   ],
   glossary: ['go-test', 'subtest', 'test-helper', 'table-driven-test', 'go-vet'],
+  thinking: {
+    model:
+      'A test is a tiny program that states a fact about your code and shouts when the fact stops being true. Its failure message is a bug report written in advance, so it should tell a stranger what was called, what came back and what was expected, without opening the test file.',
+    questions: [
+      'What behaviour am I pinning down, in one sentence?',
+      'If this check fails, can the rest of the test still run meaningfully (Error) or not (Fatal)?',
+      'Will the failure message show the input, the result and the expectation?',
+      'Am I testing through the exported API (`package x_test`) or poking at internals?',
+      'Can I run just this case quickly with `-run`?',
+    ],
+    approach: [
+      'Name the test after the behaviour: `TestClamp`, with subtests for each situation.',
+      'Arrange inputs, call the function once, then compare got with want.',
+      'Use `t.Fatalf` when later lines depend on the result (a nil error, a non-nil value); `t.Errorf` otherwise.',
+      'Format failures as `F(input) = got, want want`, and mark assertion helpers with `t.Helper()`.',
+      'Run `go test -run TestName/subtest -v` while iterating, then the whole package with `-race`.',
+    ],
+    rulesOfThumb: [
+      'Check errors with `t.Fatal` before touching a result that may be nil.',
+      'Call `t.Fatal` only from the test goroutine; from other goroutines report with `t.Error` and return.',
+      'Prefer black-box tests in `package x_test`; drop to in-package tests only for internals worth checking alone.',
+      'Watch a new test fail once (break the code on purpose) so you know it can fail.',
+    ],
+    misconceptions: [
+      {
+        myth: '`t.Error` stops the test.',
+        reality: 'It records the failure and keeps going; `t.Fatal` is the one that stops the current test (by calling `runtime.Goexit`).',
+      },
+    ],
+    models: ['short-feedback-loops', 'predict-then-check', 'explain-it-simply'],
+  },
 }

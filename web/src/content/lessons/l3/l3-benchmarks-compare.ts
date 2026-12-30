@@ -331,4 +331,34 @@ func TestBenchSizes(t *testing.T) {
     { title: 'go command: Testing flags (-count, -cpu, -benchtime)', url: 'https://pkg.go.dev/cmd/go#hdr-Testing_flags', kind: 'official' },
   ],
   glossary: ['benchmark', 'subtest', 'benchstat', 'go-test', 'allocation'],
+  thinking: {
+    model:
+      'A benchmark result is a **sample**, not a number: run it again and it moves. Comparing versions is a small statistics problem: collect enough samples of each, then ask whether the difference is bigger than the noise. benchstat does that arithmetic so you do not fool yourself.',
+    questions: [
+      'How many samples do I have for each version, and were they taken under the same conditions?',
+      'Is the difference larger than the confidence interval, or does benchstat print `~`?',
+      'Does the allocation count explain the time difference?',
+      'Does the change hold across input sizes, or only for one?',
+      'Is the improvement large enough to justify the extra code complexity?',
+    ],
+    approach: [
+      'Run the old code with `-count 10` (or more) and save the output to a file.',
+      'Apply exactly one change and run the same command into a second file.',
+      'Compare with `benchstat old.txt new.txt` and read the delta, the `±` and the p-value.',
+      'Use `b.Run` sub-benchmarks with `n=` style names to see how the gap scales with input size.',
+      'Decide with the whole picture: speed, allocations, readability, and whether the code is hot.',
+    ],
+    rulesOfThumb: [
+      'A `~` means "no detectable difference"; it is not "slightly faster".',
+      'A wide `±` (say more than 5%) means the environment is noisy; fix that before trusting any delta.',
+      'Interleave or alternate runs of old and new when the machine heats up or other load varies.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A 3% drop in ns/op is a 3% speed-up.',
+        reality: 'If the confidence interval is ±5%, the change is within noise. Only a significant delta with a tight interval is evidence.',
+      },
+    ],
+    models: ['measure-before-optimizing', 'change-one-thing', 'tails-not-averages'],
+  },
 }

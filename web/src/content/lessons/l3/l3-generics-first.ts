@@ -521,4 +521,36 @@ func TestChain(t *testing.T) {
     { title: 'Package cmp', url: 'https://pkg.go.dev/cmp', kind: 'package' },
   ],
   glossary: ['type-parameter', 'instantiation', 'type-inference-generics', 'type-constraint', 'untyped-constant', 'comparable'],
+  thinking: {
+    model:
+      'A generic function is a function **template**: the type parameter list is a second set of inputs, filled with types instead of values. Instantiation fills them in and yields an ordinary function, so `Max[int]` is just `func(int, int) int`. The constraint is the contract: the body may use only what every allowed type can do.',
+    questions: [
+      'Which types should this work for, and what operations does the body need from them (`<`, `==`, methods)?',
+      'Which constraint is the narrowest one that still allows those operations?',
+      'Can the compiler infer every type argument from the ordinary arguments, or does one appear only in the result?',
+      'Do all arguments for the same `T` really have one type, including untyped constants?',
+    ],
+    approach: [
+      'Write the function for one concrete type and note the operations it uses.',
+      'Replace that type with `T` and choose a constraint that permits exactly those operations (`any`, `comparable`, `cmp.Ordered`).',
+      'Call it without type arguments and let inference work; add explicit `[int]` only where inference cannot see the type.',
+      'Read each compile error as "this operation is not allowed for every type in the constraint" and widen the constraint or change the body.',
+    ],
+    rulesOfThumb: [
+      'Start with the narrowest constraint the body needs; widening later is easy, narrowing breaks callers.',
+      'A type parameter used only in the result must be written explicitly at the call: `Zero[int]()`.',
+      'Untyped constants take their default type (`int`, `float64`) when nothing else fixes `T`.',
+    ],
+    misconceptions: [
+      {
+        myth: '`func Max[T any](a, b T) T` can compare with `>`.',
+        reality: '`any` permits no ordering operators. The body compiles only with a constraint such as `cmp.Ordered`.',
+      },
+      {
+        myth: 'A generic function chooses its behaviour by type at run time.',
+        reality: 'There is one body for all type arguments and no specialisation by type; behaviour that should differ per type belongs in methods or function parameters.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'invariants-first', 'predict-then-check'],
+  },
 }

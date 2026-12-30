@@ -537,4 +537,37 @@ func TestSum(t *testing.T) {
     { title: 'Package cmp (Ordered)', url: 'https://pkg.go.dev/cmp#Ordered', kind: 'package' },
   ],
   glossary: ['type-constraint', 'comparable', 'underlying-type', 'defined-type', 'any', 'type-parameter', 'type-set', 'tilde-term'],
+  thinking: {
+    model:
+      'Read every constraint as a **set of types**. A type argument must be a member of the set, and the function body may use only the operations that **every** member supports. Making the set bigger lets more callers in; making it smaller lets the body do more.',
+    questions: [
+      'What is the exact set of types this constraint allows?',
+      'Which operations does the body need, and does every member support them?',
+      'Should defined types like `type Celsius float64` be included (`~float64`) or not (`float64`)?',
+      'Is this interface meant as a constraint only, or also as an ordinary type?',
+      'If I use `comparable`, could an interface type argument make `==` panic at run time?',
+    ],
+    approach: [
+      'List the types callers will really pass, including defined types.',
+      'Write the set: a predeclared constraint if one fits (`any`, `comparable`, `cmp.Ordered`), otherwise a union of `~T` terms.',
+      'Check every operation in the body against the set; when the compiler objects, decide whether to shrink the set or change the body.',
+      'Try a defined type as a type argument in a test to catch a missing `~`.',
+    ],
+    rulesOfThumb: [
+      'Write `~int`, not `int`, unless you really mean to reject defined types.',
+      'Reuse `cmp.Ordered` rather than writing your own numeric-plus-string union.',
+      'Interfaces with type terms are constraint-only; you cannot declare a variable of that type.',
+    ],
+    misconceptions: [
+      {
+        myth: '`comparable` guarantees `==` never panics.',
+        reality: 'Since Go 1.20 interface types satisfy `comparable`; comparing two interface values that hold uncomparable dynamic types (such as slices) still panics.',
+      },
+      {
+        myth: 'A union like `int | float64` lets the body use any operation either type has.',
+        reality: 'The body may only use operations common to every term in the union.',
+      },
+    ],
+    models: ['invariants-first', 'run-it-in-your-head', 'name-the-tradeoff'],
+  },
 }

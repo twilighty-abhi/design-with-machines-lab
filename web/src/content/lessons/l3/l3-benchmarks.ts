@@ -379,4 +379,34 @@ func TestBenchRender(t *testing.T) {
     { title: 'Go 1.24 release notes (testing.B.Loop)', url: 'https://go.dev/doc/go1.24', kind: 'official' },
   ],
   glossary: ['benchmark', 'go-test', 'benchstat', 'allocation', 'pprof'],
+  thinking: {
+    model:
+      'A benchmark is a lab experiment: you isolate one operation, repeat it until the timing is stable, and keep everything else (setup, I/O, the compiler\'s cleverness) out of the measurement. `b.Loop` draws the line for you: setup above the loop is not timed, the work inside is.',
+    questions: [
+      'Exactly which operation am I measuring, and on what realistic input size?',
+      'Is any setup accidentally inside the timed region?',
+      'Could the compiler optimise away the work because its result is unused?',
+      'Which number answers my question: `ns/op`, `B/op` or `allocs/op`?',
+      'Is this code actually hot in a profile, or am I benchmarking a guess?',
+    ],
+    approach: [
+      'Confirm with a profile that the code matters before writing a benchmark.',
+      'Build inputs once before `for b.Loop() { ... }`, with sizes that match production.',
+      'Run with `go test -run \'^$\' -bench BenchmarkName -benchmem`.',
+      'Read allocations first (they are stable and explain a lot), then `ns/op` with repeated runs.',
+      'Change one thing, rerun, and compare properly before concluding anything.',
+    ],
+    rulesOfThumb: [
+      'Use `b.Loop` in new benchmarks; never mix it with `b.N` in the same function.',
+      'Benchmark several input sizes; behaviour at 10 elements says little about 10,000.',
+      'Close other heavy programs and avoid laptops on battery when measuring time.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A single `go test -bench` run tells me which version is faster.',
+        reality: 'Run-to-run noise is often larger than the change you are testing. Repeat with `-count` and compare with benchstat.',
+      },
+    ],
+    models: ['measure-before-optimizing', 'change-one-thing', 'find-the-bottleneck'],
+  },
 }

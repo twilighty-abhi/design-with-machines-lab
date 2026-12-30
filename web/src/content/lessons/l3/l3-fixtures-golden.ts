@@ -306,4 +306,33 @@ func TestCheckGolden(t *testing.T) {
     { title: 'Package io/fs', url: 'https://pkg.go.dev/io/fs', kind: 'package' },
   ],
   glossary: ['go-test', 'testdata', 'golden-file', 'test-helper', 'table-driven-test'],
+  thinking: {
+    model:
+      'A golden file is a **snapshot of the right answer** kept next to the test. The test compares today\'s output with the snapshot byte for byte; when the output should change, you regenerate the snapshot on purpose and review the diff like code, because the diff *is* the behaviour change.',
+    questions: [
+      'Is the output large or structured enough that an inline string literal would be unreadable?',
+      'Is the output deterministic (no timestamps, random IDs, map order)?',
+      'How is the snapshot updated, and who reviews the change?',
+      'Does the code read files through `fs.FS`, so tests could use an in-memory filesystem instead?',
+    ],
+    approach: [
+      'Put inputs and expected outputs under `testdata/` and read them with paths relative to the package directory.',
+      'Normalise anything non-deterministic before comparing (fixed clock, sorted keys).',
+      'Compare bytes; on mismatch print a readable diff or both versions.',
+      'Add an explicit `-update` flag that rewrites golden files only when set, then inspect `git diff` before committing.',
+      'For small file-reading tests, pass a `fstest.MapFS` instead of touching disk.',
+    ],
+    rulesOfThumb: [
+      'Never rewrite the golden file inside the failure branch; a test that fixes itself proves nothing.',
+      'Review golden-file diffs as carefully as code diffs.',
+      'Keep golden files small and focused, one behaviour each, so diffs stay readable.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Golden tests are self-maintaining: just run `-update` when they fail.',
+        reality: 'Running `-update` blindly accepts whatever the code now does, including the bug. The update is only as good as the review of its diff.',
+      },
+    ],
+    models: ['data-outlives-code', 'short-feedback-loops', 'predict-then-check'],
+  },
 }

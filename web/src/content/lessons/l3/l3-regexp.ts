@@ -487,4 +487,39 @@ func TestValidVersion(t *testing.T) {
     { title: 'Go by Example: Regular Expressions', url: 'https://gobyexample.com/regular-expressions', kind: 'tutorial' },
   ],
   glossary: ['string', 'package-initialization', 're2'],
+  thinking: {
+    model:
+      'A Go regexp is a small machine compiled once and run many times, with a promise: matching time grows **linearly** with the input, never exponentially. That promise is why it rejects backreferences and lookaround, and why it is safe to run on untrusted input.',
+    questions: [
+      'Could plain `strings` functions do this (fixed text, a prefix, a single separator)?',
+      'Must the pattern match the whole input (validation, so anchored with `^...$`) or find pieces inside it?',
+      'Which parts do I need to extract, and should those groups be named?',
+      'Where is the pattern compiled: once at package level, or on every call?',
+      'Does the input come from users, and how long can it be?',
+    ],
+    approach: [
+      'Write the pattern as a raw string literal and compile it once with `regexp.MustCompile` in a package variable.',
+      'Anchor it if you are validating; leave it unanchored if you are searching.',
+      'Pick the method from its name parts: `Find`, `All`, `String`, `Submatch`, `Index`.',
+      'Use named groups with `SubexpIndex` so extraction survives edits to the pattern.',
+      'Test a table of matching and non-matching inputs, including near-misses at both ends.',
+    ],
+    rulesOfThumb: [
+      'If a `strings` function can do it, use that: it is faster and clearer.',
+      'Validation patterns without `^` and `$` accept strings with junk around the valid part.',
+      'A `*regexp.Regexp` is safe for concurrent use; share one instance.',
+      'In replacement templates write `${1}` rather than `$1` when letters follow.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Any regex engine can be brought down by a nasty pattern and input (ReDoS).',
+        reality: 'Go\'s RE2-based engine has no catastrophic backtracking; time is linear in the input. Large inputs still cost time, so cap input size.',
+      },
+      {
+        myth: '`MatchString` checks that the whole string matches.',
+        reality: 'It reports whether the pattern matches anywhere in the string unless you anchor it.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'predict-then-check', 'simplest-thing-then-evolve'],
+  },
 }

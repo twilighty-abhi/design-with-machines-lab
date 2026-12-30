@@ -413,4 +413,38 @@ func TestRunShutsDownGracefully(t *testing.T) {
     { title: 'os/signal: NotifyContext', url: 'https://pkg.go.dev/os/signal#NotifyContext', kind: 'package' },
   ],
   glossary: ['net-http', 'slowloris', 'graceful-shutdown', 'sd-timeout', 'context', 'http-handler'],
+  thinking: {
+    model:
+      'Each connection is a guest holding a seat; without timeouts a guest may sit forever without ordering. Server timeouts are the rules for how long each stage of the visit may take, and `Shutdown` is locking the front door while letting seated guests finish their meal.',
+    questions: [
+      'How long may a client take to send headers, to send the whole request, and to read the response?',
+      'What is my slowest legitimate handler or streaming response, and does `WriteTimeout` allow it?',
+      'How long should idle keep-alive connections stay open?',
+      'Which signal stops this process, and how long does the orchestrator wait before killing it?',
+      'How do handlers learn that they should stop early?',
+    ],
+    approach: [
+      'Replace `http.ListenAndServe` with an explicit `&http.Server{...}` and set `ReadHeaderTimeout` first.',
+      'Size `ReadTimeout` and `WriteTimeout` from real request sizes and handler latencies; use `http.ResponseController` to extend deadlines for the rare streaming route.',
+      'Run `Serve` in a goroutine and treat `http.ErrServerClosed` as a clean exit.',
+      'On SIGTERM, call `Shutdown` with a deadline shorter than the orchestrator\'s grace period, and wait for it before `main` returns.',
+      'Make long handlers watch `r.Context()` so they stop when the client goes away.',
+    ],
+    rulesOfThumb: [
+      'A `ReadHeaderTimeout` of a few seconds is almost always right; it is the slowloris guard.',
+      '`WriteTimeout` must exceed your slowest handler plus write time, or long responses get cut off with no error the client can read.',
+      '`Shutdown` does not wait for hijacked connections such as WebSockets; close those yourself, for example from `RegisterOnShutdown`.',
+    ],
+    misconceptions: [
+      {
+        myth: '`WriteTimeout` cancels a slow handler.',
+        reality: 'It is a deadline on the connection\'s writes. The handler keeps running unless it watches its context or notices a failed write.',
+      },
+      {
+        myth: '`http.ErrServerClosed` means something broke.',
+        reality: 'It is the expected return from `Serve` after `Shutdown` or `Close`.',
+      },
+    ],
+    models: ['what-if-it-fails', 'think-like-an-attacker', 'one-owner-per-resource'],
+  },
 }

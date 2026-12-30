@@ -477,4 +477,37 @@ func TestContains(t *testing.T) {
     { title: 'Language spec: Type parameter declarations', url: 'https://go.dev/ref/spec#Type_parameter_declarations', kind: 'spec' },
   ],
   glossary: ['type-parameter', 'type-constraint', 'any', 'interface-value', 'type-assertion', 'gc-shape-stenciling', 'type-set'],
+  thinking: {
+    model:
+      'Generics move a type check from run time to compile time: write the algorithm once with a placeholder type, and the compiler checks every call as if you had written a copy for that type. They pay off when the code is the same for many types and only the type differs.',
+    questions: [
+      'Would this code be identical, apart from the type name, for each type I need?',
+      'Do I only call methods on the value? Then an ordinary interface parameter may be enough.',
+      'Do I need operators like `<` or `+`, or to return the same type I was given?',
+      'How many concrete types use this today, not hypothetically?',
+    ],
+    approach: [
+      'Write the concrete version for one real type first.',
+      'When a second or third type needs the same code, compare the copies and see what really varies.',
+      'If only the type varies and you need its operations or must return that type, add a type parameter with the narrowest constraint.',
+      'If only behaviour varies, accept an interface instead.',
+      'Check that call sites still read naturally; type inference should make most explicit type arguments unnecessary.',
+    ],
+    rulesOfThumb: [
+      'Containers and algorithms over elements (sets, Map/Filter, Max) are the natural home of generics.',
+      'Start concrete; reach for generics on the second or third copy, not the first.',
+      'A generic function over one type argument is still one type per call: it does not accept a mix like `[]any` does.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Generics make code faster.',
+        reality: 'The gc compiler shares code across types with the same GC shape and passes a dictionary, so a generic call can be as fast as or slower than the concrete version. Measure if it matters.',
+      },
+      {
+        myth: '`func F[T any](x T)` is the same as `func F(x any)`.',
+        reality: 'With a type parameter the type is fixed per call and checked by the compiler, and the result can be `T`; with `any` you lose the type and must assert it back at run time.',
+      },
+    ],
+    models: ['simplest-thing-then-evolve', 'name-the-tradeoff', 'small-interfaces'],
+  },
 }

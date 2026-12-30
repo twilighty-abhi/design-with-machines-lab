@@ -454,4 +454,34 @@ func TestSeedsCatchBugs(t *testing.T) {
     { title: 'go command: Testing flags (-fuzz, -fuzztime, -fuzzminimizetime)', url: 'https://pkg.go.dev/cmd/go#hdr-Testing_flags', kind: 'official' },
   ],
   glossary: ['fuzzing', 'go-test', 'testdata', 'subtest'],
+  thinking: {
+    model:
+      'A fuzzer is a tireless, mischievous tester that invents inputs you would never think of. It cannot know the right answer for a random input, so you give it a **property** that must hold for every input ("decode(encode(x)) == x", "never panics"), and it hunts for a counterexample.',
+    questions: [
+      'What must be true for every possible input, not just the ones I can list?',
+      'Is there a round trip, an invariant, or a reference implementation to compare against?',
+      'Which seeds represent the interesting shapes of real input?',
+      'Does this code parse untrusted input, where a crash would be a security bug?',
+      'Do the target\'s argument types fit what the fuzzer supports?',
+    ],
+    approach: [
+      'Pick a property first: round trip, invariant, agreement with a simple reference, or "no panic, no hang".',
+      'Seed the corpus with `f.Add` values covering normal, edge and previously buggy inputs.',
+      'Write the target with `t`, rejecting inputs that are out of scope with `t.Skip` rather than failing.',
+      'Run `go test -fuzz=FuzzName -fuzztime=30s` locally or in a scheduled job.',
+      'Commit any failing input saved under `testdata/fuzz/`, fix the bug, and keep it as a regression test.',
+    ],
+    rulesOfThumb: [
+      'Fuzz parsers, decoders and anything that reads untrusted bytes first; they gain the most.',
+      'Plain `go test` runs only the seed corpus, so it is cheap enough for every CI run; long fuzzing belongs in a separate job.',
+      'Bound input size inside the target if large inputs would only find slowness, not bugs.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Fuzzing needs me to predict the expected output for each input.',
+        reality: 'It needs a property that relates input to output. Asserting a fixed output for random input just fails immediately.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'invariants-first', 'what-if-it-fails'],
+  },
 }

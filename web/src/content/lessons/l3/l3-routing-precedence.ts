@@ -338,4 +338,33 @@ func TestRouter(t *testing.T) {
     { title: 'Proposal: net/http enhanced ServeMux routing (#61410)', url: 'https://github.com/golang/go/issues/61410', kind: 'repo' },
   ],
   glossary: ['net-http', 'servemux', 'path-value', 'http-handler'],
+  thinking: {
+    model:
+      'Routing is a **specificity contest**, not an ordered list: when patterns overlap, the one that matches a strict subset of the other\'s requests wins, whatever the registration order. If neither is strictly narrower, the mux refuses to guess and panics.',
+    questions: [
+      'Which patterns could match this request?',
+      'Of those, does one match only a subset of what each other one matches?',
+      'Do two patterns overlap with neither narrower than the other (a conflict)?',
+      'If nothing matches this method, does some pattern match with another method (405) or none at all (404)?',
+    ],
+    approach: [
+      'Write down the request and every pattern that could match it.',
+      'Compare patterns in pairs: does every request matching A also match B?',
+      'The strict subset wins; if neither is a subset of the other, expect a registration panic.',
+      'Fix a conflict by registering a pattern that covers exactly the overlap, or by narrowing one side.',
+      'Add tests for the paths that sit on each overlap.',
+    ],
+    rulesOfThumb: [
+      'Registration order never matters for `ServeMux`; reordering routes fixes nothing.',
+      'Literal beats wildcard, method beats no method, host beats no host.',
+      'A method-less subtree route swallows the 405s you would otherwise get.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The first registered route wins, as in many third-party routers.',
+        reality: '`ServeMux` picks the most specific pattern regardless of order, and panics at registration on an ambiguous overlap.',
+      },
+    ],
+    models: ['invariants-first', 'run-it-in-your-head'],
+  },
 }

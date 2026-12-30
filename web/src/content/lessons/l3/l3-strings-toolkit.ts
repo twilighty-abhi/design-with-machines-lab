@@ -415,4 +415,35 @@ func TestSplitExt(t *testing.T) {
     { title: 'Go 1.27 release notes (strings.CutLast)', url: 'https://go.dev/doc/go1.27', kind: 'official' },
   ],
   glossary: ['string', 'utf-8', 'rune', 'byte', 'strconv', 're2', 'iterator'],
+  thinking: {
+    model:
+      'A Go string is an immutable run of **bytes**, usually UTF-8, and every function in `strings` speaks in byte offsets. Pick the function that states your intent (`Cut`, `TrimPrefix`, `Fields`) and you rarely need to touch an index yourself.',
+    questions: [
+      'Am I splitting on a single separator once (`Cut`) or into many pieces (`Split`, `Fields`)?',
+      'Should empty pieces be kept (`Split`) or dropped (`Fields`)?',
+      'Am I removing an exact prefix (`TrimPrefix`) or a set of characters (`Trim`)?',
+      'Could the input contain multi-byte characters, so byte offsets and character counts differ?',
+      'Do I need a slice of pieces, or can I iterate lazily over a large input?',
+    ],
+    approach: [
+      'Say in words what you want ("text before the first `=`") and find the function whose name says that.',
+      'Prefer `Cut`-family functions to `Index` plus slicing; they also tell you whether the separator was found.',
+      'Normalise first (`TrimSpace`, case folding with `EqualFold`) and then match.',
+      'Convert numeric pieces with `strconv` and wrap its errors with the input that failed.',
+      'Test with empty input, missing separators, repeated separators and non-ASCII text.',
+    ],
+    rulesOfThumb: [
+      '`Trim(s, "abc")` removes any of a, b and c from both ends; if you meant the exact string, use `TrimPrefix`/`TrimSuffix`.',
+      'Slice a string only at offsets that a `strings` function returned.',
+      '`Split("", ",")` returns one empty element, not zero; check for empty input first.',
+      'For `[]byte`, the `bytes` package has the same functions; do not convert back and forth in a loop.',
+    ],
+    misconceptions: [
+      {
+        myth: '`len(s)` and `Index` count characters.',
+        reality: 'They count bytes. `"é"` is two bytes in UTF-8; use `utf8.RuneCountInString` or range over the string for characters.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'predict-then-check'],
+  },
 }

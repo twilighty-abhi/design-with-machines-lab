@@ -338,4 +338,37 @@ func TestRoutes(t *testing.T) {
     { title: 'Go 1.22 release notes: enhanced routing patterns', url: 'https://go.dev/doc/go1.22#enhanced_routing_patterns', kind: 'official' },
   ],
   glossary: ['net-http', 'http-handler', 'servemux', 'path-value'],
+  thinking: {
+    model:
+      'A pattern is a template laid over the URL **segment by segment**: literals must match exactly, `{name}` grabs one segment, `{name...}` grabs the rest, and a trailing slash means "this path and everything below it". The mux checks every template at registration, so a bad route fails at startup, not in production.',
+    questions: [
+      'Should this route match one exact path, or a whole subtree?',
+      'Which segments vary, and what should they be called?',
+      'Which methods should this route accept, and what should other methods get?',
+      'Is there a catch-all (`"/"`) that will swallow unknown paths?',
+    ],
+    approach: [
+      'List the endpoints as `METHOD /path` lines before writing any code.',
+      'Turn each variable segment into `{name}`, and a trailing file-path-like remainder into `{name...}`.',
+      'Add `{$}` to any route ending in `/` that should match only that exact path.',
+      'Register everything at startup and let a panic flag any invalid pattern.',
+      'Read captured values with `r.PathValue` and validate them like any other user input.',
+    ],
+    rulesOfThumb: [
+      'Exactly one space after the method: `"GET /items/{id}"`.',
+      'Use `"/{$}"` for a home page; plain `"/"` matches every path.',
+      'Wildcards are whole segments; parse prefixes such as `v1-` inside the handler.',
+    ],
+    misconceptions: [
+      {
+        myth: '`"/"` registers the home page.',
+        reality: 'The trailing slash makes it a subtree, so it matches every path nothing else matched, and typos come back as 200 instead of 404.',
+      },
+      {
+        myth: 'A value from `PathValue` is already validated.',
+        reality: 'It is the raw segment text. Parse and check it (for example with `strconv.Atoi`) before using it.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'short-feedback-loops'],
+  },
 }

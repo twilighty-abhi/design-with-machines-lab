@@ -493,4 +493,34 @@ func TestTotal(t *testing.T) {
     { title: 'Go blog: An Introduction To Generics', url: 'https://go.dev/blog/intro-generics', kind: 'blog' },
   ],
   glossary: ['type-constraint', 'method-set', 'pointer-receiver', 'underlying-type', 'type-parameter', 'interface', 'pointer-method-pattern', 'tilde-term'],
+  thinking: {
+    model:
+      'A custom constraint is an **intersection**: a type argument must satisfy every line, so methods and type terms together narrow the set to "types with this shape *and* this behaviour". Method elements follow ordinary method-set rules, so pointer receivers decide whether `T` or `*T` qualifies.',
+    questions: [
+      'What must a type argument be able to do (methods) and what must it look like (type terms)?',
+      'Are the methods I need declared on `T` or on `*T`?',
+      'Does the constraint need to mention `T` itself, as in `Lesser[T]`?',
+      'Will the function create new `T` values and then call pointer methods on them?',
+      'When a call fails to compile, which element of the constraint rejected it?',
+    ],
+    approach: [
+      'Write down the operations the body uses, then group them into methods and type terms.',
+      'Declare a named constraint interface for anything reused; keep one-off constraints inline.',
+      'If methods have pointer receivers and the function makes its own `T`, use the pattern `[T any, PT interface{ *T; M() }]`.',
+      'Instantiate it in a test with both a value type and a defined type to check the method set and `~` terms.',
+      'Read constraint errors literally: missing method, pointer receiver, or missing `~`.',
+    ],
+    rulesOfThumb: [
+      'Pointer-receiver methods are in the method set of `*T` only; a value type will not satisfy that constraint.',
+      'If you pass `*T` as the type argument, `var zero T` is a nil pointer; that is a common source of panics.',
+      'Prefer an ordinary interface parameter when the body only calls methods and never needs to return `T`.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A constraint with methods is just a normal interface, so a value type with pointer methods satisfies it.',
+        reality: 'Normal method-set rules apply: only `*T` has pointer-receiver methods, so `T` itself does not satisfy the constraint.',
+      },
+    ],
+    models: ['invariants-first', 'small-interfaces', 'run-it-in-your-head'],
+  },
 }

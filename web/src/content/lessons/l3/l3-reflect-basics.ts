@@ -460,4 +460,34 @@ func TestValidate(t *testing.T) {
     { title: 'Language spec: Struct types (tags)', url: 'https://go.dev/ref/spec#Struct_types', kind: 'spec' },
   ],
   glossary: ['reflection', 'interface-value', 'struct-tag', 'underlying-type', 'defined-type', 'any', 'settability'],
+  thinking: {
+    model:
+      'Every interface value is a pair (dynamic type, value), and reflection opens that pair at run time: `TypeOf` hands you the type, `ValueOf` the value. **Kind** is the shape (struct, slice, pointer), **Type** is the name; code that works for any type switches on Kind.',
+    questions: [
+      'Do I need reflection at all, or would generics or an interface express this?',
+      'Am I asking about the exact named type, or about its underlying shape (Kind)?',
+      'Could the value be a pointer, an interface or nil, so I must follow `Elem` first?',
+      'Which struct fields are exported, and which tags do I read?',
+      'What happens when a caller passes a type I did not plan for: a clear error, or a panic?',
+    ],
+    approach: [
+      'Get the `reflect.Value`, follow pointers with `Elem` (checking for nil) until you reach the real value.',
+      'Switch on `Kind()` and handle each kind you support; return an error for the rest.',
+      'For structs, iterate fields, skip unexported ones, and read `Tag.Get` or `Tag.Lookup`.',
+      'Cache per-type work (field lists, parsed tags) in a map keyed by `reflect.Type`.',
+      'Test with pointers, nil, nested structs and unexported fields, not only the happy type.',
+    ],
+    rulesOfThumb: [
+      'Check `Kind` before calling kind-specific methods like `Len`, `Field` or `Int`; the wrong kind panics.',
+      'Use `reflect.TypeFor[T]()` when you need the type of an interface or a type you have no value for.',
+      'Keep reflection behind a typed API so the rest of the code never sees `reflect.Value`.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Reflection lets me read any field, exported or not.',
+        reality: 'You can inspect unexported fields, but calling `Interface()` on them panics and you cannot set them. Packages like `encoding/json` skip them for this reason.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'small-interfaces', 'name-the-tradeoff'],
+  },
 }

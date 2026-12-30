@@ -391,4 +391,34 @@ func TestParsePorts(t *testing.T) {
     { title: 'Go by Example: Logging', url: 'https://gobyexample.com/logging', kind: 'tutorial' },
   ],
   glossary: ['slog', 'io-writer'],
+  thinking: {
+    model:
+      'The `log` package is a thin pipe: format a line, add a header (time, file, prefix), and write it in one `Write` call to an `io.Writer`. It has no levels and no structure. Its one sharp edge is that `Fatal` and `Panic` change control flow, not just output.',
+    questions: [
+      'Where does this output go (stderr by default), and who reads it: a person or a machine?',
+      'Which header fields help the reader: time, UTC, file and line, a component prefix?',
+      'Does any call here exit the program, and would deferred cleanup be skipped?',
+      'Is this library code that should return an error instead of logging or exiting?',
+      'Would structured, levelled logs (`log/slog`) serve the reader better?',
+    ],
+    approach: [
+      'For a small tool, configure the default logger once in `main` with `SetFlags` and `SetPrefix`.',
+      'For a component, create its own logger with `log.New(w, prefix, flags)` and inject it.',
+      'Keep `log.Fatal` in `main` only; everywhere else, return errors upward.',
+      'In tests, point the logger at a `bytes.Buffer` with flags `0` for stable output.',
+    ],
+    rulesOfThumb: [
+      'Libraries never call `log.Fatal` or `os.Exit`; they return errors and let `main` decide.',
+      'Use `LUTC` when logs from several machines are compared.',
+      'Do not end messages with `\\n`; `log` adds one if missing.',
+      'For services, start with `log/slog` instead.',
+    ],
+    misconceptions: [
+      {
+        myth: '`log.Fatal` runs deferred cleanup before exiting.',
+        reality: 'It calls `os.Exit(1)`, which skips deferred functions: files may not be flushed and connections not closed.',
+      },
+    ],
+    models: ['errors-are-values', 'one-owner-per-resource', 'boundaries-and-contracts'],
+  },
 }

@@ -388,4 +388,33 @@ func TestGreet(t *testing.T) {
     { title: 'Testing concurrent code with testing/synctest', url: 'https://go.dev/blog/synctest', kind: 'blog' },
   ],
   glossary: ['dependency-injection', 'synctest', 'consumer-side-interface', 'test-double', 'functional-options'],
+  thinking: {
+    model:
+      'A type should be **handed** everything it talks to, not go out and grab it. If you can list a type\'s dependencies by reading its constructor\'s parameters, you can swap any of them in a test. Every hidden `time.Now()`, global or `os.Getenv` is a wire you cannot unplug.',
+    questions: [
+      'What does this type talk to: clock, randomness, database, HTTP, filesystem, environment?',
+      'Which of those are reached through a global or created inside the type?',
+      'What is the smallest interface or function type that covers what it actually uses?',
+      'Where is the one place (usually `main`) that builds the real dependencies?',
+    ],
+    approach: [
+      'List the side effects of the type; each one becomes a constructor parameter.',
+      'For a single operation, accept a function (`now func() time.Time`); for several related ones, a small interface declared by the consumer.',
+      'Store the dependencies in struct fields and use only those inside methods.',
+      'Wire real implementations once in `main`, and fakes in tests.',
+    ],
+    rulesOfThumb: [
+      'Inject things with side effects (time, randomness, I/O, other services); call pure functions directly.',
+      'Define the interface where it is used, with only the methods used.',
+      'Pass `time.Now`, the function, not `time.Now()`, its result.',
+      'If a constructor takes more than five or six dependencies, the type is probably doing too much.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Dependency injection in Go needs a container or framework.',
+        reality: 'Constructor parameters, small interfaces and function values cover it. Code-generation wiring tools are optional and only pay off in very large graphs.',
+      },
+    ],
+    models: ['small-interfaces', 'boundaries-and-contracts', 'one-owner-per-resource'],
+  },
 }

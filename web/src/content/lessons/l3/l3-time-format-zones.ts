@@ -490,4 +490,39 @@ func TestLocalClock(t *testing.T) {
     { title: 'Go by Example: Time Formatting / Parsing', url: 'https://gobyexample.com/time-formatting-parsing', kind: 'tutorial' },
   ],
   glossary: ['time-duration', 'blank-identifier', 'reference-time', 'monotonic-clock'],
+  thinking: {
+    model:
+      'Formatting is drawing one fixed example moment, `Mon Jan 2 15:04:05 MST 2006` (1 2 3 4 5 6 7 in American order), in the shape you want. Time zones never change the instant, only the label on it: convert at the edges, store UTC in the middle.',
+    questions: [
+      'Does this input string include an offset, or must I supply a zone to interpret it?',
+      'Which zone did the person who typed it mean: theirs, the server\'s, or UTC?',
+      'Is this a machine format (RFC 3339) or a human display format?',
+      'Does the host where this runs have IANA zone data?',
+      'What happens on the days the clocks change (missing and repeated local hours)?',
+    ],
+    approach: [
+      'Write the layout by rewriting the reference time into your target shape, then check it against a real sample string.',
+      'Parse machine timestamps with `time.RFC3339`; parse local human input with `ParseInLocation` and an explicit location.',
+      'Convert to UTC right after parsing and keep it there in storage, logs and APIs.',
+      'Convert with `In(loc)` only when rendering for a person.',
+      'Test around a daylight-saving change in a zone that has one.',
+    ],
+    rulesOfThumb: [
+      'Exchange and store timestamps as RFC 3339 in UTC.',
+      'Use IANA names such as `Europe/Berlin`, never abbreviations like `CET` or `IST`, which are ambiguous.',
+      'Import `time/tzdata` (or embed it with a build tag) when the binary may run in a minimal container without zone files.',
+      '`15` is the 24-hour hour, `03` the 12-hour hour; `2006` the year, `01` the month, `02` the day.',
+    ],
+    misconceptions: [
+      {
+        myth: '`t.In(loc)` converts the time to another moment.',
+        reality: 'It is the same instant with a different label; `Equal` still reports true.',
+      },
+      {
+        myth: '`time.Parse` reads a bare date-time in the server\'s local zone.',
+        reality: 'Without an offset in the input, `Parse` assumes UTC. Use `ParseInLocation` when the input means local time.',
+      },
+    ],
+    models: ['clocks-lie', 'boundaries-and-contracts', 'data-outlives-code'],
+  },
 }
