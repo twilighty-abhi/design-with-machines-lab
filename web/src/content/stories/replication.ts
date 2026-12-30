@@ -96,9 +96,14 @@ export const story: Story = {
       short: 'Split reads',
       chapter: 'technique',
       title: 'Writes to the primary, reads to replicas',
+      predict: {
+        question: 'Two replicas now take all the reads. Would adding a third replica make checkouts faster?',
+        hint: 'Ask which machine every checkout still has to go through.',
+      },
       body: [
         'Now `shop-api` keeps two connection pools: writes go to the primary, reads are spread across the replicas. The primary drops to 30% and read capacity triples.',
         'Need more reads? Add another replica. This does nothing for writes, though: every write still goes through one primary.',
+        'Watch what else runs on a replica. A 20-minute finance report on a replica that also serves product pages makes those pages slow, and a long query can clash with replay: PostgreSQL then either cancels the query or holds back replay, so the replica falls behind (`max_standby_streaming_delay` picks which, and for how long).',
       ],
       callout: { kind: 'tip', text: 'Give heavy reports their own replica that the app never reads from, so a 20-minute query cannot slow down product pages.' },
       changes: ['~ Reads routed to replicas', '~ Primary load 88% → 30%', '~ Read capacity 10k/s → 30k/s'],
@@ -132,11 +137,14 @@ func (s *Store) Order(ctx context.Context, id int64) (Order, error) {
       short: 'Lag',
       chapter: 'problem',
       title: 'Replicas run behind',
+      predict: {
+        question: 'Priya saves a new address, and the reload is served by a replica 4 seconds behind. What does she see?',
+      },
       body: [
         'Replication here is **asynchronous**: the primary confirms the write first and ships it a moment later. Usually that moment is milliseconds. During a bulk import tonight, Replica B is 4 seconds behind.',
         'Priya changes her delivery address and the page reloads. The read lands on Replica B, which has not seen the change yet, so she sees the old address and assumes the save failed. She changes it again.',
       ],
-      callout: { kind: 'warn', text: 'Lag has no fixed upper bound. Load, a long transaction or a slow network can push it from milliseconds to minutes.' },
+      callout: { kind: 'warn', text: 'Lag has no fixed upper bound. Measure it (in PostgreSQL, `replay_lag` in `pg_stat_replication`), alert on it, and take a replica out of the read pool while it is too far behind.' },
       changes: ['~ Bulk import on the primary', '~ Replica B lag 20 ms → 4 s', '− Users read stale data'],
       metrics: { pload: 45, readcap: 30000, lag: 4000, wlat: 5 },
       scene: {
@@ -220,6 +228,9 @@ func (s *Store) dbFor(r *http.Request) *sql.DB {
       short: 'Primary dies',
       chapter: 'problem',
       title: 'The primary crashes',
+      predict: {
+        question: 'The primary is gone but both replicas are healthy. Which requests still work, and which fail?',
+      },
       body: [
         'At 02:14 the primary\'s disk controller fails. Product pages still load, because the replicas have the data. But every checkout, sign-up and address change now fails.',
       ],
@@ -247,6 +258,7 @@ func (s *Store) dbFor(r *http.Request) *sql.DB {
       body: [
         'A watcher sends heartbeats to the primary. After several misses in a row it declares the primary dead, promotes the most caught-up replica (A, the synchronous one), points `shop-api` at it, and tells B to follow A. A new replica is built to restore the spare.',
         'Two risks. If the dead primary had acknowledged writes that no replica received, they are gone. And the timeout is a guess: too long means minutes of failed writes, too short means a busy-but-alive primary gets replaced for nothing.',
+        'The app has to find the new primary too: through a proxy, a cluster endpoint or a DNS name with a short TTL. In-flight writes fail during the switch, so clients retry, and the writes must be safe to retry. Rehearse the whole thing on purpose and time it; a failover nobody has run is a hope, not a plan.',
       ],
       callout: { kind: 'tip', text: 'Managed databases and tools such as Patroni automate this, using a consensus store to decide who the primary is.' },
       changes: ['+ Heartbeat watcher', '~ Replica A promoted to primary', '~ Replica B follows A', '+ New replica C'],
@@ -336,6 +348,9 @@ func (s *Store) dbFor(r *http.Request) *sql.DB {
       short: 'Not backups',
       chapter: 'case',
       title: 'Case: a bad write copies perfectly',
+      predict: {
+        question: 'A migration runs an UPDATE with no WHERE clause on the primary. What happens on the replicas?',
+      },
       body: [
         'A migration ships with a bug and runs `UPDATE orders SET status = \'cancelled\'` without a `WHERE`. The primary obeys, and replication faithfully copies the damage to every replica in milliseconds.',
         'Replicas protect against a machine failing, not against a wrong write. For that you need **backups**: a regular base snapshot plus the archived log, which together can restore the database to a chosen moment just before the mistake (point-in-time recovery).',
@@ -388,4 +403,32 @@ func (s *Store) dbFor(r *http.Request) *sql.DB {
   goTakeaway:
     'In Go, replication shows up as more than one `*sql.DB`: a primary pool for writes and transactions, and one pool per replica (or one pool behind a read endpoint) for plain reads. Make the routing explicit in a small store type rather than scattering it through handlers, pass `context.Context` so slow replicas time out, and treat "which database may this read use?" as a consistency decision: a recent writer, a read inside a transaction or a read that feeds a write all belong on the primary.',
   modelNote: 'A conceptual model: load, lag and latency numbers are illustrative, replication is shown as discrete packets rather than a continuous stream, and failover and fencing happen instantly here.',
+  thinking: {
+    model: 'A replica is a copy that is always a little in the past. Replication buys read capacity and survival of a dead machine, and every design choice is about how far in the past a reader may be and what is lost when the primary dies.',
+    questions: [
+      'What is the read-to-write ratio, and is the pain reads, writes or availability?',
+      'Which reads must see the latest write, and which can be a few seconds old?',
+      'When the primary dies, how many acknowledged writes may be lost: none, or a little?',
+      'Who decides the primary is dead, and what stops the old one from taking writes?',
+      'What protects us from a bad write, since replication copies it everywhere?',
+    ],
+    approach: [
+      'Measure the read/write split; replicas only help if reads dominate.',
+      'Sort reads into "must be fresh" (after a user\'s own write, inside a transaction) and "may be stale"; route the first to the primary.',
+      'Choose synchronous or asynchronous per copy by asking how much loss on failover the business accepts.',
+      'Write down failover: detection, promotion, fencing the old primary, and how clients find the new one.',
+      'Add backups with point-in-time recovery, and test a restore.',
+    ],
+    rulesOfThumb: [
+      'Replicas scale reads, never writes.',
+      'Assume every asynchronous replica can be seconds behind under load; design screens for it.',
+      'A failover you have not rehearsed will not go as planned.',
+      'Replicas are not backups: test restores on a schedule.',
+    ],
+    misconceptions: [
+      { myth: 'Replication lag is a few milliseconds, so it never matters.', reality: 'Usually it is, but bulk writes, long queries or a slow link push it to seconds or minutes, exactly when people notice.' },
+      { myth: 'With replicas I have a backup.', reality: 'A wrong UPDATE is replicated within milliseconds. Only snapshots plus an archived log can undo it.' },
+    ],
+    models: ['read-write-ratio', 'what-if-it-fails', 'where-is-the-state'],
+  },
 }

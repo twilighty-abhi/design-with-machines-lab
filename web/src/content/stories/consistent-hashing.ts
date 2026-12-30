@@ -86,11 +86,13 @@ export const story: Story = {
     { text: 'Adding or removing a node moves one arc', step: 3 },
     { text: 'Virtual nodes even out the load', step: 6 },
     { text: 'Replicas on the next distinct nodes clockwise', step: 7 },
+    { text: 'Rolling out membership changes safely', step: 8 },
   ],
   steps: [
     {
       short: 'Modulo churn',
       chapter: 'problem',
+      predict: { question: 'Four cache nodes picked by hash(key) % 4. We switch to % 5. Roughly what share of keys still land on the same node?', hint: 'A key stays put only when its remainder mod 4 and mod 5 happen to agree.' },
       title: 'One more cache, almost every key misses',
       body: [
         'Our Go `session-api` keeps carts in four cache nodes and picks one with `hash(key) % 4`. Black Friday is coming, so we add a fifth. Now it is `% 5`, and a key stays on the same node only when both remainders agree: about 1 key in 5.',
@@ -179,6 +181,7 @@ func (r *Ring) Owner(key string) string {
     {
       short: 'Add a node',
       chapter: 'solution',
+      predict: { question: 'cache-e hashes to 160°, between cache-b at 95° and cache-c at 210°. Which keys change owner, and which node loses them?', hint: 'Keys walk clockwise to the first node they meet.' },
       title: 'A new node takes one arc',
       body: [
         'Now add cache-e. Its name hashes to 160°, between cache-b (95°) and cache-c (210°). It takes over exactly the keys from 95° to 160°, the ones that used to walk past that spot to reach cache-c. `cart:9f2` is one of them.',
@@ -238,6 +241,7 @@ func (r *Ring) Owner(key string) string {
     {
       short: 'Virtual nodes',
       chapter: 'solution',
+      predict: { question: 'If each cache owns 200 small arcs scattered round the ring instead of one big arc, what happens to its keys when it fails?' },
       title: 'Virtual nodes: many points per node',
       body: [
         'Give each node many positions by hashing `cache-a#0`, `cache-a#1` … `cache-a#199`. These are **virtual nodes**. Each physical node now owns hundreds of small arcs scattered around the ring, and the sum of many small random arcs is close to even.',
@@ -324,11 +328,39 @@ func (r *Ring) Replicas(key string, n int) []string {
       },
     },
     {
+      short: 'Membership',
+      chapter: 'technique',
+      title: 'Changing the ring without a stampede',
+      body: [
+        'The ring is only as good as everyone\'s agreement on who is in it. If one `session-api` pod still has the old node list, it sends `cart:9f2` to cache-c while the others use cache-e, and both nodes fill with stale copies. So keep membership in one place (a config service, a coordination store or a gossip protocol), give each version a number, and have every client swap in the new ring at once with an atomic pointer.',
+        'Change it gently. Add one node at a time and watch the miss rate and database load before the next. Do not eject a node on one missed health check: a node that flaps in and out moves its arcs back and forth and empties the cache each time. For a data store, the new node must first copy its arc from the old owner, and only then take ownership; until then reads fall back to the old owner.',
+      ],
+      callout: { kind: 'tip', text: 'Alert on ring version mismatch between clients and on a sudden jump in keys moved. Both mean membership is unstable, not that the cache is cold.' },
+      changes: ['+ Membership service, ring v42', '~ Clients swap rings atomically', '~ One node added at a time'],
+      metrics: { moved: 0, hit: 95, maxShare: 26, db: 25 },
+      scene: {
+        ...evenRing(false),
+        entities: {
+          ...evenRing(false).entities,
+          client: client({ tags: [{ text: 'ring v42', icon: 'layers' }] }),
+          members: { kind: 'registry', x: -14, y: -10, label: 'membership', sub: 'ring v42: a b c e', state: 'new' },
+        },
+        links: {
+          ...evenRing(false).links,
+          mc: { from: 'members', to: 'client', label: 'watch' },
+        },
+        flows: [
+          traffic(['a', 'b', 'e', 'c'], [0.25, 0.24, 0.26, 0.25], 2.5),
+          { route: ['mc'], kind: 'req', rate: 0.5 },
+        ],
+      },
+    },
+    {
       short: 'Limits',
       chapter: 'insight',
       title: 'What the ring does not fix',
       body: [
-        'Consistent hashing balances **keys**, not **traffic**. One very hot key still lands on one node, and needs the tricks from Sharding: caching, splitting the key, or extra replicas for reads.',
+        'Consistent hashing balances **keys**, not **traffic**. One very hot key still lands on one node, and needs the tricks from Sharding: caching, splitting the key, or extra replicas for reads. A variant called *consistent hashing with bounded loads* caps each node at a little above the average and sends overflow keys on to the next node clockwise.',
         'It is also not the only way. **Rendezvous hashing** scores every node for each key and picks the highest score, with no ring at all. **Jump consistent hash** needs no stored ring and moves the minimum number of keys, but only works when nodes are numbered and you add or remove them at the end. Many systems instead use a fixed set of partitions with a stored assignment map.',
       ],
       callout: { kind: 'tip', text: 'Pick the simplest scheme that fits how your nodes come and go.' },
@@ -355,5 +387,33 @@ func (r *Ring) Replicas(key string, n int) []string {
   lessons: ['b4-repl-consistent-hashing', 'b8-design-key-value-store', 'b5-part-rebalancing', 'l2-slices-package', 'b4-repl-multi-leader-leaderless'],
   goTakeaway:
     'A hash ring in Go is a small, satisfying type: a sorted `[]uint32` of points, a map from point to node, `hash/fnv` or `hash/crc32` for positions, and `sort.Search` (or `slices.BinarySearch`) for lookups. Build a new ring when membership changes and publish it with `atomic.Pointer` so lookups never take a lock. Keep the hash function fixed for the life of the data: switching it, or using anything seeded per process such as Go\'s map hashing, moves every key.',
+  thinking: {
+    model: 'Placement should depend on positions, not on a count. When a key\'s owner is decided by where it falls among fixed points, a change in membership disturbs only the neighbourhood of the point that changed.',
+    questions: [
+      'When a node joins or leaves, what fraction of keys moves, and where does the miss traffic go?',
+      'How do all clients agree on the same node list, and what happens while they disagree?',
+      'Is the load even across nodes, or does luck give one node a much larger share?',
+      'Is this a cache (a moved key just misses) or a store (a moved key must be copied first)?',
+      'Is the imbalance about keys, or about one hot key?',
+    ],
+    approach: [
+      'Estimate how many keys move for a one-node change under your current scheme.',
+      'Work out where the misses land and whether the backend can take that extra load.',
+      'Add virtual nodes until the largest share is close to the average; measure it, do not assume it.',
+      'Decide where membership lives and how clients learn of a change.',
+      'Roll the change out one node at a time while watching miss rate and backend load.',
+    ],
+    rulesOfThumb: [
+      'hash % N is fine when N never changes; the moment nodes come and go, use a ring or a partition map.',
+      'Tens to a few hundred virtual nodes per machine is usually enough to keep shares within a few percent.',
+      'Never use a per-process seeded hash (such as Go map hashing) for placement; it must be stable for the life of the data.',
+      'A hot key is a traffic problem, not a placement problem; the ring will not fix it.',
+    ],
+    misconceptions: [
+      { myth: 'Consistent hashing spreads load evenly.', reality: 'It spreads keys, and only roughly unless you use many virtual nodes. Traffic per key can still be very uneven.' },
+      { myth: 'With consistent hashing nothing moves when a node is added.', reality: 'About 1/N of the keys move, which is the minimum possible. For a store, that data still has to be copied before the switch.' },
+    ],
+    models: ['coordination-is-expensive', 'blast-radius', 'find-the-bottleneck'],
+  },
   modelNote: 'A conceptual model: four or five nodes stand in for many, positions and shares are illustrative, virtual nodes are shown as a few markers rather than hundreds of points, and cache warm-up happens instantly.',
 }

@@ -81,6 +81,7 @@ export const story: Story = {
     { text: 'How a B-tree engine reads and updates pages in place', step: 5 },
     { text: 'LSM trees: memtable, SSTables, Bloom filters and compaction', step: 7 },
     { text: 'Read, write and space amplification as the way to compare engines', step: 10 },
+    { text: 'Row stores for the app, column stores for analytics', step: 11 },
   ],
   steps: [
     {
@@ -107,6 +108,10 @@ export const story: Story = {
       short: 'Lost writes',
       chapter: 'problem',
       title: 'Acknowledge first, save later',
+      predict: {
+        question: 'The engine replies "done" as soon as RAM changes and copies pages to disk every few seconds. The power fails. What is left on disk?',
+        hint: 'Think about the writes since the last copy, and the page that was being written at that moment.',
+      },
       body: [
         'The quickest engine changes the page in RAM, tells `trackd` "done" and copies dirty pages to disk every few seconds. It handles hundreds of thousands of writes a second.',
         'Then the host loses power. Every scan since the last copy is gone, even though customers already saw "Delivered". One page was halfway through being written when the power died, so it is now half old and half new: a **torn page**.',
@@ -131,6 +136,7 @@ export const story: Story = {
       body: [
         'Writing the whole 8 KB page to its spot on disk before every reply would be safe, and very slow. Instead the engine writes a small record that describes the change ("parcel 7731: status = delivered") to the end of a **write-ahead log** (WAL), calls `fsync`, and only then replies.',
         'Appending to one file is the cheapest kind of disk write. The page itself changes in RAM and is flushed later. After a crash the engine replays the log from a known point and rebuilds every change it acknowledged.',
+        'Two production details matter. If `fsync` returns an error, do not retry and carry on: the operating system may already have dropped the unsaved data, so PostgreSQL, for example, treats it as a crash and recovers from the log. And the device must keep its promise: a drive with a volatile write cache and no power-loss protection can confirm a write it has not stored. Use server-grade disks, or test with a power-pull before trusting them.',
       ],
       callout: { kind: 'insight', text: 'The log is the source of truth. The data file is a summary of the log that is faster to read.' },
       changes: ['+ Write-ahead log', '~ Reply only after the log record is fsynced', '~ Pages flushed in the background'],
@@ -241,6 +247,10 @@ func (w *WAL) loop(in <-chan commit) {
       short: 'Write flood',
       chapter: 'problem',
       title: 'Case: a flood of small writes',
+      predict: {
+        question: '150,000 small writes a second, each to a different parcel. Which falls behind first: the append-only log or the page writes?',
+        hint: 'One is a sequential append; the other writes a whole 8 KB page to a random spot.',
+      },
       body: [
         'Peak season: 150,000 scans a second, each touching a different parcel, so each lands on a different page. The log keeps up because it only appends. The pages do not: each dirty page must eventually be written back whole, to its own random spot.',
         'This is **write amplification**: the bytes the disk writes divided by the bytes you asked to store. A 120-byte scan that costs a log record plus a full 8 KB page write can be amplified many tens of times.',
@@ -280,6 +290,10 @@ func (w *WAL) loop(in <-chan commit) {
       short: 'Read path',
       chapter: 'technique',
       title: 'Finding a key in many files',
+      predict: {
+        question: 'There are a memtable and three SSTables. How many places must a lookup check for a key that was never written?',
+        hint: 'Nothing tells the engine the key is absent until it has looked everywhere, unless each file carries a summary.',
+      },
       body: [
         'Reads are now the hard part. The newest value might be in the memtable or in any SSTable, so a lookup checks newest to oldest and stops at the first hit. A key that does not exist would cost a search of every file: that is **read amplification**.',
         'Two tricks fix most of it. Each SSTable carries a **Bloom filter** that can say "definitely not here" without a disk read, and a small sparse index that points to the block where a key would be. Most lookups touch one file.',
@@ -325,6 +339,7 @@ func (w *WAL) loop(in <-chan commit) {
       body: [
         'SSTables pile up, full of overwritten values and tombstones. A background **compaction** merges several sorted files into one, keeping only the newest entry per key, then deletes the inputs. Merging sorted files is a sequential streaming pass, the same idea as merge sort.',
         'Compaction keeps reads fast and frees disk space. It is also where an LSM tree pays its write amplification: each byte is rewritten several times as it moves through levels, and compaction competes with live traffic for disk bandwidth.',
+        'Operate it with numbers: pending compaction bytes, the count of newest-level files, and write stalls. RocksDB, for example, deliberately slows and then stops writes when too many unmerged files pile up, so a compaction backlog shows up as sudden write latency. Rate-limit compaction I/O so it cannot starve live reads, and keep disk headroom for the temporary copies a merge needs.',
       ],
       callout: { kind: 'warn', text: 'If writes outrun compaction, files accumulate, reads slow down and the disk fills. Watch the compaction backlog first.' },
       changes: ['+ Background compaction', '~ Three SSTables merged into one', '~ Overwritten values and old tombstones dropped'],
@@ -362,7 +377,7 @@ func (w *WAL) loop(in <-chan commit) {
         '| | B-tree | LSM tree |\n|---|---|---|\n| Writes | random page writes | sequential flushes + compaction |\n| Point reads | about one page | memtable + filters, usually one file |\n| Range scans | neighbouring leaves | merge across files |\n| Space | half-empty pages after splits | old versions until compacted |',
         'Read-heavy with updates and ranges: a B-tree is a fine default. Write-heavy with mostly appends or new keys: look at an LSM engine. Measure with your own data before deciding.',
       ],
-      callout: { kind: 'tip', text: 'A third axis is layout. Row stores keep a record together, ideal for an app. **Column stores** keep each column together, so an analytics query reads only the columns it needs and compresses them well.' },
+      callout: { kind: 'tip', text: 'Benchmark with your real key pattern and value sizes, and run long enough for compaction or checkpoints to reach a steady state. A ten-minute test flatters every engine.' },
       changes: ['~ Same app, both engine shapes side by side'],
       metrics: { safe: 'yes', wps: '25k vs 150k', wamp: '60× vs 10×', reads: '≤ 1 vs ≈ 1' },
       scene: {
@@ -385,11 +400,49 @@ func (w *WAL) loop(in <-chan commit) {
       },
     },
     {
+      short: 'Columns',
+      chapter: 'case',
+      title: 'Case: one report, two billion scans',
+      predict: {
+        question: 'A report needs 2 of the 40 fields in every scan record, across two billion rows. How much of the table does a row store have to read?',
+      },
+      body: [
+        'Finance wants "parcels delivered per depot, per day, last year". That touches 2 of the 40 fields in a scan record, across two billion rows. A row store keeps each record together on a page, so it reads every page, all 40 fields, to use 2.',
+        'A **column store** keeps each column in its own files. The report reads only the `depot` and `day` columns. Values in one column look alike (the same depot id thousands of times in a row), so run-length and dictionary encoding shrink them many times over, and the engine scans them in tight batches that suit CPU caches.',
+        'The price: storing one record touches every column file, so column stores batch their inserts and are poor at "update parcel 7731". Keep `trackd` on a row store, and copy the data on a schedule or as a stream into a column store (ClickHouse, DuckDB or Parquet files, for example) for analytics.',
+      ],
+      callout: { kind: 'insight', text: 'Rows answer "everything about one thing". Columns answer "one thing about everything".' },
+      changes: ['+ Column store for analytics', '+ Nightly copy from the row store', '~ Report reads 2 of 40 columns', '~ trackd keeps its row store'],
+      metrics: { safe: 'yes', wps: 150000, wamp: '≈ 10×', reads: '2 of 40 cols' },
+      scene: {
+        entities: {
+          app: app(),
+          data: data({ x: -8, y: 4, label: 'Row store', sub: 'whole records per page' }),
+          report: { kind: 'server', x: 0, y: -7, label: 'Report job', sub: 'Go, nightly', go: 'database/sql', load: 0.3 },
+          c1: { kind: 'storage', x: 7, y: -3, label: 'depot column', sub: 'compressed', tags: [{ text: 'read', tone: 'green', icon: 'check' }] },
+          c2: { kind: 'storage', x: 7, y: 3, label: 'day column', sub: 'compressed', tags: [{ text: 'read', tone: 'green', icon: 'check' }] },
+          c3: { kind: 'storage', x: 7, y: 9, label: '38 other columns', sub: 'never opened', state: 'ghost', tags: [{ text: 'skipped', tone: 'gray', icon: 'ban' }] },
+        },
+        links: {
+          ad: { from: 'app', to: 'data', label: 'writes' },
+          dc: { from: 'data', to: 'c3', style: 'dashed', label: 'copy nightly' },
+          rc1: { from: 'report', to: 'c1', label: 'scan' },
+          rc2: { from: 'report', to: 'c2', label: 'scan' },
+        },
+        flows: [
+          { route: ['ad'], kind: 'write', rate: 2 },
+          { route: ['dc'], kind: 'heavy', rate: 0.4 },
+          { route: ['rc1'], kind: 'req', rate: 1, back: true },
+          { route: ['rc2'], kind: 'req', rate: 1, back: true },
+        ],
+      },
+    },
+    {
       short: 'Recap',
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'Durability starts with the write-ahead log: append, `fsync`, then reply, with group commit to share the cost and checkpoints to keep recovery short. A B-tree engine gives every row one page and updates it in place, which makes reads cheap and random writes expensive. An LSM engine buffers writes in a memtable, flushes immutable SSTables and compacts them later, which makes writes cheap and needs Bloom filters to keep reads fast.',
+        'Durability starts with the write-ahead log: append, `fsync`, then reply, with group commit to share the cost and checkpoints to keep recovery short. A B-tree engine gives every row one page and updates it in place, which makes reads cheap and random writes expensive. An LSM engine buffers writes in a memtable, flushes immutable SSTables and compacts them later, which makes writes cheap and needs Bloom filters to keep reads fast. For analytics over many rows, a column store reads only the columns a query needs.',
         'One machine can only hold so much data. Next, copy it to more machines in **Replication**.',
       ],
       metrics: { safe: 'yes', wps: 150000, wamp: '≈ 10×', reads: '≈ 1' },
@@ -408,4 +461,32 @@ func (w *WAL) loop(in <-chan commit) {
   goTakeaway:
     'In Go, durability is an explicit call: `(*os.File).Sync` after the write, and an error from it means the data may not be on disk. A WAL is a length-prefixed, checksummed record format written with `encoding/binary` and `hash/crc32`; group commit is a single goroutine that owns the file and drains a channel of pending records. Embedded engines you can use from Go, such as SQLite drivers or pure-Go LSM stores, make the same trade-offs, so read their sync settings before trusting "saved".',
   modelNote: 'A conceptual model: throughput and amplification numbers are illustrative for one ordinary SSD, page and file counts are tiny, and flushes, checkpoints and compaction are shown far faster than real.',
+  thinking: {
+    model: 'A storage engine is a promise ("saved means saved") plus a bet about your workload. The write-ahead log keeps the promise; the B-tree or LSM choice is the bet on whether reads or writes dominate.',
+    questions: [
+      'What exactly has happened when the database says "saved": RAM, OS cache, or the device?',
+      'Is the workload mostly reads, mostly writes, or both, and are keys random or in order?',
+      'Are queries point lookups, short ranges, or scans over many rows and few columns?',
+      'Which amplification hurts most here: write, read or space?',
+      'What does recovery replay after a crash, and how long does that take?',
+    ],
+    approach: [
+      'Follow one write from the API call to the disk and mark the moment it becomes durable.',
+      'Estimate the write rate and how random the keys are; that decides whether page writes or appends are the bottleneck.',
+      'List the main read shapes (point, range, analytic scan) and check each against the engine.',
+      'Pick the default (a B-tree database for most apps) and only switch when a measured amplification says so.',
+      'Name the background work (checkpoints or compaction) and the metric that shows it falling behind.',
+    ],
+    rulesOfThumb: [
+      'Sequential appends are cheap; random page writes are expensive. Most engine designs follow from that.',
+      'A B-tree relational database is the right default for app data until write volume proves otherwise.',
+      'Analytics over many rows wants a column store, not a bigger row store.',
+      'Every "it is fast" claim should name its durability setting; sync-on-timer can lose the last moments of writes.',
+    ],
+    misconceptions: [
+      { myth: 'A write is saved once `Write` returns.', reality: 'It is in the OS page cache. Only a successful `fsync` (`(*os.File).Sync` in Go) means it is on the device.' },
+      { myth: 'LSM trees are simply faster than B-trees.', reality: 'They move cost from write time to compaction and reads. Which is faster depends on the workload.' },
+    ],
+    models: ['read-write-ratio', 'name-the-tradeoff', 'what-if-it-fails'],
+  },
 }

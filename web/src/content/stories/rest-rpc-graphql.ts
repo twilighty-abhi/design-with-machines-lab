@@ -73,6 +73,7 @@ export const story: Story = {
     { kind: 'write', label: 'database query' },
     { kind: 'slow', label: 'round trip on 4G' },
     { kind: 'heavy', label: 'bloated payload' },
+    { kind: 'retry', label: 'retried request' },
     'fail',
   ],
   goals: [
@@ -82,6 +83,7 @@ export const story: Story = {
     { text: 'GraphQL: exact fields, and the cost of flexible queries', step: 3 },
     { text: 'gRPC and protobuf contracts between internal services', step: 5 },
     { text: 'Cursor pagination and evolving an API without breaking clients', step: 6 },
+    { text: 'Idempotency keys make retried writes safe on flaky networks', step: 8 },
   ],
   steps: [
     {
@@ -132,6 +134,10 @@ mux.HandleFunc("POST /shows/{id}/follows", followShow) // replies 201 Created`,
       short: 'Chatty',
       chapter: 'problem',
       title: 'Too many trips, too many bytes',
+      predict: {
+        question: 'The screen needs three calls, and each needs an id from the one before. At 300 ms per round trip, how long before the screen can draw?',
+        hint: 'Sequential calls add up; they cannot overlap.',
+      },
       body: [
         'To draw one screen the app calls `/shows/42`, reads the host id, then calls `/hosts/7` and `/shows/42/episodes`. That is **under-fetching**: no single endpoint has what the screen needs, so it pays several round trips, each about 300 ms on a phone network.',
         'And each answer carries far more than the screen shows. The episodes endpoint returns full descriptions and transcripts when the screen only lists titles. That is **over-fetching**: 186 kB downloaded to show a few lines.',
@@ -180,6 +186,10 @@ mux.HandleFunc("POST /shows/{id}/follows", followShow) // replies 201 Created`,
       short: 'Query cost',
       chapter: 'tradeoff',
       title: 'Flexible queries can be expensive',
+      predict: {
+        question: 'A client asks for 20 shows, each with 20 episodes, each with its guests. If every resolver loads its own children one by one, roughly how many database lookups is that?',
+        hint: 'Multiply down the levels of nesting.',
+      },
       body: [
         'The same freedom lets a client nest deeply: shows, their episodes, each episode\'s guests, each guest\'s other shows. If every resolver loads its own children, one request fans out into thousands of database lookups (the **N+1 problem**).',
         'Production GraphQL batches lookups per request (a *dataloader*), rejects queries over a depth or cost budget, and often accepts only **persisted queries**: pre-approved query hashes from your own apps. Caching is harder too, because every request is a `POST` to one URL.',
@@ -247,6 +257,9 @@ for _, s := range resp.GetShows() {
       short: 'Pagination',
       chapter: 'case',
       title: 'Case: a show with 2 million followers',
+      predict: {
+        question: 'Why does `?offset=40000&limit=20` get slower the deeper someone scrolls, even with an index?',
+      },
       body: [
         'A big show\'s follower list has 2 million rows. Returning it in one response is out of the question, so we page it. The obvious way, `?offset=40000&limit=20`, makes the database read and throw away 40,000 rows to return 20, and it skips or repeats rows when followers join mid-scroll.',
         '**Cursor** (keyset) pagination returns an opaque cursor with each page, for example `?after=9f3c&limit=20`. The server turns it into "rows after this id", which an index finds directly. Page 1 and page 100,000 cost the same.',
@@ -308,12 +321,44 @@ defer rows.Close()`,
       },
     },
     {
+      short: 'Retry safe',
+      chapter: 'case',
+      title: 'Case: one tap, two charges',
+      predict: {
+        question: 'The app sends `POST /subscriptions`. The server charges the card, but the reply is lost in a tunnel and the app retries. What happens without extra protection?',
+        hint: 'POST is not idempotent.',
+      },
+      body: [
+        'A listener taps **Go premium** on a train. The server charges the card and saves the subscription, then the 4G connection drops before the `201 Created` arrives. The app sees a timeout, retries, and the listener is charged twice.',
+        'The client cannot tell "the request never arrived" from "it worked but the answer was lost". So the app generates an **idempotency key** (a random id per user action) and sends it as a header. The server stores the key with the result in the same transaction as the write; a repeat with the same key returns the stored result instead of charging again.',
+        'Keys need an owner (scope them per user), an expiry (a day is common) and a rule for a repeat that arrives while the first is still running (answer `409 Conflict` and let the client retry later).',
+      ],
+      callout: { kind: 'insight', text: 'On any network, retries are certain. Design every write so that receiving it twice is harmless, then retries become a free reliability feature.' },
+      changes: ['+ Idempotency-Key header on POST', '+ Keys stored with the result', '~ Duplicate charges 0.3% → 0%'],
+      metrics: { trips: 2, bytes: 2000, load: 900, lookups: 2 },
+      scene: {
+        entities: {
+          phone: phone({ label: 'App v3.0', tags: [{ text: 'key 7c1e…', icon: 'key' }] }),
+          api: api('REST + JSON', { tags: [{ text: 'seen 7c1e: replay', tone: 'green', icon: 'replay' }] }),
+          db: db({ sub: 'subscriptions + keys' }),
+          pay: { kind: 'service', x: 5, y: -4, label: 'payments', sub: 'card provider', tags: [{ text: 'charged once', tone: 'green', icon: 'check' }] },
+        },
+        links: { ...baseLinks({ pa: { label: 'POST + Idempotency-Key', fail: 0.3 } }), ap: { from: 'api', to: 'pay' } },
+        flows: [
+          { route: ['pa'], rate: 1, pattern: ['req', 'retry'], back: true },
+          { route: ['ap'], rate: 0.5, back: true },
+          { route: ['ad'], rate: 1, back: true, kind: 'write' },
+        ],
+      },
+    },
+    {
       short: 'Which where',
       chapter: 'insight',
       title: 'Which style, where?',
       body: [
         'Most real systems use all three. **REST** for public and partner APIs: everyone knows HTTP, and `GET` caching is free. **GraphQL** for our own apps when many screens need different shapes of the same data. **gRPC** between internal services, where typed contracts, speed and streaming matter and no browser is involved.',
         'The style matters less than the discipline: a written contract, sensible errors, paginated lists and changes that never break existing clients.',
+        'Whatever the style, a production API also needs: authentication on every call (tokens from users at the edge, mutual TLS or signed service tokens inside), a timeout on every outgoing call, rate limits per caller, one error format with a stable machine-readable code, and a request id in every log line. Keep the contract in a file (an OpenAPI spec, the `.proto`, the GraphQL schema) and check changes to it in CI.',
       ],
       changes: ['+ Web app and partner system', '~ GraphQL for own apps, REST for partners', '~ gRPC stays internal'],
       metrics: { trips: 1, bytes: 7000, load: 420, lookups: 3 },
@@ -324,7 +369,7 @@ defer rows.Close()`,
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'REST names resources and uses HTTP verbs and status codes. Fixed endpoints can under-fetch (many round trips) or over-fetch (wasted bytes). GraphQL lets the client pick fields but needs cost limits. gRPC gives internal services typed protobuf contracts over HTTP/2. Whatever the style, paginate with cursors and evolve by adding, never renaming.',
+        'REST names resources and uses HTTP verbs and status codes. Fixed endpoints can under-fetch (many round trips) or over-fetch (wasted bytes). GraphQL lets the client pick fields but needs cost limits. gRPC gives internal services typed protobuf contracts over HTTP/2. Whatever the style, paginate with cursors, make writes safe to retry with idempotency keys, and evolve by adding, never renaming.',
         'All of these make the caller wait for an answer. For work nobody should wait on, see the next story: **Message Queues**.',
       ],
       metrics: { trips: 1, bytes: 7000, load: 420, lookups: 3 },
@@ -334,5 +379,33 @@ defer rows.Close()`,
   lessons: ['b2-arch-api-design', 'l5-rest-resources', 'l5-rest-conventions', 'l7-grpc-basics', 'l7-protobuf-evolution', 'b2-api-versioning-evolution'],
   goTakeaway:
     'In Go, a REST API is the standard `net/http` server: method-and-path patterns on `http.ServeMux`, `r.PathValue` for path segments, `encoding/json` for bodies and explicit status codes. gRPC services are written against code generated from `.proto` files with `protoc-gen-go` and `protoc-gen-go-grpc`: you implement a Go interface on the server and call typed methods on the client, passing a `context.Context` whose deadline crosses the wire. Keep contracts additive: new struct fields with `json` tags, new protobuf fields with fresh numbers.',
+  thinking: {
+    model: 'An API is a long-lived promise to code you cannot update. Pick the style by who calls it and over what network, then spend your effort on the parts that outlive the style: the shape of the contract, how it fails, and how it changes.',
+    questions: [
+      'Who calls this: our own app, a partner, or another internal service?',
+      'What network is between us, and how many sequential round trips does one screen need?',
+      'Who controls the cost of a request: the server (fixed endpoints) or the client (flexible queries)?',
+      'What happens if this request arrives twice?',
+      'How will we change this contract in a year without breaking callers we cannot update?',
+    ],
+    approach: [
+      'Follow one screen or one job end to end and count round trips and bytes.',
+      'Choose the style per boundary: public and partner REST, own-app GraphQL or a screen endpoint, internal gRPC.',
+      'Write the contract down first (spec, schema or .proto), including error codes and page limits.',
+      'Mark every write as idempotent by design or protected by an idempotency key.',
+      'Plan evolution: additive changes only, measure use of old fields, version only for true breaks.',
+    ],
+    rulesOfThumb: [
+      'Every list endpoint is paginated with a cursor and a maximum page size.',
+      'Every outgoing call has a deadline; in Go that is a `context` with a timeout.',
+      'Add fields freely; never rename, retype or reuse them. In protobuf, never reuse a field number.',
+      'GraphQL without depth or cost limits is an open door; persisted queries close it for your own apps.',
+    ],
+    misconceptions: [
+      { myth: 'GraphQL is always faster than REST.', reality: 'It cuts round trips and bytes for varied screens, but a careless query can cost far more than any REST endpoint, and HTTP caching gets harder.' },
+      { myth: 'A timeout means the request failed.', reality: 'It means you do not know. The server may have finished the work; only an idempotent design makes a retry safe.' },
+    ],
+    models: ['boundaries-and-contracts', 'assume-it-happens-twice', 'follow-one-request'],
+  },
   modelNote: 'A conceptual model: payload sizes, latencies and lookup counts are illustrative, round trips are slowed down so you can follow them, and the GraphQL server is drawn inside the same Go API for simplicity.',
 }

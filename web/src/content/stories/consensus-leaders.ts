@@ -55,6 +55,7 @@ export const story: Story = {
     { text: 'When a log entry counts as committed', step: 4 },
     { text: 'How many nodes a cluster needs: 2f + 1', step: 6 },
     { text: 'Fencing tokens stop a paused leader from doing damage', step: 8 },
+    { text: 'What consensus costs, and how to run a cluster in production', step: 9 },
   ],
   steps: [
     {
@@ -211,6 +212,10 @@ func commitIndex(match []int) int {
       short: 'Heal',
       chapter: 'case',
       title: 'The old leader steps down',
+      predict: {
+        question: 'Node 1 comes back holding an entry 5′ that only it ever stored. Is that entry kept or thrown away?',
+        hint: 'Did 5′ ever reach a majority? Was anyone told it was saved?',
+      },
       body: [
         'The switch is fixed. Node 1 receives a message stamped **term 2**, sees it is behind and immediately becomes a follower. Terms work as a logical clock: nobody compares wall-clock times, only term numbers.',
         'Node 1 had an entry the west clients wrote during the split. It never reached a majority, so it was never committed, and the new leader overwrites it. Those clients were never told "saved", so nothing promised was lost; they retry.',
@@ -237,6 +242,10 @@ func commitIndex(match []int) int {
       short: 'How many',
       chapter: 'tradeoff',
       title: 'How many nodes?',
+      predict: {
+        question: 'A three-node cluster survives one failure. How many failures does a four-node cluster survive?',
+        hint: 'Work out the majority of four first.',
+      },
       body: [
         'To survive **f** failed nodes you need **2f + 1**: three nodes survive one failure, five survive two. Four nodes still survive only one (a majority of four is three), so odd sizes are the norm.',
         'Spread the nodes across three zones so losing a whole zone still leaves a majority. But every write waits for more acknowledgements as the cluster grows: bigger clusters are more fault tolerant, not faster.',
@@ -264,6 +273,10 @@ func commitIndex(match []int) int {
       short: 'Paused leader',
       chapter: 'case',
       title: 'Case: the leader that froze',
+      predict: {
+        question: 'The leader\'s VM freezes for 20 s, longer than the election timeout. What does it do in the first millisecond after it wakes?',
+        hint: 'From inside the process, how much time has passed?',
+      },
       body: [
         'Back to three nodes. Node 2 leads term 2 and starts tonight\'s payout run. Then its virtual machine is frozen for 20 s by a live migration. No heartbeats go out, Node 1 wins an election for **term 3** and, correctly, starts the payout run itself.',
         'Node 2 wakes up mid-function. From inside, no time has passed: it still believes it leads and writes its half-finished payout batch to the ledger. Two runs, two payouts.',
@@ -334,12 +347,37 @@ func (l *Ledger) Write(token uint64, apply func() error) error {
       },
     },
     {
+      short: 'Costs',
+      chapter: 'tradeoff',
+      title: 'What consensus costs',
+      body: [
+        'Correctness is paid for in three currencies. **Latency**: every write waits for a majority round trip plus a disk flush. In one data center that is a millisecond or two; spread the three nodes over three regions and it becomes tens of milliseconds on *every* write. **Throughput**: all writes funnel through one leader, so one machine caps the cluster. **Availability**: with no majority there are no writes at all, by design, and each election pauses writes for roughly an election timeout plus a round trip.',
+        'Running one is its own job. Give nodes fast, dedicated disks, because a slow `fsync` on the leader looks like a dead leader and triggers needless elections. Change membership one node at a time, take regular snapshots so the log does not grow for ever, back up the snapshots, and alert on **leader changes per hour**, **fsync latency** and **proposals failed**. A healthy cluster changes leader rarely; frequent elections are a symptom, not a feature.',
+      ],
+      callout: { kind: 'warn', text: 'Tune the election timeout well above the worst network round trip plus disk flush. Too short and a slow disk causes leader flapping; too long and real failures take longer to heal.' },
+      changes: ['~ What-if: one node per region', '~ Write latency 9 → 80 ms', '+ Alerts: leader changes, fsync p99', '+ Snapshots and backups'],
+      metrics: { leaders: '1', term: 3, writesOk: 100, writeMs: 80 },
+      scene: {
+        entities: {
+          n1: node('n1', 'leader', 3, 'us-east · fsync 2 ms'),
+          n2: node('n2', 'follower', 3, 'eu-west', { state: 'slow' }, [{ text: '~70 ms away', tone: 'amber', icon: 'clock' }]),
+          n3: node('n3', 'follower', 3, 'ap-south', { state: 'slow' }, [{ text: '~90 ms away', tone: 'amber', icon: 'clock' }]),
+          mon: { kind: 'monitor', x: 0, y: -8, label: 'Cluster metrics', sub: 'leader changes · fsync', tags: [{ text: '0 elections today', tone: 'green', icon: 'activity' }] },
+        },
+        links: { ...mesh({ c12: { label: '70 ms' }, c13: { label: '90 ms' } }), m1: { from: 'n1', to: 'mon', style: 'dashed' } },
+        flows: [
+          { route: [['c12', 'c13']], pick: 'rr', kind: 'write', rate: 0.8, back: true, speed: 0.5 },
+          { route: ['m1'], kind: 'ping', rate: 0.4 },
+        ],
+      },
+    },
+    {
       short: 'In practice',
       chapter: 'insight',
       title: 'Use it, do not write it',
       body: [
         'Consensus is easy to get subtly wrong, so you almost always *use* it: **etcd** (Raft; it stores all Kubernetes state), **ZooKeeper** (its own protocol, ZAB) and **Consul** (Raft). Your Go services ask them for leases, locks and config.',
-        'It is not free. Every committed write costs at least one round trip to a majority plus a disk flush, and all writes go through one leader. Spend consensus on small, critical decisions: who leads, who holds a lock, the current config. Not on every page view.',
+        'Much else leans on it: Kafka elects its controllers with a Raft quorum, and databases such as CockroachDB run Raft inside every range of data. Given the costs of the last step, spend consensus on small, critical decisions: who leads, who holds a lock, the current config. Not on every page view.',
       ],
       callout: { kind: 'tip', text: 'Kubernetes controllers elect a leader with a Lease object: whoever holds it renews it, and the others wait for it to expire.' },
       changes: ['+ Payout workers use the store for a lease', '~ The cluster stores small, critical data'],
@@ -367,7 +405,7 @@ func (l *Ledger) Write(token uint64, apply func() error) error {
       title: 'Recap',
       body: [
         'Timeouts cannot tell dead from slow, so failover by timeout alone creates two leaders. Requiring a majority fixes it because majorities overlap. Raft adds terms, random election timers, one vote per term and a log that commits on a majority. Odd cluster sizes across zones survive failures, and fencing tokens stop a leader that froze.',
-        'Consensus keeps *one* system agreeing. Changing several rows correctly inside one database is the next story: **Transactions & Isolation**.',
+        'It costs a majority round trip per write and stops writes without a majority, so you use etcd or ZooKeeper for the small, critical facts and fence everything else. Consensus keeps *one* system agreeing. Changing several rows correctly inside one database is the next story: **Transactions & Isolation**.',
       ],
       metrics: { leaders: '1', term: 3, writesOk: 100, writeMs: 9 },
       scene: {
@@ -384,5 +422,34 @@ func (l *Ledger) Write(token uint64, apply func() error) error {
   lessons: ['b4-dist-consensus-election', 'b4-consensus-raft-log', 'b4-consensus-coordination', 'b4-coord-distributed-locks', 'b4-dist-replication-quorums'],
   goTakeaway:
     'Go is the language of much consensus infrastructure (etcd, Consul and the raft libraries behind them), and the patterns show up in its idioms: a follower is a `select` over a heartbeat channel and a randomised `time.After`, replication is a goroutine per peer feeding acknowledgements back on a channel, and commit is a little arithmetic over match indexes. In application code you rarely build any of this: you take a lease or run an election through a client library, keep the term or lease number as a fencing token, and pass it on every write so the resource can refuse a stale leader.',
+  thinking: {
+    model: 'Silence is ambiguous, so never act on a guess alone: let a **majority** decide, give every decision a number that only goes up, and make the thing being protected check that number.',
+    questions: [
+      'What must never happen twice or diverge here: two leaders, two lock holders, two payout runs?',
+      'Who decides that a node is dead, and what happens if they are wrong?',
+      'How many failures must the cluster survive, and in how many zones?',
+      'When a write returns OK, how many nodes have it on disk?',
+      'Can a paused or partitioned old leader still touch a shared resource, and what stops it?',
+    ],
+    approach: [
+      'Name the invariant (one leader per term, one payout run per night).',
+      'Assume every timeout can be wrong: the node may be slow, paused or cut off, not dead.',
+      'Require a majority for leading and committing, and size the cluster as 2f + 1 across zones.',
+      'Follow an old leader through a pause or partition and check every write it can still make.',
+      'Fence each protected resource with the term or lease number, and make client retries idempotent.',
+      'Budget the latency and alert on elections and fsync latency before you go live.',
+    ],
+    rulesOfThumb: [
+      'Use etcd, ZooKeeper or Consul; do not implement consensus yourself unless that is your product.',
+      'Three voting nodes for most systems, five when you must survive two failures or a zone plus maintenance.',
+      'Keep only small, critical data in the consensus store: leaders, locks, config, membership.',
+      'A lock or lease without a fencing token is a hint, not a guarantee.',
+    ],
+    misconceptions: [
+      { myth: 'If the leader stops sending heartbeats, it is dead.', reality: 'It may be paused, slow or partitioned and still believe it leads; only a majority decision plus fencing makes failover safe.' },
+      { myth: 'More nodes make a consensus cluster faster.', reality: 'More nodes add fault tolerance but every write waits for a bigger majority, so writes get slower, not faster.' },
+    ],
+    models: ['what-if-it-fails', 'clocks-lie', 'coordination-is-expensive'],
+  },
   modelNote: 'A conceptual model: timings, latencies and log sizes are illustrative, elections and pauses are slowed down so they can be followed, and Raft details such as log matching and snapshots are simplified.',
 }

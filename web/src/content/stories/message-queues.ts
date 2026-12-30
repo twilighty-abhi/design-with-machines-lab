@@ -72,6 +72,7 @@ export const story: Story = {
     { kind: 'heavy', label: 'resize in request' },
     'retry',
     { kind: 'poison', label: 'poison message' },
+    { kind: 'ping', label: 'metrics scrape' },
     'fail',
   ],
   goals: [
@@ -81,6 +82,7 @@ export const story: Story = {
     { text: 'Retries, poison messages and the dead-letter queue', step: 6 },
     { text: 'Ordering per key with partitions', step: 7 },
     { text: 'Why a queue buys time, not capacity', step: 8 },
+    { text: 'Running a queue: oldest-message age, autoscaling and clean shutdowns', step: 9 },
   ],
   steps: [
     {
@@ -127,6 +129,10 @@ export const story: Story = {
       short: 'Spike',
       chapter: 'case',
       title: 'Sunday evening: a spike becomes a backlog',
+      predict: {
+        question: 'Uploads jump to ten times normal, and there is still one worker. What happens to the upload response time, and what grows instead?',
+        hint: 'The API only enqueues; it no longer does the resizing.',
+      },
       body: [
         'Sunday evening everyone lists the things they cleared out at the weekend. Uploads jump to ten times normal. Before, that would have melted the API. Now the API still answers in 60 ms; the extra work simply waits in the queue.',
         'The single worker keeps going at its own steady pace. Thumbnails appear minutes later instead of seconds, but nothing fails and nobody is turned away.',
@@ -197,6 +203,9 @@ for range 3 {
       short: 'Ack',
       chapter: 'technique',
       title: 'Acknowledge only when the work is done',
+      predict: {
+        question: 'With acks, a worker stores all six sizes and then crashes before it sends the ack. What happens to that message?',
+      },
       body: [
         'Instead, the queue hides a delivered message but keeps it. The worker sends an **ack** after the resized images are stored, and only then is the message deleted. If no ack arrives in time, the message becomes visible again and another worker picks it up. SQS calls that window the *visibility timeout*; RabbitMQ redelivers unacked messages when the consumer\'s connection drops.',
         'The price: a worker that finished but crashed before acking means the job runs twice. This is **at-least-once delivery**, the normal guarantee for queues. So consumers must be **idempotent**: doing photo 981 twice must leave the same result as doing it once.',
@@ -309,6 +318,10 @@ func consume(ctx context.Context, in <-chan Delivery) {
       short: 'No drain',
       chapter: 'problem',
       title: 'When the backlog never drains',
+      predict: {
+        question: 'Jobs arrive at 120 per second and workers finish 100 per second. How many jobs are waiting after one hour?',
+        hint: 'The gap times the seconds in an hour.',
+      },
       body: [
         'A big retailer starts bulk-uploading. Now 120 jobs arrive per second and the workers finish 100. The queue grows by 20 every second, all day. Delays go from minutes to hours, and eventually the queue hits its limits.',
         'A queue smooths bursts; it cannot fix a permanent gap. Either throughput rises to match arrivals (more workers, faster resizing) or the front door pushes back: when the queue is full, reply `503` with `Retry-After` so clients slow down instead of piling on. That is **backpressure**.',
@@ -354,11 +367,45 @@ func consume(ctx context.Context, in <-chan Delivery) {
       },
     },
     {
+      short: 'Operate it',
+      chapter: 'technique',
+      title: 'Run it: watch the oldest message, drain on deploy',
+      predict: {
+        question: 'Which number tells you sellers are hurting: how many messages are waiting, or how old the oldest one is?',
+      },
+      body: [
+        'Depth alone misleads: 5,000 waiting jobs is fine if workers clear them in a minute and terrible if they take an hour. The number users feel is the **age of the oldest message**. We promise thumbnails within 2 minutes, so we alert when the oldest job passes 90 seconds, autoscale workers on age (with a maximum, so a bug cannot buy a thousand machines), and also watch DLQ size, redelivery rate and job time p99.',
+        'Deploys are the most common way a worker dies mid-job, so make them boring. On `SIGTERM` a worker stops taking new messages, finishes or nacks what it holds within the grace period, then exits. And set the visibility timeout well above the slowest job (or extend it while working): if a job outlives its timeout, a second worker gets it while the first is still busy.',
+      ],
+      callout: { kind: 'tip', text: 'A queue hides problems by design: the API stays green while work silently piles up. Put the oldest-message age on the same dashboard as API latency.' },
+      changes: ['+ Alert: oldest message > 90 s', '+ Autoscale workers on age, max 20', '+ Graceful shutdown on SIGTERM', '~ Visibility timeout 30 s → 5 min'],
+      metrics: { resp: 60, depth: 60, workers: 3, dlq: 0 },
+      scene: {
+        entities: {
+          ...three(3).entities,
+          q: queue(3, { tags: [{ text: 'oldest 12 s', tone: 'green', icon: 'clock' }] }),
+          w1: worker(-5, 'worker 2', { tags: [{ text: 'SIGTERM · draining', tone: 'amber', icon: 'undo' }], load: 0.3 }),
+          mon: { kind: 'monitor', x: -5, y: 6, label: 'metrics + alerts', sub: 'age, depth, DLQ', state: 'new' },
+        },
+        links: {
+          ...front(),
+          ...workerLinks(['w1', 'w2', 'w3']),
+          qm: { from: 'q', to: 'mon', style: 'dashed' },
+        },
+        flows: [
+          ...accept(2),
+          ...drain(['w2', 'w3'], 2),
+          { route: ['w1s'], rate: 0.4, kind: 'write' },
+          { route: ['qm'], rate: 0.5, kind: 'ping', bounce: true },
+        ],
+      },
+    },
+    {
       short: 'Recap',
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'A queue lets the API answer in milliseconds and leaves slow work to workers. Spikes become backlog, and workers scale on their own. Acks and visibility timeouts give at-least-once delivery, so consumers must be idempotent. Retries handle blips, a dead-letter queue parks poison messages, partition keys keep order per key, and backpressure protects the system when arrivals outrun processing.',
+        'A queue lets the API answer in milliseconds and leaves slow work to workers. Spikes become backlog, and workers scale on their own. Acks and visibility timeouts give at-least-once delivery, so consumers must be idempotent. Retries handle blips, a dead-letter queue parks poison messages, partition keys keep order per key, backpressure protects the system when arrivals outrun processing, and the age of the oldest message tells you how users are doing.',
         'A queue says "someone do this job". When one thing happening should trigger many reactions, see the next story: **Pub/Sub & Events**.',
       ],
       metrics: { resp: 60, depth: 40, workers: 3, dlq: 0 },
@@ -368,5 +415,33 @@ func consume(ctx context.Context, in <-chan Delivery) {
   lessons: ['l5-message-queues', 'l5-background-jobs', 'b5-scale-queues-backpressure', 'b4-msg-delivery-semantics', 'l4-worker-pool', 'b4-msg-inbox-dedup'],
   goTakeaway:
     'In Go a queue consumer is a loop in a goroutine: receive a message, do the work with a `context.Context` that has a deadline, then ack, or nack so it is retried. Run several such goroutines (or `errgroup` with a limit) for concurrency, stop them cleanly on SIGTERM so in-flight messages are acked or released, and make the work idempotent with deterministic output keys or a processed-message table. Inside a single process a buffered channel plus a worker pool is the same pattern without durability; `select` with `default` gives you backpressure for free.',
+  thinking: {
+    model: 'A queue is a buffer between two rates: how fast work arrives and how fast it is done. It moves the waiting from the user to the backlog, and it turns "did the job happen?" into a question you must answer with acks, retries and idempotency.',
+    questions: [
+      'Does the caller need the result now, or only to know the work will happen?',
+      'What is the arrival rate at peak, and what is the processing rate per worker?',
+      'What happens if a message is delivered twice, or never acked?',
+      'Does order matter, and if so, per what key?',
+      'How old can a job get before users notice, and who gets paged then?',
+    ],
+    approach: [
+      'Split the request: what must happen before replying, and what can happen later.',
+      'Estimate peak arrivals against per-worker throughput to size workers and see whether bursts or a steady gap is the risk.',
+      'Make every consumer idempotent, ack only after the work is stored, and cap retries into a dead-letter queue.',
+      'Pick a partition key only if order matters, and keep order per key, not global.',
+      'Decide the freshness promise and alert and autoscale on the oldest message age against it.',
+    ],
+    rulesOfThumb: [
+      'Assume at-least-once delivery; design for duplicates rather than hoping for exactly-once.',
+      'Visibility timeout comfortably above the slowest job, or extend it while working.',
+      'Bound every queue and push back with 503 and Retry-After when it is full.',
+      'A dead-letter queue nobody alerts on is a place where data goes to die.',
+    ],
+    misconceptions: [
+      { myth: 'Adding a queue adds capacity.', reality: 'It only absorbs bursts. If arrivals exceed processing for long, the backlog grows without end.' },
+      { myth: 'An empty error log means the queue is healthy.', reality: 'The API stays fast while work piles up behind it. Watch oldest-message age and DLQ size.' },
+    ],
+    models: ['everything-is-a-queue', 'assume-it-happens-twice', 'estimate-first'],
+  },
   modelNote: 'A conceptual model: rates, depths and timings are illustrative, packets are slowed down so you can follow them, and broker details (visibility timeouts, redrive policies, partitions) vary by product.',
 }

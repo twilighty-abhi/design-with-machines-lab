@@ -74,6 +74,7 @@ export const story: Story = {
     { text: 'What CAP really says, and the everyday half: PACELC', step: 5 },
     { text: 'Quorums: W + R > N', step: 6 },
     { text: 'Picking consistency per operation, and the models in between', step: 7 },
+    { text: 'Measuring lag and conflicts, and rehearsing a partition', step: 9 },
   ],
   steps: [
     {
@@ -112,6 +113,7 @@ export const story: Story = {
     {
       short: 'Stay right',
       chapter: 'solution',
+      predict: { question: 'Frankfurt cannot reach the primary in Mumbai. If it must never show a wrong balance or allow a double spend, what must it do with the next balance request?' },
       title: 'Choice 1: refuse rather than be wrong',
       body: [
         'Mumbai has the primary copy, so it keeps taking writes. Frankfurt knows its copy may now be out of date, so it **refuses** balance reads and writes and tells players to try again shortly.',
@@ -178,6 +180,7 @@ export const story: Story = {
     {
       short: 'Heal',
       chapter: 'case',
+      predict: { question: 'Ravi spent 50 gems in Mumbai at 12:00:04 and got 30 in Frankfurt at 12:00:03, but Frankfurt\'s clock runs 3 s fast. Under last write wins, which change survives?', hint: 'Compare the timestamps each copy actually recorded, not the true times.' },
       title: 'Case: the link returns, so do the conflicts',
       body: [
         'The link heals and the regions swap what they missed. Most changes merge cleanly. But player *Ravi* bought a sword for 50 gems in Mumbai at 12:00:04 while a 30-gem gift landed in Frankfurt at 12:00:03. Both copies changed his balance.',
@@ -220,10 +223,12 @@ export const story: Story = {
     {
       short: 'Quorums',
       chapter: 'technique',
+      predict: { question: 'Three copies; a write waits for 2 to confirm and a read asks 2. Can a read miss the latest confirmed write?', hint: 'Can two groups of 2 out of 3 avoid sharing a member?' },
       title: 'Quorums: W + R > N',
       body: [
         'Add a third copy in Singapore. With **N = 3** copies, a write waits for **W** of them to confirm and a read asks **R** of them, keeping the newest version it sees.',
         'If **W + R > N**, every read set overlaps every write set in at least one copy, so a read always meets the latest confirmed write. W = 2, R = 2 survives one lost copy for both. W = 1, R = 1 is fast but may read stale data.',
+        'Latency is set by the W-th or R-th fastest reply, not the slowest, so one far or sick copy does not slow every request. Some stores add a *sloppy quorum*: when home copies are unreachable they accept the write on a stand-in node and hand it back later (hinted handoff). That keeps writes available but quietly breaks the overlap guarantee until the hand-back finishes.',
       ],
       callout: { kind: 'tip', text: 'Leaderless stores in the Dynamo style let you tune W and R, sometimes per request. Overlap alone is not full linearizability; edge cases remain around failures and concurrent writes.' },
       changes: ['+ Third copy (Singapore)', '~ Writes wait for 2 of 3', '~ Reads ask 2 of 3'],
@@ -320,12 +325,43 @@ export const story: Story = {
       },
     },
     {
+      short: 'Operate it',
+      chapter: 'technique',
+      title: 'Decide before the split, then rehearse it',
+      body: [
+        'A partition is the wrong time to choose. Write the choice down per operation (balances refuse, presence answers, chat queues locally) and make it the code path, not an on-call judgement at 3 a.m. Then measure the things that tell you it is happening: **replication lag** per copy, **cross-region error and timeout rates**, **conflicts merged** per minute, and the share of requests refused.',
+        'Then rehearse. In staging, and later in a careful production drill, block traffic between regions and watch: does Frankfurt really refuse spends, does it recover on its own when the link returns, do the dashboards show it? Also read your database\'s documentation for what its defaults promise; "consistent" in one product\'s docs is not the same word in another, and independent partition tests have often found the defaults weaker than people assumed.',
+      ],
+      callout: { kind: 'warn', text: 'A failure detector is a timeout. Too short and a slow link looks like a partition, flipping the system into refusing requests; too long and you serve stale data for longer. Tune it from measured latency, not a guess.' },
+      changes: ['+ Monitoring: lag, conflicts, refusals', '+ Partition drill in staging', '~ Choice per operation in code'],
+      metrics: { answered: 55, stale: 0, writeMs: 12, conflicts: 0 },
+      scene: {
+        entities: {
+          ...base(
+            { db: [{ text: 'lag 0 s', tone: 'green', icon: 'activity' }] },
+            { api: { tags: [{ text: 'spends refused', tone: 'amber', icon: 'ban' }] }, db: [{ text: 'lag 41 s', tone: 'red', icon: 'clock' }] },
+          ),
+          mon: { kind: 'monitor', x: 0, y: -13, label: 'Dashboards', sub: 'lag · conflicts · 503s', state: 'new', tags: [{ text: 'drill running', tone: 'violet', icon: 'flag' }] },
+        },
+        links: {
+          ...links({ style: 'cut', label: 'drill: blocked' }),
+          mM: { from: 'mon', to: 'apiM', via: [[-3, -13], [-3, -1]] },
+          mF: { from: 'mon', to: 'apiF', via: [[3, -13], [3, -1]] },
+        },
+        flows: [
+          { route: ['uMa', 'aM'], kind: 'write', rate: 0.8, back: true },
+          { route: ['uFa', 'aF'], rate: 1.2, back: true },
+          { route: [['mM', 'mF']], pick: 'rr', kind: 'req', rate: 0.8, bounce: true },
+        ],
+      },
+    },
+    {
       short: 'Recap',
       chapter: 'recap',
       title: 'Recap',
       body: [
         'Copies of data in different places must agree, and networks split. During a partition you choose: refuse some requests and stay correct (CP) or answer everything and reconcile later (AP). The rest of the time, PACELC reminds you that consistency costs latency.',
-        'Healing needs a merge rule better than trusting clocks; quorums with W + R > N tune the trade-off; and the right answer differs per operation. How do a group of machines agree on who the primary is in the first place? That is the next story: **Consensus & Leaders**.',
+        'Healing needs a merge rule better than trusting clocks; quorums with W + R > N tune the trade-off; and the right answer differs per operation, decided in advance and rehearsed. How do a group of machines agree on who the primary is in the first place? That is the next story: **Consensus & Leaders**.',
       ],
       metrics: { answered: 100, stale: 0, writeMs: 140, conflicts: 0 },
       scene: normal([{ text: 'CP for balances', tone: 'violet', icon: 'lock' }], [{ text: 'AP for presence', tone: 'green', icon: 'zap' }]),
@@ -334,5 +370,34 @@ export const story: Story = {
   lessons: ['b4-dist-cap-consistency', 'b4-dist-replication-quorums', 'b4-cons-eventual-crdts', 'b4-fund-time-clocks', 'b4-repl-multi-leader-leaderless', 'l7-distributed-consistency'],
   goTakeaway:
     'In Go the CAP choice shows up as a deadline and an error path. Every call to another copy takes a `context.Context` with a timeout, and you decide what a timeout means: a CP handler returns 503 and changes nothing, an AP handler writes locally and records the change for later merging. Quorum reads and writes are a fan-out of goroutines into a buffered channel that returns after W or R replies. And because `time.Now()` on two machines never agrees exactly, conflict resolution should compare version numbers or merge operations, not timestamps.',
+  thinking: {
+    model: 'Two copies can only agree by talking, and talking can fail. So for every operation, decide in advance what a copy does when it cannot reach the others: wait or refuse (stay right), or answer alone and reconcile later (stay up). The cost of a wrong answer decides which.',
+    questions: [
+      'Where do the copies live, and how long does it take them to talk on a normal day?',
+      'For this operation, what does a stale or conflicting answer cost: money, trust, or nothing?',
+      'If a copy cannot reach the others, should it refuse, or answer and merge later?',
+      'If writes can conflict, what is the merge rule, and does it depend on clocks?',
+      'How will we know a partition or heavy lag is happening right now?',
+    ],
+    approach: [
+      'List the operations and rate each by the cost of a wrong answer.',
+      'For high-cost operations require a single leader or a quorum, and accept refusals during a split.',
+      'For low-cost ones read locally and replicate in the background.',
+      'Pick a merge rule that does not trust wall clocks (operations, CRDTs, version vectors, or app logic).',
+      'Add lag, conflict and refusal metrics, then rehearse a partition before production does it for you.',
+    ],
+    rulesOfThumb: [
+      'Partitions are not optional; the real choice is what to do during one.',
+      'Even with no partition, stronger consistency costs latency (PACELC).',
+      'W + R > N gives overlap; W = R = majority is the common safe default.',
+      'Last write wins by timestamp silently loses data unless losing it is truly acceptable.',
+      'Read-your-writes removes most user-visible confusion for little cost.',
+    ],
+    misconceptions: [
+      { myth: 'CAP means pick any two of consistency, availability and partition tolerance.', reality: 'You cannot opt out of partitions. CAP only says that during one you give up consistency or availability.' },
+      { myth: 'A database is either CP or AP.', reality: 'Many let you choose per request or per table, and their behaviour depends on configuration. Choose per operation.' },
+    ],
+    models: ['name-the-tradeoff', 'what-if-it-fails', 'clocks-lie'],
+  },
   modelNote: 'A conceptual model: latencies, percentages and conflict counts are illustrative, replication is shown slowed down, and real databases differ in exactly how they behave during a partition.',
 }

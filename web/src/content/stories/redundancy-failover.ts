@@ -70,6 +70,7 @@ export const story: Story = {
     { text: 'Why copies must fail independently: zones and regions', step: 6 },
     { text: 'RTO and RPO: how fast you recover and how much you lose', step: 7 },
     { text: 'Why bad changes are the most common correlated failure', step: 8 },
+    { text: 'Rehearsing failover and measuring the real RTO', step: 10 },
   ],
   steps: [
     {
@@ -104,6 +105,7 @@ export const story: Story = {
       short: 'Count nines',
       chapter: 'technique',
       title: 'Availability multiplies along a chain',
+      predict: { question: 'The balancer is up 99.95% of the time, the server and the database 99.9% each. Is the whole system more or less available than its weakest part?', hint: 'A request needs all three at once.' },
       body: [
         'Say the balancer is up 99.95% of the time and the server and database 99.9% each. A request needs **all three**, so multiply: 0.9995 × 0.999 × 0.999 ≈ 0.9975, or **99.75%**. That is about 22 hours of downtime a year, worse than any single part.',
         '| Availability | Downtime per year |\n|---|---|\n| 99% | about 3.7 days |\n| 99.9% | about 8.8 hours |\n| 99.95% | about 4.4 hours |\n| 99.99% | about 53 minutes |\n| 99.999% | about 5 minutes |',
@@ -135,6 +137,7 @@ export const story: Story = {
       body: [
         'Start a second copy of the Go API and let the balancer send traffic to both. This is **active-active**: every copy serves real requests all the time, so a spare is always warm and always tested.',
         'In parallel the maths flips. The tier fails only if *both* copies are down at once: 1 − (0.001 × 0.001) = **99.9999%**. The whole chain rises to about 99.85%, now limited by the parts that still have no spare.',
+        'The balancer only routes around a dead copy if its **health check** notices. Make the check mean "can I serve a request?" (readiness), not just "is the process alive?". But do not fail it on every dependency hiccup: if all copies fail their check together when the database blips, the balancer removes all of them and turns a slowdown into an outage.',
       ],
       callout: { kind: 'tip', text: 'Active-active only works for stateless servers. If a session lives in one server\'s memory, losing that server still loses users\' work.' },
       changes: ['+ API B', '~ Traffic split across A and B', '~ API tier 99.9% → 99.9999% on paper'],
@@ -231,6 +234,7 @@ export const story: Story = {
       short: 'One building',
       chapter: 'problem',
       title: 'Spares that share a fate',
+      predict: { question: 'Two API servers, a primary and a standby, all in one data center. Which single event takes every copy down at once?' },
       body: [
         'Everything sits in one data center. A cooling failure forces the operator to cut power to the hall, and both API servers, the primary and the standby go dark together.',
         'This is a **correlated failure**: one cause, many copies down. Redundancy only helps when copies fail *independently*. Shared power, network, rack, hypervisor, software version or config can all tie them together.',
@@ -310,6 +314,7 @@ export const story: Story = {
       short: 'Bad release',
       chapter: 'case',
       title: 'Case: the bug in every copy',
+      predict: { question: 'A release that crashes on one kind of parcel goes to every server in both zones at once. How much does all this redundancy help?', hint: 'The copies are identical.' },
       body: [
         'Release 3.2 has a bug that crashes on parcels with no postcode. It went to every server in both zones at once, so every copy crashes on the same request. Redundancy cannot help: identical copies fail identically.',
         'Changes to code, config and infrastructure cause a large share of real outages. So roll out as if you expect to be wrong: a **canary** first (one server, a few percent of traffic), compare its errors and latency with the rest, then one zone at a time. Roll back automatically when the canary looks worse.',
@@ -343,10 +348,10 @@ export const story: Story = {
       title: 'Beyond zones, and testing it all',
       body: [
         'Zones protect against a building. A whole region can still fail, and it is far from users on other continents. Running in two regions behind a global DNS or anycast front door sends users to the nearest healthy one. The hard part is data: copies across an ocean lag by tens to hundreds of milliseconds, so you choose between async replication (possible loss) and slow global writes.',
-        'For many systems, several zones in one region plus tested backups is enough. Whatever you build, **test the failover**: a path that never runs quietly rots. Kill a server on purpose during a planned game day and watch what happens.',
+        'Each step up costs real money and complexity: a second region roughly doubles the infrastructure bill and adds cross-region data transfer. For many systems, several zones in one region plus tested, restorable backups is the right answer. Let the RTO and RPO the business needs decide, not the wish for more nines.',
       ],
-      callout: { kind: 'insight', text: 'Untested failover is a hope, not a plan. Chaos engineering means breaking things on purpose, in small steps, while everyone is watching.' },
-      changes: ['+ Second region behind global DNS', '~ Cross-region replication is async', '+ Quarterly failover game day'],
+      callout: { kind: 'tip', text: 'DNS failover is only as fast as the record\'s TTL and the resolvers that honour it. Keep TTLs short (tens of seconds) on records you plan to fail over, and expect some clients to cache longer anyway.' },
+      changes: ['+ Second region behind global DNS', '~ Cross-region replication is async', '~ Infrastructure cost roughly doubles'],
       metrics: { avail: '≈ 99.99%', down: '≈ 53 min / year', spof: 0, errors: 0 },
       scene: {
         entities: {
@@ -402,12 +407,45 @@ export const story: Story = {
       },
     },
     {
+      short: 'Game day',
+      chapter: 'insight',
+      title: 'Failover you have never run does not work',
+      body: [
+        'A standby path that never carries traffic rots quietly. Its credentials expire, its disk fills, a config change skipped it, the runbook names a server that was retired, connection pools stay pinned to the old primary\'s address, or the surviving zone was never given room for all the traffic. You find out during the outage, which is the worst time.',
+        'So break it on purpose, in a planned **game day**. Agree the goal and the abort rule first ("stop if errors pass 2%"), start in staging, then do it in production at a quiet hour with everyone watching. Stop API A, fail over the database, and time each part. The RTO you **measure** is the real one; the one in the design document is a guess.',
+        'Afterwards, fix what surprised you, update the runbook, and automate the steps people fumbled. Do the same for backups: a backup you have not restored is not a backup.',
+      ],
+      callout: { kind: 'insight', text: 'Active-active parts test themselves every minute because they always carry traffic. Passive parts need you to test them, which is one more reason to prefer active-active where state allows.' },
+      changes: ['− API A stopped on purpose', '~ Database failed over in a drill', '+ Measured RTO 48 s vs 30 s planned', '+ Runbook fixed after the drill'],
+      metrics: { avail: '≈ 99.99%', down: '≈ 53 min / year', spof: 0, errors: 1 },
+      scene: {
+        entities: {
+          users: users(),
+          lb: lb({ sub: 'managed, multi-zone', tags: [{ text: 'game day', icon: 'flag' }] }),
+          za: zone(-6, 'zone A'),
+          zb: zone(6, 'zone B'),
+          ...pair({
+            a: { state: 'down', load: 0, tags: [{ text: 'stopped on purpose', tone: 'gray', icon: 'flag' }] },
+            b: { load: 0.7, tags: [{ text: 'all traffic', tone: 'amber' }] },
+          }),
+          mon: { kind: 'monitor', x: -13, y: -8, label: 'drill dashboard', sub: 'errors, latency, RTO', state: 'new', tags: [{ text: 'RTO 48 s measured', tone: 'amber', icon: 'timer' }, { text: 'abort at 2% errors', icon: 'alert' }] },
+        },
+        links: { ...pairLinks({ la: { style: 'off' } }), lm: { from: 'lb', to: 'mon', style: 'dashed' } },
+        flows: [
+          { route: ['ul', 'lb2'], rate: 3.5, back: true },
+          { route: ['bdb'], rate: 1.2, back: true },
+          { route: ['rep'], kind: 'write', rate: 0.8 },
+          { route: ['lm'], kind: 'ping', rate: 0.5 },
+        ],
+      },
+    },
+    {
       short: 'Recap',
       chapter: 'recap',
       title: 'Recap',
       body: [
         'Parts in a chain multiply their availability, so every single point of failure drags the whole system down. Stateless servers go active-active; databases usually go active-passive with heartbeats, fencing and a promoted standby. Spread copies across zones so they fail independently, size each zone to carry everything, and know your RTO and RPO.',
-        'The most common correlated failure is your own change, so ship it to a canary first, and rehearse failover before you need it. Spares protect you from broken parts; the next story, **Rate Limiting**, protects you from too much traffic.',
+        'The most common correlated failure is your own change, so ship it to a canary first. Rehearse failover in game days and trust only the RTO you measured. Spares protect you from broken parts; the next story, **Rate Limiting**, protects you from too much traffic.',
       ],
       metrics: { avail: '≈ 99.99%', down: '≈ 53 min / year', spof: 0, errors: 0 },
       scene: {
@@ -425,5 +463,33 @@ export const story: Story = {
   lessons: ['b7-res-redundancy-failover', 'b4-coord-failure-detection', 'b7-ops-disaster-recovery', 'b6-delivery-strategies', 'b7-chaos-game-days', 'b3-scale-read-replicas'],
   goTakeaway:
     'Redundancy in Go is mostly about making copies interchangeable: keep handlers stateless, expose a `/healthz` that checks real dependencies, and drain with `http.Server.Shutdown` so a copy can leave the pool cleanly. Failure detection is a goroutine with a `time.Ticker`, a `context.WithTimeout` on every probe and a miss counter. On the client side, `database/sql` pools reconnect after a failover, but only if connection lifetimes (`SetConnMaxLifetime`) and dial timeouts are set so stale connections to the old primary are dropped quickly.',
+  thinking: {
+    model: 'Walk the request path and ask of every box: if this dies now, what do users see? A spare only counts if it fails independently, has room for the load, and has actually been switched to recently.',
+    questions: [
+      'What are the single points of failure on the path of one request?',
+      'What RTO and RPO does the business actually need, and what will it pay for them?',
+      'What could take down every copy at once: power, zone, region, a release, a config push?',
+      'Can each survivor carry all the traffic after a loss?',
+      'When did we last fail over for real, and how long did it take?',
+    ],
+    approach: [
+      'Draw the chain and multiply availabilities to see which part limits you.',
+      'Make stateless tiers active-active behind health-checked balancers.',
+      'Give stateful tiers a replicated standby with failure detection and fencing.',
+      'Spread copies across zones (and regions only if the RTO, RPO or users demand it), with headroom for a lost zone.',
+      'Roll out changes gradually with canaries and automatic rollback, and rehearse failover on a schedule.',
+    ],
+    rulesOfThumb: [
+      'Each extra nine costs far more than the last; ask what downtime really costs before buying one.',
+      'Run copies below about 50% when there are two, so either can carry everything.',
+      'Prefer active-active wherever state allows: it is tested by real traffic every minute.',
+      'Treat your own deploys as the most likely cause of the next outage.',
+    ],
+    misconceptions: [
+      { myth: 'Two copies means twice as reliable, and the formula proves it.', reality: 'The parallel formula assumes independent failures and instant failover. Shared causes and slow detection eat most of the promised nines.' },
+      { myth: 'Having a standby means we can fail over.', reality: 'Only a standby you have recently switched to counts. Untested paths fail in ways nobody expected.' },
+    ],
+    models: ['what-if-it-fails', 'blast-radius', 'estimate-first'],
+  },
   modelNote: 'A conceptual model: availability figures and timings are illustrative, the parallel formula assumes independent failures, failover is drawn instantly, and the region step simplifies global routing and replication.',
 }

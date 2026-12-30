@@ -55,7 +55,7 @@ export const story: Story = {
     { id: 'growth', label: 'DB growth per day', unit: 'bytes', good: 'low' },
     { id: 'api', label: 'API busy', unit: 'pct', good: 'low' },
     { id: 'failed', label: 'Failed uploads', unit: 'pct', good: 'low' },
-    { id: 'bill', label: 'Storage bill / month', unit: 'usd', good: 'low' },
+    { id: 'bill', label: 'Media bill / month', unit: 'usd', good: 'low' },
   ],
   legend: [
     'req',
@@ -71,7 +71,8 @@ export const story: Story = {
     { text: 'Direct uploads with presigned URLs, in parts', step: 3 },
     { text: 'Processing uploads in the background', step: 5 },
     { text: 'Private delivery through a CDN, and adaptive video', step: 6 },
-    { text: 'Keeping rows and files in step, and paying less for old files', step: 8 },
+    { text: 'Egress, CDN cache keys and hit ratio: what media really costs', step: 8 },
+    { text: 'Keeping rows and files in step, and paying less for old files', step: 9 },
   ],
   steps: [
     {
@@ -209,9 +210,12 @@ export const story: Story = {
       short: 'Multipart',
       chapter: 'technique',
       title: 'Big files travel in parts',
+      predict: {
+        question: 'A 1.5 GB upload drops at 95%. How much must be sent again as one request, and how much if it was sent as 16 MB parts?',
+      },
       body: [
         'One 1.5 GB request over flaky Wi-Fi rarely makes it in one go. A **multipart upload** splits the file into parts, say 16 MB each, and sends several at once, each to its own presigned URL.',
-        'A failed part is simply sent again, and a dropped connection resumes from the last part that arrived. A final "complete" call stitches the parts into one object.',
+        'A failed part is simply sent again, and a dropped connection resumes from the last part that arrived. A final "complete" call stitches the parts into one object. Send a checksum with each part so storage rejects a part corrupted on the way, rather than stitching it into a broken video.',
       ],
       callout: { kind: 'warn', text: 'Unfinished multipart uploads keep their parts, and you pay for them. Add a bucket rule that aborts incomplete uploads after a few days.' },
       changes: ['~ 1.5 GB → about 94 parts of 16 MB', '+ 4 parts in flight at once', '+ Failed parts retried alone', '~ Failed uploads 9% → 0.5%'],
@@ -239,6 +243,7 @@ export const story: Story = {
       body: [
         'Nobody streams the raw upload. Each "object created" event goes onto a queue, and a pool of Go workers turns it into what the app needs: a thumbnail, several resolutions of the video, and a cleaned copy with camera and location metadata stripped.',
         'Workers also check the upload is what it claims to be, by looking at the bytes, and run a malware scan. When they finish they write the new files back to the bucket and mark the row `ready`. Until then the course page shows "processing".',
+        'Storage events are delivered **at least once**, so the same upload can arrive twice. Make each job idempotent: derive output keys from the input key, and skip work when the row is already `ready`. Watch the age of the oldest queued job; it is what teachers feel as "still processing".',
       ],
       callout: { kind: 'warn', text: 'Never trust an upload. The file name and the client\'s content type are claims; check the real type, size and contents on the server.' },
       changes: ['+ Upload events → queue → workers', '+ Thumbnails and renditions', '+ Type check, metadata strip, malware scan', '~ Row status: uploaded → ready'],
@@ -285,6 +290,10 @@ export const story: Story = {
       short: 'Private CDN',
       chapter: 'case',
       title: 'Case: the bucket anyone could list',
+      predict: {
+        question: 'Every object has a random 20-character name nobody could guess. Is a public bucket safe then?',
+        hint: 'Can a bucket be listed? Where do URLs get copied to?',
+      },
       body: [
         'To "just get videos playing", someone made the bucket public. Months later a student finds they can **list** it, and download every lecture from every course, paid or not, plus the raw uploads.',
         'The fix: block public access on the bucket. Students watch through a **CDN** whose origin is the bucket, and the API hands enrolled students **signed URLs** that expire in minutes. Give each service credentials for only the paths it needs.',
@@ -355,16 +364,51 @@ export const story: Story = {
       },
     },
     {
+      short: 'Egress',
+      chapter: 'case',
+      title: 'Case: the bill is bytes out, not bytes stored',
+      predict: {
+        question: 'Each student gets a URL with their own signature in the query string. What does that do to the CDN\'s cache hit ratio?',
+        hint: 'A CDN caches by URL unless told otherwise.',
+      },
+      body: [
+        'Exam week. Storage barely grows, yet the bill jumps: 40,000 students each stream hours of video, and every byte that leaves the cloud is charged as **egress**. The CDN shows a hit ratio of 12%. Why so low? Every student\'s signed URL is different, so the CDN treats each one as a new object and fetches it from the bucket again.',
+        'Fix the **cache key**. Let the CDN check the signature (or a signed cookie) at the edge and leave it out of the cache key, so one cached segment serves every enrolled student. Give renditions keys that never change content, such as `lectures/9k2f/720p/seg-0042.ts`, and serve them with `Cache-Control: public, max-age=31536000, immutable`; publish a new key instead of overwriting. The hit ratio climbs past 90% and origin egress falls with it.',
+      ],
+      callout: { kind: 'tip', text: 'For media, put three numbers on a dashboard: CDN hit ratio, origin egress per day and cost per hour watched. They move before the invoice does.' },
+      changes: ['~ Signature checked at the edge, not in the cache key', '+ Immutable keys, one-year cache headers', '~ CDN hit ratio 12% → 93%', '~ Media bill $13k → $9.5k'],
+      metrics: { growth: 5e8, api: 22, failed: 0.5, bill: 9500 },
+      scene: {
+        entities: {
+          teacher: teacher(),
+          students: students({ count: 12, tags: [{ text: 'exam week', tone: 'amber', icon: 'users' }] }),
+          api: api(0.22, { tags: [{ text: 'signs URLs', icon: 'key' }] }),
+          db: db(0.2),
+          obj: obj({ tags: [{ text: 'origin egress ↓', tone: 'green', icon: 'trend' }] }),
+          cdn: cdn({ load: 0.6, tags: [{ text: 'hit ratio 93%', tone: 'green', icon: 'gauge' }] }),
+          queue: queue(2),
+          workers: workers(0.4),
+        },
+        links: deliveryLinks,
+        flows: [
+          { route: ['sa'], rate: 0.5, back: true },
+          { route: ['sc'], rate: 4, kind: 'heavy', back: true },
+          { route: ['co'], rate: 0.3, kind: 'heavy' },
+        ],
+      },
+    },
+    {
       short: 'Orphans',
       chapter: 'case',
       title: 'Case: rows without files, files without rows',
       body: [
         'Two stores can disagree. A teacher gets an upload URL, then closes the laptop: the row says `pending` for ever. A teacher deletes a lecture: the row goes, but the original and its renditions stay, still billed and still reachable by anyone holding an old link.',
         'Treat it like any update across two systems. Give every row a **status** that storage events move forward. On delete, mark or remove the row first, then queue the file deletions. A nightly **sweep** job removes old `pending` rows and objects no row points to.',
+        'Make mistakes undoable: turn on object versioning, or keep deleted files for a short grace period before removing them for good, so a buggy sweep or a wrong click can be reversed. Have the sweep report what it *would* delete for a few nights before you let it delete.',
       ],
       callout: { kind: 'tip', text: 'Deleting a user\'s data often has legal weight. Make sure deletion reaches every copy: renditions, thumbnails, CDN caches and, on their schedule, backups.' },
       changes: ['+ Status: pending → uploaded → ready → deleted', '+ Deletes queue file removal', '+ Nightly sweep of orphans'],
-      metrics: { growth: 5e8, api: 22, failed: 0.5, bill: 12000 },
+      metrics: { growth: 5e8, api: 22, failed: 0.5, bill: 8800 },
       scene: {
         entities: {
           teacher: teacher(),
@@ -397,7 +441,7 @@ export const story: Story = {
         'A **lifecycle rule** moves objects on a schedule: raw uploads go to archive after 30 days, since the renditions are what students watch. The renditions stay in the standard class.',
       ],
       callout: { kind: 'warn', text: 'Cheap storage with expensive or slow reads is a trap for data you still read. Check real access patterns before moving anything.' },
-      changes: ['+ Lifecycle: raw uploads → archive after 30 days', '+ Abort incomplete uploads after 7 days', '~ Storage bill down about 60%'],
+      changes: ['+ Lifecycle: raw uploads → archive after 30 days', '+ Abort incomplete uploads after 7 days', '~ Media bill down about 45%'],
       metrics: { growth: 5e8, api: 22, failed: 0.5, bill: 4800 },
       scene: {
         entities: {
@@ -428,7 +472,7 @@ export const story: Story = {
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'Bytes go to object storage, facts go to a database row with a status. Clients upload directly with presigned URLs, in parts for big files. Workers check, convert and segment each upload in the background. A CDN with signed URLs serves private media from a private bucket, a sweep keeps rows and files in step, and lifecycle rules move cold files somewhere cheaper.',
+        'Bytes go to object storage, facts go to a database row with a status. Clients upload directly with presigned URLs, in parts for big files. Workers check, convert and segment each upload in the background. A CDN with signed URLs serves private media from a private bucket, with the signature kept out of the cache key so the hit ratio stays high and egress stays low. A sweep keeps rows and files in step, and lifecycle rules move cold files somewhere cheaper.',
         'That row with a status lives in a database, and choosing that database is its own decision. The story **SQL vs NoSQL** compares the options.',
       ],
       metrics: { growth: 5e8, api: 22, failed: 0.5, bill: 4800 },
@@ -456,5 +500,34 @@ export const story: Story = {
   lessons: ['b6-cloud-storage', 'b8-design-file-storage', 'b8-design-video-streaming', 'b5-cache-cdn-http', 'l4-worker-pool', 'l5-background-jobs'],
   goTakeaway:
     'In Go, keep file bytes out of your handlers as much as you can: the API validates the user, writes a `pending` row through `database/sql` and returns a presigned URL from your cloud SDK behind a small interface. When a server must touch bytes, stream them with `io.Copy` and an `io.Reader` instead of reading whole files into memory, cap sizes with `http.MaxBytesReader`, and sniff types with `http.DetectContentType`. Background work is a queue consumer feeding a bounded pool of worker goroutines, each with a `context.Context` deadline, and cleanup is a scheduled job, not something a request handler remembers to do.',
+  thinking: {
+    model: 'Separate the **bytes** from the **facts**. Bytes are big, immutable and served by machines built for bandwidth; facts are small, change often and belong in a database. Your servers should hand out permission, never carry the bytes.',
+    questions: [
+      'How many bytes arrive per day, how big is one file, and how many times is each one read?',
+      'Does any server of ours need to touch these bytes, or only authorise access to them?',
+      'Who may read this file, for how long, and what happens when a URL leaks?',
+      'What happens to the row when the file never arrives, and to the file when the row is deleted?',
+      'What do we pay for: storage, requests, or bytes out? Which one grows with users?',
+    ],
+    approach: [
+      'Estimate volume, file size and read rate first; they decide storage class, CDN and cost.',
+      'Put the bytes in object storage and a small row with a status in the database.',
+      'Upload directly with short-lived presigned URLs, in checksummed parts for big files.',
+      'Process in idempotent background jobs: verify type, strip metadata, scan, make renditions.',
+      'Serve through a CDN from a private bucket with expiring signatures kept out of the cache key.',
+      'Add a sweep, lifecycle rules and dashboards for hit ratio, egress and queue age.',
+    ],
+    rulesOfThumb: [
+      'If a server only relays bytes it never inspects, replace it with a presigned URL.',
+      'Never trust the file name or client content type; check the bytes on the server.',
+      'Never overwrite a served object; write a new key and cache it as immutable.',
+      'Archive classes are cheap to keep and expensive or slow to read; move only data you have measured as cold.',
+    ],
+    misconceptions: [
+      { myth: 'An unguessable object name keeps a file private.', reality: 'Buckets can be listed, links get shared and logged. Private files need a private bucket and URLs that expire.' },
+      { myth: 'Storage is the big cost of a media product.', reality: 'Usually bytes out are: egress and CDN delivery grow with every view, which is why cache hit ratio matters so much.' },
+    ],
+    models: ['where-is-the-state', 'estimate-first', 'think-like-an-attacker'],
+  },
   modelNote: 'A conceptual model: upload volumes, sizes, failure rates and bills are illustrative, not real prices; packets are slowed; and storage events are shown as one queue although providers deliver them in different ways.',
 }

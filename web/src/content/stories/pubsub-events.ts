@@ -94,7 +94,8 @@ export const story: Story = {
     { text: 'Queue versus topic, and consumer groups', step: 3 },
     { text: 'Ordering per partition key', step: 4 },
     { text: 'What events cost: lag, duplicates, harder debugging', step: 6 },
-    { text: 'The outbox pattern and replaying history', step: 7 },
+    { text: 'Designing events as contracts: envelope, versions, data and access', step: 7 },
+    { text: 'The outbox pattern and replaying history', step: 8 },
   ],
   steps: [
     {
@@ -125,6 +126,10 @@ export const story: Story = {
       short: 'One down',
       chapter: 'problem',
       title: 'Loyalty is down, so nobody can buy',
+      predict: {
+        question: 'Booking needs its own server plus four services, each up 99.9% of the time, to answer. What is the best availability booking can have?',
+        hint: 'Every one of the five must be up at once.',
+      },
       body: [
         'The loyalty service has a bad deploy. Its calls time out, the booking handler returns an error, and fans cannot buy tickets because of a points feature.',
         'Availability multiplies along a chain of required calls. Booking plus four dependencies, each up 99.9% of the time, gives about 0.999⁵ ≈ **99.5%**: roughly five times the downtime of any one of them.',
@@ -168,6 +173,9 @@ export const story: Story = {
       short: 'Topic vs queue',
       chapter: 'technique',
       title: 'Topics, queues and consumer groups',
+      predict: {
+        question: 'We start a second email instance in the same consumer group. Does each booking now send one confirmation email or two?',
+      },
       body: [
         'A **queue** means "someone do this": each message goes to one consumer. A **topic** means "this happened": every subscriber gets its own copy of every event.',
         'Real systems combine the two with **consumer groups**. Each group (email, loyalty...) receives every event, and the instances *inside* a group share them out. We run two email instances; each event reaches exactly one of them, while loyalty still sees them all.',
@@ -276,7 +284,7 @@ var p = partitionFor("show-81", 12)`,
         'The recommendations team wants "fans who booked this also liked". They subscribe a new service to `TicketBooked`. Booking is not changed, tested or redeployed.',
         'Meanwhile analytics is down for an hour. Events for it wait in the broker, and when it comes back it works through its **lag** of 4,200 events. Nobody else noticed: a slow or broken subscriber only delays itself.',
       ],
-      callout: { kind: 'tip', text: 'Subscriptions are durable: the broker remembers each group\'s position, so a subscriber that restarts carries on where it stopped.' },
+      callout: { kind: 'tip', text: 'Subscriptions are durable: the broker remembers each group\'s position, so a subscriber that restarts carries on where it stopped. Alert on each group\'s **lag** (events behind, or age of the oldest unread event), because a stuck subscriber is silent.' },
       changes: ['+ Recommendations subscribes', '− Analytics down for an hour', '~ Analytics lag 0 → 4,200 events'],
       metrics: { latency: 120, avail: '99.8%', deps: 1, lag: 4200 },
       scene: {
@@ -320,9 +328,33 @@ var p = partitionFor("show-81", 12)`,
       },
     },
     {
+      short: 'Event design',
+      chapter: 'technique',
+      title: 'Design the event, not just the pipe',
+      body: [
+        'Every event travels in the same **envelope**: a unique event id (for dedupe), the type, a schema version, when it happened, the key, and a correlation id. The body then holds the facts. A *thin* event says "booking 77 happened" and makes subscribers call back for details; a *fat* one carries the show, seat and price, so nobody has to call booking, at the cost of a bigger contract.',
+        'Events outlive the code that wrote them, especially with retention and replays. So evolve them like a public API: add optional fields, never rename or retype, and publish a new event type for a real break. Many teams keep schemas in a registry and check compatibility in CI before a publisher can ship.',
+        'Treat the topic as a data store too: control who may publish and who may subscribe, and keep personal data out of events where you can (send the fan id, not the email address), because a 7-day log is hard to scrub.',
+      ],
+      callout: { kind: 'warn', text: 'Old events come back in replays and slow subscribers. Every consumer must read every version still inside the retention window.' },
+      changes: ['+ Envelope: id, type, version, time, key', '+ Schema checks in CI', '+ Publish and subscribe permissions', '~ Fan id, not email, in events'],
+      metrics: { latency: 120, avail: '99.8%', deps: 1, lag: 0 },
+      scene: published(
+        {
+          email: { tags: [{ text: 'reads v1 and v2', icon: 'layers' }] },
+          analytics: { tags: [{ text: 'may subscribe', tone: 'green', icon: 'shield' }] },
+        },
+        { tags: [{ text: 'schema v2 · fan id', icon: 'file' }] },
+      ),
+    },
+    {
       short: 'Outbox',
       chapter: 'case',
       title: 'Case: saved, but never announced',
+      predict: {
+        question: 'Booking commits the ticket, then the publish to the broker fails. Who never hears about this booking?',
+        hint: 'The event was the only way subscribers learn of it.',
+      },
       body: [
         'One night the broker blips. Booking commits the ticket to its database, then the publish fails. The fan is charged, but no email, no points and the seat map still shows the seat free. Publishing first is no better: the event goes out and the database write fails.',
         'The **transactional outbox** fixes this. In the same database transaction as the booking, insert the event into an `outbox` table. A relay reads unsent rows, publishes them and marks them sent, retrying until the broker accepts. Both are saved, or neither is.',
@@ -358,6 +390,9 @@ return tx.Commit() // the booking and its event, or neither`,
       short: 'Replay',
       chapter: 'case',
       title: 'Case: replaying last week',
+      predict: {
+        question: 'Analytics rewinds three days to fix its numbers. Why must the email service not rewind with it?',
+      },
       body: [
         'A bug in analytics counted every ticket twice for three days. The fix is deployed, but the numbers are wrong.',
         'Because the broker **retains** events (say for 7 days) instead of deleting them once read, analytics resets its position to three days ago and processes the history again into a fresh table. The same trick lets a brand-new service build its data from past events instead of starting empty.',
@@ -376,7 +411,7 @@ return tx.Commit() // the booking and its event, or neither`,
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'Direct calls couple services and multiply downtime. Publishing an event lets any number of subscribers react without the publisher knowing them. Topics give every consumer group a copy, instances in a group share the work, and partition keys keep order per key. The costs are eventual consistency, duplicates and harder tracing; the outbox makes sure every saved change is announced, and retention makes replays possible.',
+        'Direct calls couple services and multiply downtime. Publishing an event lets any number of subscribers react without the publisher knowing them. Topics give every consumer group a copy, instances in a group share the work, and partition keys keep order per key. The costs are eventual consistency, duplicates and harder tracing, and events are contracts that need versions and access rules; the outbox makes sure every saved change is announced, and retention makes replays possible.',
         'Events still have to reach the user\'s screen. That is the next story: **Real-time Updates**.',
       ],
       metrics: { latency: 130, avail: '99.9%', deps: 0, lag: 0 },
@@ -386,5 +421,33 @@ return tx.Commit() // the booking and its event, or neither`,
   lessons: ['b2-comm-event-driven', 'b4-msg-ordering-partitions', 'b4-dtx-outbox-cdc', 'l5-outbox', 'b5-async-kafka-rabbitmq', 'b4-msg-inbox-dedup'],
   goTakeaway:
     'In Go a publisher is a broker client called after (or, with an outbox, instead of) the database write, and a subscriber is a goroutine that loops over messages, handles each with a `context.Context` and acks after success. Inside one process, channels give you fan-out directly: one channel per subscriber, with buffering and a policy for slow readers. Make handlers idempotent with a processed-event table keyed by event id, carry a correlation id in event metadata into `log/slog` and traces, and keep event structs additive like any other contract.',
+  thinking: {
+    model: 'An event is a fact that something already happened, announced once to whoever cares. The publisher stops waiting on its listeners, and in return every listener must cope with arriving late, twice, or out of order.',
+    questions: [
+      'Does the caller need an answer from this service, or only to tell the world something happened?',
+      'Who else will care about this fact next year, and should the publisher have to know them?',
+      'What happens if this event is delivered twice, late, or not at all?',
+      'Does order matter, and per which key?',
+      'Is the database change and its event saved together, or can one happen without the other?',
+    ],
+    approach: [
+      'List the reactions to the change and mark which must finish before replying; only those stay synchronous.',
+      'Name the event as a past-tense fact and design its envelope and payload as a contract.',
+      'Publish through an outbox so the change and its event commit together.',
+      'Give each reacting service its own consumer group, make it idempotent by event id, and alert on its lag.',
+      'Choose a partition key where order matters and a retention period that covers replays and new subscribers.',
+    ],
+    rulesOfThumb: [
+      'Commands ("send this email") go to a queue; facts ("ticket booked") go to a topic.',
+      'If the user needs the result in the response, an event is the wrong tool.',
+      'Every subscriber is idempotent, keyed by the event id.',
+      'Never publish from the request path after a commit without an outbox; the gap will bite on a bad night.',
+    ],
+    misconceptions: [
+      { myth: 'Events make services independent, so nothing can break across them.', reality: 'They remove runtime coupling but keep a contract coupling: change an event shape carelessly and every subscriber breaks, now and during replays.' },
+      { myth: 'Pub/sub delivers each event exactly once, in order.', reality: 'Most brokers deliver at least once, and order holds only within a partition.' },
+    ],
+    models: ['boundaries-and-contracts', 'assume-it-happens-twice', 'what-if-it-fails'],
+  },
   modelNote: 'A conceptual model: latencies, availability figures and lag counts are illustrative, the broker is drawn as a single topic box though real brokers are clusters, and event rates are slowed down so you can follow them.',
 }

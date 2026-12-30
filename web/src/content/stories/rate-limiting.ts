@@ -83,8 +83,10 @@ export const story: Story = {
     { text: 'How a token bucket allows bursts but caps the average', step: 2 },
     { text: 'Fixed windows, sliding windows and leaky buckets', step: 3 },
     { text: 'Keeping one budget across many gateways', step: 5 },
-    { text: '429, Retry-After and layered limits per user, tenant and endpoint', step: 6 },
+    { text: '429 and Retry-After: telling clients how to behave', step: 6 },
+    { text: 'Layered limits per user, tenant and endpoint, weighted by cost', step: 7 },
     { text: 'Shedding low-priority work when everyone spikes', step: 8 },
+    { text: 'Rolling limits out in shadow mode, and where they stop helping', step: 9 },
   ],
   steps: [
     {
@@ -130,6 +132,7 @@ export const story: Story = {
       short: 'Token bucket',
       chapter: 'technique',
       title: 'How it counts: the token bucket',
+      predict: { question: 'A bucket holds 40 tokens and refills at 20 per second. A client that has been idle sends 100 requests in the same instant. How many pass?', hint: 'An idle bucket is full.' },
       body: [
         'Each key gets a bucket that holds up to 40 tokens and refills at 20 per second. A request takes one token; an empty bucket means 429.',
         'App users barely dent their buckets. The partner empties its bucket in a few milliseconds and from then on gets exactly the refill rate. Two numbers, easy to explain: the **size** allows short bursts, the **refill rate** caps the long-run average.',
@@ -174,6 +177,7 @@ func (b *Bucket) Allow(now time.Time) bool {
       short: 'Windows',
       chapter: 'technique',
       title: 'Other ways to count',
+      predict: { question: 'The limit is 100 requests per calendar minute, reset at :00. What is the most a client can get through inside one real second?', hint: 'Look at the moments either side of :00.' },
       body: [
         'A **fixed window** counts requests per calendar minute and resets at :00. It is one counter per key, but edges leak: 100 requests at 11:59:59.5 and 100 more at 12:00:00.5 is 200 in one second against a limit of 100 a minute.',
         'A **sliding window log** stores every request time and counts the last 60 s exactly, at the cost of memory per request. A **sliding window counter** estimates it from two fixed windows: at 12:00:15 with 80 last minute and 30 so far, it counts 30 + 80 × 0.75 = 90.',
@@ -195,6 +199,7 @@ func (b *Bucket) Allow(now time.Time) bool {
       short: 'Many gateways',
       chapter: 'problem',
       title: 'Two gateways, two budgets',
+      predict: { question: 'Two gateways each keep their own 20-per-second bucket in memory, and the balancer spreads the partner\'s requests evenly. How many requests per second get through?' },
       body: [
         'Traffic grows, so we run the gateway as several copies behind a load balancer. Each copy keeps its buckets in its own memory.',
         'The partner\'s requests are spread across both copies, and each one happily allows 20 a second. With N gateways, a client gets up to N times its limit, and the number changes every time we scale.',
@@ -377,11 +382,46 @@ func (l *limiters) wrap(next http.Handler) http.Handler {
       },
     },
     {
+      short: 'Roll out',
+      chapter: 'technique',
+      title: 'Ship a limit in shadow mode first',
+      body: [
+        'Turning on a new limit is a change that can break paying customers, so roll it out like code. Start in **shadow mode**: the gateway computes the decision and logs "would have rejected" with the key, tenant and endpoint, but lets the request through. A week of that data shows who would be hit, and whether the limit is wrong or the client is.',
+        'Then warn the affected customers, enforce for a small share of keys, and watch the dashboards: 429s per key and per tenant, rejected share of total traffic, p95 for everyone else, and the limiter store\'s latency. Keep limits in config you can change at runtime, so a mistake is a one-minute fix, not a deploy.',
+        'Know where a limiter stops helping. Strict per-account and per-IP limits on login and password reset slow down credential stuffing. But a flood large enough to fill your network link never reaches the gateway in a usable state; that needs filtering at the edge, from a CDN or the cloud provider, before the traffic reaches you.',
+      ],
+      callout: { kind: 'tip', text: 'Alert on a sudden rise in 429s for one big tenant. It is often a bug on their side, and a quick email saves a support escalation.' },
+      changes: ['+ Shadow mode: log, do not reject', '+ 429 dashboards per key and tenant', '+ Strict limits on login endpoints', '~ Limits in runtime config'],
+      metrics: { noisy: 20, rejected: 0, p95: 130, cpu: 40 },
+      scene: {
+        entities: {
+          ...twoGw({
+            partnerTag: '20 req/s',
+            partnerTone: 'green',
+            api: 0.4,
+            gw: { tags: [{ text: 'shadow: log only', tone: 'violet', icon: 'eye' }] },
+            gw2: { tags: [{ text: 'login: 5/min/acct', icon: 'lock' }] },
+          }),
+          mon: { kind: 'monitor', x: 11, y: 6, label: 'limit dashboard', sub: '429s by key, tenant', state: 'new', tags: [{ text: 'would reject: 3 keys', icon: 'eye' }] },
+        },
+        links: { ...twoGwLinks(true), gm: { from: 'gw2', to: 'mon', style: 'dashed' } },
+        flows: [
+          { route: ['ul', ['l1', 'l2']], pick: 'rr', rate: 2.4, back: true },
+          { route: ['pl', ['l1', 'l2']], pick: 'rr', rate: 0.8, back: true },
+          { route: ['r1'], kind: 'write', rate: 1, bounce: true },
+          { route: ['r2'], kind: 'write', rate: 1, bounce: true },
+          { route: ['g1a'], rate: 1.4, back: true },
+          { route: ['g2a'], rate: 1.4, back: true },
+          { route: ['gm'], kind: 'req', rate: 0.5 },
+        ],
+      },
+    },
+    {
       short: 'Recap',
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'Give every client a budget keyed by who they are, and reject the excess early with 429 and `Retry-After`. Token buckets allow bursts and cap the average; sliding windows avoid the fixed window\'s edge; leaky buckets smooth output. Across many gateways, keep one budget in a shared store with atomic updates, and layer limits per user, tenant, endpoint and globally. When everyone spikes, shed low-priority work first.',
+        'Give every client a budget keyed by who they are, and reject the excess early with 429 and `Retry-After`. Token buckets allow bursts and cap the average; sliding windows avoid the fixed window\'s edge; leaky buckets smooth output. Across many gateways, keep one budget in a shared store with atomic updates, and layer limits per user, tenant, endpoint and globally. When everyone spikes, shed low-priority work first. Roll new limits out in shadow mode, watch 429s per key and tenant, and stop volumetric floods at the edge, not in the gateway.',
         'A limiter protects you from callers. The next story, **Timeouts & Retries**, is about being a good caller when the service you depend on is in trouble.',
       ],
       metrics: { noisy: 20, rejected: 0, p95: 130, cpu: 40 },
@@ -402,5 +442,33 @@ func (l *limiters) wrap(next http.Handler) http.Handler {
   lessons: ['b5-scale-rate-limiting', 'l5-rate-limiting', 'b8-design-rate-limiter', 'b5-traffic-load-shedding', 'b3-access-redis-caching'],
   goTakeaway:
     'In Go a rate limiter is usually `golang.org/x/time/rate`: one `*rate.Limiter` per key in a mutex-guarded map, `Allow()` in a middleware for reject-now, `Wait(ctx)` in clients that should slow themselves down instead, and `AllowN` for cost-weighted requests. The middleware writes `429` with a `Retry-After` header and never touches the handler. For a shared limit across replicas the same logic moves into an atomic Redis operation, and load shedding is a buffered channel used as a semaphore with a non-blocking `select`.',
+  thinking: {
+    model: 'Capacity is shared, so someone must decide who gets it. A rate limit is a fairness rule keyed by identity; load shedding is a priority rule for when the total is too much. Reject early, cheaply, and with instructions.',
+    questions: [
+      'What is the scarce resource, and what does one request of each kind cost?',
+      'Who is the "client": an API key, a user, a tenant, an IP? Which key cannot be faked or shared?',
+      'Should excess be rejected now, queued and smoothed, or slowed down by the client itself?',
+      'Where is the count kept, and what happens when that store is slow or down?',
+      'How will a client know it was limited and when to come back?',
+    ],
+    approach: [
+      'Estimate capacity, then divide it into per-key and per-tenant budgets with headroom.',
+      'Pick the algorithm: token bucket for bursts with a capped average, sliding window counter for simple per-period quotas, leaky bucket to protect a fragile downstream.',
+      'Put the limiter at the earliest point that knows the identity, and share counters if there are many copies.',
+      'Return 429 with Retry-After for fairness and 503 for overload, and decide fail-open or fail-closed.',
+      'Roll out in shadow mode, measure who would be hit, then enforce gradually.',
+    ],
+    rulesOfThumb: [
+      'Prefer authenticated identities over IP addresses as the limit key.',
+      'Weight requests by cost when costs differ by orders of magnitude.',
+      'Fail open with a local backstop limit unless the protected thing is fragile or security-sensitive.',
+      'A limiter gives fairness, not capacity: if everyone is within limits and you are still overloaded, shed by priority.',
+    ],
+    misconceptions: [
+      { myth: 'Rate limiting protects you from DDoS attacks.', reality: 'It handles abusive or buggy clients. Floods that saturate the network must be filtered upstream, at the edge.' },
+      { myth: 'A limit of 20 per second per gateway is a limit of 20 per second.', reality: 'With N gateways counting alone, a client can get N times the limit. Shared or coordinated counters are needed for a real budget.' },
+    ],
+    models: ['everything-is-a-queue', 'blast-radius', 'think-like-an-attacker'],
+  },
   modelNote: 'A conceptual model: request rates, limits and latencies are illustrative, the scene is slowed down so packets can be followed, and two gateways stand in for any number.',
 }

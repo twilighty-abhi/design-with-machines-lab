@@ -52,7 +52,8 @@ export const story: Story = {
     { text: 'Atomic updates, constraints and SELECT … FOR UPDATE', step: 3 },
     { text: 'Optimistic concurrency and the isolation levels', step: 5 },
     { text: 'Write skew, phantoms and deadlocks', step: 7 },
-    { text: 'Short transactions with holds that expire', step: 9 },
+    { text: 'Phantoms, and constraints as the last line of defence', step: 8 },
+    { text: 'Short transactions, holds that expire and timeouts that protect the database', step: 10 },
   ],
   steps: [
     {
@@ -98,6 +99,10 @@ export const story: Story = {
       short: 'Not enough',
       chapter: 'insight',
       title: 'A transaction alone does not fix it',
+      predict: {
+        question: 'Wrap each request\'s read and write in BEGIN … COMMIT at PostgreSQL\'s default level. Is the double spend fixed?',
+        hint: 'At READ COMMITTED, what does each SELECT see?',
+      },
       body: [
         'Wrapping the read and the write in `BEGIN … COMMIT` changes nothing here. **PostgreSQL\'s default level is READ COMMITTED**: each statement sees data committed before *that statement* began. Both `SELECT`s still see ₹500; the second `UPDATE` waits for the first to commit, then overwrites it with the ₹200 computed in Go.',
         'Isolation levels are defined by which **anomalies** they allow: *dirty reads* (seeing uncommitted data), *non-repeatable reads* (a row changes between two reads), *lost updates*, *write skew* and *phantoms* (rows appearing in a repeated query).',
@@ -121,6 +126,10 @@ export const story: Story = {
       short: 'Atomic',
       chapter: 'solution',
       title: 'Check and change in one statement',
+      predict: {
+        question: 'Both requests send `UPDATE … SET balance = balance - 300 WHERE id = 42 AND balance >= 300`. How many rows does the second one change?',
+        hint: 'It waits for the first to commit, then re-checks its WHERE.',
+      },
       body: [
         'Let the database do the check and the change together: `UPDATE wallets SET balance = balance - 300 WHERE id = 42 AND balance >= 300`. There is no gap between reading and writing for anyone to slip into.',
         'Request 2 waits for Request 1\'s row lock. When it gets the row, PostgreSQL re-checks the `WHERE` against the new balance, ₹200, finds no match and updates **0 rows**. Go sees `RowsAffected() == 0` and answers "insufficient funds".',
@@ -262,7 +271,7 @@ return tx.Commit()`,
       title: 'Case: the last admin leaves twice',
       body: [
         'A family wallet must always keep at least one admin. Two admins each remove themselves at the same moment. Each transaction counts admins (2, fine) and updates *its own* row. They change different rows, so even REPEATABLE READ sees no conflict. Both commit: **zero admins**. That is **write skew**.',
-        'Its cousin is the **phantom**: "check no row exists, then insert" lets two transactions insert the same thing. Fixes: run it SERIALIZABLE and retry on `40001`; lock the rows you checked with `FOR UPDATE`; or, for inserts, let a `UNIQUE` constraint decide.',
+        'Fixes: run it SERIALIZABLE and retry on `40001`, or lock the rows you *read* (every admin row of this wallet) with `FOR UPDATE` before deciding. Either way the second transaction sees the first one\'s change and refuses.',
       ],
       callout: { kind: 'warn', text: 'Write skew breaks rules that span rows. Row locks on the rows you write do not help; you must protect the rows you read.' },
       changes: ['~ Two admins leave at once', '~ Each counts 2 admins', '~ Wallet left with 0 admins'],
@@ -305,9 +314,40 @@ return tx.Commit()`,
       },
     },
     {
+      short: 'Phantom',
+      chapter: 'case',
+      title: 'Case: locking a row that is not there',
+      predict: {
+        question: 'Both requests run `SELECT … FROM redemptions WHERE voucher = \'DIWALI\' AND user_id = 7 FOR UPDATE` and find nothing. What did FOR UPDATE lock?',
+        hint: 'A row lock needs a row.',
+      },
+      body: [
+        'Each user may redeem the ₹100 welcome voucher once. The handler checks for an existing redemption, finds none and inserts one. Two taps arrive together; both checks find nothing, and `FOR UPDATE` locks nothing because there is no row yet. Both insert. The row that appears between someone\'s check and their write is a **phantom**, and the voucher pays out twice.',
+        'Let the database enforce the rule: `UNIQUE (voucher, user_id)` on redemptions, and write `INSERT … ON CONFLICT DO NOTHING`. The second insert affects 0 rows and Go answers "already redeemed". Other options: lock a row that *does* exist (the user\'s wallet row) before checking, or run SERIALIZABLE and retry.',
+        'Treat constraints as the **last line of defence**: `UNIQUE`, `FOREIGN KEY`, `CHECK (balance >= 0)`, `NOT NULL`. Application code changes every week, a new code path forgets the lock, a backfill script skips the API. The constraint still refuses the bad row. Add them with care on big tables: building a unique index can lock or slow writes, so use `CREATE UNIQUE INDEX CONCURRENTLY` and clean duplicates first.',
+      ],
+      callout: { kind: 'insight', text: 'If a rule must never break, write it where every writer must pass: in the schema. Code-level checks are for friendly error messages.' },
+      changes: ['+ UNIQUE (voucher, user_id)', '~ INSERT … ON CONFLICT DO NOTHING', '~ Second redemption: 0 rows, refused'],
+      metrics: { wrong: 0, waitMs: 1, retries: 3, tps: 700 },
+      scene: {
+        entities: {
+          api: api(),
+          g1: handler(1, 'redeem DIWALI', [{ text: '1 row ✓', tone: 'green', icon: 'check' }]),
+          g2: handler(2, 'redeem DIWALI', [{ text: 'conflict · 0 rows', tone: 'gray', icon: 'ban' }]),
+          db: wallets([{ text: 'UNIQUE voucher+user', tone: 'violet', icon: 'shield' }, { text: 'phantom blocked', tone: 'green', icon: 'check' }], { label: 'redemptions' }),
+          wal: wal(),
+        },
+        links: links(),
+        flows: [{ route: ['a1', 'd1'], kind: 'write', rate: 0.8, back: true }, { route: ['a2', 'd2'], kind: 'fail', rate: 0.6 }],
+      },
+    },
+    {
       short: 'Deadlock',
       chapter: 'problem',
       title: 'Case: two transfers, opposite ways',
+      predict: {
+        question: 'Transfer 1 locks Asha\'s row and then wants Ben\'s; Transfer 2 locks Ben\'s and then wants Asha\'s. What happens if both take their first lock at the same moment?',
+      },
       body: [
         'Asha sends Ben ₹100 while Ben sends Asha ₹50. Transfer 1 locks Asha\'s row, then wants Ben\'s. Transfer 2 has locked Ben\'s and wants Asha\'s. Each waits for the other, forever: a **deadlock**.',
         'PostgreSQL checks for cycles after `deadlock_timeout` (1 s by default) and aborts one of them with SQLSTATE `40P01`. The fix: always lock rows **in the same order**, for example by id (`ORDER BY id FOR UPDATE`), keep transactions short and retry the victim.',
@@ -334,6 +374,7 @@ return tx.Commit()`,
       body: [
         'Topping up a wallet calls the card network, which can take seconds. Doing that inside a transaction would hold locks the whole time. Split it: transaction 1 inserts a **hold** with `expires_at = now() + 10 minutes` and commits. Then Go calls the provider, with no transaction open.',
         'Transaction 2 confirms the hold, or releases it if the payment failed. A small background goroutine releases holds that expired because the process crashed in between. Every transaction now lasts milliseconds.',
+        'Guard it in production too. Pass a `context` deadline to every query so a stuck request gives up. Set PostgreSQL\'s `lock_timeout` and `idle_in_transaction_session_timeout` so one forgotten `tx` cannot block a table for minutes. Graph lock waits, `40001` and `40P01` rates, and the oldest open transaction from `pg_stat_activity`; a rising retry rate is the early warning that a row has become hot.',
       ],
       callout: { kind: 'insight', text: 'Once a business action spans another system, one transaction cannot cover it. That is where sagas begin.' },
       changes: ['+ Holds with an expiry', '+ Card network called outside any transaction', '+ Sweeper goroutine for expired holds'],
@@ -360,7 +401,7 @@ return tx.Commit()`,
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'Transactions make a group of changes atomic and durable; isolation decides how concurrent ones interact, and PostgreSQL\'s default, READ COMMITTED, still allows lost updates and write skew. Prefer one conditional `UPDATE`; use `SELECT … FOR UPDATE` when Go must decide; use version numbers for long edits; use SERIALIZABLE plus retries for rules that span rows; lock in a fixed order; let constraints catch the rest; keep every transaction short.',
+        'Transactions make a group of changes atomic and durable; isolation decides how concurrent ones interact, and PostgreSQL\'s default, READ COMMITTED, still allows lost updates and write skew. Prefer one conditional `UPDATE`; use `SELECT … FOR UPDATE` when Go must decide; use version numbers for long edits; use SERIALIZABLE plus retries for rules that span rows; remember `FOR UPDATE` cannot lock a row that does not exist yet, so let `UNIQUE` and other constraints be the last line of defence; lock in a fixed order; keep every transaction short and time-limited.',
         'When one business action spans several services, each with its own database, no single `COMMIT` can cover it. That is the story of **Sagas & Distributed Transactions**.',
       ],
       metrics: { wrong: 0, waitMs: 2, retries: 0, tps: 800 },
@@ -380,5 +421,34 @@ return tx.Commit()`,
   lessons: ['b3-db-transactions-isolation', 'b3-db-mvcc-locking', 'l5-transactions', 'l5-isolation', 'l4-deadlocks'],
   goTakeaway:
     'In Go a transaction is a `*sql.Tx` from `db.BeginTx(ctx, opts)`, and the idioms are small but strict: run every statement on `tx`, `defer tx.Rollback()` right after beginning so early returns release locks, pass `sql.TxOptions{Isolation: sql.LevelSerializable}` when you need it, and wrap the work in a function you can call again when the database reports `40001` or `40P01`. Prefer a single conditional `ExecContext` and check `RowsAffected`, never call slow external services while a `tx` is open, and remember that a goroutine holding a row lock blocks other goroutines just like a held `sync.Mutex`.',
+  thinking: {
+    model: 'Picture two copies of your handler running the same lines at the same instant. Any gap between **reading** a fact and **writing** a decision based on it is a place where the other copy can slip in; close the gap in the database, not in Go.',
+    questions: [
+      'What rule must hold (balance never negative, one redemption per user, at least one admin)?',
+      'Which rows does the decision read, and which rows does it write? Are they the same rows?',
+      'Can the check and the change be one statement, or one constraint?',
+      'What isolation level is this connection actually running at, and what anomalies does it allow?',
+      'How long is the transaction open, and does it wait on anything outside the database?',
+      'When the database aborts the transaction (40001, 40P01), does the code retry the whole thing?',
+    ],
+    approach: [
+      'Write the invariant down in one sentence.',
+      'Interleave two requests line by line on paper and look for a lost update, write skew or phantom.',
+      'Prefer, in order: a constraint, a single conditional statement, a lock on the rows you read, then SERIALIZABLE with retries.',
+      'Keep slow external calls outside the transaction; use holds with expiry for multi-step actions.',
+      'Add timeouts and monitor lock waits and retry rates before load finds the race for you.',
+    ],
+    rulesOfThumb: [
+      'If the rule can be a `UNIQUE`, `CHECK` or foreign key, make it one, even when the code also checks.',
+      'A read-modify-write in Go is a race unless something locks or versions the row.',
+      'Pessimistic locks for short decisions on hot rows; version numbers for long edits with rare conflicts.',
+      'Take multiple locks in one fixed order, exactly as with `sync.Mutex`.',
+    ],
+    misconceptions: [
+      { myth: 'Putting statements inside BEGIN … COMMIT makes concurrent requests safe.', reality: 'A transaction makes changes atomic; at the default READ COMMITTED level it still allows lost updates, write skew and phantoms.' },
+      { myth: 'SELECT … FOR UPDATE protects any check.', reality: 'It locks rows that exist. A check for a missing row locks nothing, so two inserts both succeed unless a constraint or a parent-row lock stops them.' },
+    ],
+    models: ['invariants-first', 'run-it-in-your-head', 'assume-it-happens-twice'],
+  },
   modelNote: 'A conceptual model: amounts, wait times and rates are illustrative, the race is slowed down so you can follow it, and isolation details follow PostgreSQL\'s documented behaviour; other databases differ.',
 }

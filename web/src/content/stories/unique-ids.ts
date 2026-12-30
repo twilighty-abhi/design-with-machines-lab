@@ -49,6 +49,7 @@ export const story: Story = {
     { text: 'UUIDv4 and what random keys do to a B-tree', step: 4 },
     { text: 'Time-ordered IDs: UUIDv7 and Snowflake-style layouts', step: 6 },
     { text: 'Clocks that step back, and what IDs reveal', step: 8 },
+    { text: 'Choosing an ID by its job, and the traps of changing it later', step: 10 },
   ],
   steps: [
     {
@@ -70,6 +71,7 @@ export const story: Story = {
     {
       short: 'Collision',
       chapter: 'problem',
+      predict: { question: 'The orders table is split across two shards, each with its own bigserial counter. What happens to the next order on each shard?', hint: 'Each counter only knows about its own database.' },
       title: 'Two shards, two order 5001s',
       body: [
         'The orders table is sharded. Each shard is its own database with its own counter, and both just issued 5001. Two different orders now share one ID.',
@@ -182,6 +184,7 @@ func Format(u [16]byte) string {
     {
       short: 'Index churn',
       chapter: 'problem',
+      predict: { question: 'The primary key B-tree is sorted by ID. Where in the tree does each new random UUID land, and why does that hurt once the index is bigger than RAM?', hint: 'Compare it with a counter, which always lands on the rightmost leaf.' },
       title: 'Case: random keys scatter the index',
       body: [
         'The primary key lives in a B-tree, sorted by ID. Counter IDs always land on the rightmost leaf, which stays hot in memory. Random UUIDs land on a random leaf every time.',
@@ -282,6 +285,7 @@ func (g *Gen) Next() (int64, error) {
     {
       short: 'Clock skew',
       chapter: 'problem',
+      predict: { question: 'A Snowflake-style generator\'s clock is stepped back 1.5 seconds. If the code trusts the clock blindly, what does it issue next?', hint: 'The sequence restarts at 0 whenever the millisecond changes.' },
       title: 'Case: the clock steps back',
       body: [
         'Time sync notices that orders-api 1 is running 1.5 seconds fast and steps its clock back. For the next 1.5 seconds it would stamp IDs with milliseconds it has already used, and the sequence starts again at 0: duplicates.',
@@ -310,10 +314,10 @@ func (g *Gen) Next() (int64, error) {
       title: 'What an ID tells strangers',
       body: [
         'IDs end up in URLs, and people read them. A competitor orders on Monday and gets #48,120, orders again on Friday and gets #51,320, and now knows your weekly volume. Sequential IDs also invite guessing: change `/invoices/48120` to `48121` and see what comes back. Time-ordered IDs reveal exactly when something was created.',
-        '| Scheme | Size | Coordination | Sorted | Reveals |\n|---|---|---|---|---|\n| Counter / ranges | 8 B | database or allocator | yes / roughly | volume |\n| UUIDv4 | 16 B | none | no | nothing |\n| UUIDv7 | 16 B | none | to the ms | creation time |\n| Snowflake-style | 8 B | unique machine IDs | to the ms | time, machine |',
+        'So ask of every ID that leaves your system: what could a stranger learn from it, and what could they reach by changing it? The usual answer is two IDs per row: a compact, sorted internal key for joins and indexes, and a random public ID for URLs, emails and APIs. The public ID gets its own unique index.',
       ],
       callout: { kind: 'warn', text: 'An unguessable ID is not access control. Check authorization on every request, and expose a separate random public ID where internal ones would leak too much.' },
-      changes: ['+ Someone reading your URLs', '~ Compare schemes by what they reveal'],
+      changes: ['+ Someone reading your URLs', '+ Separate random public ID'],
       metrics: { dupes: 0, calls: 'none', size: '8 bytes', sorted: 'yes (to the ms)' },
       scene: {
         entities: {
@@ -326,12 +330,34 @@ func (g *Gen) Next() (int64, error) {
       },
     },
     {
+      short: 'Pick one',
+      chapter: 'tradeoff',
+      title: 'Which ID for which job',
+      body: [
+        'There is no single best ID. Start from the job the ID does, then pick the cheapest scheme that does it:\n\n| Job | Good fit | Why |\n|---|---|---|\n| Primary key, one database | `bigint` counter | 8 B, sorted, free |\n| Primary key, many writers | UUIDv7 or Snowflake-style | no call per ID, sorted |\n| Public ID in URLs | UUIDv4 or random token | reveals nothing |\n| Idempotency key from a client | UUIDv4 made on the phone | exists before the request |\n| Legal invoice number | one dedicated counter | gap-free by law |',
+        '| Scheme | Size | Coordination | Sorted | Reveals |\n|---|---|---|---|---|\n| Counter / ranges | 8 B | database or allocator | yes / roughly | volume |\n| UUIDv4 | 16 B | none | no | nothing |\n| UUIDv7 | 16 B | none | to the ms | creation time |\n| Snowflake-style | 8 B | unique machine IDs | to the ms | time, machine |',
+        'Two operational traps. A 32-bit `serial` column runs out at about 2.1 billion and inserts then fail outright, so use 64-bit from day one and alert when any sequence passes half its range. And changing an ID type on a live table is a long migration (add a column, backfill, dual-write, switch reads, drop the old one), so the choice is close to a one-way door.',
+      ],
+      callout: { kind: 'tip', text: 'Never sort by an ID to mean "newest first" across generators unless the scheme promises time order, and even then only to the millisecond. Keep a `created_at` column for anything a person will read.' },
+      changes: ['+ Idempotency key made by the app', '~ Internal key: UUIDv7', '+ Alert on sequence usage'],
+      metrics: { dupes: 0, calls: 'none', size: '16 bytes', sorted: 'yes (to the ms)' },
+      scene: {
+        entities: {
+          app: { kind: 'phone', x: 0, y: -13, label: 'Mobile app', sub: 'retries on timeout', tags: [{ text: 'Idempotency-Key: v4', icon: 'key' }] },
+          ...apis({ tags: [{ text: 'pk: uuid v7', icon: 'clock' }] }, { tags: [{ text: 'public id: random', icon: 'shield' }] }),
+          ...shards(),
+        },
+        links: { ...shardLinks, k1: { from: 'app', to: 'api1', via: [[-6, -13]] } },
+        flows: [{ route: ['k1'], kind: 'req', rate: 0.8, back: true }, ...inserts(1.2)],
+      },
+    },
+    {
       short: 'Recap',
       chapter: 'recap',
       title: 'Recap',
       body: [
         'A database counter stops being unique the moment data spans machines. A central allocator restores it at the cost of a call and a single point of failure; leasing blocks makes the call rare. UUIDv4 needs no coordination but scatters B-tree inserts; UUIDv7 keeps independence and puts time first. Snowflake-style IDs fit 64 bits and sort by time, as long as machine IDs are unique and the generator refuses to go back in time.',
-        'Handing every generator a unique machine ID is itself an agreement problem. See how machines agree in **Consensus & Leaders**.',
+        'Choose by job: compact sorted keys inside, random IDs outside, client-made keys for retries, and 64-bit everywhere. Handing every generator a unique machine ID is itself an agreement problem. See how machines agree in **Consensus & Leaders**.',
       ],
       metrics: { dupes: 0, calls: 'none', size: '8 bytes', sorted: 'yes (to the ms)' },
       scene: local('machine 1', 'machine 2', { go: 'Gen.Next()' }),
@@ -340,5 +366,33 @@ func (g *Gen) Next() (int64, error) {
   lessons: ['b4-fund-time-clocks', 'b3-db-indexes-btree', 'b3-db-replication-sharding', 'l4-mutex', 'l5-sql-schema'],
   goTakeaway:
     'In Go an ID generator is a small, concurrency-safe value: a `sync.Mutex` (or an atomic) around the last timestamp and sequence, `time.Now().UnixMilli()` for the clock, and bit shifts to pack an `int64`. Random IDs come from `crypto/rand`, never `math/rand`. Make the clock an injected function so tests can step it backwards and check that the generator refuses, and pass IDs around as a named type (`type OrderID int64` or `[16]byte`) so they cannot be mixed up with other numbers.',
+  thinking: {
+    model: 'An ID is a promise of uniqueness, and every promise needs someone to keep it: one counter, one allocator, a unique machine number, or enough randomness that nobody has to. Pick who keeps the promise, then pay for what else you want (small, sorted, unguessable).',
+    questions: [
+      'How many places create these IDs, and can they talk to each other at insert time?',
+      'Must IDs sort by creation time, and how precisely?',
+      'Does the ID leave the system (URLs, emails, APIs), and what would it reveal?',
+      'What must the ID fit into: a 64-bit integer, a 16-byte uuid column, a short URL?',
+      'What happens if the clock, the allocator or the machine number is wrong?',
+    ],
+    approach: [
+      'List every writer that needs IDs and whether it can reach a coordinator.',
+      'Write down the properties you need: unique, small, sorted, unguessable, offline-capable.',
+      'Pick the cheapest scheme that gives those properties, using the table by job.',
+      'Name its failure mode (allocator down, clock steps back, duplicate machine ID) and add the guard.',
+      'Decide the public ID separately from the internal key.',
+    ],
+    rulesOfThumb: [
+      'Use 64-bit keys from day one; 32-bit sequences do run out.',
+      'For distributed primary keys prefer time-ordered IDs (UUIDv7, Snowflake-style) over random ones.',
+      'Random IDs for anything a stranger sees; never treat them as authorization.',
+      'Gaps are fine; promise uniqueness and rough order, never gap-free or exact order.',
+    ],
+    misconceptions: [
+      { myth: 'UUIDs can collide, so they need a uniqueness check.', reality: 'With a good random source, a v4 collision is far less likely than a hardware fault. Keep the unique index anyway, because bugs (a bad seed, a copied ID) are the real risk.' },
+      { myth: 'Time-ordered IDs give an exact global order of events.', reality: 'They sort to the millisecond at best, and only as far as the clocks agree. Within a millisecond, or across skewed machines, order is not guaranteed.' },
+    ],
+    models: ['coordination-is-expensive', 'clocks-lie', 'reversible-decisions'],
+  },
   modelNote: 'A conceptual model: counts, block sizes and clock offsets are illustrative, the Snowflake bit layout is one example among many, and two servers and two shards stand in for a fleet.',
 }

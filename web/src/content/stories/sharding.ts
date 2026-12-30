@@ -58,6 +58,7 @@ export const story: Story = {
       body: [
         'Our Go chat service `relay` stores every message in one PostgreSQL primary: 18 TB and 40,000 inserts a second at peak. The primary is pinned at 95% and its disks are nearly full.',
         'Replicas do not help here. Each replica holds a full copy of all 18 TB, and every insert still goes through the one primary. Building a new replica now takes most of a day.',
+        'Sharding is hard to undo, so a senior engineer tries the cheaper moves first: a bigger machine, moving old messages to cold storage, partitioning the table inside one database, batching inserts. We have done all of those, and the growth curve still crosses the biggest machine within a year.',
       ],
       callout: { kind: 'insight', text: 'Replication copies everything everywhere. To scale writes and storage, each machine must hold only part of the data.' },
       metrics: { hottest: 95, writes: 40000, size: 18e12, moved: 0 },
@@ -86,6 +87,7 @@ export const story: Story = {
       body: [
         '**Sharding** (also called horizontal partitioning) splits one table across several databases. Each **shard** holds some of the rows and takes their writes. Four shards each hold about 4.5 TB.',
         'A **shard key** decides which shard owns a row, and a router (here, a function inside `relay`) sends every query to the right shard. Our first attempt: split by message id range, 0 to 250 million on shard 0, and so on.',
+        'Four shards also means four of everything: backups, schema migrations rolled out shard by shard, and ids that must be unique across shards (see **Unique IDs at Scale**). Put per-shard numbers on the dashboard, because a fleet average hides the one shard that is on fire.',
       ],
       callout: { kind: 'tip', text: 'Each shard still has its own replicas. Shards scale writes and storage; replicas inside a shard scale reads and survive failures.' },
       changes: ['+ Four shards', '+ Router in the Go service', '~ Data per machine 18 TB → 4.5 TB'],
@@ -100,6 +102,9 @@ export const story: Story = {
       short: 'Hot range',
       chapter: 'problem',
       title: 'Every new message lands on one shard',
+      predict: {
+        question: 'The shards are split by message id range, and ids only grow. Which shard takes the new messages?',
+      },
       body: [
         'Message ids only grow, so every new message belongs to the newest range, on shard 3. All 40,000 inserts a second hit one machine while shards 0 to 2 hold old messages that almost nobody reads.',
         'Any key that follows time does this: timestamps, auto-increment ids, dates. Range-sharded stores can split a busy range automatically, but writes that always go to the end just follow the newest split.',
@@ -171,6 +176,10 @@ func (r *Router) Save(ctx context.Context, m Message) error {
       short: 'Hot key',
       chapter: 'case',
       title: 'Case: two million people in one room',
+      predict: {
+        question: 'One conversation with 2 million active members hashes to shard 2. Does hashing spread its traffic over the four shards?',
+        hint: 'The hash decides where a key lives, and one key lives in one place.',
+      },
       body: [
         'Launch day. The company\'s public #announcements channel has 2 million members, and they all react at once. That one `conversation_id` hashes to shard 2 like any other, so every read and every reaction lands there.',
         'Shard 2 is melting while the others idle. Hashing spreads **keys** evenly, not **traffic**. One key that is more popular than one machine can serve is a **hot key**, and no choice of shard key fixes it.',
@@ -257,6 +266,10 @@ func readKeys(conv string, hot bool) []string {
       short: 'Add a shard',
       chapter: 'problem',
       title: 'Adding a fifth shard moves almost everything',
+      predict: {
+        question: 'Going from hash % 4 to hash % 5, roughly what share of keys stays on the same shard?',
+        hint: 'A key stays only if both remainders agree.',
+      },
       body: [
         'A year later the shards are full again, so we add a fifth. But `hash % 4` becomes `hash % 5`, and a key stays put only if both remainders agree. For a uniform hash that is 1 key in 5: **80% of all rows** must move to a different shard.',
         'That is about 14 TB copied between live databases while the app keeps serving, with every router switching at exactly the same moment.',
@@ -290,6 +303,7 @@ func readKeys(conv string, hot bool) []string {
       body: [
         'Hash keys into a large, fixed number of **buckets** (logical shards), say 1,024, and keep a small map from bucket to physical shard. The bucket of a key never changes; only the map does.',
         'To add shard 4, move about a fifth of the buckets to it, one at a time: copy the bucket, stream its new changes until caught up, pause its writes briefly, flip its entry in the map, then delete the old copy. Only 20% of the data moves, and only the bucket in flight is ever affected.',
+        'Run it like any risky migration: throttle the copy so live queries keep their latency, compare row counts or checksums before the flip, keep the old copy until the new owner has served traffic for a while, and make every step resumable so a crashed mover can pick up where it stopped.',
       ],
       callout: { kind: 'tip', text: 'Another way to avoid the reshuffle is to put keys and servers on a hash ring. That is the next story.' },
       changes: ['+ 1,024 fixed buckets', '+ Bucket → shard map', '~ Data to move 80% → 20%'],
@@ -357,4 +371,32 @@ func (m *ShardMap) Move(bucket, to int) {
   goTakeaway:
     'In a Go service, sharding usually lives in a small router type: a slice of `*sql.DB`, a `shardFor(key)` built on a stable hash like `hash/fnv`, and a shard map published through `atomic.Pointer` so lookups never block while a rebalance updates it. Scatter-gather queries are a natural fit for `errgroup` with a `context` deadline, so one slow shard cannot hold the request for ever. Keep the shard key visible in function signatures so a query without it stands out in review.',
   modelNote: 'A conceptual model: sizes, loads and rates are illustrative, four shards stand in for many, and moving terabytes is shown as a few packets.',
+  thinking: {
+    model: 'Sharding gives each machine part of the data, so the shard key decides which machine does the work for every request. A good key spreads traffic, not just rows, and keeps your most common query on one shard.',
+    questions: [
+      'Have cheaper options run out: a bigger machine, archiving, replicas, partitioning in one database?',
+      'What is the most frequent query, and which key does it always contain?',
+      'Does that key spread writes evenly, or does it follow time or popularity?',
+      'Which queries do not contain the key, and how slow may they be?',
+      'How will we add a shard next year without moving most of the data?',
+    ],
+    approach: [
+      'Estimate data size and write rate a year or two out; shard only if one machine cannot keep up.',
+      'List the top queries and pick the key most of them share.',
+      'Check the key for hot spots: time-ordered values, tiny cardinality, a few celebrity values.',
+      'Decide placement through fixed buckets or a ring, never `hash % N` of machines.',
+      'Plan the leftovers: scatter-gather, secondary indexes, cross-shard transactions and hot-key handling.',
+    ],
+    rulesOfThumb: [
+      'Shard as late as you can and as early as you must; it is a one-way door.',
+      'A shard key should have many values, never change, and appear in the hottest query.',
+      'Hashing spreads keys, not traffic; one hot key still lands on one machine.',
+      'Many small logical buckets mapped to few machines make rebalancing a routine job.',
+    ],
+    misconceptions: [
+      { myth: 'More shards always means more capacity.', reality: 'Only for queries that hit one shard. Scatter-gather queries get slower with every shard you add.' },
+      { myth: 'Hashing the key solves hot spots.', reality: 'It solves hot ranges. A single very popular key still needs caching or splitting.' },
+    ],
+    models: ['find-the-bottleneck', 'reversible-decisions', 'estimate-first'],
+  },
 }
