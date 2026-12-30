@@ -428,4 +428,33 @@ func TestProtection(t *testing.T) {
     { title: 'chi v5 package documentation', url: 'https://pkg.go.dev/github.com/go-chi/chi/v5', kind: 'package' },
     { title: 'Routing Enhancements for Go 1.22', url: 'https://go.dev/blog/routing-enhancements', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'Because a mux is a Handler, a route table is a tree: a root mux can mount smaller muxes, and wrapping a branch with middleware applies it to that branch only. Structure the tree around who needs which middleware.',
+    questions: [
+      'Which groups of routes share middleware (auth, admin checks, rate limits)?',
+      'Should the sub-tree see full paths or paths relative to its mount point?',
+      'What does a third-party router give me that the standard mux now does not?',
+      'Who will maintain this dependency, and what happens if it stops being maintained?',
+    ],
+    approach: [
+      'Group routes by the middleware they need, not by URL prefix alone.',
+      'Mount each group on the root with a trailing-slash pattern, and decide whether to strip the prefix.',
+      'Wrap each group with its own middleware; keep only truly global middleware at the root.',
+      'Write a test that hits one route from each group and checks the expected middleware ran.',
+      'Reach for chi or another router only when you need something concrete it offers, such as route groups with less boilerplate or a ready middleware set.',
+    ],
+    rulesOfThumb: [
+      'Default to the standard library since Go 1.22; add a router for ergonomics, not for basic matching.',
+      'Middleware on the whole mux runs for 404s and health checks too; scope expensive or strict middleware to the routes that need it.',
+      'Pick one routing style per service; two routers in one codebase confuse every new reader.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Routers like chi are faster, so they are needed for production.',
+        reality: 'Routing is rarely the bottleneck; the reason to adopt one is structure and ergonomics.',
+      },
+    ],
+    models: ['simplest-thing-then-evolve', 'blast-radius', 'name-the-tradeoff'],
+  },
 }

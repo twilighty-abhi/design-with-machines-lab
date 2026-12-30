@@ -490,4 +490,34 @@ func TestMaxIdleDiscardsExtras(t *testing.T) {
     { title: 'PgBouncer', url: 'https://www.pgbouncer.org/', kind: 'official' },
   ],
   glossary: ['context', 'buffered-channel', 'select', 'semaphore', 'sd-connection-pool', 'sd-littles-law'],
+  thinking: {
+    model:
+      'A pool is a queue in front of a scarce resource. Requests wait for a connection; a connection is busy for as long as a query or transaction holds it. Little\'s law ties them together: connections needed is about request rate times how long each one holds a connection.',
+    questions: [
+      'How many connections can the database accept, and how many instances share that budget?',
+      'How long is a connection held per request, on average and at the tail?',
+      'When the pool is full, how long will a caller wait, and what bounds that wait?',
+      'Are waits caused by too few connections or by connections held too long?',
+      'Are connections being closed and reopened constantly (churn)?',
+    ],
+    approach: [
+      'Start from the database limit: max_connections minus headroom, divided by the number of instances.',
+      'Estimate need with Little\'s law from peak rate and per-request hold time; check it fits the budget.',
+      'Set all four limits explicitly, with MaxIdleConns close to MaxOpenConns.',
+      'Put a deadline on every query context so pool waits are bounded.',
+      'Watch db.Stats: WaitCount and WaitDuration for exhaustion, MaxIdleClosed for churn.',
+    ],
+    rulesOfThumb: [
+      'Bigger is not better: past the database\'s CPU count, more connections mostly add contention.',
+      'If waits rise, first look for held connections (leaked rows, long transactions) before raising the limit.',
+      'Remember autoscaling: twice the instances means twice the connections.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The default pool settings are safe.',
+        reality: 'MaxOpenConns defaults to unlimited, so a traffic spike can open more connections than the database allows.',
+      },
+    ],
+    models: ['everything-is-a-queue', 'estimate-first', 'find-the-bottleneck'],
+  },
 }

@@ -665,4 +665,34 @@ func TestDifferentKeysRunIndependently(t *testing.T) {
     { title: 'Package testing/synctest', url: 'https://pkg.go.dev/testing/synctest', kind: 'package' },
     { title: 'Go blog: Testing concurrent code with testing/synctest', url: 'https://go.dev/blog/synctest', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'An in-process cache is a map that every request goroutine touches at once. The design rules come from that: hold the lock for nanoseconds, never do slow work under it, bound its size, and make sure that a thousand goroutines missing the same key trigger one load, not a thousand.',
+    questions: [
+      'Which goroutines read and write this map, and what protects it?',
+      'Is anything slow (a database call) happening while the lock is held?',
+      'What stops the cache from growing until the process runs out of memory?',
+      'What happens when many requests miss the same key at the same moment?',
+      'Is the data consistent enough across replicas, given each has its own copy?',
+    ],
+    approach: [
+      'Wrap a map with a mutex and keep critical sections to map reads and writes only.',
+      'Check expiry on read and run a janitor goroutine that stops with a context.',
+      'Bound size with LRU, remembering that a Get that reorders the list needs the write lock.',
+      'Coalesce concurrent misses per key so one goroutine loads and the others wait for its result.',
+      'Run the tests with -race and a benchmark with many goroutines.',
+    ],
+    rulesOfThumb: [
+      'Never call the loader while holding the cache lock.',
+      'An in-process cache per replica means replicas can disagree; keep TTLs short for data that changes.',
+      'Reach for a shared cache (Redis) when hit rates suffer from many replicas or when data must agree across them.',
+    ],
+    misconceptions: [
+      {
+        myth: 'An RWMutex makes every Get cheap and parallel.',
+        reality: 'Only if Get does not modify anything; an LRU Get moves the entry and needs the exclusive lock.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'run-it-in-your-head', 'everything-is-a-queue'],
+  },
 }

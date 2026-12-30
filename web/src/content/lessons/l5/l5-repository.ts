@@ -664,4 +664,34 @@ func TestConcurrentCreate(t *testing.T) {
     { title: 'Martin Fowler: Repository (Patterns of Enterprise Application Architecture)', url: 'https://martinfowler.com/eaaCatalog/repository.html', kind: 'blog' },
   ],
   glossary: ['interface', 'implicit-implementation', 'accept-interfaces', 'dependency-injection', 'sentinel-error', 'httptest', 'sd-repository-pattern', 'test-double'],
+  thinking: {
+    model:
+      'A repository is the border between your domain and your database. Inside the border the code speaks in users, orders and ErrNotFound; outside it speaks rows and SQLSTATE codes. The border is useful only if nothing from outside crosses it.',
+    questions: [
+      'What does the consumer actually need from storage, as a small set of methods?',
+      'Who declares the interface: the service that uses it, or the package that implements it?',
+      'Do any database types or errors leak through the methods?',
+      'Does the fake behave like the real thing (same errors, safe for concurrent use, returns copies)?',
+      'Who owns a transaction that spans several repositories?',
+    ],
+    approach: [
+      'Write the service first and declare the few storage methods it calls as an interface in its package.',
+      'Implement that interface with a concrete Postgres type whose constructor returns the concrete type.',
+      'Translate ErrNoRows and constraint violations into domain errors inside the implementation.',
+      'Write an in-memory fake that returns the same errors, then test services against it.',
+      'Test the real implementation against a real database, and let the service begin transactions and pass them down.',
+    ],
+    rulesOfThumb: [
+      'Interfaces belong to the consumer; keep them as small as its needs.',
+      'A fake that is easier to use than the real thing hides bugs; make it just as strict.',
+      'Do not build a generic repository for every table; write the queries the domain needs.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The repository pattern lets me switch databases easily.',
+        reality: 'Rarely the main win; the real payoff is fast, focused tests and keeping SQL details in one place.',
+      },
+    ],
+    models: ['small-interfaces', 'boundaries-and-contracts', 'errors-are-values'],
+  },
 }

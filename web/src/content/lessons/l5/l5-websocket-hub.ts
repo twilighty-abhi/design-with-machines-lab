@@ -535,4 +535,34 @@ func TestShutdownClosesAll(t *testing.T) {
     { title: 'gorilla/websocket chat example (hub design)', url: 'https://github.com/gorilla/websocket/tree/main/examples/chat', kind: 'repo' },
     { title: 'coder/websocket chat example', url: 'https://github.com/coder/websocket/tree/master/internal/examples/chat', kind: 'repo' },
   ],
+  thinking: {
+    model:
+      'The set of connected clients belongs to one goroutine, the hub. Everyone else sends it requests (join, leave, broadcast) as messages. Because only the hub touches the set, there is nothing to lock, and the hard part becomes keeping one slow client from slowing everyone else.',
+    questions: [
+      'Which goroutine owns the client set, and does anyone else touch it?',
+      'What happens to a broadcast when one client\'s buffer is full?',
+      'Who closes each client\'s channel, and can it happen twice?',
+      'What happens on shutdown, and do all goroutines exit?',
+      'With several server instances, how does a message reach clients on the others?',
+    ],
+    approach: [
+      'Write the hub as one loop selecting on join, leave, broadcast and shutdown channels.',
+      'Give each client a buffered send channel drained by its own writer goroutine.',
+      'Broadcast with non-blocking sends and drop any client whose buffer is full.',
+      'Close a client channel only in the hub, after checking it is still a member.',
+      'For many instances, bridge hubs over pub/sub and let clients resync after reconnecting.',
+    ],
+    rulesOfThumb: [
+      'One owner per piece of shared state removes whole classes of race bugs.',
+      'Never let one consumer\'s speed set the pace for all; drop or disconnect slow ones.',
+      'The closer of a channel is the one who owns it.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A mutex around the client map is simpler and equally safe.',
+        reality: 'It can be, but a blocking send while holding it lets one slow client freeze every broadcast; the hub makes that failure mode explicit.',
+      },
+    ],
+    models: ['share-by-communicating', 'one-owner-per-resource', 'blast-radius'],
+  },
 }

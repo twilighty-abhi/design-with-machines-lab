@@ -596,4 +596,34 @@ func TestIterationError(t *testing.T) {
     { title: 'Tutorial: Accessing a relational database', url: 'https://go.dev/doc/tutorial/database-access', kind: 'tutorial' },
   ],
   glossary: ['context', 'interface', 'defer', 'sql-placeholder', 'sql-null', 'sd-connection-pool', 'sql-tx'],
+  thinking: {
+    model:
+      'A *sql.DB is not a connection; it is a pool that lends connections to calls and expects them back. Every query borrows one, and the questions that matter are when it is returned and whether the call stops when the request that started it does.',
+    questions: [
+      'Is the *sql.DB created once and shared, or per request?',
+      'How many rows does this call expect: many, at most one, or none?',
+      'When does this call hand its connection back to the pool?',
+      'What does "no row" mean here: a normal answer, or a bug?',
+      'Does this call get the request\'s context so it stops when the client leaves?',
+    ],
+    approach: [
+      'Open the pool in main, Ping it at startup, and pass it into repositories.',
+      'Choose QueryContext, QueryRowContext or ExecContext by the number of rows expected.',
+      'For Query: check the error, defer rows.Close, loop Next with Scan, return rows.Err.',
+      'Decide for each lookup whether ErrNoRows or RowsAffected == 0 means not found, and return a domain error.',
+      'Thread ctx from the handler down to every database call.',
+    ],
+    rulesOfThumb: [
+      'One pool per database per process.',
+      'Never call a non-Context method in server code.',
+      'Scan takes pointers; the column count and order must match the destinations.',
+    ],
+    misconceptions: [
+      {
+        myth: 'sql.Open connects to the database and fails if it is down.',
+        reality: 'sql.Open only validates arguments; the first real connection happens on Ping or the first query.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'errors-are-values', 'run-it-in-your-head'],
+  },
 }

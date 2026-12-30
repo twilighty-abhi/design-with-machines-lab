@@ -418,4 +418,35 @@ func TestStaleTag(t *testing.T) {
     { title: 'net/http: ServeContent', url: 'https://pkg.go.dev/net/http#ServeContent', kind: 'package' },
     { title: 'AWS: Caching best practices', url: 'https://aws.amazon.com/caching/best-practices/', kind: 'official', note: 'Cache-aside, write-through, TTLs and thundering herds.' },
   ],
+  thinking: {
+    model:
+      'A cache is a copy of the truth that is allowed to be wrong for a while. Every caching decision is really two: how long you can tolerate it being wrong (the staleness budget), and what repairs it when your invalidation fails (the TTL).',
+    questions: [
+      'How stale can this data be before a user or a business rule notices?',
+      'What is the read-to-write ratio, and how expensive is a miss?',
+      'When the data changes, what updates or deletes the cached copy?',
+      'If that invalidation fails or races, what eventually fixes the entry?',
+      'Is this response per user or shared, and could a shared cache serve it to the wrong person?',
+    ],
+    approach: [
+      'Measure first: find the hot, expensive, rarely changing reads.',
+      'Decide the staleness budget per data type and write it down.',
+      'Use cache-aside: read, load on miss, fill with a TTL; on write, update the store, then delete the key.',
+      'Give every entry a jittered TTL and never cache transient errors.',
+      'Add HTTP caching headers for responses clients and proxies may keep, marking per-user data private.',
+    ],
+    rulesOfThumb: [
+      'Every key needs a TTL, even with perfect invalidation.',
+      'Delete on write rather than update on write; it avoids writing stale values in a race.',
+      'Watch hit rate; a cache with a low hit rate adds latency and complexity for nothing.',
+      'Do not cache what you can make fast with an index first.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Adding a cache is a pure performance win.',
+        reality: 'It adds a second copy that can be stale or wrong, a new failure mode, and memory cost; it pays off only on hot, tolerant reads.',
+      },
+    ],
+    models: ['read-write-ratio', 'name-the-tradeoff', 'measure-before-optimizing'],
+  },
 }

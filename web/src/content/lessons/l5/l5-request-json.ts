@@ -440,4 +440,33 @@ func TestErrors(t *testing.T) {
     { title: 'Go 1.27 release notes', url: 'https://go.dev/doc/go1.27', kind: 'official' },
     { title: 'JSON and Go (Go blog)', url: 'https://go.dev/blog/json', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'Decoding a body means letting a stranger choose how much you read and what shape it has. A safe decoder fixes both up front: a byte limit before reading, and a strict shape (no unknown fields, nothing after the object) while reading.',
+    questions: [
+      'What is the largest legitimate body for this endpoint?',
+      'Should a field the server does not know be an error or ignored?',
+      'Which decode failures are the client\'s fault, and what message helps them fix it?',
+      'Am I leaking internal details by forwarding the decoder\'s error text?',
+    ],
+    approach: [
+      'Wrap the body in MaxBytesReader with a limit sized for the endpoint.',
+      'Decode into a struct with DisallowUnknownFields, then confirm a second Decode returns io.EOF.',
+      'Classify the error by type into empty body, syntax, wrong type, too large, unknown field, and map each to a status and a short safe message.',
+      'Return immediately after writing the error response.',
+      'Put all of it in one helper and use it in every handler, so the rules cannot drift.',
+    ],
+    rulesOfThumb: [
+      'No limit means a single client can make you allocate as much memory as it likes.',
+      'Strict decoding is right for your own clients; for public APIs that must accept newer clients\' extra fields, decide deliberately and document it.',
+      'Check error types with errors.As and errors.Is, never by matching error strings.',
+    ],
+    misconceptions: [
+      {
+        myth: 'json.Decoder.Decode reads the whole body and checks it is one JSON value.',
+        reality: 'It reads one value and stops; trailing data is ignored unless you check for io.EOF yourself.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'errors-are-values', 'boundaries-and-contracts'],
+  },
 }

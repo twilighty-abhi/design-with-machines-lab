@@ -604,4 +604,34 @@ func TestMarkFailureMeansRepublish(t *testing.T) {
     { title: 'Debezium: Outbox Event Router', url: 'https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html', kind: 'official' },
     { title: 'database/sql: Executing transactions', url: 'https://go.dev/doc/database/execute-transactions', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'You cannot commit to two systems atomically, so do not try. Write the event into your own database in the same transaction as the change, and let a separate relay carry it to the broker later. The database becomes the single source of truth for "this happened".',
+    questions: [
+      'Do I write to the database and publish to a broker in the same code path?',
+      'What happens if the process dies between the two?',
+      'Does the relay mark an event as sent before or after the broker confirms?',
+      'Must events for the same entity arrive in order?',
+      'How do I notice the relay falling behind?',
+    ],
+    approach: [
+      'Find every dual write and list the crash points between the two writes.',
+      'Insert an outbox row in the same transaction as the business change.',
+      'Run a relay that reads rows in order, publishes, and marks them only after the broker accepts.',
+      'On a publish failure, stop and retry instead of skipping ahead, if order matters.',
+      'Make consumers idempotent, alert on the age of the oldest unpublished row, and prune old rows.',
+    ],
+    rulesOfThumb: [
+      'If two writes must agree, put both in one transaction or accept they can disagree.',
+      'The outbox gives at-least-once delivery; duplicates are normal.',
+      'Oldest-unpublished-age is the one metric that tells you the outbox is healthy.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Publishing right after commit is safe enough because crashes are rare.',
+        reality: 'At scale, rare means daily; each crash in that gap is a lost or phantom event that nobody notices.',
+      },
+    ],
+    models: ['what-if-it-fails', 'assume-it-happens-twice', 'invariants-first'],
+  },
 }

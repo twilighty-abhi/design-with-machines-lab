@@ -624,4 +624,34 @@ func TestDatabaseErrorIsReturnedAndNotCached(t *testing.T) {
     { title: 'Redis command reference: SET', url: 'https://redis.io/docs/latest/commands/set/', kind: 'official' },
     { title: 'Redis docs: Key eviction', url: 'https://redis.io/docs/latest/develop/reference/eviction/', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'Redis is a fast shared memory across your replicas, reached over the network. Treat it as an accelerator, not a source of truth: every call can be slow or fail, and the service should get slower, not broken, when Redis is unavailable.',
+    questions: [
+      'Is this data a cache (can be rebuilt) or the only copy?',
+      'What happens to each request if Redis is slow or down?',
+      'Is this a miss (redis.Nil) or a failure, and do I treat them differently?',
+      'Is the counter or update atomic in Redis, or am I doing read-modify-write from Go?',
+      'Could this command scan the whole keyspace and block the server?',
+    ],
+    approach: [
+      'Create one client per process with short dial, read and write timeouts.',
+      'Treat redis.Nil as a miss, anything else as a failure that falls back to the database.',
+      'Use INCR, SET with expiry and MULTI/EXEC or Lua for atomic operations, never get-then-set from Go.',
+      'Batch independent commands with a pipeline and read results after Exec.',
+      'Test the service with Redis stopped and check it still answers.',
+    ],
+    rulesOfThumb: [
+      'Every key gets an expiry unless you can explain why not.',
+      'Never use KEYS in production; use SCAN or design keys you can find directly.',
+      'Cache timeouts should be a small fraction of the request budget.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Redis is in memory, so calls are effectively free.',
+        reality: 'Each call is a network round trip; many small calls add up, which is why pipelines exist.',
+      },
+    ],
+    models: ['what-if-it-fails', 'where-is-the-state', 'tails-not-averages'],
+  },
 }

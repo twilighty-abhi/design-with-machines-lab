@@ -405,4 +405,39 @@ func TestWalkAll(t *testing.T) {
     { title: 'net/url: Values', url: 'https://pkg.go.dev/net/url#Values', kind: 'package' },
     { title: 'Google AIP-158: Pagination', url: 'https://google.aip.dev/158', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'An API is a contract that outlives the code behind it. Conventions (bounded lists, stable cursors, one error shape, additive change) exist so that a client written today still works next year against a table a thousand times bigger.',
+    questions: [
+      'How big can this list get, and what stops one request from reading all of it?',
+      'Will a client paging through this list skip or repeat items while new rows arrive?',
+      'Does the client need to jump to page 50, or only to scroll forward?',
+      'Would this change break a client that was compiled before it shipped?',
+      'Can a client handle every error from every endpoint with one parser?',
+    ],
+    approach: [
+      'Assume every list grows without limit; set a default and a hard maximum page size before anything else.',
+      'Pick pagination by access pattern: cursor for feeds and sync, offset only for small admin tables that need page jumps.',
+      'Validate every query parameter at the edge and turn bad values into a 400 with the same error shape.',
+      'Before each API change, sort it into additive (safe) or breaking (needs a new version or a deprecation window).',
+      'Publish the conventions once (in docs or a shared helper) so new endpoints inherit them.',
+    ],
+    rulesOfThumb: [
+      'Never trust a client-supplied limit; clamp it.',
+      'Adding a field is safe; removing, renaming or changing the meaning of one is not.',
+      'An empty list is `[]`, never `null`: clients iterate before they check.',
+      'Offset pagination is fine when the table is small and stable; switch to keyset when depth or churn grows.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Versioning means creating /v2 whenever anything changes.',
+        reality: 'Most changes can be additive within /v1; a new version is for real breaks, and each one doubles what you maintain.',
+      },
+      {
+        myth: 'OFFSET 100000 is as cheap as OFFSET 0.',
+        reality: 'The database still reads and discards the skipped rows, so deep pages get slower; keyset pagination seeks straight to the cursor.',
+      },
+    ],
+    models: ['data-outlives-code', 'boundaries-and-contracts', 'reversible-decisions'],
+  },
 }

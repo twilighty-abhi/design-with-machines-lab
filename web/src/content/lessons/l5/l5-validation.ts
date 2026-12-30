@@ -463,4 +463,39 @@ func TestLimits(t *testing.T) {
     { title: 'go-playground/validator v10', url: 'https://pkg.go.dev/github.com/go-playground/validator/v10', kind: 'package' },
     { title: 'OWASP Input Validation Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'Input passes three gates in order: is it parseable (decode), is it in a clean canonical form (normalize), is it acceptable (validate). Only values that passed all three get into the service, and rules that need the database live in the service itself.',
+    questions: [
+      'Is this request malformed (cannot be read) or well-formed but invalid?',
+      'What should this value look like after trimming and normalizing?',
+      'Am I allowing known-good values, or trying to block known-bad ones?',
+      'Does this rule need other data (uniqueness, stock), or can it be checked from the request alone?',
+      'Is the client sending a value I should be computing myself, like a price or a total?',
+    ],
+    approach: [
+      'Decode strictly and send a 400 on failure.',
+      'Normalize each field (trim, case, Unicode form) before checking it.',
+      'Run every stateless check in one Validate method and collect all field errors, not just the first.',
+      'Send field errors back with a 422 (or your agreed 400) in the shared error shape.',
+      'In the service, check stateful rules and recompute anything that involves money, permissions or security.',
+    ],
+    rulesOfThumb: [
+      'Allow-lists beat deny-lists: say what is valid, reject the rest.',
+      'Client-side validation is for user experience; server-side validation is for correctness.',
+      'Decide whether a limit counts bytes or characters, and write it down; storage limits are usually bytes, user-facing ones characters.',
+      'The database constraint is the final gate: validation gives nice messages, constraints guarantee the rule.',
+    ],
+    misconceptions: [
+      {
+        myth: 'If the frontend validates the form, the API is safe.',
+        reality: 'Anyone can call the API directly with curl; the server must check everything again.',
+      },
+      {
+        myth: 'Returning a nil FieldErrors map as error means "no error".',
+        reality: 'A typed nil stored in an error interface is not nil; return a literal nil when there are no problems.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'boundaries-and-contracts', 'invariants-first'],
+  },
 }

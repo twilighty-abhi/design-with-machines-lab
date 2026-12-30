@@ -466,4 +466,38 @@ func TestHandler(t *testing.T) {
     { title: 'OWASP Session Management Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html', kind: 'official' },
     { title: 'MDN: Set-Cookie', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie', kind: 'tutorial' },
   ],
+  thinking: {
+    model:
+      'Authentication turns a secret the caller holds into an identity the server trusts. Every design choice is about one secret\'s life: how it is made (unguessable), stored (only a hash), carried (protected cookie or header), compared (constant time) and ended (expiry, logout).',
+    questions: [
+      'What secret proves who this caller is, and how was it generated?',
+      'If my database leaked tomorrow, could anyone use what is stored in it?',
+      'How does the secret travel, and what can read it on the way (JavaScript, logs, proxies)?',
+      'How does it expire, and can I revoke it right now?',
+      'Is this failure "I do not know you" (401) or "I know you, but no" (403)?',
+    ],
+    approach: [
+      'Name the credential types you accept (password then session, API key, token) and treat each one separately.',
+      'For each, walk its lifecycle: issue, store, present, verify, expire, revoke.',
+      'Check generation uses crypto/rand and storage keeps only hashes.',
+      'Check every comparison of a secret uses crypto/subtle or hmac.Equal.',
+      'Check every cookie carrying a secret has HttpOnly, Secure, SameSite and a bounded lifetime.',
+    ],
+    rulesOfThumb: [
+      'Store the hash of an API key, not the key; a fast hash like SHA-256 is fine for long random keys, never for passwords.',
+      'Rotate the session ID at every privilege change, especially login.',
+      'Do not invent schemes; use well-known patterns and the standard library primitives.',
+    ],
+    misconceptions: [
+      {
+        myth: 'HTTPS makes the rest of the credential handling less important.',
+        reality: 'HTTPS protects the secret in transit only; leaked databases, logs, XSS and session fixation are untouched by it.',
+      },
+      {
+        myth: '401 and 403 mean the same thing.',
+        reality: '401 means the server does not know who you are; 403 means it knows and refuses.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'blast-radius', 'invariants-first'],
+  },
 }

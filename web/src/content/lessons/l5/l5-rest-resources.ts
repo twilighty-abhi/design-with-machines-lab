@@ -477,4 +477,39 @@ func TestConcurrentRetries(t *testing.T) {
     { title: 'MDN: HTTP request methods', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods', kind: 'tutorial' },
     { title: 'Routing Enhancements for Go 1.22', url: 'https://go.dev/blog/routing-enhancements', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'Design the API as a set of things (resources) with addresses, and let the method say what you do to the thing. A client, a proxy or a retry library should be able to tell from the method and status alone whether repeating a request is safe and what happened.',
+    questions: [
+      'What are the nouns here, and which ones does a client need to address directly?',
+      'Is this operation safe, idempotent, or neither, and does the method I picked promise the same thing?',
+      'What happens if the client sends this request twice because the first response got lost?',
+      'Which status code tells the client exactly what to do next: retry, fix input, or stop?',
+      'Does the response tell the client where the new or changed resource lives?',
+    ],
+    approach: [
+      'Write the domain as nouns and their relationships before writing any route.',
+      'Map each user action to a method on a resource; if no method fits, consider a sub-resource (for example an action record) before a verb in the URL.',
+      'For every write, decide its retry story: naturally idempotent (PUT, DELETE) or protected by an idempotency key.',
+      'List every outcome per endpoint and give each its status code; check that clients can act on the difference.',
+      'Try the API from the client side with curl and a flaky network in mind.',
+    ],
+    rulesOfThumb: [
+      'If a URL contains a verb, look for the missing noun.',
+      'Any POST that moves money, sends a message or creates an order needs an idempotency key.',
+      'Status codes are for machines, bodies are for humans: get the code right first.',
+      'Strict REST is a means, not a goal; a clearly named RPC-style endpoint beats a forced resource model for genuinely procedural actions.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Idempotent means the response is the same every time.',
+        reality: 'It means the effect on the server is the same; a second DELETE may return 404 and still be idempotent.',
+      },
+      {
+        myth: 'PUT and POST are interchangeable ways to save data.',
+        reality: 'PUT replaces the resource at a known URL and can be retried; POST asks the server to create or process and is not retry-safe by default.',
+      },
+    ],
+    models: ['assume-it-happens-twice', 'boundaries-and-contracts', 'name-the-tradeoff'],
+  },
 }

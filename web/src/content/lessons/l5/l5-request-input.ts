@@ -421,4 +421,37 @@ func TestHandler400(t *testing.T) {
     { title: 'net/url: Values', url: 'https://pkg.go.dev/net/url#Values', kind: 'package' },
     { title: 'net/http: CanonicalHeaderKey', url: 'https://pkg.go.dev/net/http#CanonicalHeaderKey', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'Every byte of a request is an untrusted string that arrived from a stranger. A handler\'s first job is to turn those strings into typed, checked values, or to stop with a 400 that tells the client exactly what was wrong.',
+    questions: [
+      'Where does each input come from: path, query, header, form or body?',
+      'What should happen if it is missing, repeated, empty or malformed?',
+      'What type and range does the rest of the code expect?',
+      'Should this request keep working if the client has already gone away?',
+    ],
+    approach: [
+      'List the inputs the handler needs and the source of each.',
+      'For each, write down its default (if optional) and its valid range (if present).',
+      'Parse once at the top of the handler into a typed struct, collecting errors into a 400.',
+      'Pass r.Context() to every downstream call so a vanished client stops the work.',
+      'Test with missing, repeated, oversized and nonsense values, not just the happy path.',
+    ],
+    rulesOfThumb: [
+      'Absent means default; present but invalid means 400. Never silently treat garbage as the default.',
+      'Use Header.Get, not map indexing, unless you have canonicalized the key yourself.',
+      'Parse at the edge, pass typed values inward; services should never see raw strings from HTTP.',
+    ],
+    misconceptions: [
+      {
+        myth: 'strconv.Atoi failing just gives 0, which is fine as a default.',
+        reality: 'Ignoring the error turns `limit=abc` into 0 silently; the client never learns it sent bad input.',
+      },
+      {
+        myth: 'Headers are a plain map, so keys must match exactly.',
+        reality: 'Header methods canonicalize keys, so Get is case-insensitive; direct map indexing is not.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'boundaries-and-contracts', 'errors-are-values'],
+  },
 }

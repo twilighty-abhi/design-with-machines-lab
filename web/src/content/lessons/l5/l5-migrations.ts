@@ -460,4 +460,34 @@ func TestPendingRejectsBadInput(t *testing.T) {
     { title: 'Martin Fowler: Parallel Change (expand/contract)', url: 'https://martinfowler.com/bliki/ParallelChange.html', kind: 'blog' },
   ],
   glossary: ['embed-directive', 'interface', 'sd-schema-migration', 'sd-expand-contract', 'fs-fs'],
+  thinking: {
+    model:
+      'A migration is a change to data that will outlive every version of your code, applied while old and new code run side by side. Think of each schema change as a sequence of steps where every intermediate state must work for both versions.',
+    questions: [
+      'During the rollout, which versions of the code will run against this schema at once?',
+      'Will this statement take a lock that blocks reads or writes, and for how long?',
+      'Can this step be undone, or is it a one-way door (dropping data)?',
+      'Has this migration already run anywhere? If so, it must not be edited.',
+      'How long will the backfill take on production-sized tables?',
+    ],
+    approach: [
+      'Split breaking changes into expand (add new, keep old), migrate (backfill, dual write), contract (remove old).',
+      'Ship each step separately and make sure both the old and new code work at every step.',
+      'Set lock_timeout, build big indexes CONCURRENTLY, and backfill in batches.',
+      'Embed migrations in the binary and run them as one controlled step in the deploy, not from every replica at once.',
+      'Rehearse on a copy of production data and time it.',
+    ],
+    rulesOfThumb: [
+      'Never edit an applied migration; write a new one.',
+      'Rename equals add, copy, switch, drop, spread across releases.',
+      'Down migrations rarely restore lost data; plan rollback as a forward fix.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A migration is fast if the SQL is short.',
+        reality: 'A one-line ALTER can rewrite a table or wait for a lock and block every query behind it.',
+      },
+    ],
+    models: ['data-outlives-code', 'reversible-decisions', 'blast-radius'],
+  },
 }

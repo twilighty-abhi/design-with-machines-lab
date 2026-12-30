@@ -379,4 +379,34 @@ func TestStopsWhenCanceled(t *testing.T) {
     { title: 'HTML Living Standard: Server-sent events', url: 'https://html.spec.whatwg.org/multipage/server-sent-events.html', kind: 'spec' },
     { title: 'MDN: Using server-sent events', url: 'https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events', kind: 'tutorial' },
   ],
+  thinking: {
+    model:
+      'A streaming response is a long-lived conversation that holds a goroutine and a connection the whole time. Your job is to push bytes out when they are ready (flush), and to notice the moment the other side has hung up so you can let go.',
+    questions: [
+      'Does the client need partial results now, or is a normal response fine?',
+      'Is anything between me and the client (a wrapper, a proxy) buffering my writes?',
+      'How do I find out the client has gone, and do I stop promptly when it does?',
+      'How long may one stream live, and how many can be open at once?',
+      'Will the client reconnect, and can it resume where it left off?',
+    ],
+    approach: [
+      'Choose the format first: SSE for server-to-browser events, chunked lines (NDJSON) for API clients.',
+      'Get a ResponseController and check that Flush works through every wrapper in the chain.',
+      'Write the loop as a select on the next event and r.Context().Done().',
+      'Give the stream its own write deadline and extend it as you go, instead of turning off the server-wide WriteTimeout.',
+      'Load test with many idle streams to see the goroutine and memory cost per open connection.',
+    ],
+    rulesOfThumb: [
+      'Every write you want the client to see now needs a flush.',
+      'Send periodic heartbeats so proxies do not cut idle streams and you notice dead clients.',
+      'If you need two-way messages, consider WebSockets; if one-way and text, SSE is simpler and works over plain HTTP.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Writing to the ResponseWriter sends the data immediately.',
+        reality: 'Writes are buffered; without a flush the client may see nothing until the buffer fills or the handler returns.',
+      },
+    ],
+    models: ['everything-is-a-queue', 'one-owner-per-resource', 'what-if-it-fails'],
+  },
 }

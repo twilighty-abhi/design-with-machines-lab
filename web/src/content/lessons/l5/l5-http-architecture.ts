@@ -483,4 +483,39 @@ func TestGreetOtherError(t *testing.T) {
     { title: 'Organizing a Go module', url: 'https://go.dev/doc/modules/layout', kind: 'official' },
     { title: 'Writing Web Applications (Go tutorial)', url: 'https://go.dev/doc/articles/wiki/', kind: 'tutorial' },
   ],
+  thinking: {
+    model:
+      'A Go backend is a pipeline that many goroutines walk at once: listener, middleware, router, handler, service, store. Each layer translates one language into the next (bytes to HTTP, HTTP to domain calls, domain calls to SQL), and anything shared between the goroutines walking it must be safe or live outside the process.',
+    questions: [
+      'Where does this request enter, and which layers does it cross before it touches data?',
+      'Which layer owns this decision: protocol (status codes), business rule, or storage detail?',
+      'What state is shared between concurrent requests, and who protects it?',
+      'If I run three replicas, does anything break because a request lands on a different one?',
+      'Can I test the business rule without starting an HTTP server or a database?',
+    ],
+    approach: [
+      'Follow one request end to end and write down each hop and what it translates.',
+      'For each piece of logic, ask which layer would have to change if the transport or the database changed, and put it in the other one.',
+      'Mark every variable reachable from more than one handler and decide: immutable, guarded by a mutex, or moved to a shared store.',
+      'Imagine a load balancer sending the next request from the same user to a different replica, and find what would be missing.',
+      'Define the small interfaces between layers from the caller\'s side, then write one fake for each in tests.',
+    ],
+    rulesOfThumb: [
+      'Handlers should read like translation: parse, call one service method, map the result to a response.',
+      'If a service imports net/http, a layer boundary has leaked.',
+      'In-process state is a cache at best; anything that must survive a restart or be seen by another replica belongs in a shared store.',
+      'Three layers is a default, not a law: a tiny internal tool can live in one package until the rules grow.',
+    ],
+    misconceptions: [
+      {
+        myth: 'My handler runs once at a time, like a script.',
+        reality: 'net/http serves each connection in its own goroutine, so the same handler runs concurrently for many requests.',
+      },
+      {
+        myth: 'Layering is ceremony that only big teams need.',
+        reality: 'Its main payoff is testability and safe change at any size; the cost is a few small interfaces.',
+      },
+    ],
+    models: ['follow-one-request', 'where-is-the-state', 'boundaries-and-contracts'],
+  },
 }

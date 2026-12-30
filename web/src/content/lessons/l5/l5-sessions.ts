@@ -478,4 +478,34 @@ func TestMalformedPayloadWithValidMAC(t *testing.T) {
     { title: 'alexedwards/scs session manager', url: 'https://github.com/alexedwards/scs', kind: 'repo' },
     { title: 'gorilla/securecookie', url: 'https://github.com/gorilla/securecookie', kind: 'repo' },
   ],
+  thinking: {
+    model:
+      'A session is either a key to a locker on the server (server-side session) or a sealed note the client carries (signed cookie). The locker can be emptied at any time; the sealed note is valid until it expires, and anyone can read it even though nobody can change it.',
+    questions: [
+      'Must I be able to end a session immediately (logout everywhere, ban)?',
+      'Where does the session data live, and how big is it?',
+      'Is anything in the cookie secret, or only tamper-sensitive?',
+      'What enforces expiry: the browser, or my server checking a signed time?',
+      'Does the session ID change when the user logs in or gains privileges?',
+    ],
+    approach: [
+      'Pick the design from the revocation need: instant revoke points to server-side sessions.',
+      'For signed cookies, sign the name, value and expiry together, and verify with hmac.Equal.',
+      'Enforce idle and absolute timeouts on the server, not with Max-Age alone.',
+      'Rotate the ID on login and delete the session server-side on logout.',
+      'Plan key rotation: accept the old signing key for a while, sign with the new one.',
+    ],
+    rulesOfThumb: [
+      'Default to server-side sessions for browser apps; they are simpler to reason about.',
+      'Signed is not encrypted: put only data you would show the user.',
+      'Short idle timeout plus a longer absolute timeout covers most products.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A cookie with Max-Age expires on the server too.',
+        reality: 'Max-Age is a hint to the browser; a copied cookie keeps working unless the server checks a signed expiry or a server-side record.',
+      },
+    ],
+    models: ['where-is-the-state', 'think-like-an-attacker', 'name-the-tradeoff'],
+  },
 }

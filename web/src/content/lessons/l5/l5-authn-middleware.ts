@@ -477,4 +477,34 @@ func TestRejections(t *testing.T) {
     { title: 'net/http: Request.WithContext', url: 'https://pkg.go.dev/net/http#Request.WithContext', kind: 'package' },
     { title: 'Go Concurrency Patterns: Context (Go blog)', url: 'https://go.dev/blog/context', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'Identify the caller once, at the edge, and hand everyone downstream a trusted answer in the context. Keep two questions apart: "who is this, if anyone?" (every request) and "must this be a logged-in user?" (only some routes).',
+    questions: [
+      'Where in the chain is the caller identified, and is it exactly once?',
+      'What happens with no credentials, versus wrong or expired credentials?',
+      'Which routes are public, and which require a user?',
+      'How do handlers read the identity, and can another package forge it?',
+      'If I add a new credential type tomorrow, how much code changes?',
+    ],
+    approach: [
+      'Write one authenticate middleware that reads any supported credential and stores the result (or anonymous) in the context.',
+      'Make invalid credentials a 401, never a silent downgrade to anonymous.',
+      'Add a separate requireUser wrapper for private routes.',
+      'Expose the identity only through typed accessors on an unexported key type.',
+      'Put each credential type behind a small Authenticator interface so they can be tried in turn.',
+    ],
+    rulesOfThumb: [
+      'Handlers should never parse cookies or Authorization headers themselves.',
+      'Context values are for request-scoped facts like the caller; databases and loggers go in struct fields.',
+      'Test the three cases for each route: no credentials, bad credentials, good credentials.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Treating a bad token as anonymous is the friendly choice.',
+        reality: 'It hides attacks and client bugs, and can expose public-tier behaviour to a caller who meant to be someone else; return 401.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'think-like-an-attacker', 'follow-one-request'],
+  },
 }

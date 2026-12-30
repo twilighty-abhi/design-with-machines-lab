@@ -497,4 +497,34 @@ func TestVerifyRejectsMalformed(t *testing.T) {
     { title: 'Package crypto/pbkdf2', url: 'https://pkg.go.dev/crypto/pbkdf2', kind: 'package' },
     { title: 'Package crypto/subtle', url: 'https://pkg.go.dev/crypto/subtle', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'Assume the password table will leak. The hash is not there to stop you from reading passwords; it is there to make each guess so expensive that an attacker with the leaked table and fast hardware gets through only a few weak passwords before they give up.',
+    questions: [
+      'How long does one hash take on my server, and how many guesses per second would that allow an attacker?',
+      'Is each password salted with its own random salt?',
+      'Are the algorithm and parameters stored with the hash so I can raise them later?',
+      'Does the login path behave the same for unknown users and wrong passwords?',
+      'What is the longest password the algorithm actually uses?',
+    ],
+    approach: [
+      'Choose argon2id or bcrypt (or PBKDF2 where a standard-library-only rule applies).',
+      'Tune parameters so one hash takes a noticeable but acceptable time on production hardware, and measure it.',
+      'Store a self-describing string: algorithm, parameters, salt, hash.',
+      'On each successful login, rehash if the stored parameters are older than the current ones.',
+      'Make unknown-user logins do equivalent work and return the same response as wrong passwords.',
+    ],
+    rulesOfThumb: [
+      'Fast hashes (SHA-256, MD5) are for data integrity, never for passwords.',
+      'Rate-limit login attempts too; slow hashing slows offline attacks, rate limits slow online ones.',
+      'Slow hashing costs CPU per login: size it with your login rate and watch it for denial of service.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Salting is enough, even with SHA-256.',
+        reality: 'Salt stops precomputed tables but a GPU can still try billions of SHA-256 guesses per second; you also need a slow hash.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'estimate-first', 'reversible-decisions'],
+  },
 }

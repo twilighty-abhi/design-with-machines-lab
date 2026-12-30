@@ -620,4 +620,34 @@ func TestFirstNameWithPrefixReleasesConnection(t *testing.T) {
     { title: 'Go docs: Managing connections', url: 'https://go.dev/doc/database/manage-connections', kind: 'official' },
   ],
   glossary: ['sentinel-error', 'errors-is', 'defer', 'sql-null', 'sd-connection-pool', 'request-context'],
+  thinking: {
+    model:
+      'Most database/sql bugs are borrowing bugs: a connection taken from the pool and never returned, an error the loop swallowed, or a NULL the destination type cannot hold. They pass every small test and appear only under load or with real data.',
+    questions: [
+      'Does every path out of this function close the rows, including early returns?',
+      'If Next returns false, did I check whether it stopped because of an error?',
+      'Can this column be NULL, and can my Go type represent that?',
+      'Does a driver error type leak past the repository?',
+      'What do InUse and WaitCount look like in db.Stats under load?',
+    ],
+    approach: [
+      'Put defer rows.Close() on the line right after the Query error check, every time.',
+      'End every rows loop with return rows.Err().',
+      'For each nullable column, pick a representation: sql.Null[T], a pointer, COALESCE, or make it NOT NULL.',
+      'Translate ErrNoRows and driver errors into domain errors at the repository boundary.',
+      'Export db.Stats as metrics and alert on rising wait counts.',
+    ],
+    rulesOfThumb: [
+      'A pool that slowly runs dry under load usually means leaked rows, not a pool that is too small.',
+      'Make columns NOT NULL when you can; it removes a whole class of Scan errors.',
+      'Callers above the repository should never import database/sql.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A rows loop that finished without errors read every row.',
+        reality: 'Next returns false on error too; only rows.Err tells you whether the loop ended normally.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'errors-are-values', 'measure-before-optimizing'],
+  },
 }

@@ -394,4 +394,34 @@ func TestNotFoundAndMethod(t *testing.T) {
     { title: 'net/http: ServeMux (patterns and precedence)', url: 'https://pkg.go.dev/net/http#ServeMux', kind: 'package' },
     { title: 'Go 1.22 release notes: enhanced routing patterns', url: 'https://go.dev/doc/go1.22#enhanced_routing_patterns', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'ServeMux does not check patterns in order; it picks the most specific pattern that matches, and refuses at startup to accept two patterns where neither is more specific. Think of routing as a contest that the narrowest pattern always wins.',
+    questions: [
+      'Which patterns match this request at all?',
+      'Of those, is one strictly more specific than all the others?',
+      'Does a trailing slash here mean "this exact path" or "this whole subtree"?',
+      'What should the client get for an unknown path versus a known path with the wrong method?',
+      'Is the module\'s go.mod new enough for the 1.22 pattern syntax?',
+    ],
+    approach: [
+      'Write the route table first as a list of method + pattern lines, before any handler code.',
+      'For a tricky URL, list every pattern that matches it and pick the one that matches a subset of what the others match.',
+      'Check each pattern ending in `/` and decide whether it should be a subtree or `{$}`.',
+      'Register all routes in one function so conflicting patterns panic in a test, not in production.',
+      'Hit the server with a wrong method and an unknown path and check you get 405 and 404.',
+    ],
+    rulesOfThumb: [
+      'Registration order never matters; if you find yourself reordering routes to fix a bug, the patterns overlap.',
+      '`/` catches everything; use `/{$}` for the home page.',
+      'Read path values only inside handlers reached through the mux; a direct call has no PathValue unless you set it.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The first matching route wins, as in many other frameworks.',
+        reality: 'The most specific match wins regardless of order, and ambiguous overlaps panic at registration.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'predict-then-check', 'boundaries-and-contracts'],
+  },
 }

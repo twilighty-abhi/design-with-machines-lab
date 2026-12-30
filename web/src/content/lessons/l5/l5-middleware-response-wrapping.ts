@@ -410,4 +410,32 @@ func TestFlushThroughUnwrap(t *testing.T) {
     { title: 'Go 1.20 release notes: ResponseController', url: 'https://go.dev/doc/go1.20#http_responsecontroller', kind: 'official' },
     { title: 'httpsnoop', url: 'https://github.com/felixge/httpsnoop', kind: 'repo' },
   ],
+  thinking: {
+    model:
+      'ResponseWriter is an interface with hidden extras (Flush, deadlines, Hijack) that some concrete writers also have. Wrapping it to observe the response is easy; wrapping it without hiding those extras from the handler is the real job.',
+    questions: [
+      'What do I need to observe: status, byte count, timing, or the body itself?',
+      'What status does the response have if the handler never calls WriteHeader?',
+      'Which optional capabilities do handlers behind me rely on (Flush for streams, Hijack for WebSockets)?',
+      'Will ResponseController find them through my wrapper?',
+    ],
+    approach: [
+      'Override WriteHeader to record only the first status, and Write to default to 200 and count bytes.',
+      'Add an Unwrap method returning the inner writer.',
+      'Run a streaming handler and a WebSocket upgrade behind the wrapper to prove the extras still work.',
+      'If old code type-asserts http.Flusher directly, decide whether to fix that code or use a library like httpsnoop.',
+    ],
+    rulesOfThumb: [
+      'Record, do not change: an observing wrapper should pass every call straight through.',
+      'Handlers should use http.NewResponseController instead of type assertions; that is what makes Unwrap enough.',
+      'Never buffer the whole body in a logging wrapper unless you have bounded its size.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Embedding http.ResponseWriter in my struct keeps all its methods.',
+        reality: 'Embedding an interface only promotes that interface\'s methods; Flush and Hijack from the concrete type disappear.',
+      },
+    ],
+    models: ['small-interfaces', 'boundaries-and-contracts', 'run-it-in-your-head'],
+  },
 }
