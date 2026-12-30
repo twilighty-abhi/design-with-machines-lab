@@ -407,4 +407,38 @@ func TestParseAndRoundTrip(t *testing.T) {
     { title: 'The Go Blog: JSON and Go', url: 'https://go.dev/blog/json', kind: 'blog' },
     { title: 'Go by Example: JSON', url: 'https://gobyexample.com/json', kind: 'tutorial' },
   ],
+  thinking: {
+    model: md(
+      '`encoding/json` is a lenient matchmaker between JSON member names and exported struct fields: what matches is copied, what does not is silently dropped or left alone. Most JSON surprises are a field that did not match, and nothing told you.',
+    ),
+    questions: [
+      'Is every field I want on the wire exported, with the right tag name?',
+      'What happens to a member the sender includes that my struct does not have?',
+      'What happens to a field the JSON leaves out: zero, or whatever was there before?',
+      'Should an empty value be sent as zero, omitted, or null?',
+      'Do I know the shape? If so, why am I decoding into `map[string]any`?',
+    ],
+    approach: [
+      'Write the JSON you expect first, then a struct with tags that mirror it.',
+      'Decide per field: always present, optional (`omitempty` or `omitzero`), or never serialized (`"-"`).',
+      'Round-trip it in a test: Marshal and compare to the expected text, Unmarshal back and compare values.',
+      'Feed it bad input in tests (wrong types, missing members, extra members) and check how the errors read.',
+    ],
+    rulesOfThumb: [
+      'Decode into a struct when you know the shape; keep `map[string]any` for genuinely dynamic data.',
+      'Use a pointer field when you must tell "absent" from "zero"; a plain `int` cannot.',
+      'Unmarshal into a fresh value: reusing one keeps old field values for members the new JSON omits.',
+    ],
+    misconceptions: [
+      {
+        myth: 'JSON member names must match the Go field names exactly.',
+        reality: 'Tags rename fields and v1 matching is case-insensitive. That leniency is also why a typo like "usrname" is silently ignored instead of failing.',
+      },
+      {
+        myth: 'Numbers decoded into `any` stay integers.',
+        reality: 'Into `any`, every JSON number becomes `float64`, so integer IDs above 2^53 can lose precision.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'predict-then-check'],
+  },
 }

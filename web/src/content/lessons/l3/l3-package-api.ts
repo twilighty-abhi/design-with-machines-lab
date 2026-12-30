@@ -464,4 +464,40 @@ func TestSummaryError(t *testing.T) {
     { title: 'Go Code Review Comments: Interfaces', url: 'https://go.dev/wiki/CodeReviewComments#interfaces', kind: 'official' },
     { title: 'Language spec: Exported identifiers', url: 'https://go.dev/ref/spec#Exported_identifiers', kind: 'spec' },
   ],
+  thinking: {
+    model: md(
+      "Every exported name is a promise you cannot take back without breaking someone, and every import is an arrow that must never close a loop. Design the package from the caller's chair: what is the smallest promise that lets them do their job?",
+    ),
+    questions: [
+      'Who calls this package, and what is the one job they need from it?',
+      'Which fields carry an invariant that a caller could break if they could touch them?',
+      'If I export this name, am I ready to support it unchanged for years?',
+      'Which package needs this behaviour, and should that package own the interface?',
+      'Can a reader learn how to use this from `go doc` and one Example alone?',
+    ],
+    approach: [
+      'Write the call site first: the three or four lines a caller would type, before the package itself.',
+      'Export only what that call site touches; start everything else unexported.',
+      'Put invariant-carrying state behind a constructor and methods, and make the zero value either useful or hard to misuse.',
+      'When two packages need each other, declare a small interface in the consumer, or move the shared types into a lower package both can import.',
+      'Write the doc comment and a runnable Example; if they are hard to write, the API is probably too big or too clever.',
+    ],
+    rulesOfThumb: [
+      'Accept interfaces, return concrete types. Exceptions: returning `error`, or a constructor that deliberately hides several implementations behind one behaviour.',
+      'Exporting later is free; unexporting later is a breaking change. When unsure, leave it unexported.',
+      'A one- or two-method interface declared next to its only user is usually the right size; an interface declared next to its implementation "for mocking" usually is not.',
+      'An import cycle is a design signal: two packages that need each other are often one package, or share a concept that wants its own home.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Exporting struct fields is friendlier because callers get more flexibility.',
+        reality: 'It freezes your representation and lets callers break invariants. Methods give callers what they need while the guarantees stay with you.',
+      },
+      {
+        myth: 'A package should ship an interface for each of its types so others can mock them.',
+        reality: 'Go interfaces are satisfied implicitly, so the consumer can declare exactly the methods it uses. Producer-side interfaces tend to grow and to cause import cycles.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'small-interfaces', 'reversible-decisions'],
+  },
 }

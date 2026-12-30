@@ -437,4 +437,36 @@ func TestRunNoArgs(t *testing.T) {
     { title: 'Mat Ryer: How I write HTTP services in Go after 13 years', url: 'https://grafana.com/blog/2024/02/09/how-i-write-http-services-in-go-after-13-years/', kind: 'blog', note: 'The func main() only calls run() section.' },
     { title: 'Language spec: Program execution', url: 'https://go.dev/ref/spec#Program_execution', kind: 'spec' },
   ],
+  thinking: {
+    model: '`main` is an adapter between the operating system and your program: it collects the globals (arguments, environment, standard streams), calls `run`, and turns a returned error into an exit status. Everything below that line is ordinary Go that receives its world as parameters, so a test can hand it a fake one.',
+    questions: [
+      'Which globals does this code reach for: os.Args, os.Stdout, os.Getenv, the global flag set?',
+      'Can a test call it with made-up arguments and a buffer for output?',
+      'Where is the single place that decides the exit status?',
+      'Will any deferred cleanup be skipped by an exit?',
+    ],
+    approach: [
+      'List every process-level input and output the program touches.',
+      'Turn each into a parameter of run: args, an io.Writer, a getenv function, a context.',
+      'Return errors up to run; main prints them to stderr and calls os.Exit(1) exactly once.',
+      'Build a local flag.FlagSet inside run instead of using the global flag set.',
+      'Test run directly with table cases and a bytes.Buffer.',
+    ],
+    rulesOfThumb: [
+      'Only main may call os.Exit or log.Fatal.',
+      'A function that reads a global cannot be tested in parallel safely; pass the value in instead.',
+      'Exit statuses are part of a CLI\'s contract: 0 for success, non-zero for failure, documented if there is more than one.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Deferred calls run when the program exits.',
+        reality: 'os.Exit ends the process immediately without running defers, and log.Fatal calls os.Exit, so it skips them too.',
+      },
+      {
+        myth: 'Testing a command-line program means building and running the binary.',
+        reality: 'With a thin main, run is an ordinary function a unit test calls in microseconds; only main itself needs a subprocess test, if any.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'errors-are-values', 'short-feedback-loops'],
+  },
 }

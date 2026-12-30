@@ -567,4 +567,39 @@ func getPhoto(w http.ResponseWriter, r *http.Request) {
     { title: 'OWASP: Threat Modeling', url: 'https://owasp.org/www-community/Threat_Modeling', kind: 'official' },
     { title: 'Shostack + Associates: threat modeling resources', url: 'https://shostack.org/resources/threat-modeling', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'Attacks happen where data **crosses a line between two levels of trust**. Draw the lines first and you have already found most of the threats; STRIDE is just a checklist you run at each crossing so you do not rely on imagination.',
+    questions: [
+      'What are we changing, and what does its data-flow diagram look like right now (not the ideal one)?',
+      'Where are the trust boundaries: internet to edge, service to service, app to database, tenant to tenant?',
+      'For each element crossing a boundary, which STRIDE letters apply, and what property would break?',
+      'For each threat, is the decision mitigate, accept, transfer or eliminate, and who owns it?',
+      'What test or alert proves the mitigation still works next quarter?',
+    ],
+    approach: [
+      'Sketch the DFD for the change with external entities, processes, stores and flows; keep it to one page.',
+      'Draw trust boundaries and start at the most exposed one (usually the internet edge or a multi-tenant store).',
+      'Run STRIDE per element: entities for spoofing and repudiation, flows and stores for tampering, disclosure and denial, processes for all six.',
+      'Rank by likelihood times impact, write a decision with an owner for each, and file the work.',
+      'Turn each mitigation into a test, a lint or an alert, and revisit the model when the diagram changes.',
+    ],
+    rulesOfThumb: [
+      'An hour of threat modeling on a design doc beats a week of pentest findings after launch.',
+      'If a threat ends without a decision and an owner, it was a brainstorm, not a threat model.',
+      'Anything an attacker could edit cannot be your evidence: audit logs must be append-only to the app that writes them.',
+      'Model the change, not the whole company; small and frequent beats one giant diagram nobody updates.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Threat modeling needs a security expert and a special tool.',
+        reality: 'The engineers who know the design are the best people to do it. A whiteboard, a DFD and STRIDE are enough to start.',
+      },
+      {
+        myth: 'Traffic behind the gateway is trusted.',
+        reality: 'Every internal hop is a boundary too. A single compromised service should not be able to impersonate or read the others.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'boundaries-and-contracts', 'follow-one-request'],
+  },
 }

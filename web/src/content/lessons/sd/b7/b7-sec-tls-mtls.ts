@@ -547,4 +547,39 @@ ClientCAs:  internalCAs,`,
     { title: 'cert-manager documentation', url: 'https://cert-manager.io/docs/', kind: 'official' },
   ],
   glossary: ['sd-tls', 'sd-mtls', 'sd-spiffe-id', 'sd-trust-boundary'],
+  thinking: {
+    model:
+      'TLS answers "is this pipe private and is the other end who the certificate says?", nothing more. mTLS turns every service into a holder of a **short-lived ID card** issued by a CA you run; the hard part is the card factory (issuing, rotating, trusting), not the handshake.',
+    questions: [
+      'Which hops carry plaintext today, and who could read them (other tenants, a compromised pod, the cloud network)?',
+      'Where is TLS terminated, and is traffic re-encrypted after that point?',
+      'Who issues certificates, how long do they live, and what renews them before expiry?',
+      'After the handshake, what identity do I authorize on, and where is that allow-list?',
+      'What alerts fire before a certificate expires?',
+    ],
+    approach: [
+      'Map every hop from client to database and mark each as encrypted or not.',
+      'Terminate public TLS at the edge with a public CA, then re-encrypt inside using a private CA.',
+      'Give each workload an identity (a SPIFFE ID in the certificate SAN) and require and verify client certificates.',
+      'Authorize on that identity per route or method; a valid certificate only says who, not what.',
+      'Automate issuance and rotation with lifetimes of hours to days, reload certificates in place, and monitor expiry.',
+    ],
+    rulesOfThumb: [
+      'Expired certificates cause more TLS outages than attackers do; monitor every expiry date you own.',
+      'Short-lived certificates make revocation lists mostly unnecessary: a stolen one dies on its own.',
+      'InsecureSkipVerify in production code is a bug, even "temporarily"; fix the trust chain instead.',
+      'A service mesh moves mTLS out of your code but not out of your responsibility: you still own the authorization policy.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Traffic inside our VPC is safe, so internal TLS is optional.',
+        reality: 'Zero trust assumes the network is hostile; one compromised workload can read any plaintext it can reach.',
+      },
+      {
+        myth: 'If the client certificate verifies, the caller is allowed.',
+        reality: 'Verification proves identity. Authorization is a separate check against what that identity may call.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'think-like-an-attacker', 'what-if-it-fails'],
+  },
 }

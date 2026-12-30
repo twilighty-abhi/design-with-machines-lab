@@ -451,4 +451,40 @@ func TestPick(t *testing.T) {
     { title: 'Go vulnerability management', url: 'https://go.dev/doc/security/vuln/', kind: 'official' },
     { title: 'Russ Cox: Minimal Version Selection', url: 'https://research.swtch.com/vgo-mvs', kind: 'blog', note: 'The 2018 design article behind MVS.' },
   ],
+  thinking: {
+    model: md(
+      'Your `go.mod` is a list of floors, not ceilings: each `require` line says "at least this version", and the build uses the highest floor anyone in the graph set. Versions move only when someone raises a floor, so every upgrade is a deliberate, reviewable diff.',
+    ),
+    questions: [
+      'Why is this module in my build at all? (`go mod why -m`)',
+      'Which version will MVS actually pick, and which `go.mod` set that floor?',
+      'Is this upgrade a patch, a minor, or a new major version with a different import path?',
+      'Does govulncheck say the vulnerable code is actually reachable from mine?',
+      'Is this `replace` meant to ship, or only to make my laptop work today?',
+    ],
+    approach: [
+      'Look before you change: `go list -m -u all` shows what is behind, and `go mod why` explains anything surprising.',
+      'Change one dependency (or one coherent group) at a time with `go get mod@version`, then `go mod tidy`.',
+      'Read the `go.mod` and `go.sum` diff and note every module that moved as a side effect, not only the one you named.',
+      'Build, run the tests and govulncheck; read the changelog of anything that crossed a minor version.',
+      'Land it as its own commit so a bad upgrade can be reverted without unpicking feature work.',
+    ],
+    rulesOfThumb: [
+      '`go get -u=patch ./...` is the routine low-risk sweep; a blanket `-u` belongs in a reviewed PR of its own.',
+      'A directory `replace` is a local experiment. A `replace` to a published fork version can be committed, with a comment saying why and when it goes away.',
+      'Prefer raising a floor over `exclude`: `exclude` only applies in the main module and hides the problem from everyone downstream.',
+      'If `go.sum` changed and you did not change any versions, stop and find out why before committing.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Go picks the newest version that satisfies the constraints, like many other package managers.',
+        reality: 'MVS picks the highest minimum that some `go.mod` declares, never a newer release. A new upstream version changes nothing until a `go.mod` asks for it.',
+      },
+      {
+        myth: '`go.sum` is a lock file that decides which versions are used.',
+        reality: '`go.mod` decides versions; `go.sum` only holds checksums so the go command can verify what it downloads.',
+      },
+    ],
+    models: ['change-one-thing', 'reversible-decisions'],
+  },
 }

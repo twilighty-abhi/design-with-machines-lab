@@ -607,4 +607,38 @@ func TestDuplicateCheckedFirst(t *testing.T) {
     { title: 'RFC 8030: Generic Event Delivery Using HTTP Push', url: 'https://www.rfc-editor.org/rfc/rfc8030', kind: 'spec' },
     { title: 'RFC 8058: Signaling One-Click Functionality for List Email Headers', url: 'https://www.rfc-editor.org/rfc/rfc8058', kind: 'spec' },
   ],
+  thinking: {
+    model: 'The last hop belongs to someone else, so you can never be sure a message went out exactly once. Design every step on the assumption that it may run twice, fail or stall, and check what the user wants before any of it happens.',
+    questions: [
+      'Is this transactional (must arrive, fast) or bulk (can wait, can be dropped)?',
+      'What is the idempotency key, and is it created once by the caller, before any retry?',
+      'Do the user\'s preferences, opt-outs and quiet hours allow this channel right now?',
+      'When the provider times out, did the message go out or not, and how would we tell?',
+      'How will we know whether a message was delivered, delayed or dead-lettered?',
+    ],
+    approach: [
+      'Accept the request, persist it with its idempotency key and return; never call a provider on the request path.',
+      'Run the gate in order: dedup, preferences and opt-out, per-user rate limit.',
+      'Route to a queue per channel and priority so bulk sends never block a password reset.',
+      'Send with timeouts, retry only retryable errors with exponential backoff and jitter, and dead-letter after a cap.',
+      'Record every state change (queued, sent, delivered, failed) so a single complaint can be traced end to end.',
+    ],
+    rulesOfThumb: [
+      'Derive the dedup key from the business event (order id plus template), never a fresh random id per attempt.',
+      'Treat a provider timeout as unknown, not failed; resend only when a dedup key makes a duplicate harmless.',
+      'Separate queues by priority; a marketing blast should never sit in front of a one-time login code.',
+      'Treat provider rate limits as hard capacity; going over them buys errors and possibly a suspended account.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A message queue gives exactly-once sending.',
+        reality: 'Queues deliver at least once; only a dedup check right before the side effect stops duplicates, and the external provider can still duplicate on its side.',
+      },
+      {
+        myth: 'Retrying harder makes delivery more reliable.',
+        reality: 'Immediate, unbounded retries amplify a provider outage and get you throttled; backoff, caps and a dead-letter queue are what make delivery reliable.',
+      },
+    ],
+    models: ['assume-it-happens-twice', 'what-if-it-fails', 'everything-is-a-queue'],
+  },
 }

@@ -535,4 +535,35 @@ func TestMemoryBounded(t *testing.T) {
     { title: 'RFC 6585 section 4: 429 Too Many Requests', url: 'https://www.rfc-editor.org/rfc/rfc6585.html#section-4', kind: 'spec' },
     { title: 'IETF draft: RateLimit header fields for HTTP', url: 'https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/', kind: 'spec' },
   ],
+  thinking: {
+    model:
+      'A distributed rate limiter is a **shared counter that every request must touch in about a millisecond**, and that must never be the reason the API is down. Every choice is a trade between accuracy, latency and what happens when the counter is unreachable.',
+    questions: [
+      'What is the limit protecting: our capacity, fair share between tenants, or abuse like login guessing?',
+      'How accurate does it need to be: a few percent over, or never over?',
+      'How many gateways enforce it, and where does the shared state live?',
+      'What latency can the check add at p99, and what is its timeout?',
+      'If the counter store is down, do we fail open, fail closed, or fall back to a local limit?',
+    ],
+    approach: [
+      'Write each rule as key, limit, window and purpose, and size the key count and checks per second.',
+      'Pick the algorithm from burst and accuracy needs: token bucket or sliding-window counter for most, sliding log only when exactness justifies the memory.',
+      'Keep counters in a fast shared store sharded by key, and check-and-update in one atomic round trip.',
+      'Set a tight timeout and a per-rule failure mode: fall back to limit divided by fleet size for general limits, deny for abuse-sensitive ones.',
+      'Return 429 with Retry-After, launch new rules in shadow mode, and graph limited requests per rule.',
+    ],
+    rulesOfThumb: [
+      'Per-instance limits multiply by the number of instances behind the load balancer.',
+      'A separate read then write is a race; the check and the increment must be one atomic operation.',
+      'Fixed windows let a client burst up to twice the limit across a boundary; fine for quotas, not for strict protection.',
+      'If the limiter adds more latency than the work it protects, enforce coarser limits locally and reconcile.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A rate limiter must be exact.',
+        reality: 'Most limits are protective and tolerate a few percent of error; exactness costs memory and coordination you rarely need.',
+      },
+    ],
+    models: ['coordination-is-expensive', 'what-if-it-fails', 'name-the-tradeoff'],
+  },
 }

@@ -837,4 +837,39 @@ func main() {
     { title: 'Go: package crypto/hmac', url: 'https://pkg.go.dev/crypto/hmac', kind: 'package' },
   ],
   glossary: ['sd-session', 'sd-jwt', 'sd-session-fixation', 'sd-refresh-token-rotation', 'sd-jwt-alg-confusion'],
+  thinking: {
+    model:
+      'Every login produces a bearer credential, and the whole design is a choice about **where the truth about it lives**: on your server (a session row you can delete) or inside the credential itself (a signed claim you cannot recall until it expires). Ask "how do I kill this one credential in the next minute?" and the right answer for your system falls out.',
+    questions: [
+      'Who has to verify this credential: one backend, or many services and third parties that cannot share a store?',
+      'How fast must a logout, password change or fired employee take effect?',
+      'Where does the client keep it, and what can JavaScript on the page read?',
+      'What exactly does the verifier check, and in what order, before trusting a single claim?',
+      'If one token leaks, what is its lifetime and how would we even notice?',
+    ],
+    approach: [
+      'Write down the verifiers (browser to own backend, mobile app, internal services, partners) and the revocation deadline you need.',
+      'Default to an opaque session ID in an HttpOnly, Secure, SameSite cookie when one backend verifies and instant revocation matters.',
+      'Reach for signed tokens only when many independent verifiers need identity without a central lookup; then keep them short-lived.',
+      'Put the revocation point somewhere: the session store, or a refresh token that is checked, rotated and reuse-detected on every refresh.',
+      'Pin the verification algorithm and key on the server, compare MACs in constant time, then check exp, nbf, iss and aud before reading claims.',
+    ],
+    rulesOfThumb: [
+      'A browser talking to its own backend wants sessions; JWTs earn their keep only across service or organisation boundaries.',
+      'Access tokens live minutes, refresh tokens live days; if you cannot revoke an access token, its lifetime is your exposure window.',
+      'Never put anything in a JWT payload you would not print in a log: it is signed, not encrypted.',
+      'A JWT denylist checked on every request is a session store with extra steps; if you need one everywhere, consider plain sessions.',
+    ],
+    misconceptions: [
+      {
+        myth: 'JWTs are more secure than sessions because they are signed.',
+        reality: 'Both are bearer credentials. A random session ID cannot be forged either, and sessions are easier to revoke; signing only removes the lookup.',
+      },
+      {
+        myth: 'Storing the token in localStorage is fine because the site uses HTTPS.',
+        reality: 'HTTPS protects the wire, not the page. Any XSS can read localStorage; an HttpOnly cookie is out of reach of page scripts.',
+      },
+    ],
+    models: ['where-is-the-state', 'name-the-tradeoff', 'think-like-an-attacker'],
+  },
 }

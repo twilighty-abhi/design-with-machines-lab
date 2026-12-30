@@ -511,4 +511,35 @@ func TestChanged(t *testing.T) {
     { title: 'The C4 model for visualising software architecture', url: 'https://c4model.com/', kind: 'official' },
     { title: 'System Design Primer: how to approach a system design interview question', url: 'https://github.com/donnemartin/system-design-primer#how-to-approach-a-system-design-interview-question', kind: 'repo' },
   ],
+  thinking: {
+    model:
+      'Presenting a design is **making your reasoning auditable in real time**: the listener should always know where you are on the map, why each box exists, and what number would make you change it. A trade-off stated with its switch condition is worth more than a perfect diagram.',
+    questions: [
+      'Does my audience know the agenda and how far through it we are?',
+      'Is the simplest version that works on the board before any scaling component?',
+      'For each new box, can I name the number or requirement that forced it?',
+      'For each choice, what did I give up, and what would make me switch?',
+      'When challenged, which of my assumptions is actually in dispute?',
+    ],
+    approach: [
+      'Open with the agenda and the time you will spend on requirements, estimates, design and deep dives.',
+      'Write requirements and key numbers where everyone can see them, and refer back to them.',
+      'Draw version 1, find its first bottleneck out loud, then add only what fixes it (version 2, version 3).',
+      'Phrase each trade-off as "chose X over Y because Z, it costs W, would switch if V".',
+      'Check in at each step boundary, and when a premise changes, update the diagram visibly instead of defending it.',
+    ],
+    rulesOfThumb: [
+      'If you have talked for three minutes without a check-in, stop and ask.',
+      '"It depends" is a start, not an answer: finish with what it depends on and which way you would go.',
+      'Changing your mind when given a new number is a strength; reviewers trust designers who update.',
+      'Spend the most time on the part that is hardest or riskiest for this problem, not on the part you know best.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Showing the full final architecture up front proves expertise.',
+        reality: 'It hides the reasoning. Growing the design from a simple version shows why each piece is there.',
+      },
+    ],
+    models: ['name-the-tradeoff', 'simplest-thing-then-evolve', 'explain-it-simply'],
+  },
 }

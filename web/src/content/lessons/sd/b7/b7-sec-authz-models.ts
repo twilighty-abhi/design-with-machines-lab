@@ -747,4 +747,39 @@ false`,
     { title: 'Open Policy Agent documentation', url: 'https://www.openpolicyagent.org/docs/latest/', kind: 'official' },
   ],
   glossary: ['sd-rbac', 'sd-abac', 'sd-rebac', 'sd-policy-decision-point', 'sd-least-privilege'],
+  thinking: {
+    model:
+      'Authorization is a function `allowed(subject, action, object, context) -> bool` that must run **at every door, not just the front gate**. RBAC, ABAC and ReBAC are just different ways to compute it; the bug is almost never the model, it is a door where the function was never called.',
+    questions: [
+      'For this request, what is the exact object being touched, and who owns it?',
+      'Where is the check: in the route middleware only, or in the code that loads this specific record?',
+      'Is the default deny, and what happens if the policy service or cache is unreachable?',
+      'Does the permission depend on a fixed role, on attributes like tenant or time, or on a chain of relationships like folder sharing?',
+      'How stale can a cached allow be after someone is removed from a group?',
+    ],
+    approach: [
+      'List the resources and actions, then write the sentence that grants each one ("an editor of the parent folder may edit this doc").',
+      'Pick the model the sentences suggest: fixed job functions point to RBAC, conditions to ABAC, sharing and hierarchy to ReBAC.',
+      'Enforce in the service that owns the data, scoping the query itself by tenant or owner so a missing check returns nothing.',
+      'Keep the decision in one place (a library or policy service) and log every decision with its inputs.',
+      'Test the negative cases: another tenant\'s ID, a removed member, a deep or cyclic group chain.',
+    ],
+    rulesOfThumb: [
+      'If an ID comes from the request, the handler must prove the caller may touch that ID; authentication alone proves nothing.',
+      'Fail closed: an error or timeout in the decision path is a deny.',
+      'Start with RBAC plus tenant scoping; add relationships only when users start sharing things with each other.',
+      'Role explosion (one role per customer per project) is the signal that you need attributes or relationships.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Hiding a button in the UI is access control.',
+        reality: 'The API is the boundary. Anyone can call it directly with any ID, field or method.',
+      },
+      {
+        myth: 'A central policy service removes the need for checks in each service.',
+        reality: 'A policy service only decides. Each service still has to ask, pass the right object, and enforce the answer.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'invariants-first', 'boundaries-and-contracts'],
+  },
 }

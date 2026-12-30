@@ -542,4 +542,38 @@ func TestDedupAcrossVersions(t *testing.T) {
     { title: 'Amazon S3: Multipart upload overview', url: 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html', kind: 'official' },
     { title: 'crypto/sha256 package', url: 'https://pkg.go.dev/crypto/sha256', kind: 'package' },
   ],
+  thinking: {
+    model: 'Two systems in one coat: a vast pile of immutable blocks named by their hash, and a small transactional catalogue saying which blocks make which version of which file. File bytes never pass through the app servers; only the catalogue needs careful concurrency.',
+    questions: [
+      'Which data is huge and immutable, and which is small and must be transactional?',
+      'What happens when an upload dies at 80% on a phone connection?',
+      'Which of this file\'s blocks does the server already have?',
+      'How does a device that was offline for a week learn what changed?',
+      'When two devices save the same file from the same base version, what happens to the second save?',
+    ],
+    approach: [
+      'Split bytes from metadata and choose a store for each: object storage for blocks, a relational database for metadata.',
+      'Chunk and hash on the client, ask which hashes are missing, and upload only those, directly to object storage with presigned URLs.',
+      'Commit the new version only if its base version is still current; on a mismatch, keep both as a conflict copy.',
+      'Append every commit to a per-namespace journal; clients sync with a cursor, and notifications only say that something changed.',
+      'Garbage-collect unreferenced blocks after a grace period, never immediately.',
+    ],
+    rulesOfThumb: [
+      'When content is named by its hash it can never change, so it caches, dedups and retries for free.',
+      'Shard metadata by the unit clients query (the namespace), so a sync query touches one shard.',
+      'Never overwrite on save without a version check; surface conflicts instead of losing someone\'s work.',
+      'Delete lazily: a block that looks unreferenced may belong to an upload that is about to commit.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The app servers should receive each file and forward it to storage.',
+        reality: 'That doubles bandwidth and ties up servers for minutes; clients upload straight to object storage with short-lived presigned URLs and the server only commits metadata.',
+      },
+      {
+        myth: 'Dedup means spotting identical whole files.',
+        reality: 'Block-level hashing shares chunks across versions and users, which is what makes a small edit to a large file cheap to upload and store.',
+      },
+    ],
+    models: ['where-is-the-state', 'invariants-first', 'assume-it-happens-twice'],
+  },
 }

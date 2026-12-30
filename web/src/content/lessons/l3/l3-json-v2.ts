@@ -378,4 +378,32 @@ func TestEncode(t *testing.T) {
     { title: 'Go 1.27 release notes', url: 'https://go.dev/doc/go1.27', kind: 'official' },
     { title: 'Proposal: encoding/json/v2 (golang/go#71497)', url: 'https://github.com/golang/go/issues/71497', kind: 'repo' },
   ],
+  thinking: {
+    model: md(
+      'v1 and v2 read the same JSON grammar but differ in policy: v1 forgives (case-insensitive names, duplicate keys, `null` for nil slices), v2 refuses by default and lets you opt back in per call with Options. Choosing between them is choosing where surprises surface: quietly in production data, or loudly as errors.',
+    ),
+    questions: [
+      'Who produces the JSON I read, and do they rely on v1 leniency (odd casing, duplicate keys)?',
+      'Who consumes the JSON I write, and will they notice nil slices becoming `[]` or map keys no longer sorted?',
+      'Do I need byte-stable output (hashes, signatures, golden tests)?',
+      'Can I change one boundary at a time, with v1 options keeping the rest identical?',
+    ],
+    approach: [
+      'Inventory the boundaries: every Marshal, Unmarshal, Decoder and Encoder, and who is on the other side.',
+      'Add golden tests that capture the current bytes and decoded values before changing anything.',
+      'Move one boundary to v2, starting from `DefaultOptionsV1` if needed, then drop legacy options one at a time while watching the golden tests.',
+      'Make intent explicit: `RejectUnknownMembers` for strict inputs, `Deterministic` for stable output, `omitzero` where you meant "leave out zero".',
+    ],
+    rulesOfThumb: [
+      'New code with no compatibility baggage: the v2 defaults catch more mistakes. Existing public APIs: migrate behind golden tests, never by a bare import swap.',
+      'When bytes must be stable, ask for it explicitly rather than relying on whichever version happens to sort.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Changing the import to `encoding/json/v2` is a drop-in upgrade.',
+        reality: 'The defaults differ (case sensitivity, nil slices, duplicate names, HTML escaping, map order), so the same code can produce and accept different JSON.',
+      },
+    ],
+    models: ['change-one-thing', 'reversible-decisions'],
+  },
 }

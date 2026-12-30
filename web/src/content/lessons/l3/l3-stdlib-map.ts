@@ -396,4 +396,35 @@ func TestTopWords(t *testing.T) {
     { title: 'Package slices', url: 'https://pkg.go.dev/slices', kind: 'package' },
     { title: 'Package io', url: 'https://pkg.go.dev/io', kind: 'package' },
   ],
+  thinking: {
+    model: md(
+      'The standard library is a set of parts with the same few plugs: `io.Reader`, `io.Writer`, `fs.FS`, `error`, `fmt.Stringer`, `context.Context`. Before writing code or adding a dependency, ask which aisle the job lives in and which plug connects it to what you already hold.',
+    ),
+    questions: [
+      'Is this already in `slices`, `maps`, `strings`, `strconv` or `cmp`?',
+      'Which interface does the data flow through: a Reader, a Writer, an `fs.FS`?',
+      'Is there a look-alike that is wrong for this job (`math/rand` vs `crypto/rand`, `path` vs `path/filepath`, `text/template` vs `html/template`)?',
+      'If I add a third-party module instead, what does it give me that is worth a dependency I must upgrade and audit?',
+    ],
+    approach: [
+      'Name the job in a short phrase: "parse a duration", "gzip a response", "sort by two keys".',
+      'Guess the family from the phrase: text, collections, I/O, encoding, net, crypto, testing.',
+      'Run `go doc` on the guessed package and skim its index for the type or function.',
+      'Check how it plugs in: which interfaces it accepts and returns, and whether it composes with what you already have.',
+      'Only when the standard library comes up short, look for a dependency, and write down why.',
+    ],
+    rulesOfThumb: [
+      'Anything secret (tokens, keys, nonces) comes from `crypto/rand`; anything a browser renders goes through `html/template`.',
+      'Operating-system paths use `path/filepath`; slash-separated names (URLs, `embed`, `fs.FS`) use `path`.',
+      'About to write a loop that searches, sorts, dedupes or compares a slice? Check `slices` first.',
+      '`golang.org/x/...` modules are well maintained but are versioned dependencies outside the Go 1 compatibility promise; treat them like any other module.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A serious Go service needs a web framework and a utility library.',
+        reality: '`net/http` (with method and wildcard route patterns), `encoding/json`, `database/sql` and `log/slog` cover most services. A framework is a choice, not a requirement.',
+      },
+    ],
+    models: ['simplest-thing-then-evolve', 'small-interfaces'],
+  },
 }

@@ -323,4 +323,37 @@ func TestTrimStutter(t *testing.T) {
     { title: 'Go Code Review Comments: Package names', url: 'https://go.dev/wiki/CodeReviewComments#package-names', kind: 'official' },
     { title: 'Google Go Style Guide: Package names', url: 'https://google.github.io/styleguide/go/decisions#package-names', kind: 'official' },
   ],
+  thinking: {
+    model: 'A package name is a prefix glued onto every exported name at every call site, so you name the pair, not the identifier alone: `http.Client`, `json.Decoder`. A package you cannot name with one specific noun probably does not have one purpose yet.',
+    questions: [
+      'How does this name read at the call site, with the package prefix in front?',
+      'What does this package provide, in one noun?',
+      'Do the exported names repeat the package name?',
+      'Does the package name match the last element of its import path?',
+      'Will callers often want a local variable with this same name?',
+    ],
+    approach: [
+      'Write a few call sites first and read them aloud.',
+      'Name the package for what it provides: short, lower case, one word.',
+      'Remove from each exported name any word the prefix already says.',
+      'When something lands in a util package, move it to the package of the thing it works on.',
+      'Use an import alias only for a real name clash or a name that differs from its path.',
+    ],
+    rulesOfThumb: [
+      'If making the package\'s main type is its whole job, New is enough (ring.New, list.New).',
+      'util, common, helpers and misc mean not designed yet; split by meaning, not by kind of code.',
+      'Prefer names callers will not want for a local variable; when they do, the local shadows the package in that scope.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The package name is the import path.',
+        reality: 'The import path locates the package; the package clause names it. Importing math/rand/v2 gives you a package named rand.',
+      },
+      {
+        myth: 'Longer, more descriptive package names are clearer.',
+        reality: 'The name is repeated at every call site; a short, specific noun reads better and the exported identifier adds the detail.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'explain-it-simply'],
+  },
 }

@@ -460,4 +460,40 @@ func TestAppendLineMissingDir(t *testing.T) {
     { title: 'Effective Go: Defer', url: 'https://go.dev/doc/effective_go#defer', kind: 'official' },
     { title: 'Go by Example: Writing Files', url: 'https://gobyexample.com/writing-files', kind: 'tutorial' },
   ],
+  thinking: {
+    model: md(
+      'An `*os.File` is a borrowed slot in a small per-process table of descriptors, and the borrow ends only when you Close it. Every open needs exactly one owner who closes it, and for a file you wrote, Close is the last chance to hear that the write failed.',
+    ),
+    questions: [
+      'Do I need to read, write, append, or create only if absent? Which flags does that imply?',
+      'What should happen if the file already exists, or does not?',
+      'Who owns this handle, and on which path does it get closed?',
+      'Did I write to it? Then where does the Close error go?',
+      'Am I opening files in a loop, and how many can be open at once?',
+    ],
+    approach: [
+      'State the intent in words ("append to a log, create it if missing"), then map it to one access mode plus `O_APPEND`, `O_CREATE`, `O_EXCL` or `O_TRUNC`.',
+      'Open, check the error, and only then `defer f.Close()`, in the function that owns the handle.',
+      'For written files, make Close part of the result: return its error, or merge it into a named error result.',
+      'Classify failures with `errors.Is` against `fs.ErrNotExist`, `fs.ErrExist` or `fs.ErrPermission`, never by matching message text.',
+      'When processing many files, move the per-file work into its own function so each deferred Close runs as soon as that file is done.',
+    ],
+    rulesOfThumb: [
+      'Read-only file: `defer f.Close()` and ignore its error. Written file: a Close error is a write error.',
+      '`os.Create` truncates. If losing the old content would hurt, you meant `O_APPEND`, `O_EXCL`, or a temp file and rename.',
+      'Request `0644` for ordinary data and `0600` for secrets; the umask can only remove bits, so Chmod when the exact mode matters.',
+      'A defer inside a loop holds every file until the function returns: harmless for three files, a descriptor leak for thirty thousand.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The garbage collector will close files I forget about.',
+        reality: 'The runtime may eventually close an unreachable `*os.File`, but when is not guaranteed; a busy program runs out of descriptors long before. Closing is your job.',
+      },
+      {
+        myth: 'If Write returned no error, the data is safely on disk.',
+        reality: 'A successful Write usually means the kernel accepted the bytes. Errors can still surface at Close (on network file systems, for example), and only Sync asks for durability.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'errors-are-values', 'what-if-it-fails'],
+  },
 }

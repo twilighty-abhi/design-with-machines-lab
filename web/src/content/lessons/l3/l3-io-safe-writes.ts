@@ -431,4 +431,39 @@ func TestSaveLinesMissingDir(t *testing.T) {
     { title: 'Go by Example: Temporary Files and Directories', url: 'https://gobyexample.com/temporary-files-and-directories', kind: 'tutorial' },
     { title: 'rename(2) — Linux manual page', url: 'https://man7.org/linux/man-pages/man2/rename.2.html', kind: 'official' },
   ],
+  thinking: {
+    model: md(
+      'At any instant a reader, or a machine rebooting after a crash, may look at your file. Design the write so that every such instant shows either the complete old version or the complete new one: build the new version off to the side, make it durable, then swap it in with one atomic rename.',
+    ),
+    questions: [
+      'If the process dies after any line of this function, what does the file contain?',
+      'Is the temp file in the same directory, and so on the same file system, as the target?',
+      'Which errors am I checking: Write, Sync, Close, Rename?',
+      'Who removes the temp file when something fails?',
+      'Must this change survive power loss, or only a process crash?',
+    ],
+    approach: [
+      'Classify the file: scratch (`os.WriteFile` is fine) or state someone depends on (atomic replace).',
+      'Create the temp file in the target directory, write, set the final mode, Sync, Close, then Rename over the target.',
+      'Wire cleanup once: on any error after the temp file exists, remove it.',
+      'When the change must survive power loss, also Sync the parent directory after the Rename.',
+      'Test the failure path: make the encoder fail halfway and check that the original is untouched and no temp file is left behind.',
+    ],
+    rulesOfThumb: [
+      'Never truncate the only copy of something you cannot regenerate.',
+      'Rename replaces atomically only within one file system on Unix; Windows semantics differ, so test there if you ship there.',
+      'A recognisable temp name pattern (for example `.config-*.tmp`) makes leftovers easy to spot and clean up.',
+    ],
+    misconceptions: [
+      {
+        myth: '`os.WriteFile` is atomic because it is a single function call.',
+        reality: 'It opens with `O_TRUNC` and then writes; a crash in between leaves an empty or partial file.',
+      },
+      {
+        myth: 'Rename alone makes the change durable.',
+        reality: 'Rename gives atomic visibility. Surviving power loss also needs Sync on the file before the rename and on the directory after it.',
+      },
+    ],
+    models: ['what-if-it-fails', 'invariants-first'],
+  },
 }

@@ -429,4 +429,34 @@ func TestFindByExtMissingRoot(t *testing.T) {
     { title: 'The Go Blog: Traversal-resistant file APIs', url: 'https://go.dev/blog/osroot', kind: 'blog' },
     { title: 'Go by Example: Directories', url: 'https://gobyexample.com/directories', kind: 'tutorial' },
   ],
+  thinking: {
+    model: md(
+      'A path is a structured value with an OS-specific grammar, not a string to glue together; let `path/filepath` speak that grammar. And any path from outside is a route chosen by someone else: `Join` tells you where it points, not whether it stays inside.',
+    ),
+    questions: [
+      'Is this an operating-system path (`filepath`) or a slash-separated name (`path`, URLs, `fs.FS`)?',
+      'Does this call touch the disk, or is it purely lexical?',
+      'Where did this path come from, and could it contain `..`, an absolute path or a symlink?',
+      'In a walk: what should happen when one entry fails, and which subtrees can I skip?',
+    ],
+    approach: [
+      'Decide the kind of path first, then use only the matching package for it.',
+      'Build paths with `filepath.Join` and take them apart with `Base`, `Dir`, `Ext` and `Rel`, never with concatenation or splitting on "/".',
+      'For untrusted names, open them through an `os.Root` for the base directory, or at least reject names that fail `filepath.IsLocal`.',
+      'For trees, write the `WalkDir` callback error-first, return `fs.SkipDir` to prune and `fs.SkipAll` to stop, and decide whether a bad entry skips or fails the walk.',
+      'Test with awkward inputs: spaces, `..`, a deep tree, a directory you cannot read.',
+    ],
+    rulesOfThumb: [
+      'If you typed "/" inside a path expression, check it is not an operating-system path.',
+      '`Clean` and `Join` are lexical and do not resolve symlinks, so they cannot prove containment; `os.Root` can.',
+      'Prefer `WalkDir` over `Walk`: it hands you an `fs.DirEntry` and avoids a Stat call per file.',
+    ],
+    misconceptions: [
+      {
+        myth: '`filepath.Join(base, userInput)` keeps the result inside `base`.',
+        reality: 'Join cleans `../../etc/passwd` into a path outside `base`, and symlinks inside `base` can point anywhere. Use `os.Root` or `filepath.IsLocal` for untrusted input.',
+      },
+    ],
+    models: ['think-like-an-attacker', 'boundaries-and-contracts'],
+  },
 }

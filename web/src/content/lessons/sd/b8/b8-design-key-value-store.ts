@@ -579,4 +579,35 @@ func TestResolve(t *testing.T) {
     { title: 'Riak KV: eventual consistency', url: 'https://docs.riak.com/riak/kv/latest/learn/concepts/eventual-consistency/index.html', kind: 'official' },
     { title: 'Bigtable: A Distributed Storage System for Structured Data', url: 'https://research.google/pubs/bigtable-a-distributed-storage-system-for-structured-data/', kind: 'spec' },
   ],
+  thinking: {
+    model:
+      'With only `get` and `put`, a key-value store is **pure distribution**: every mechanism exists to answer one failure. Think of each key as a small committee of N replicas that never all agree at once; R and W decide how many members you ask, and the repair machinery is how disagreements eventually heal.',
+    questions: [
+      'Which matters more when the network splits: accepting writes (availability) or never returning stale data (consistency)?',
+      'How are keys placed, and how much data moves when a node joins or leaves?',
+      'For each read and write, how many replicas must answer (R, W out of N)?',
+      'When two replicas hold different values, how do we decide which wins, and can a write be lost?',
+      'How do temporary outages, stale replicas and cold data each get repaired?',
+    ],
+    approach: [
+      'State the consistency and availability targets first; they choose leaderless versus a leader per partition.',
+      'Place keys with consistent hashing and virtual nodes; replicate to the next N distinct nodes, spread across zones.',
+      'Pick N, R and W per use case, and say exactly what R + W > N buys (overlapping quorums) and what it does not.',
+      'Choose a conflict rule (last write wins with its loss risk, or versions with merges) and use tombstones for deletes.',
+      'Map each failure to its fix: hinted handoff for short outages, read repair for hot stale keys, Merkle-tree anti-entropy for cold data.',
+    ],
+    rulesOfThumb: [
+      '`hash(key) % n` reshuffles almost every key when n changes; consistent hashing moves only about 1/n of them.',
+      'Last write wins with wall clocks silently drops writes under clock skew; fine for caches, risky for money.',
+      'A delete without a tombstone can be resurrected by a replica that missed it.',
+      'If you need linearizable updates on a key, a leader per partition (Raft) is usually simpler than layering it on quorums.',
+    ],
+    misconceptions: [
+      {
+        myth: 'R + W > N gives strong consistency.',
+        reality: 'It makes quorums overlap, but sloppy quorums, concurrent writes and failed partial writes can still expose stale or conflicting values.',
+      },
+    ],
+    models: ['coordination-is-expensive', 'what-if-it-fails', 'clocks-lie'],
+  },
 }

@@ -645,4 +645,39 @@ func TestRejected(t *testing.T) {
     { title: 'Modern Treasury: Accounting for developers, part I', url: 'https://www.moderntreasury.com/journal/accounting-for-developers-part-i', kind: 'blog' },
     { title: 'Martin Fowler: Accounting Entry', url: 'https://martinfowler.com/eaaDev/AccountingEntry.html', kind: 'blog' },
   ],
+  thinking: {
+    model: 'Money never moves by editing a number; it moves by appending balanced entries that sum to zero, each tied to a key that makes repeating it harmless. Assume every call can end in an unknown outcome, and let reconciliation catch what the code misses.',
+    questions: [
+      'What is the idempotency key for this operation, and is it stored atomically with the result?',
+      'If the provider call timed out, did the charge happen, and how do we find out?',
+      'Which state transitions are legal, and what does a late or duplicate webhook do?',
+      'Does every ledger transaction balance to zero, in integer minor units?',
+      'How does reconciliation catch a mismatch with the provider or the bank, and who acts on it?',
+    ],
+    approach: [
+      'Draw the payment state machine first, with every legal transition.',
+      'Give each operation an idempotency key and store key, outcome and state change in one transaction.',
+      'Retry provider calls with the same key; after a timeout mark the payment unknown and query it, never charge again blindly.',
+      'Record money movement as balanced, append-only ledger entries and derive balances from them.',
+      'Verify webhook signatures, dedup them, and apply one only if it is a legal transition from the current state.',
+      'Reconcile daily against provider and bank reports and alert on every difference.',
+    ],
+    rulesOfThumb: [
+      'Integer minor units plus a currency code; never floating point for money.',
+      'A timeout means unknown, not failed.',
+      'Never update a balance in place; append and derive, so history explains every number.',
+      'When two systems disagree about money, trust neither until reconciliation explains the gap.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A reliable enough network or queue gives exactly-once payments.',
+        reality: 'No network delivers exactly once; the property you can build is an exactly-once effect from retries plus idempotency keys and dedup.',
+      },
+      {
+        myth: 'Correct code makes reconciliation unnecessary.',
+        reality: 'Providers, banks, manual refunds and partial outages create differences no code path sees; reconciliation is the net that finds them.',
+      },
+    ],
+    models: ['assume-it-happens-twice', 'invariants-first', 'what-if-it-fails'],
+  },
 }

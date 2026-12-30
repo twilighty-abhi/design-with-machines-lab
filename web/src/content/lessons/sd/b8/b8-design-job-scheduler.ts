@@ -731,4 +731,38 @@ func TestReapOrderDeterministic(t *testing.T) {
     { title: 'Kubernetes CronJob', url: 'https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/', kind: 'official' },
     { title: 'container/heap', url: 'https://pkg.go.dev/container/heap', kind: 'package' },
   ],
+  thinking: {
+    model: 'A scheduler is a time-ordered queue plus a lending desk: each due execution is lent to one worker under a lease, and lent again when the lease runs out. That makes every job at-least-once, so the handler, not the scheduler, is what makes duplicates harmless.',
+    questions: [
+      'Is the schedule definition stored separately from each execution?',
+      'How do we find what is due now without scanning every job?',
+      'Who owns this execution right now, and until when?',
+      'If the worker dies or pauses mid-job, what happens, and how quickly?',
+      'Can the handler run twice safely, and can a stale worker still record a result?',
+    ],
+    approach: [
+      'Store schedules and executions durably, and materialise the next execution from each schedule.',
+      'Index executions by run time: a min-heap in memory or an index on run_at in a database.',
+      'Hand out work under a lease carrying a fencing token that increases on every attempt.',
+      'Reap expired leases and re-queue them with backoff, up to a retry cap.',
+      'Reject completions whose token is not current, and make every handler idempotent.',
+    ],
+    rulesOfThumb: [
+      'Make leases much longer than a normal run, and heartbeat to extend them for long jobs.',
+      'Exactly-once execution is not on offer; design for at-least-once plus idempotent handlers.',
+      'Start with the database you already run (SELECT ... FOR UPDATE SKIP LOCKED) before adding a broker or leader election.',
+      'Every retry needs backoff and a cap, or one broken job turns into a storm.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A lease guarantees only one worker is running the job.',
+        reality: 'A paused or partitioned worker can outlive its lease and keep running; fencing tokens stop its writes from counting, not the work itself.',
+      },
+      {
+        myth: 'Cron on one reliable server is good enough.',
+        reality: 'It is a single point of failure that silently skips runs while it is down and cannot spread load.',
+      },
+    ],
+    models: ['assume-it-happens-twice', 'clocks-lie', 'one-owner-per-resource'],
+  },
 }

@@ -451,4 +451,35 @@ func TestStack(t *testing.T) {
     { title: 'About pkg.go.dev', url: 'https://pkg.go.dev/about', kind: 'official' },
     { title: 'Go 1.27 release notes (go doc changes)', url: 'https://go.dev/doc/go1.27', kind: 'official' },
   ],
+  thinking: {
+    model: md(
+      'In Go the source is the manual: the comment above a declaration is its documentation, and the signature is half the answer. Read the signature first, the prose second, and run an Example third to check your reading.',
+    ),
+    questions: [
+      'What does the signature already tell me: does it take a context, return an error, return a concrete type or an interface?',
+      'Who owns what afterwards: must I Close it, may I keep the slice it returned, is it safe for concurrent use?',
+      'What do the docs say about the zero value, nil arguments and error cases?',
+      'Is there an Example I can run to confirm my reading?',
+      'Am I reading the docs for the version in my `go.mod`?',
+    ],
+    approach: [
+      'Start at the package overview (`go doc pkg`) to learn its vocabulary and main types.',
+      'Jump to the symbol (`go doc pkg.Sym` or `pkg.Type.Method`) and read the signature before the prose.',
+      'Scan the prose for ownership, concurrency and error words: "must", "caller", "safe for concurrent use", "returns".',
+      'Run or copy an Example; if behaviour still surprises you, read the source with `-src`.',
+      'When you write docs, answer the same questions for your readers, starting each comment with the name.',
+    ],
+    rulesOfThumb: [
+      'If the docs do not say a type is safe for concurrent use, assume it is not.',
+      'Constructors that return a type are listed under that type in `go doc`; look there before searching the whole package.',
+      'The first sentence is the synopsis shown in lists; if you cannot write it, the declaration probably does too much.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Documentation is a separate artefact that drifts away from the code.',
+        reality: 'Go docs are extracted from comments in the source, and Examples with `// Output:` are compiled and checked by `go test`, so the checked parts cannot drift silently.',
+      },
+    ],
+    models: ['predict-then-check', 'explain-it-simply'],
+  },
 }
