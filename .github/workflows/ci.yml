@@ -60,7 +60,10 @@ jobs:
         run: node scripts/gen-lesson-index.ts --check
       - name: Stories are valid
         working-directory: web
-        run: node scripts/check-stories.ts
+        run: REQUIRE_THINKING=1 node scripts/check-stories.ts
+      - name: Practice, blueprints, cheatsheets and thinking guides are valid
+        working-directory: web
+        run: REQUIRE_THINKING=1 node scripts/check-extras.ts
       - name: Scene layouts do not collide
         # Projects every scene (stories, practice, blueprints) with the engine's own geometry and
         # fails on overlapping drawings, labels, tags and wires through boxes; warnings are listed.

@@ -79,7 +79,7 @@ the limits and how to report a vulnerability.
 | `web/` | React and TypeScript app, including all lessons, visualizations and labs |
 | `server/` | Go server and sandboxed code runner, standard library only |
 | `examples/` | Tested Go programs used by the labs |
-| `docs/` | Content guides, design language, specs and [status](docs/STATUS.md) |
+| `docs/` | Content guides ([lessons](docs/CONTENT-GUIDE.md), [interactive content](docs/INTERACTIVE-CONTENT-GUIDE.md)), [operations](docs/OPERATIONS.md), design language, specs and [status](docs/STATUS.md); decisions in [DECISIONS.md](DECISIONS.md) |
 | `tracker/` | Issues and pull requests from before the project was on GitHub |
 
 ## Contributing
