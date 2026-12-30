@@ -321,4 +321,29 @@ func TestGarbage(t *testing.T) {
     { title: 'runtime.KeepAlive', url: 'https://pkg.go.dev/runtime#KeepAlive', kind: 'package' },
   ],
   glossary: ['garbage-collector', 'gc-root', 'tri-color-marking', 'write-barrier', 'gogc'],
+  thinking: {
+    model: 'The garbage collector never asks "is this still needed?", only "can I reach it from a root?". Starting from globals, goroutine stacks and registers, it marks everything reachable; whatever is left unmarked is garbage, cycles included.',
+    questions: [
+      'What are the roots here: globals, live stack variables, running goroutines?',
+      'Is there any path from a root to this object, even an accidental one through a cache, map or closure?',
+      'When does the next cycle run, and what does the object cost until then?',
+      'Does the mutator (my code) change pointers while marking runs, and how does the write barrier keep that safe?',
+    ],
+    approach: [
+      'Draw the object graph from the roots for the data in question.',
+      'Walk it as the marker does: grey the roots, scan grey objects to grey their children, blacken them, until nothing is grey.',
+      'Everything still white after marking is swept, regardless of cycles between white objects.',
+      'If memory you expected to be freed is not, look for the path from a root that keeps it reachable.',
+    ],
+    rulesOfThumb: [
+      'Going out of scope does not free anything; it only removes one possible path to the object.',
+      'Go\'s collector is concurrent and non-moving, so addresses stay stable, but it is not generational: cost tracks the live heap, not just the young garbage.',
+      'Calling runtime.GC() in production code almost always makes things slower.',
+      'Fewer pointers in long-lived data means less for the marker to scan.',
+    ],
+    misconceptions: [
+      { myth: 'Two objects that point at each other will leak.', reality: 'A tracing collector reclaims cycles; only reference counting struggles with them.' },
+    ],
+    models: ['where-is-the-state', 'run-it-in-your-head'],
+  },
 }

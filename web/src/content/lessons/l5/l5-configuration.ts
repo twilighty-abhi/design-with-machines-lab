@@ -535,4 +535,31 @@ func TestReportsAllProblems(t *testing.T) {
     { title: 'Go by Example: Command-Line Flags', url: 'https://gobyexample.com/command-line-flags', kind: 'tutorial' },
     { title: 'Uber Go Style Guide: Avoid mutable globals', url: 'https://github.com/uber-go/guide/blob/master/style.md#avoid-mutable-globals', kind: 'repo' },
   ],
+  thinking: {
+    model: 'Configuration is input to your program, read once at the front door. Load it into one typed struct, check all of it before doing any work, then hand each component only the part it needs.',
+    questions: [
+      'Where does each setting come from (default, file, env, flag), and which source wins?',
+      'What happens if this value is missing or nonsense: a clear start-up error, or a failure on the first request?',
+      'Which components read this setting, and do they get it as a parameter or reach for a global?',
+      'Can a test build a Config without touching the real flags, environment or files?',
+      'Which settings are secrets, and how are they kept out of logs?',
+    ],
+    approach: [
+      'List every setting with its type, default, source and valid range before writing the loader.',
+      'Write Load(args []string, lookup func(string) (string, bool)) (Config, error) using its own flag.FlagSet, so it is a pure function of its inputs.',
+      'Validate every field, collect all the problems with errors.Join, and refuse to start if any exist.',
+      'In main, pass sub-structs (DBConfig, HTTPConfig) into constructors instead of the whole Config or a package variable.',
+      'Log the effective, redacted config once at start-up so operators can see what the process actually runs with.',
+    ],
+    rulesOfThumb: [
+      'Only main should know where configuration comes from; libraries take typed parameters.',
+      'Defaults should be safe for production or absent; a default that only works on a laptop belongs in a dev profile.',
+      'Report every config error at once: fixing them one crash at a time wastes deploys.',
+      'Precedence is usually flag over env over file over default; whatever you choose, write it down and test it.',
+    ],
+    misconceptions: [
+      { myth: 'A global config variable is simpler than passing values around.', reality: 'It hides dependencies, makes tests share state, and lets code read settings before they were loaded; explicit parameters cost a few extra arguments.' },
+    ],
+    models: ['boundaries-and-contracts', 'zero-value-useful', 'short-feedback-loops'],
+  },
 }

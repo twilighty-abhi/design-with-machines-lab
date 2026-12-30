@@ -329,4 +329,29 @@ func TestFirstResultDoesNotLeak(t *testing.T) {
     { title: 'Go 1.27 release notes (goroutine leak profile)', url: 'https://go.dev/doc/go1.27', kind: 'official' },
     { title: 'Go Diagnostics', url: 'https://go.dev/doc/diagnostics', kind: 'official' },
   ],
+  thinking: {
+    model: 'Production is where the real problem lives, so the profiler must already be there when it happens. Keep profiling endpoints on a private listener, always ready, and collect a profile while the bad behaviour is happening.',
+    questions: [
+      'Can I reach pprof on this service without exposing it to the internet?',
+      'Is the symptom high CPU, high memory, many goroutines, or waiting on locks and channels?',
+      'Are block and mutex profiling enabled, and at what rate, given that they are off by default?',
+      'Which side of a contended lock does each profile blame?',
+    ],
+    approach: [
+      'Mount net/http/pprof handlers on a separate server bound to localhost or an internal port, not the public mux.',
+      'Map the symptom to a profile: CPU for burn, heap for memory, goroutine for pile-ups, block and mutex for waiting, a short trace for latency puzzles.',
+      'Capture during the incident, and capture a baseline when healthy for comparison.',
+      'For leaks, take goroutine profiles minutes apart and look for stacks whose counts only grow.',
+    ],
+    rulesOfThumb: [
+      'Never import net/http/pprof into a binary whose DefaultServeMux is public; it registers handlers there.',
+      'The block profile blames the goroutines that waited; the mutex profile blames the code that held the lock and released it late.',
+      'Set block and mutex sampling rates modestly in production; full sampling adds overhead.',
+      'A goroutine count that rises with traffic and never falls is the clearest leak signal you will get.',
+    ],
+    misconceptions: [
+      { myth: 'An empty mutex profile means there is no lock contention.', reality: 'Mutex and block profiling are disabled until you set a rate, so an empty profile may just mean nothing was recorded.' },
+    ],
+    models: ['measure-before-optimizing', 'think-like-an-attacker', 'find-the-bottleneck'],
+  },
 }

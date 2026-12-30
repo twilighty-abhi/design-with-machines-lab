@@ -397,4 +397,29 @@ func TestFitsInt(t *testing.T) {
     { title: 'Perfectly Reproducible, Verified Go Toolchains', url: 'https://go.dev/blog/rebuild', kind: 'blog' },
     { title: 'cmd/cgo (when cgo is enabled)', url: 'https://pkg.go.dev/cmd/cgo', kind: 'official' },
   ],
+  thinking: {
+    model: 'A Go toolchain carries every pure-Go target with it, so cross-compiling is just setting GOOS and GOARCH. cgo is what ties a build to a C toolchain for the target; once it is in, cross-compiling becomes a C problem.',
+    questions: [
+      'Which targets do I ship to, including 32-bit and big-endian ones?',
+      'Does anything in the build (my code or a dependency) use cgo?',
+      'Is the binary meant to be static, and is CGO_ENABLED set explicitly so behaviour does not depend on the host?',
+      'Does the code assume int is 64 bits, a byte order, or values from the host rather than the target?',
+    ],
+    approach: [
+      'List targets with go tool dist list and build each in CI with explicit GOOS and GOARCH.',
+      'Set CGO_ENABLED=0 for pure-Go static binaries, and note any dependency that changes behaviour without cgo (such as resolvers).',
+      'Add -trimpath and pinned toolchain versions, then rebuild and compare hashes to confirm reproducibility.',
+      'Run tests on at least one 32-bit target (GOARCH=386 runs on amd64 hosts) to catch int-size bugs.',
+    ],
+    rulesOfThumb: [
+      'cgo is disabled by default when cross-compiling unless you configure a C compiler, which silently changes what gets built.',
+      'Use int64 for values that can exceed 2^31, such as file sizes and timestamps.',
+      'Use encoding/binary with an explicit byte order for anything that crosses machines.',
+      'runtime.GOOS reflects the target the binary was built for, which is what code should check.',
+    ],
+    misconceptions: [
+      { myth: 'If it builds for the target, it behaves the same there.', reality: 'Word size, byte order, cgo-dependent packages and OS behaviour can still differ; test on or emulate the target.' },
+    ],
+    models: ['boundaries-and-contracts', 'what-if-it-fails'],
+  },
 }

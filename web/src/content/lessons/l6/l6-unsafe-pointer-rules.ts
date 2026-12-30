@@ -488,4 +488,30 @@ func TestNthString(t *testing.T) {
     { title: 'unsafeptr analyzer', url: 'https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/unsafeptr', kind: 'package' },
     { title: 'Go 1 and the Future of Go Programs (compatibility)', url: 'https://go.dev/doc/go1compat', kind: 'official' },
   ],
+  thinking: {
+    model: 'unsafe.Pointer switches off the type system for one conversion, and the documented patterns are the only conversions the runtime and garbage collector promise to understand. Outside them the code may work today and break with the next compiler or GC change.',
+    questions: [
+      'Which documented pattern is this conversion, exactly?',
+      'Is an address ever held only in a uintptr, where the GC cannot see it or update it?',
+      'Does the reinterpreted type fit inside the original memory, with compatible layout and alignment?',
+      'Could a safe API (math.Float32bits, encoding/binary, unsafe.Add, unsafe.Slice) do this instead?',
+    ],
+    approach: [
+      'Look for a safe stdlib function first; most reasons to reach for unsafe already have one.',
+      'If unsafe is needed, match the code to a documented pattern and keep the conversion in a single expression.',
+      'Compute offsets with unsafe.Offsetof and unsafe.Add, never hard-coded numbers.',
+      'Run go vet and tests with -gcflags=all=-d=checkptr (also enabled by -race) to catch misuse.',
+      'Wrap the unsafe code in a tiny, well-tested function with a comment naming the rule it relies on.',
+    ],
+    rulesOfThumb: [
+      'A uintptr is a number, not a pointer; converting it back is safe only within the same expression where it was made.',
+      'Never point past the end of an allocation, even if you never dereference it.',
+      'Never reinterpret a smaller object as a larger type.',
+      'unsafe code is excluded from Go\'s compatibility promise; isolate it so upgrades are easy to check.',
+    ],
+    misconceptions: [
+      { myth: 'If the unsafe code passes the tests, it is correct.', reality: 'GC timing, stack moves and compiler changes can break invalid patterns months later; only following the documented rules is safe.' },
+    ],
+    models: ['invariants-first', 'boundaries-and-contracts'],
+  },
 }

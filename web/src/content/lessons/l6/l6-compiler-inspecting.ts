@@ -325,4 +325,28 @@ func TestMedianOfSquaresAllocs(t *testing.T) {
     { title: 'cmd/compile documentation (flags)', url: 'https://pkg.go.dev/cmd/compile', kind: 'package' },
     { title: 'Go 1.25 release notes (stack-allocated slices)', url: 'https://go.dev/doc/go1.25', kind: 'official' },
   ],
+  thinking: {
+    model: 'When you want to know whether the compiler did something, ask it rather than guess: -m for inlining and escapes, -S for the machine code, GOSSAFUNC for each optimization pass. These are microscopes for confirming a hypothesis that a profile gave you.',
+    questions: [
+      'What did the profile say is hot, and what do I expect the compiler did there?',
+      'Was the function inlined, and did the value stay on the stack?',
+      'Is there a call, a bounds check or an allocation inside the loop in the assembly?',
+      'Which SSA pass removed (or failed to remove) the check I care about?',
+    ],
+    approach: [
+      'State the hypothesis from the profile, for example "this loop does a bounds check every iteration".',
+      'Use -gcflags=-m (or -m=2 for reasons) on the package to check inlining and escapes.',
+      'Look at -S output for the function, scanning for CALL instructions and panicIndex calls in the loop.',
+      'If needed, dump GOSSAFUNC=Name to see which pass changed things, then confirm the effect with a benchmark.',
+    ],
+    rulesOfThumb: [
+      'Read decisions at the call site after inlining, not only in the callee.',
+      'You do not need to read assembly fluently: spotting calls, loops and checks covers most questions.',
+      'Never start from assembly; start from a profile and come here to confirm.',
+    ],
+    misconceptions: [
+      { myth: 'Seeing a bounds check in the assembly means the code is slow.', reality: 'A predictable branch is often almost free; only a benchmark shows whether removing it matters.' },
+    ],
+    models: ['predict-then-check', 'measure-before-optimizing'],
+  },
 }

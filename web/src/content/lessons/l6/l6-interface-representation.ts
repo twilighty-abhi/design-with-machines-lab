@@ -418,4 +418,28 @@ func TestIsNil(t *testing.T) {
     { title: 'Russ Cox: Go Data Structures: Interfaces', url: 'https://research.swtch.com/interfaces', kind: 'blog', note: '2009; the itab model still holds, details have evolved.' },
     { title: 'Go FAQ: Why is my nil error value not equal to nil?', url: 'https://go.dev/doc/faq#nil_error', kind: 'official' },
   ],
+  thinking: {
+    model: 'An interface value is two words: one that says what dynamic type is inside (a type pointer for any, an itab for interfaces with methods) and one that holds or points at the data. Typed nil, equality panics and allocation all follow from those two words.',
+    questions: [
+      'What are the two words in this interface value right now?',
+      'Is the type word nil (a true nil interface) or set with a nil data word (a typed nil)?',
+      'Is the dynamic type comparable, so == and map keys are safe?',
+      'Is the value pointer-shaped and stored directly, or does it need a copy somewhere the data word points to?',
+    ],
+    approach: [
+      'For any interface value, write down (type, data) before reasoning about it.',
+      'For nil checks, remember both words must be nil for the interface to equal nil.',
+      'For comparisons, check that the dynamic types are comparable, or the comparison panics at run time.',
+      'For method calls, picture the itab\'s function table: the call goes through a pointer, so the compiler usually cannot inline it.',
+    ],
+    rulesOfThumb: [
+      'Return a literal nil for a nil error, never a nil pointer of a concrete type.',
+      'Do not use interface keys that might hold slices, maps or functions.',
+      'The eface/iface layout is a gc runtime detail; reason with it, never depend on it with unsafe.',
+    ],
+    misconceptions: [
+      { myth: 'An interface holding a nil pointer is nil.', reality: 'Its type word is set, so it is not equal to nil, and callers will treat it as a real error.' },
+    ],
+    models: ['run-it-in-your-head', 'small-interfaces'],
+  },
 }

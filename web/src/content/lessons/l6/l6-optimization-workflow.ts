@@ -366,4 +366,29 @@ func TestUniqueLarge(t *testing.T) {
     { title: 'benchstat', url: 'https://pkg.go.dev/golang.org/x/perf/cmd/benchstat', kind: 'package' },
     { title: 'Go Diagnostics', url: 'https://go.dev/doc/diagnostics', kind: 'official' },
   ],
+  thinking: {
+    model: 'Optimization is an experiment, not a hunch. State what you expect, change one thing, measure enough times to beat the noise, and keep the change only if the numbers say so.',
+    questions: [
+      'What is the goal, in a number (latency percentile, throughput, allocations), and how far am I from it?',
+      'Does the benchmark measure the real work, or could the compiler have removed it, or is setup inside the timed loop?',
+      'Is the difference I see bigger than the run-to-run noise?',
+      'Is there an algorithmic or allocation win before any micro-tuning?',
+    ],
+    approach: [
+      'Write a benchmark that uses b.Loop and realistic inputs, and record a baseline with -count=10 or more.',
+      'Profile the benchmark to find the hot spot.',
+      'Make one change, run the benchmark the same number of times, and compare with benchstat.',
+      'Keep the change if the difference is significant and worthwhile; otherwise revert it and try the next idea.',
+    ],
+    rulesOfThumb: [
+      'Algorithm first, allocations second, micro-tuning last.',
+      'If benchstat cannot tell the runs apart, the change did nothing you can claim.',
+      'Run benchmarks on a quiet machine with the same settings; laptops on battery and noisy CI runners lie.',
+      'A faster benchmark that makes the code much harder to read needs a production reason.',
+    ],
+    misconceptions: [
+      { myth: 'One run before and one after is enough to see the difference.', reality: 'Single runs vary by several percent from noise alone; repeat runs and a statistical comparison are needed.' },
+    ],
+    models: ['measure-before-optimizing', 'change-one-thing', 'predict-then-check'],
+  },
 }

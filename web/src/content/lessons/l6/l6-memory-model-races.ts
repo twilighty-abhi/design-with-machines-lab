@@ -393,4 +393,29 @@ func TestStatsConcurrent(t *testing.T) {
     { title: 'Russ Cox: Programming Language Memory Models', url: 'https://research.swtch.com/plmm', kind: 'blog' },
   ],
   glossary: ['data-race', 'race-detector', 'memory-model', 'atomic', 'happens-before', 'mutex'],
+  thinking: {
+    model: 'A data race is two goroutines touching the same memory location, at least one writing, with no happens-before order between them. Race-free programs behave as if one access happened at a time; racy ones make no such promise, and in Go a race on a multiword value can corrupt memory.',
+    questions: [
+      'Which memory location exactly is shared: the whole map, one struct field, one slice element, an interface value?',
+      'Is at least one access a write, and is there any synchronization between them?',
+      'Is the value multiword (string, slice, interface), so a torn read could pair one word with another\'s?',
+      'Who should own this data: one goroutine, a mutex, an atomic, or an immutable snapshot?',
+    ],
+    approach: [
+      'Run the tests and a realistic load with -race to find races that actually execute.',
+      'For each report, read both stacks and name the shared location and the two goroutines.',
+      'Choose the fix by access pattern: an atomic for a single counter or flag, a mutex for a group of fields that change together, sharding or ownership for heavy writes, a snapshot swapped by atomic.Pointer for read-mostly data.',
+      'Re-run with -race, and add a test that exercises the concurrent path so the race cannot quietly return.',
+    ],
+    rulesOfThumb: [
+      'Distinct struct fields and distinct slice elements are distinct locations and do not race with each other; distinct keys in one map do race, because the map is one structure.',
+      'There is no such thing as a benign race in Go; the compiler is allowed to assume races do not exist.',
+      'A clean -race run proves only that the paths you ran were race-free.',
+      'If several fields must stay consistent with each other, separate atomics are not enough; use a mutex or an immutable snapshot.',
+    ],
+    misconceptions: [
+      { myth: 'A race only matters if the number comes out slightly wrong.', reality: 'Races on maps can crash the program, and races on strings, slices or interfaces can produce values that point at the wrong memory.' },
+    ],
+    models: ['invariants-first', 'one-owner-per-resource', 'share-by-communicating'],
+  },
 }

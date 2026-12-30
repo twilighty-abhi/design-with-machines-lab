@@ -466,4 +466,28 @@ func TestEmpty(t *testing.T) {
     { title: 'Strings, bytes, runes and characters in Go', url: 'https://go.dev/blog/strings', kind: 'blog' },
     { title: 'testing.AllocsPerRun', url: 'https://pkg.go.dev/testing#AllocsPerRun', kind: 'package' },
   ],
+  thinking: {
+    model: 'A string is a promise that its bytes never change. Converting a []byte to a string without copying hands that promise to you: from then on, nobody may write to those bytes while the string is in use.',
+    questions: [
+      'Does the copy actually cost anything measurable here, or does the compiler already avoid it?',
+      'Who else holds the byte slice, and could anyone write to it while the string lives?',
+      'Is the buffer reused (pooled, read into again) after this call?',
+      'How long does the resulting string live, and where can it travel (map keys, logs, other goroutines)?',
+    ],
+    approach: [
+      'Measure the allocation with AllocsPerRun; check whether the compiler already elides it (map lookups with string(b), comparisons, range).',
+      'If it is real and hot, prove the bytes are immutable for the string\'s whole life.',
+      'Use unsafe.String(unsafe.SliceData(b), len(b)) and unsafe.Slice(unsafe.StringData(s), len(s)), not the old reflect headers.',
+      'Confine the conversion to one documented helper and cover it with a test.',
+    ],
+    rulesOfThumb: [
+      'Never zero-copy convert a buffer you will reuse; the string will change under its holders.',
+      'Never write through StringData; string literals may be in read-only memory.',
+      'string(b) in a map index or comparison usually does not allocate already.',
+    ],
+    misconceptions: [
+      { myth: 'Zero-copy conversion is a free speedup.', reality: 'It trades a small allocation for a lifetime invariant that the compiler cannot check, and violating it gives silently changing strings.' },
+    ],
+    models: ['invariants-first', 'one-owner-per-resource', 'measure-before-optimizing'],
+  },
 }

@@ -448,4 +448,28 @@ func TestEventSize(t *testing.T) {
     { title: 'Package structs (HostLayout)', url: 'https://pkg.go.dev/structs', kind: 'package' },
     { title: 'fieldalignment analyzer', url: 'https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/fieldalignment', kind: 'package' },
   ],
+  thinking: {
+    model: 'Alignment is the address rule each type needs, and padding is the space the compiler inserts to keep that rule. The spec guarantees only a few minimum facts; the exact numbers belong to the target platform, so compute them for the target, not your laptop.',
+    questions: [
+      'What is each field\'s alignment on the platforms I ship to, including 32-bit ones?',
+      'Is this field used with 64-bit atomic operations, and is it guaranteed 8-byte aligned?',
+      'Does the struct end in a zero-size field that adds unexpected trailing padding?',
+      'Is the guarantee I rely on from the spec, or just what gc does today?',
+    ],
+    approach: [
+      'Walk the fields in order: round the offset up to the field\'s alignment, place it, add its size.',
+      'Round the total up to the struct\'s alignment (the largest field alignment).',
+      'Confirm with unsafe.Offsetof and Sizeof, building for each target GOARCH you support.',
+      'Use atomic.Int64 and atomic.Uint64 types for 64-bit atomics so alignment is handled for you.',
+    ],
+    rulesOfThumb: [
+      'A struct\'s alignment is the largest alignment of its fields; its size is a multiple of that.',
+      'On 32-bit platforms a plain int64 is not guaranteed 8-byte aligned inside a struct; the atomic types fix that.',
+      'Put a zero-size field first, not last, to avoid trailing padding.',
+    ],
+    misconceptions: [
+      { myth: 'unsafe.Sizeof gives the same answer on every platform.', reality: 'It is a compile-time constant for the target; int, pointers and alignments differ between 32-bit and 64-bit builds.' },
+    ],
+    models: ['run-it-in-your-head', 'first-principles-physics'],
+  },
 }

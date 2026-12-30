@@ -319,4 +319,29 @@ func TestFirstLine(t *testing.T) {
     { title: 'Go 1.27 release notes', url: 'https://go.dev/doc/go1.27', kind: 'official' },
   ],
   glossary: ['backing-array', 'goroutine-leak', 'garbage-collector', 'heap-profile', 'runtime-cleanup', 'slice'],
+  thinking: {
+    model: 'In a garbage-collected program a leak is just memory you forgot you are still pointing at. Find the path from a root to the memory and cut it; the collector does the rest.',
+    questions: [
+      'Is the memory still reachable, and from which root (a global, a long-lived struct, a goroutine)?',
+      'Is a small value (substring, subslice) pinning a huge backing array?',
+      'Does this map, cache or slice ever shrink, or only grow?',
+      'Are goroutines blocked forever, holding their stacks and everything they reference?',
+    ],
+    approach: [
+      'Confirm growth with in-use heap metrics over time, not a single snapshot.',
+      'Take two heap profiles (inuse_space) some time apart and diff them with -base to see what grew.',
+      'Check the goroutine count and profile for goroutines piling up on the same line.',
+      'Cut the path: clone small slices of big buffers, nil out popped pointers, bound caches, rebuild maps that shrank, cancel goroutines.',
+    ],
+    rulesOfThumb: [
+      'Anything stored in a long-lived structure needs a removal rule as well as an insertion rule.',
+      'A rising goroutine count is a leak until proven otherwise.',
+      'A map does not release its buckets when you delete keys; rebuild it if it shrank a lot.',
+      'Clone when you keep a small piece of a big input for a long time; do not clone everywhere.',
+    ],
+    misconceptions: [
+      { myth: 'Go has a GC, so it cannot leak memory.', reality: 'It frees only unreachable memory; anything you keep a path to, by design or by accident, stays forever.' },
+    ],
+    models: ['where-is-the-state', 'one-owner-per-resource'],
+  },
 }

@@ -443,4 +443,30 @@ func TestSpreadAllocs(t *testing.T) {
     { title: 'strconv.AppendInt', url: 'https://pkg.go.dev/strconv#AppendInt', kind: 'package' },
   ],
   glossary: ['escape-analysis', 'closure', 'interface-value', 'devirtualization', 'boxing', 'heap-allocation'],
+  thinking: {
+    model: 'A value escapes when the compiler cannot prove its lifetime ends with the call: because it is returned by pointer, stored somewhere longer-lived, captured by something that outlives the frame, hidden behind an interface, or too big or unknown in size. Each fix is a way to give the compiler that proof back.',
+    questions: [
+      'Where does this value\'s address go: returned, stored in a heap object or global, captured by a closure or goroutine?',
+      'Is it being converted to an interface (fmt, any, an interface method call the compiler cannot see through)?',
+      'Is its size unknown at compile time or very large?',
+      'Who could own the memory instead: the caller, via a buffer passed in?',
+      'Is this function hot enough that fixing the escape will show up in a benchmark?',
+    ],
+    approach: [
+      'Confirm the allocation with a benchmark or AllocsPerRun and locate it with -gcflags=-m.',
+      'Classify the cause (returned pointer, stored pointer, closure, goroutine, interface, size).',
+      'Apply the matching fix: return by value, take a caller-owned destination (append-style API), avoid boxing in the loop, or give a fixed size.',
+      'Measure again and keep the fix only if the benchmark moved and the code is still clear.',
+    ],
+    rulesOfThumb: [
+      'Append-style APIs (func AppendX(dst []byte, ...) []byte) move allocation decisions to the caller, who can reuse buffers.',
+      'fmt functions box their arguments; in a hot loop, strconv and a reused buffer avoid that.',
+      'Anything a goroutine uses must outlive the current frame, so pointers passed to it escape.',
+      'Leave escapes in code that runs rarely; readability wins there.',
+    ],
+    misconceptions: [
+      { myth: 'Using pointers everywhere avoids copying and is therefore faster.', reality: 'Returning small structs by value often avoids an allocation entirely, which costs far more than a copy of a few words.' },
+    ],
+    models: ['measure-before-optimizing', 'one-owner-per-resource'],
+  },
 }

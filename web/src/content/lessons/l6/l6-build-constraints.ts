@@ -452,4 +452,29 @@ func main() {
     { title: 'Go 1.17 release notes: //go:build lines', url: 'https://go.dev/doc/go1.17#gofmt', kind: 'official' },
     { title: 'Fixing For Loops in Go 1.22', url: 'https://go.dev/blog/loopvar-preview', kind: 'blog' },
   ],
+  thinking: {
+    model: 'Build constraints decide, file by file, whether a file exists for this build. Before compiling, the go command evaluates each file\'s //go:build line and filename against the target\'s GOOS, GOARCH, tags and Go version; files that fail simply are not there.',
+    questions: [
+      'Which files does this build include for this GOOS, GOARCH and set of tags?',
+      'Is the constraint line placed correctly: before the package clause, followed by a blank line?',
+      'Is this filename suffix one the go command recognizes, or just part of the name?',
+      'Does every target I support get exactly one implementation of each function?',
+    ],
+    approach: [
+      'Write the condition as a boolean expression of tags using &&, ||, ! and parentheses.',
+      'Prefer filename suffixes (_linux.go, _amd64.go) for plain platform splits and //go:build for anything richer.',
+      'Provide a fallback file with the negated condition so other platforms still build.',
+      'Check the selection with go list -f \'{{.GoFiles}}\' under the relevant GOOS, GOARCH and -tags.',
+    ],
+    rulesOfThumb: [
+      '_unix.go is not a recognized filename suffix; unix works only as a //go:build tag.',
+      'Gate slow integration tests behind a custom tag, and run them in CI with -tags.',
+      'If you need one file per platform for many platforms, you probably want a smaller platform interface.',
+      'A go1.N tag in a file also sets the language version for that file.',
+    ],
+    misconceptions: [
+      { myth: 'A //go:build line anywhere near the top of the file works.', reality: 'It must appear before the package clause, with only blank lines and comments before it, and be followed by a blank line; otherwise it is an ordinary comment.' },
+    ],
+    models: ['run-it-in-your-head', 'boundaries-and-contracts'],
+  },
 }

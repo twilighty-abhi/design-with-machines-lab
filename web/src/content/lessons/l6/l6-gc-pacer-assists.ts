@@ -330,4 +330,29 @@ func TestParse(t *testing.T) {
     { title: 'Package runtime/metrics', url: 'https://pkg.go.dev/runtime/metrics', kind: 'package' },
   ],
   glossary: ['garbage-collector', 'godebug', 'gogc', 'gc-pacer', 'mark-assist', 'write-barrier', 'gomemlimit'],
+  thinking: {
+    model: 'The pacer is a controller that tries to finish marking just as the heap reaches its goal. If your goroutines allocate faster than background marking keeps up, the runtime makes them pay for it by doing mark work themselves before they get more memory.',
+    questions: [
+      'How often do cycles run, and how long does each take (gctrace)?',
+      'What share of CPU goes to background marking versus assists?',
+      'Are latency spikes lining up with GC cycles, and do allocation-heavy request paths see them most?',
+      'Are the stop-the-world pauses actually long, or is the cost the concurrent work spread across goroutines?',
+    ],
+    approach: [
+      'Turn on GODEBUG=gctrace=1 in a test environment or read the GC CPU metrics from runtime/metrics.',
+      'Compare GC frequency and the heap goal with the live heap to see whether GOGC or the limit is driving cycles.',
+      'If assists are high, find who allocates most (alloc_space profile) and reduce that first.',
+      'Only then consider giving the GC more headroom with GOGC or GOMEMLIMIT, and measure tail latency after.',
+    ],
+    rulesOfThumb: [
+      'The pacer aims for background marking to use about a quarter of GOMAXPROCS; assists cover the gap when allocation outruns it.',
+      'Stop-the-world phases are usually short; latency cost more often comes from assists and lost CPU during marking.',
+      'Some assist time is the system working as designed; chase it only when it shows in tail latency.',
+      'Read runtime/metrics on a timer of seconds, not per request; it is cheaper than ReadMemStats but not free.',
+    ],
+    misconceptions: [
+      { myth: 'The MB figures in gctrace are the process\'s memory use.', reality: 'They are heap sizes (start, end, live); RSS also includes stacks, runtime metadata and memory not yet returned to the OS.' },
+    ],
+    models: ['everything-is-a-queue', 'tails-not-averages', 'measure-before-optimizing'],
+  },
 }

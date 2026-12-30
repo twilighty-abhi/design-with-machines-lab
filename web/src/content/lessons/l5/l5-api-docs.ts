@@ -518,4 +518,31 @@ func TestRootMustBeObject(t *testing.T) {
     { title: 'swaggo/swag', url: 'https://github.com/swaggo/swag', kind: 'repo' },
     { title: 'kin-openapi (openapi3filter)', url: 'https://pkg.go.dev/github.com/getkin/kin-openapi/openapi3filter', kind: 'package' },
   ],
+  thinking: {
+    model: 'An API document is a contract you publish to strangers. It is only worth something if a machine keeps checking that the running service and the document still say the same thing.',
+    questions: [
+      'Who reads this document: humans exploring, client generators, or a gateway that validates requests?',
+      'Is the document or the code the source of truth, and what regenerates the other?',
+      'Does every operation document its error responses and give an example, not only the 200 case?',
+      'What test fails if a handler returns a field the schema does not describe?',
+      'Would this change break an existing client that was generated from yesterday\'s document?',
+    ],
+    approach: [
+      'Pick one source of truth (spec-first or code-first) and make the other a build output, never a hand-edited copy.',
+      'For each operation, list the status codes it can really return, including validation, auth and not-found errors, and give each a schema.',
+      'Add one realistic example per request and response so readers can see the shape at a glance.',
+      'Run a contract test in CI that sends real requests to the handler and validates every response against the schema.',
+      'Before merging a change, diff the old and new documents and classify each change as additive or breaking.',
+    ],
+    rulesOfThumb: [
+      'Adding an optional field or a new endpoint is safe; renaming, removing or tightening a field is a breaking change, however small it looks.',
+      'If no test reads the document, assume it is already out of date.',
+      'Document the error format once (for example a problem-details shape) and reference it from every operation.',
+      'Spec-first suits public or multi-team APIs; code-first is fine for an internal service with one client, as long as the document is generated.',
+    ],
+    misconceptions: [
+      { myth: 'Generated docs are always accurate because they come from code.', reality: 'They describe the types you annotated, not what the handler actually writes; only a contract test against real responses proves they match.' },
+    ],
+    models: ['boundaries-and-contracts', 'short-feedback-loops'],
+  },
 }

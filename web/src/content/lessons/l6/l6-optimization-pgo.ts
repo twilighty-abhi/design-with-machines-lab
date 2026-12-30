@@ -349,4 +349,28 @@ func TestHotEdgesTies(t *testing.T) {
     { title: 'Go blog: Profile-guided optimization in Go 1.21', url: 'https://go.dev/blog/pgo', kind: 'blog' },
     { title: 'Go Diagnostics: Profiling', url: 'https://go.dev/doc/diagnostics#profiling', kind: 'official' },
   ],
+  thinking: {
+    model: 'PGO gives the compiler a map of where your program actually spends time, so it can inline and devirtualize harder on the hot paths and leave the cold ones alone. The map is only as good as the profile you feed it.',
+    questions: [
+      'Is the profile from production, or from something that behaves like production?',
+      'Is the profile in the main package directory as default.pgo, or passed with -pgo?',
+      'Which hot call sites did the compiler inline or devirtualize because of it?',
+      'Will the profile stay useful as the code changes between releases?',
+    ],
+    approach: [
+      'Collect CPU profiles from production instances under normal load, and merge several to smooth out quirks.',
+      'Commit the merged profile as default.pgo next to the main package.',
+      'Build, then benchmark or canary the new binary against the old one.',
+      'Refresh the profile periodically from builds that already use PGO; stale profiles degrade gently.',
+    ],
+    rulesOfThumb: [
+      'Expect a modest gain (single-digit percent is common); PGO is a free extra, not a rescue.',
+      'A micro-benchmark profile optimizes the micro-benchmark, not the service.',
+      'default.pgo applies to main packages; a library\'s profile is ignored by its users\' builds.',
+    ],
+    misconceptions: [
+      { myth: 'PGO can fix a slow algorithm.', reality: 'It improves inlining and call dispatch; an O(n squared) loop stays O(n squared).' },
+    ],
+    models: ['measure-before-optimizing', 'find-the-bottleneck'],
+  },
 }
