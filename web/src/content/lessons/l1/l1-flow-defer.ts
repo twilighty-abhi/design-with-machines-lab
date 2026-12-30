@@ -494,4 +494,32 @@ func TestProcessRecordsFinalStatus(t *testing.T) {
 		{ title: 'Effective Go: Defer', url: 'https://go.dev/doc/effective_go#defer', kind: 'official' },
 		{ title: 'Go by Example: Defer', url: 'https://gobyexample.com/defer', kind: 'tutorial' },
 	],
+  thinking: {
+    model: '`defer` pins a cleanup note to the current function\'s exit door, and notes come off last-pinned first. The note\'s arguments are filled in when you pin it, not when it runs, and the door is the function\'s return, not the end of a block or loop.',
+    questions: [
+      'Which resource did I just acquire, and is its cleanup deferred on the next line?',
+      'Which function\'s exit will this run at? Am I inside a loop?',
+      'Are the arguments evaluated now (when deferred) or should they be read later (use a closure)?',
+      'Does the cleanup return an error that matters (closing a written file)?',
+      'Will this path end in `os.Exit` or `log.Fatal`, which skip defers?',
+    ],
+    approach: [
+      'Acquire, check the error, then defer the release on the very next line.',
+      'If you are in a loop, move the body into a function so each iteration\'s defer runs at the end of that iteration.',
+      'Decide whether arguments should be captured now (pass them) or read at exit (closure).',
+      'For writes, capture the `Close` error into a named result so it is not lost.',
+    ],
+    rulesOfThumb: [
+      'Deferring in a long loop delays every cleanup to the end of the function and can exhaust file handles.',
+      'Defers run in LIFO order, which releases resources in the reverse order you acquired them, usually what you want.',
+      'Ignoring the error from `Close` is fine for reads and risky for writes.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A deferred call reads its arguments when it runs.',
+        reality: 'Arguments are evaluated when the defer statement executes; only the call is postponed.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'run-it-in-your-head'],
+  },
 }

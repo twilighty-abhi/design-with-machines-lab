@@ -437,4 +437,31 @@ func TestInvert(t *testing.T) {
 		{ title: 'Range Over Function Types', url: 'https://go.dev/blog/range-functions', kind: 'blog', note: 'How Go 1.23 iterators (range-over-func) work.' },
 		{ title: 'Go by Example: Range over Built-in Types', url: 'https://gobyexample.com/range-over-built-in-types', kind: 'tutorial' },
 	],
+  thinking: {
+    model: '`range` is a conveyor belt that hands you one item at a time, and each item is a copy placed in a fresh variable each turn (Go 1.22+). Each type defines its own belt: a slice gives index and copy, a string gives byte offset and rune, a map gives pairs in no fixed order.',
+    questions: [
+      'What type am I ranging over, and what do the two iteration values mean for it?',
+      'Do I need to change the element, so I must index into the collection instead of using the copy?',
+      'Does my code depend on map order?',
+      'For strings, do I want byte offsets or rune positions?',
+    ],
+    approach: [
+      'Name what each iteration value is (index, offset, key, value) before writing the body.',
+      'Write through `s[i]` when you need to modify the element.',
+      'Sort the keys first when output order matters for a map.',
+      'Drop the values you do not use (`for i := range s`, `for range n`).',
+    ],
+    rulesOfThumb: [
+      'Range copies the element; for large structs, range by index to avoid the copy or to modify.',
+      'Never depend on map iteration order; Go randomises it on purpose.',
+      'Since Go 1.22 each iteration has its own loop variable, so closures capture the value from that iteration.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Assigning to the value variable in `for _, v := range s` updates the slice.',
+        reality: '`v` is a copy; assign to `s[i]` to change the slice.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'predict-then-check'],
+  },
 }

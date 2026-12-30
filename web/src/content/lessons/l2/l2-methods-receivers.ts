@@ -456,4 +456,31 @@ func TestAccount(t *testing.T) {
     { title: 'Go Code Review Comments: Receiver Type', url: 'https://go.dev/wiki/CodeReviewComments#receiver-type', kind: 'official' },
     { title: 'Effective Go: Pointers vs. Values', url: 'https://go.dev/doc/effective_go#pointers_vs_values', kind: 'official' },
   ],
+  thinking: {
+    model: 'A method is an ordinary function whose first parameter, the receiver, is written before the name. A value receiver gets a copy, a pointer receiver gets the address. Pick one kind per type based on whether the type is "a value you pass around" or "a thing with identity that changes".',
+    questions: [
+      'Does any method need to modify the receiver or avoid copying it?',
+      'Does the type contain something that must not be copied (a mutex, a buffer)?',
+      'Will values of this type be stored in interfaces, and is the value or the pointer stored?',
+      'Is the receiver addressable at this call site (a variable, not a map element or return value)?',
+    ],
+    approach: [
+      'Decide the type\'s semantics: value-like (time.Time) or identity-like (a bank account, a server).',
+      'Use pointer receivers for all methods if any method needs one.',
+      'Check interface satisfaction against the method set: `T` has value methods, `*T` has both.',
+      'At a failing call, check addressability: store the value in a variable first.',
+    ],
+    rulesOfThumb: [
+      'Mixed receiver kinds on one type confuse readers and interface checks; be consistent.',
+      'If the struct holds a `sync.Mutex`, use pointer receivers.',
+      'Small immutable types can use value receivers safely, and so can be used concurrently without locks.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A value of type `T` satisfies an interface if `*T` has the methods.',
+        reality: 'Only `*T`\'s method set includes pointer-receiver methods; store `&v` in the interface.',
+      },
+    ],
+    models: ['where-is-the-state', 'small-interfaces'],
+  },
 }

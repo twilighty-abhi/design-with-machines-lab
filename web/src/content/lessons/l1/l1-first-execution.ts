@@ -302,4 +302,32 @@ main: Hello, gopher!` },
     { title: 'Go spec: Program initialization and execution', url: 'https://go.dev/ref/spec#Program_initialization_and_execution', kind: 'spec' },
     { title: 'Effective Go: The init function', url: 'https://go.dev/doc/effective_go#init', kind: 'official' },
   ],
+  thinking: {
+    model: 'Before `main` runs, the program builds itself bottom-up like a dependency graph: imported packages first, then each package\'s variables in the order their values become computable, then its `init` functions. `main` is the last thing to start, and when it returns, everything stops.',
+    questions: [
+      'Which packages does this one import, and what do they initialise?',
+      'Which package-level variable depends on which, regardless of source order?',
+      'Is anything in `init` slow, fallible or dependent on the environment?',
+      'How does this program end: `main` returning, `os.Exit`, or a panic, and what runs on each path?',
+    ],
+    approach: [
+      'Draw the import graph; initialisation follows it from the leaves up.',
+      'For package variables, order by dependency: a variable is initialised once everything it reads is ready.',
+      'Run each `init` in file and source order.',
+      'For shutdown, list which defers run (return and panic) and which do not (`os.Exit`).',
+    ],
+    rulesOfThumb: [
+      'Prefer explicit setup called from `main` over `init`; it can return errors and is easy to test.',
+      'Keep `init` for registering things (drivers, flags) that cannot fail.',
+      '`os.Exit` skips deferred calls, so flush logs and close files before calling it.',
+      'If `main` starts goroutines, it must wait for them (WaitGroup, channel) or their work is lost.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Package-level variables initialise top to bottom.',
+        reality: 'They initialise in dependency order; source order only breaks ties between variables that are ready.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'one-owner-per-resource'],
+  },
 }

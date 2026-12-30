@@ -344,4 +344,31 @@ func TestCountVisited(t *testing.T) {
     { title: 'Package crypto/sha256', url: 'https://pkg.go.dev/crypto/sha256', kind: 'package' },
     { title: 'Arrays, slices (and strings): The mechanics of append', url: 'https://go.dev/blog/slices', kind: 'blog' },
   ],
+  thinking: {
+    model: 'Reach for an array when the size is a fact of the domain, like a 32-byte digest, a 3×3 board or a coordinate pair, rather than a property of the data. Being a comparable value is the array\'s superpower: it can be a map key, compared with `==` and copied safely.',
+    questions: [
+      'Is the size fixed by a spec or the domain, not by input?',
+      'Do I need this value as a map key or to compare it with `==`?',
+      'Do I need to pass it to an API that takes a slice, and is it addressable?',
+      'Would a slice be simpler because the size might change?',
+    ],
+    approach: [
+      'Name the fixed fact the array encodes (digest length, grid size, enum count).',
+      'Use the array as a map key when you need composite or fixed-width keys.',
+      'Store a returned array in a variable before slicing it with `a[:]`.',
+      'For enum-indexed lookup tables, use an indexed array literal sized by the enum count.',
+    ],
+    rulesOfThumb: [
+      'If you are tempted to make the array "big enough", you wanted a slice.',
+      'Map elements are not addressable: read the array out, change it, write it back.',
+      'Arrays of comparable types make great composite keys; slices never can be keys.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Arrays are a legacy feature you never use in modern Go.',
+        reality: 'They back every slice and are the right tool for digests, fixed buffers, composite keys and small tables.',
+      },
+    ],
+    models: ['name-the-tradeoff', 'invariants-first'],
+  },
 }

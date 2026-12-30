@@ -277,4 +277,36 @@ go2: error: unknown version "go2"` },
     { title: 'Go 1 and the Future of Go Programs', url: 'https://go.dev/doc/go1compat', kind: 'official', note: 'The compatibility promise, including its exceptions.' },
     { title: 'Why Go: case studies and use cases', url: 'https://go.dev/solutions/', kind: 'official' },
   ],
+  thinking: {
+    model: 'Go is a language designed backwards from the pain of large teams: slow builds, tangled dependencies and code nobody else can read. When a Go rule feels strict or a feature seems missing, ask which of those pains it prevents, and the rule usually makes sense.',
+    questions: [
+      'Which team-scale problem does this feature or omission address?',
+      'Is my expectation coming from another language (classes, exceptions, a VM)?',
+      'Would ten engineers I have never met read this code the same way?',
+      'Is this workload network services, tools or infrastructure, where Go is strong, or something else?',
+    ],
+    approach: [
+      'Write down what you expected Go to do and which language taught you that expectation.',
+      'Look up the Go FAQ or the spec entry for the feature instead of guessing the reason.',
+      'Name the trade Go made: what it gave up and what it bought (build speed, readability, one style).',
+      'Decide whether that trade fits your project, and say so in one sentence.',
+    ],
+    rulesOfThumb: [
+      'If you are fighting the language to build a class hierarchy, step back and use small interfaces and composition.',
+      'Boring, explicit Go is good Go; clever Go is a code review comment waiting to happen.',
+      'The Go 1 promise covers the language and standard library, not third-party modules or behaviour the spec leaves unspecified.',
+      'Go is a weak fit when you need a GC-free hard real-time loop or a heavy numeric ecosystem; it is a strong fit for servers and CLIs.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Go is simple because its designers did not know about advanced features.',
+        reality: 'The omissions were deliberate trade-offs made by experienced language designers to keep large codebases readable and builds fast.',
+      },
+      {
+        myth: 'Go runs on a virtual machine like Java.',
+        reality: 'Go compiles ahead of time to native code; the runtime (GC, scheduler) is a library linked into the binary, not a VM.',
+      },
+    ],
+    models: ['name-the-tradeoff', 'explain-it-simply'],
+  },
 }

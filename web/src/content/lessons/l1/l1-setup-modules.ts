@@ -298,4 +298,37 @@ func TestParseGoMod(t *testing.T) {
     { title: 'Go Modules Reference: go.sum files', url: 'https://go.dev/ref/mod#go-sum-files', kind: 'official' },
     { title: 'Managing dependencies', url: 'https://go.dev/doc/modules/managing-dependencies', kind: 'official' },
   ],
+  thinking: {
+    model: '`go.mod` is a list of promises ("I need at least version X of Y"), and `go.sum` is a list of fingerprints ("and the bytes must hash to this"). The build picks the smallest set of versions that keeps every promise, so the same inputs always give the same build without a lock file.',
+    questions: [
+      'What is the module path, and does my import path start with it?',
+      'Which module provides this package, and is it in `require`?',
+      'Which version will Minimal Version Selection actually choose (`go list -m all`)?',
+      'Does `go.sum` contain hashes for everything, and is it committed?',
+    ],
+    approach: [
+      'Split the import path into module path plus directory inside the module.',
+      'Check `go.mod` for the module and its minimum version.',
+      'Run `go mod tidy` to add missing and remove unused requirements, then read the diff.',
+      'Use `go mod why` or `go mod graph` when a version is higher than you expected.',
+      'Commit `go.mod` and `go.sum` together.',
+    ],
+    rulesOfThumb: [
+      'Never hand-edit `go.sum`; let the go command regenerate it.',
+      'The `go` line is a minimum language version, not "the version I tested with"; raise it only when you need a newer feature.',
+      'A version is higher than you asked for because some dependency asked for it; trace the graph instead of fighting it.',
+      'Use `replace` for local development only; do not ship a library that depends on it.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Go picks the newest available version of each dependency.',
+        reality: 'Minimal Version Selection picks the highest of the minimums that modules require, which is often older than the latest release.',
+      },
+      {
+        myth: '`go.sum` is a lock file you can delete.',
+        reality: 'It is a set of checksums that lets every build verify it got the same bytes; deleting it weakens that check.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'invariants-first'],
+  },
 }

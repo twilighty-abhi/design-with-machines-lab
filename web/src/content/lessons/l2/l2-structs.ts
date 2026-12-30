@@ -410,4 +410,31 @@ func TestBump(t *testing.T) {
     { title: 'Go by Example: Structs', url: 'https://gobyexample.com/structs', kind: 'tutorial' },
     { title: 'Go 1.27 release notes (struct literal keys)', url: 'https://go.dev/doc/go1.27', kind: 'official' },
   ],
+  thinking: {
+    model: 'A struct is a box of named fields laid out together, and assigning it copies the whole box. But a copy is shallow: any slice, map or pointer inside is a handle, so the two boxes still share whatever those handles point to.',
+    questions: [
+      'Should callers share one instance (pointer) or each hold their own copy (value)?',
+      'Which fields are handles (slice, map, pointer, channel) that a copy would share?',
+      'Is the zero value of this struct a valid, usable state?',
+      'Is the struct comparable, given its field types?',
+    ],
+    approach: [
+      'List the fields and mark which ones are handles.',
+      'Decide value or pointer semantics for the type as a whole.',
+      'Use keyed literals so adding a field later does not break callers.',
+      'If copies must be independent, write a clone method that copies the handle fields too.',
+    ],
+    rulesOfThumb: [
+      'Prefer keyed composite literals; positional literals break when fields change.',
+      'Make the zero value usable, and add a constructor only when an invariant needs one.',
+      'A struct containing a `sync.Mutex` must not be copied after first use; pass it by pointer.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Copying a struct copies everything it contains.',
+        reality: 'It copies field values; a slice or map field is a handle, so both copies share its data.',
+      },
+    ],
+    models: ['where-is-the-state', 'zero-value-useful'],
+  },
 }

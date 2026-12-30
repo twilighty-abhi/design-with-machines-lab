@@ -403,4 +403,32 @@ func TestLineCounter(t *testing.T) {
     { title: 'Russ Cox: Go Data Structures: Interfaces', url: 'https://research.swtch.com/interfaces', kind: 'blog', note: '2009 article on itabs; details have evolved but the model holds.' },
     { title: 'Package io (Reader, Writer)', url: 'https://pkg.go.dev/io', kind: 'package' },
   ],
+  thinking: {
+    model: 'An interface value is a two-slot box: one slot for the concrete type, one for the value. It is nil only when both slots are empty. Interfaces describe what a consumer needs, not what a producer is, so the smallest useful method set usually wins.',
+    questions: [
+      'What is the smallest set of methods this consumer actually calls?',
+      'Who should define the interface: the package that uses it or the one that implements it?',
+      'What dynamic type and value are in this interface right now?',
+      'Could a typed nil pointer be ending up in an interface that is then compared to nil?',
+    ],
+    approach: [
+      'Write the consumer first and list the methods it calls.',
+      'Declare an interface with just those methods next to the consumer.',
+      'Return concrete types from constructors so callers keep full access.',
+      'Recover concrete types with comma-ok assertions or a type switch, never a bare assertion on untrusted values.',
+    ],
+    rulesOfThumb: [
+      'Accept interfaces, return structs.',
+      'One or two methods is the sweet spot (`io.Reader`, `fmt.Stringer`); big interfaces are hard to fake and to satisfy.',
+      'Return a literal `nil` for "no error", never a typed nil pointer.',
+      'Do not create an interface until there are two implementations or a test that needs one.',
+    ],
+    misconceptions: [
+      {
+        myth: 'An interface holding a nil pointer is nil.',
+        reality: 'Its type slot is filled, so `iface != nil` is true even though the pointer inside is nil.',
+      },
+    ],
+    models: ['small-interfaces', 'boundaries-and-contracts'],
+  },
 }

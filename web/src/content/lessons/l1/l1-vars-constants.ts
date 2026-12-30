@@ -372,4 +372,31 @@ func main() {
     { title: 'Effective Go: Constants', url: 'https://go.dev/doc/effective_go#constants', kind: 'official' },
     { title: 'Go by Example: Constants', url: 'https://gobyexample.com/constants', kind: 'tutorial' },
   ],
+  thinking: {
+    model: 'An untyped constant is a pure number in the compiler\'s head, exact and without a type, that only becomes `int`, `float64` or `time.Duration` at the moment you use it. That is why `2 * time.Second` works and why constants can do arithmetic variables cannot.',
+    questions: [
+      'Can the compiler compute this value, or does it need run time?',
+      'Is this constant typed or untyped, and what type will it take where it is used?',
+      'Will the value fit the type it lands in?',
+      'For an iota enum: what does the zero value mean, and what happens to unknown values?',
+    ],
+    approach: [
+      'Check the initialiser is a constant expression (literals, other constants, `len` of a constant string).',
+      'Leave it untyped unless you want the compiler to stop mixing it with other types.',
+      'For enums, declare a named type and use iota; decide whether 0 is a real value or "unknown".',
+      'Add a `String` method and a `default` case so new or bad values are visible.',
+    ],
+    rulesOfThumb: [
+      'Make the zero value of an enum mean "unset" or the safest default.',
+      'Constant overflow is a compile error, variable overflow wraps silently; constants are where the compiler can help.',
+      'Never reorder or insert into the middle of a persisted iota list; append new values at the end.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A typed enum restricts the variable to the declared values.',
+        reality: 'It is just a named integer type; any value of that type is legal, so code must handle unknown ones.',
+      },
+    ],
+    models: ['invariants-first', 'data-outlives-code'],
+  },
 }

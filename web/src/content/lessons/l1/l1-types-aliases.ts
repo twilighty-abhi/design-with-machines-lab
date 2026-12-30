@@ -430,4 +430,31 @@ func main() {
     { title: 'Codebase Refactoring (with help from Go)', url: 'https://go.dev/talks/2016/refactor.article', kind: 'blog', note: 'Russ Cox on why aliases were added.' },
     { title: 'Go spec: Assignability', url: 'https://go.dev/ref/spec#Assignability', kind: 'spec' },
   ],
+  thinking: {
+    model: '`type A B` makes a new kind of thing that happens to be built from B; `type A = B` just gives B a second name tag. Ask "should the compiler stop me mixing these?" If yes, define a type; if you only need a second name during a move, alias.',
+    questions: [
+      'Should the compiler refuse to mix this with values of the underlying type?',
+      'Do I want to attach methods to this type?',
+      'Am I in the middle of moving a type between packages?',
+      'Which methods does this type actually have, given that defined types inherit none?',
+    ],
+    approach: [
+      'Spot primitive values that carry meaning (IDs, units, money) and give them a defined type.',
+      'Add methods such as `String` or validation to the defined type.',
+      'Convert explicitly at the edges (parsing, database, JSON) and keep the defined type inside.',
+      'Use an alias only for gradual refactors or re-exports, and remove it when the move is done.',
+    ],
+    rulesOfThumb: [
+      'Different units or IDs that must never be swapped deserve different defined types.',
+      'A conversion between types with the same underlying type is free at run time; the safety costs nothing.',
+      'Aliases are a refactoring tool, not a way to add behaviour.',
+    ],
+    misconceptions: [
+      {
+        myth: '`type MyTime time.Time` keeps all of time.Time\'s methods.',
+        reality: 'A defined type gets the underlying structure but none of the methods; embed the type in a struct if you want them.',
+      },
+    ],
+    models: ['invariants-first', 'boundaries-and-contracts'],
+  },
 }

@@ -467,4 +467,32 @@ func TestClassify(t *testing.T) {
     { title: 'A Tour of Go: Type conversions', url: 'https://go.dev/tour/basics/13', kind: 'tutorial' },
     { title: 'Go by Example: Number Parsing', url: 'https://gobyexample.com/number-parsing', kind: 'tutorial' },
   ],
+  thinking: {
+    model: 'Go makes you say every change of shape out loud. A condition must already be a `bool`, a number changes type only through `T(x)`, and text becomes a number only through a parser that can fail. Each explicit conversion is a spot where information can be lost, so each one deserves a glance.',
+    questions: [
+      'Is this condition a real comparison, or am I relying on truthiness from another language?',
+      'Can the value I am converting be outside the target type\'s range?',
+      'Am I converting between number types (`T(x)`) or between text and numbers (`strconv`)?',
+      'What should happen when parsing fails?',
+    ],
+    approach: [
+      'Write the comparison you mean (`n != 0`, `s != ""`, `p != nil`).',
+      'At each `T(x)`, ask: narrower type, sign change, or float to int? Each can lose data.',
+      'Use `strconv` for text and handle its error at the point of parsing.',
+      'Add a range check before narrowing when out-of-range values are possible.',
+    ],
+    rulesOfThumb: [
+      '`string(n)` gives a rune, not digits; use `strconv.Itoa` or `fmt.Sprint`.',
+      'Float to int truncates toward zero; round first with `math.Round` if you meant rounding.',
+      'Prefer `strconv` over `fmt.Sprintf` in hot paths; prefer `fmt` when readability matters more.',
+      'Never ignore a parse error; a silent 0 is a wrong answer that looks right.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Converting a float that is too big to `int` gives the maximum int or panics.',
+        reality: 'The result of an out-of-range float-to-int conversion is implementation-dependent; check the range first.',
+      },
+    ],
+    models: ['invariants-first', 'errors-are-values'],
+  },
 }

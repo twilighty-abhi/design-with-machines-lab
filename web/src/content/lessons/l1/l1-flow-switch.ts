@@ -384,4 +384,31 @@ func main() {
 		{ title: 'Effective Go: Switch', url: 'https://go.dev/doc/effective_go#switch', kind: 'official' },
 		{ title: 'Go by Example: Switch', url: 'https://gobyexample.com/switch', kind: 'tutorial' },
 	],
+  thinking: {
+    model: 'A Go `switch` is a list of tests read top to bottom where the first true one wins and the rest are skipped. No case falls into the next unless you write `fallthrough`, so each case is a self-contained answer.',
+    questions: [
+      'Am I comparing one value against options, or checking unrelated conditions (tagless switch)?',
+      'Does the order of cases matter because some conditions overlap?',
+      'What should happen for a value no case expects?',
+      'Is there a `break` here that I expect to leave a loop but only leaves the switch?',
+    ],
+    approach: [
+      'Choose the form: expression switch for one value, tagless for ranges and mixed conditions.',
+      'Order overlapping conditions from most specific to most general.',
+      'Group cases that share behaviour with a comma list instead of `fallthrough`.',
+      'Add a `default` that handles or reports unexpected values.',
+    ],
+    rulesOfThumb: [
+      'Never write `break` at the end of a case; it is implied.',
+      'To leave an enclosing loop from inside a switch, use a labelled `break` or `return`.',
+      '`fallthrough` jumps into the next case body without testing it; you rarely want it.',
+    ],
+    misconceptions: [
+      {
+        myth: '`break` inside a switch inside a loop exits the loop.',
+        reality: 'It exits only the switch; use a label to break the loop.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'invariants-first'],
+  },
 }

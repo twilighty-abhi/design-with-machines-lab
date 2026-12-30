@@ -281,4 +281,31 @@ func TestSplitAt(t *testing.T) {
     { title: 'Go Slices: usage and internals', url: 'https://go.dev/blog/slices-intro', kind: 'blog' },
     { title: 'slices.Clip', url: 'https://pkg.go.dev/slices#Clip', kind: 'package' },
   ],
+  thinking: {
+    model: 'Picture the backing array as a ruler. `s[i:j]` puts the start at i and the visible end at j, while capacity is how far the ruler still extends to the right of the start. The three-index form `s[i:j:k]` cuts the ruler at k so nobody holding this slice can append past it.',
+    questions: [
+      'For `s[i:j]`, what are the new len (`j-i`) and cap (`cap(s)-i`)?',
+      'Is the upper bound within `cap(s)` (allowed) rather than only `len(s)`?',
+      'Will someone append to this reslice, and whose elements live just past its end?',
+      'Are the bounds constants (compile-time check) or variables (run-time panic)?',
+    ],
+    approach: [
+      'Write the original as (start, len, cap) on a ruler.',
+      'Apply each slice expression as arithmetic on that ruler.',
+      'Before handing a reslice to other code, ask whether its spare capacity overlaps live data.',
+      'Cap it with `s[i:j:j]` so a later append must copy.',
+    ],
+    rulesOfThumb: [
+      'Bounds must satisfy `0 <= i <= j <= k <= cap(s)`; anything else panics.',
+      'Use the three-index form whenever you return a sub-slice of a buffer you will keep using.',
+      'Strings support `s[i:j]` but not the three-index form.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A slice expression cannot go past `len(s)`.',
+        reality: 'The upper bound may go up to `cap(s)`, which can bring previously hidden elements back into view.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'predict-then-check'],
+  },
 }

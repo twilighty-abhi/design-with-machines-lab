@@ -324,4 +324,34 @@ func TestWordCount(t *testing.T) {
     { title: 'Package maps', url: 'https://pkg.go.dev/maps', kind: 'package' },
     { title: 'Effective Go: Maps', url: 'https://go.dev/doc/effective_go#maps', kind: 'official' },
   ],
+  thinking: {
+    model: 'A map variable is a handle to one shared hash table: copying the variable copies the handle, not the table. Treat every read as a question, "is it there, and what is it?", because a missing key quietly answers with the zero value.',
+    questions: [
+      'Has this map been created (`make` or a literal), or is it nil?',
+      'Does a zero value mean "missing", or could it be a real stored value (use `v, ok`)?',
+      'Who else holds this map, and can they modify it?',
+      'Can several goroutines touch it at the same time?',
+      'Does the output depend on iteration order?',
+    ],
+    approach: [
+      'Create the map before the first write.',
+      'Use `v, ok := m[k]` whenever absence and zero mean different things.',
+      'To change a struct value, read it, modify the copy, and store it back, or store pointers.',
+      'Sort the keys (`slices.Sorted(maps.Keys(m))`) when you need stable output.',
+      'Guard concurrent access with a mutex or use `sync.Map` for its narrow use cases.',
+    ],
+    rulesOfThumb: [
+      'Concurrent writes, or a write during reads, can crash the program with a fatal error; protect shared maps.',
+      'A map key must be comparable; use a struct or array of comparable fields for composite keys.',
+      'Pre-size with `make(map[K]V, n)` when you know the size; it saves rehashing.',
+      'Maps do not shrink when you delete entries; rebuild a map that was huge once and is small now.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Map iteration order is insertion order, or at least stable between runs.',
+        reality: 'Order is unspecified and deliberately randomised; sort keys when order matters.',
+      },
+    ],
+    models: ['where-is-the-state', 'zero-value-useful'],
+  },
 }

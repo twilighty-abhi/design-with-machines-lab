@@ -465,4 +465,35 @@ func TestMaxPtr(t *testing.T) {
     { title: 'A Guide to the Go Garbage Collector: Escape analysis', url: 'https://go.dev/doc/gc-guide#Escape_analysis', kind: 'official' },
     { title: 'Go by Example: Pointers', url: 'https://gobyexample.com/pointers', kind: 'tutorial' },
   ],
+  thinking: {
+    model: 'A pointer is a note saying where a variable lives. Passing the note lets someone else change that variable; passing the value gives them a photocopy. Go handles where variables are stored for you (escape analysis), so choose pointers for sharing and mutation, not for imagined speed.',
+    questions: [
+      'Does the callee need to change the caller\'s variable, or only read it?',
+      'Can this pointer be nil here, and who checks?',
+      'Who owns the pointed-to value, and how long will it live?',
+      'Is the value large enough that copying matters, and have I measured it?',
+    ],
+    approach: [
+      'Decide what must be shared and mutated; use pointers only there.',
+      'At every dereference, ask how you know the pointer is non-nil.',
+      'Return values from constructors when possible; return a pointer when identity or mutation matters.',
+      'Use `go build -gcflags=-m` to see escape decisions when allocation actually shows up in a profile.',
+    ],
+    rulesOfThumb: [
+      'Small structs passed by value are often as fast as pointers or faster.',
+      'Returning a pointer to a local variable is safe in Go; the compiler moves it to the heap.',
+      'Make nil a documented, handled state, or make it impossible by construction.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Using pointers is always faster because nothing is copied.',
+        reality: 'Pointers can force heap allocation and GC work; small values copied on the stack are often cheaper.',
+      },
+      {
+        myth: 'Returning `&local` from a function is a dangling pointer bug.',
+        reality: 'Escape analysis keeps the variable alive on the heap as long as it is referenced.',
+      },
+    ],
+    models: ['where-is-the-state', 'measure-before-optimizing'],
+  },
 }

@@ -387,4 +387,32 @@ func TestPopCount(t *testing.T) {
     { title: 'Package math/bits', url: 'https://pkg.go.dev/math/bits', kind: 'package' },
     { title: 'Go 1.13 release notes: signed shift counts', url: 'https://go.dev/doc/go1.13', kind: 'official' },
   ],
+  thinking: {
+    model: 'An unsigned integer is a row of switches. `|` turns switches on, `&^` turns them off, `^` flips them, and `&` with a mask asks "are these on?". Every bit trick is one of those four moves on a picture of the bits.',
+    questions: [
+      'Which bits does this mask cover? Write it in binary.',
+      'Am I setting, clearing, flipping or testing?',
+      'Is the type signed (arithmetic right shift) or unsigned (logical)?',
+      'Does precedence group this the way I think (`x&mask == 0` means `(x&mask) == 0`)?',
+    ],
+    approach: [
+      'Draw the value and the mask as 8 or 16 bits.',
+      'Apply the operator column by column.',
+      'For flags, define an unsigned type with `1 << iota` constants and a `String` method.',
+      'Turn masked values into booleans explicitly: `p&flag != 0`.',
+    ],
+    rulesOfThumb: [
+      'Use unsigned types for bit fields so shifts and NOT behave predictably.',
+      'Clear with `&^=`, not `&=` with the flag.',
+      '`^` is XOR or NOT in Go, never exponentiation; use repeated multiplication or `math.Pow` for powers.',
+      'Use `math/bits` (OnesCount, LeadingZeros) instead of hand-rolled loops.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Go uses `~x` for bitwise NOT.',
+        reality: 'Unary `^x` is bitwise NOT; `~` appears only in generic type constraints.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'predict-then-check'],
+  },
 }

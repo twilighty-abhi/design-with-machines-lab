@@ -446,4 +446,31 @@ func TestKeepPositive(t *testing.T) {
     { title: 'Language spec: Appending to and copying slices', url: 'https://go.dev/ref/spec#Appending_and_copying_slices', kind: 'spec' },
     { title: 'Go Wiki: SliceTricks', url: 'https://go.dev/wiki/SliceTricks', kind: 'official' },
   ],
+  thinking: {
+    model: 'When you pass a slice, the caller and callee each hold their own copy of the same header. They share the elements, so writes travel both ways, but each has a private length, so appends and reslices do not. The leftover capacity is a no-man\'s-land the callee can scribble on without the caller noticing.',
+    questions: [
+      'Does the callee only read, write elements, or change the length?',
+      'If it changes the length, how does the caller get the new slice back?',
+      'Does the caller\'s slice have spare capacity the callee could append into?',
+      'Does the callee keep the slice after returning (store it in a struct, send it to a goroutine)?',
+    ],
+    approach: [
+      'Write the API contract: does this function mutate, grow or retain its argument?',
+      'If it grows or shrinks the slice, return the new slice (`s = f(s)`).',
+      'If it retains the slice, clone at the boundary so later caller changes do not leak in.',
+      'If the slice is the object (a named slice type), use pointer receivers for methods that change its length.',
+    ],
+    rulesOfThumb: [
+      'Functions that change length return the slice, as `append` does.',
+      'Clone when storing a caller\'s slice or handing it to another goroutine.',
+      'Document "modifies its argument in place" in the doc comment when it does.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Slices are passed by reference, so appends in the callee are visible to the caller.',
+        reality: 'The header is passed by value; element writes are shared but a new length stays in the callee\'s copy.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'where-is-the-state', 'run-it-in-your-head'],
+  },
 }

@@ -376,4 +376,35 @@ func main() {
     { title: 'Package math/bits', url: 'https://pkg.go.dev/math/bits', kind: 'package', note: 'Add64/Mul64 with carry for overflow-aware arithmetic.' },
     { title: 'A Tour of Go: Basic types', url: 'https://go.dev/tour/basics/11', kind: 'tutorial' },
   ],
+  thinking: {
+    model: 'Every number type is a fixed-size box. Integers wrap around like an odometer when they overflow, and floats are binary approximations with about 15–16 significant decimal digits. Go never silently changes a number\'s box, so conversions are where you make the risk visible.',
+    questions: [
+      'What is the largest and smallest value this quantity can reach in production?',
+      'Does it fit the type, including on a 32-bit platform if I use `int`?',
+      'Is this exact (counts, money in cents) or measured (ratios, physics)?',
+      'Where do conversions happen, and can any of them truncate or wrap?',
+    ],
+    approach: [
+      'Default to `int` for counts and indexes and `float64` for measurements.',
+      'Estimate the maximum value and check it against the type\'s range.',
+      'At every explicit conversion, ask what happens to values that do not fit.',
+      'For floats, compare with a tolerance; for money, use integer minor units.',
+    ],
+    rulesOfThumb: [
+      'Use sized and unsigned types for file formats, protocols and bit work, not to mean "never negative".',
+      'Runtime overflow wraps silently and is defined; add a check where it would be a bug.',
+      'Never compare computed floats with `==`, except against exact values like 0 that you set yourself.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Integer overflow panics or is undefined behaviour, as in C.',
+        reality: 'In Go, non-constant integer overflow is defined two\'s-complement wrap-around with no panic.',
+      },
+      {
+        myth: '`uint` is the right type for values that cannot be negative.',
+        reality: 'Subtracting past zero wraps to a huge number; `int` with a validation check is usually safer.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'invariants-first'],
+  },
 }
