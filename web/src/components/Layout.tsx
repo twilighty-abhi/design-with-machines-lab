@@ -16,6 +16,7 @@ const NAV: { group: string; items: { to: string; label: string; icon: IconName; 
     items: [
       { to: '/', label: 'Home', icon: 'home', end: true, keys: 'g h' },
       { to: '/roadmap', label: 'Roadmap', icon: 'map', keys: 'g r' },
+      { to: '/stories', label: 'Stories', icon: 'stories', keys: 'g s' },
       { to: '/review', label: 'Review', icon: 'review', keys: 'g v' },
     ],
   },

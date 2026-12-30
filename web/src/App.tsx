@@ -7,6 +7,8 @@ import { Layout } from './components/Layout.tsx'
 // challenges, glossary, reference, galleries, CodeMirror) arrives with that page.
 const Dashboard = lazy(() => import('./pages/Dashboard.tsx'))
 const Roadmap = lazy(() => import('./pages/Roadmap.tsx'))
+const StoriesPage = lazy(() => import('./pages/Stories.tsx'))
+const StoryPage = lazy(() => import('./pages/StoryPage.tsx'))
 const LessonPage = lazy(() => import('./pages/LessonPage.tsx'))
 const ProjectList = lazy(() => import('./pages/Projects.tsx').then((m) => ({ default: m.ProjectList })))
 const ProjectDetail = lazy(() => import('./pages/Projects.tsx').then((m) => ({ default: m.ProjectDetail })))
@@ -31,6 +33,8 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/roadmap" element={<Roadmap />} />
           <Route path="/lesson/:id" element={<LessonPage />} />
+          <Route path="/stories" element={<StoriesPage />} />
+          <Route path="/stories/:id" element={<StoryPage />} />
           <Route path="/projects" element={<ProjectList />} />
           <Route path="/projects/:id" element={<ProjectDetail />} />
           <Route path="/review" element={<Review />} />
