@@ -20,7 +20,11 @@ quizzes in your browser. Running Go code and checking exercises needs the [local
 | **Go engineering** | 342 lessons in 7 levels, from a first program to runtime internals and production |
 | **System design and architecture** | 145 lessons in 8 levels, from networking basics to full case studies |
 | **Production engineering** | 11 larger projects in 6 stages that combine both tracks |
-| **Stories** | 45 step-through animated stories in 10 parts, from "Inside a Go service" to whole-system designs |
+| **Stories** | 88 step-through animated stories in 12 parts, from "How to think" and "Inside a Go service" to whole-system designs and engineering practice |
+| **Practice** | 38 incidents, spot-the-part puzzles, numeric drills and quick checks |
+| **Blueprints** | 6 product architectures grown from one server to large scale |
+| **Cheatsheets** | 12 printable one-page summaries |
+| **Thinking toolkit** | 31 mental models; every lesson has a "How to think about it" guide |
 
 - **Real Go, not a simulation.** Examples and 614 graded exercises are compiled and run locally in a sandbox.
 - **Stories.** Step through a request, a failure or a whole system one frame at a time, with an animation and a
