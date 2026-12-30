@@ -335,4 +335,39 @@ func TestTally(t *testing.T) {
     { title: 'The Go Memory Model: Channel communication', url: 'https://go.dev/ref/mem#chan', kind: 'spec' },
   ],
   glossary: ['channel', 'mutex', 'happens-before', 'memory-model', 'confinement', 'data-race'],
+  thinking: {
+    model:
+      'For every piece of mutable data, ask "who owns it right now?". With channels, ownership travels with the message, like a relay baton: whoever holds it may touch it, and passing it is the synchronization. With a mutex, the data stays put and goroutines take turns.',
+    questions: [
+      'Who owns this data at each moment?',
+      'Does the data flow through stages (pipeline, handoff) or sit in one place while many goroutines touch it?',
+      'After I send this pointer, slice or map, does any code on the sending side still touch it?',
+      'Which is simpler to read for this problem: a channel or a mutex?',
+      'Am I mixing both on the same data?',
+    ],
+    approach: [
+      'Describe the data flow in words: producer to consumer, or many readers and writers on one structure.',
+      'For flows, give each stage sole ownership and pass values over channels.',
+      'For shared state (caches, counters, registries), keep it in one struct with a mutex and short critical sections.',
+      'Check every send: the sender must stop using what it sent.',
+      'Run the tests with `-race`.',
+    ],
+    rulesOfThumb: [
+      'Channels for transferring ownership and signalling events; mutexes for guarding state in place.',
+      'A channel used only to protect a counter is usually a mutex or an atomic in disguise.',
+      'Pick one synchronization style per piece of data.',
+      'Go does not enforce ownership; it is a discipline you keep, and the race detector checks.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Idiomatic Go code never uses mutexes.',
+        reality: 'The standard library uses mutexes widely. The proverb sets a default, and a mutex is often the simplest tool for shared state.',
+      },
+      {
+        myth: 'Sending a pointer over a channel copies the data.',
+        reality: 'It copies the pointer. Both sides can still reach the same data, so the sender must stop using it.',
+      },
+    ],
+    models: ['share-by-communicating', 'one-owner-per-resource', 'where-is-the-state'],
+  },
 }

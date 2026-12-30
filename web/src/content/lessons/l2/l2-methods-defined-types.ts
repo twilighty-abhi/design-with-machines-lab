@@ -414,4 +414,39 @@ func TestMoneyString(t *testing.T) {
     { title: 'Effective Go: Methods', url: 'https://go.dev/doc/effective_go#methods', kind: 'official' },
     { title: 'Package fmt: Stringer', url: 'https://pkg.go.dev/fmt#Stringer', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'A defined type is a new name with new rules over an old representation: same bits, different type. Use it to make the compiler enforce meaning (`Celsius` is not `Fahrenheit`, `UserID` is not `OrderID`) and to hang behaviour on plain data, not to inherit behaviour, because a defined type starts with no methods at all.',
+    questions: [
+      'Would mixing this value up with another of the same underlying type be a bug the compiler could catch?',
+      'Is the type declared in my package, so I am allowed to add methods to it?',
+      'Do I want a new type (definition) or just another name for the same type (alias)?',
+      'Will `String` or another method call `fmt` on its own receiver and recurse?',
+      'Does a method need to change the underlying slice header, and so need a pointer receiver?',
+    ],
+    approach: [
+      'Spot primitives carrying domain meaning (IDs, units, money, statuses) and give each a defined type.',
+      'Add methods that express the domain rules (`Fahrenheit()`, `Valid()`, `String()`).',
+      'Inside `String`, convert the receiver to its underlying type before formatting.',
+      'To extend a foreign type, define your own type over it, convert at the boundary, and accept that its methods are not inherited.',
+      'Use an alias only for migrations and compatibility, never to add meaning.',
+    ],
+    rulesOfThumb: [
+      'If two parameters share an underlying type and swapping them would be a bug, give them distinct types.',
+      'A function type with a method that calls it (like `http.HandlerFunc`) turns a plain function into an interface implementation.',
+      'Methods that append to a slice-typed receiver need `*IDs`; map-typed receivers can mutate entries by value.',
+      "Don't wrap every primitive; the conversion noise is worth it only where mix-ups are plausible.",
+    ],
+    misconceptions: [
+      {
+        myth: 'Methods are only for structs.',
+        reality: 'Any type defined in your package can have methods: numbers, strings, slices, maps and function types too.',
+      },
+      {
+        myth: '`type MyTime time.Time` keeps all the methods of `time.Time`.',
+        reality: 'A type definition gets the representation but none of the methods. Embedding or an alias are the ways to keep them.',
+      },
+    ],
+    models: ['invariants-first', 'boundaries-and-contracts'],
+  },
 }

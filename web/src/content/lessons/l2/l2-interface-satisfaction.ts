@@ -363,4 +363,32 @@ func TestShapes(t *testing.T) {
     { title: 'Go FAQ: How can I guarantee my type satisfies an interface?', url: 'https://go.dev/doc/faq#guarantee_satisfies_interface', kind: 'official' },
     { title: 'Effective Go: Interface checks', url: 'https://go.dev/doc/effective_go#blank_implements', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'Satisfaction is checked at the moment a value is converted to an interface, not where the type is declared. If your package never performs that conversion, nothing checks it, so a one-line `var _ I = (*T)(nil)` turns an implicit promise into a compile-time test.',
+    questions: [
+      'Where, in this package, is the type actually assigned to the interface?',
+      'Does every method match exactly: name, parameter types, result types?',
+      'Is the method in the method set of the type I am assigning (`T` or `*T`)?',
+      'Am I going from a wider interface to a narrower one (static) or narrower to wider (needs an assertion)?',
+    ],
+    approach: [
+      'Read the compiler error and classify it: missing method, wrong type for method, or pointer receiver.',
+      'For a missing method, check spelling and capitalization; for wrong type, compare the signature character by character.',
+      'For a pointer receiver error, assign `&v` instead of `v`.',
+      'Add `var _ I = (*T)(nil)` next to the type for every interface it must satisfy.',
+    ],
+    rulesOfThumb: [
+      'Put a compile-time assertion next to any type whose whole purpose is to implement an interface, especially if no code in the same package uses it that way.',
+      'A method that is almost right (wrong case, `[]byte` versus `string`) satisfies nothing; the compiler sees a different method.',
+      'If a run-time type assertion to an interface fails unexpectedly, suspect a method set or signature mismatch first.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Go checks that a type implements an interface when the type is declared.',
+        reality: 'There is no declaration to check. The compiler checks only where a value of the type is assigned to the interface.',
+      },
+    ],
+    models: ['short-feedback-loops', 'small-interfaces'],
+  },
 }

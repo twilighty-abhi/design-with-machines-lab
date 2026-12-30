@@ -428,4 +428,39 @@ func TestFleet(t *testing.T) {
     { title: 'strings.Builder', url: 'https://pkg.go.dev/strings#Builder', kind: 'package' },
     { title: 'cmd/vet documentation', url: 'https://pkg.go.dev/cmd/vet', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'Some structs are not data but a live mechanism (a lock, a wait counter, a one-shot flag), and copying one clones a snapshot of its gears instead of the machine. Once a type contains such a field, every hidden copy in the language (assignment, argument, return, range variable) becomes a potential bug.',
+    questions: [
+      'Does this struct contain, at any depth, a `sync` type, a `sync/atomic` type or a `strings.Builder`?',
+      'Where could it be copied without me noticing: parameters, returns, range variables, interface conversions?',
+      'Does every method use a pointer receiver?',
+      'Is it stored in collections as `[]*T` or accessed by index?',
+      'Does `go vet` run in CI, since `go test` does not run copylocks?',
+    ],
+    approach: [
+      'Mark every type that embeds or contains a no-copy field, directly or through another struct.',
+      'Give those types pointer semantics: a `*T` constructor, pointer receivers, `*T` parameters.',
+      'Replace `for _, v := range items` with indexed access or a `[]*T` slice.',
+      'Run `go vet ./...` and fix every copylocks report.',
+      'For your own no-copy types without a lock inside, add a zero-size `noCopy` field so vet can protect them.',
+    ],
+    rulesOfThumb: [
+      'A mutex goes next to the data it guards, and the struct holding both is always used through a pointer.',
+      'If a value receiver method touches `mu`, it locked a copy; that lock protects nothing.',
+      'Copying before first use is technically allowed, but a rule of "never copy" is easier to keep than "never copy after first use".',
+      'Make `go vet` a required CI step; copylocks bugs rarely show up in tests.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Copying a struct with a mutex gives both copies the same lock.',
+        reality: 'Each copy gets its own independent lock state, so the two guard nothing together, and a copy taken while locked may stay locked forever.',
+      },
+      {
+        myth: 'If it compiles and tests pass, copying is fine.',
+        reality: 'The compiler allows the copy, and `go test` does not run the copylocks check; only `go vet` reports it.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'invariants-first'],
+  },
 }

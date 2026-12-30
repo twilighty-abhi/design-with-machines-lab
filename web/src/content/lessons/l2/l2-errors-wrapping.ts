@@ -502,4 +502,39 @@ func TestRegister(t *testing.T) {
     { title: 'Package fmt: Errorf', url: 'https://pkg.go.dev/fmt#Errorf', kind: 'package' },
     { title: 'Package errors: Join', url: 'https://pkg.go.dev/errors#Join', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'An error that travels up the stack should gain one short phrase per layer, so the final message reads like a breadcrumb trail (`load user 7: query users: timeout`). `%w` decides a separate question: may callers inspect the cause? Wrapping makes the inner error part of your API.',
+    questions: [
+      'What was this layer trying to do when it failed, in a few words?',
+      'Does the inner error already say what I was about to add?',
+      'Should callers be able to match the cause with `errors.Is` or `errors.As` (`%w`), or should it stay an implementation detail (`%v`)?',
+      'Am I about to both log and return this error?',
+      'Could the error be nil at this point?',
+    ],
+    approach: [
+      'At each layer, decide: handle the error here (log, retry, fall back) or return it with context.',
+      'If returning, write `fmt.Errorf("verb object: %w", err)` with the operation and its key identifier.',
+      'Use `%v` when the cause is an internal detail you may change, such as which storage library you use.',
+      'Combine independent failures (cleanup errors, several validations) with `errors.Join` or multiple `%w`.',
+      'Log once, at the top, where you have the full trail and request context.',
+    ],
+    rulesOfThumb: [
+      'Context should be lowercase with no trailing punctuation, since it gets prefixed onto other messages.',
+      'Do not start context with "failed to" or "error"; every layer would repeat it.',
+      'Wrap only inside `if err != nil`: `fmt.Errorf` with a nil `%w` argument still returns a non-nil error.',
+      'Include identifiers (user ID, file name) but never secrets or full request bodies.',
+    ],
+    misconceptions: [
+      {
+        myth: '`%v` and `%w` are interchangeable because the message looks the same.',
+        reality: 'Only `%w` keeps the original error reachable by `errors.Is` and `errors.As`. With `%v` only the text survives.',
+      },
+      {
+        myth: 'Logging an error at every layer makes debugging easier.',
+        reality: 'It produces duplicate log lines for one failure. Return with context, and log once where the error is handled.',
+      },
+    ],
+    models: ['errors-are-values', 'follow-one-request'],
+  },
 }

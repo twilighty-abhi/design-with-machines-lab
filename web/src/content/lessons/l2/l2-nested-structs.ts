@@ -453,4 +453,35 @@ func TestRaiseAll(t *testing.T) {
     { title: 'Language spec: Selectors', url: 'https://go.dev/ref/spec#Selectors', kind: 'spec' },
     { title: 'Go by Example: Structs', url: 'https://gobyexample.com/structs', kind: 'tutorial' },
   ],
+  thinking: {
+    model:
+      'Picture a struct as a box with three kinds of contents: things physically inside (nested structs, arrays, numbers, strings), tickets to things stored elsewhere (slices, maps), and notes that may be blank (pointers). How a field behaves when you update, compare or nil-check it follows from which kind it is.',
+    questions: [
+      'Is this part always present (inline struct) or optional (pointer)?',
+      'Is this a list or lookup that lives elsewhere (slice or map field)?',
+      'When I update a nested value, am I writing to the real element or to a copy?',
+      'Can this pointer field be nil on any path into this code?',
+      'Does anything compare these structs with `==` or use them as map keys?',
+    ],
+    approach: [
+      'Sketch the shape: for each field, mark inline, reference (slice or map) or optional (pointer).',
+      'Write the literal top-down, naming struct field types and eliding element types inside slices and maps.',
+      'To update, follow the path to the element: index slices (`o.Items[i].Qty++`), copy-modify-store map values.',
+      'Guard every pointer dereference on a path that can be nil, or make the field non-pointer if it is never optional.',
+      'Check comparability: one slice, map or func field makes the whole struct unusable with `==` or as a map key.',
+    ],
+    rulesOfThumb: [
+      'Use a pointer field only when "absent" is a real state, or when the part is shared or large; otherwise nest by value.',
+      'In `for _, v := range s`, `v` is a copy; write through `s[i]` when you mean to change the element.',
+      'A struct that must be a map key should contain only comparable fields.',
+      'Deep nesting in literals is hard to read; build the inner parts as variables or small constructors.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A nested struct field is a reference to another struct, like an object field in Java.',
+        reality: 'It is stored inline, inside the outer struct. Only pointer, slice and map fields refer to memory elsewhere.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'zero-value-useful'],
+  },
 }

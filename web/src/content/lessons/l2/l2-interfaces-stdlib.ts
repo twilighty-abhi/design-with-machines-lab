@@ -351,4 +351,39 @@ func TestRot13Reader(t *testing.T) {
     { title: 'Package bufio: Scanner', url: 'https://pkg.go.dev/bufio#Scanner', kind: 'package' },
     { title: 'Effective Go: Interfaces and other types', url: 'https://go.dev/doc/effective_go#interfaces_and_types', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'Think of `io.Reader` and `io.Writer` as standard pipe fittings: anything that produces bytes has an outlet, anything that consumes bytes has an inlet, and adapters have both. Most I/O problems in Go are solved by choosing pieces and screwing them together, not by writing loops over bytes.',
+    questions: [
+      'Is my data a stream (Reader or Writer) or a value I already hold in memory?',
+      'Is there already a standard adapter for this: `io.Copy`, `io.LimitReader`, `io.TeeReader`, `io.MultiWriter`, `bufio`?',
+      'Am I handling the `n` bytes before looking at `err`?',
+      'Does my function need a file, or just something it can read from?',
+      'Am I passing a pointer (`&buf`) where the methods have pointer receivers?',
+    ],
+    approach: [
+      'Name the source and the sink, and find their Reader and Writer sides.',
+      'Insert adapters for each extra concern: limit size, hash, compress, tee to a log, split into lines.',
+      'Let `io.Copy` move the bytes; write a read loop only when you must inspect each chunk.',
+      'If you write your own Reader, wrap an inner Reader, honour the n-then-err contract, and return `io.EOF` at the end.',
+      'Make your own functions accept `io.Reader` or `io.Writer` so files, buffers and network streams all work.',
+    ],
+    rulesOfThumb: [
+      'Always process `p[:n]` before checking the error; a Reader may return data and `io.EOF` together.',
+      'Wrap untrusted input with `io.LimitReader` (or `http.MaxBytesReader`) before reading it all.',
+      'Prefer `bufio.Scanner` for lines, but raise its buffer for long lines, or use `bufio.Reader`.',
+      'A `Write` that returns `n < len(p)` must also return an error; never keep `p` after returning.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A `Read` that returns an error returned no data.',
+        reality: 'It may return n > 0 together with an error, including `io.EOF`. Use those bytes first.',
+      },
+      {
+        myth: '`Read` fills the whole buffer unless the stream has ended.',
+        reality: 'It may return fewer bytes at any time. Use `io.ReadFull` when you need exactly len(p).',
+      },
+    ],
+    models: ['small-interfaces', 'boundaries-and-contracts'],
+  },
 }

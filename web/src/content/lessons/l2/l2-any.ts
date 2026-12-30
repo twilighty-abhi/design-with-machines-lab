@@ -472,4 +472,37 @@ func TestLookup(t *testing.T) {
     { title: 'Package encoding/json: Unmarshal', url: 'https://pkg.go.dev/encoding/json#Unmarshal', kind: 'package' },
     { title: 'Go blog: An Introduction To Generics', url: 'https://go.dev/blog/intro-generics', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      '`any` moves type checking from compile time to run time. Each `any` in a signature is a place where the compiler stops helping and every reader must check by hand, so keep it at the edges where data really is dynamic.',
+    questions: [
+      'Is the type genuinely unknown until run time (decoded JSON, logging, `context` values), or just unnamed?',
+      'Would a concrete type, a small interface or a type parameter express this instead?',
+      'What dynamic types can actually arrive here, and what happens with one I did not expect?',
+      'Could an uncomparable value (slice, map, func) reach `==` or a map key?',
+    ],
+    approach: [
+      'Try a concrete type first, then an interface with the methods you need, then generics.',
+      'If `any` is still right, convert to concrete types as close to the boundary as possible.',
+      'Extract values with comma-ok assertions or a type switch, handling the unexpected case explicitly.',
+      'For known-shape JSON, decode into a struct instead of `map[string]any`.',
+    ],
+    rulesOfThumb: [
+      'Decoded JSON numbers in `any` are `float64` unless you use `json.Decoder.UseNumber`.',
+      '`[]T` does not convert to `[]any`; copy element by element if you must.',
+      'A function that takes `any` and immediately type-switches over a fixed list of types often wants generics or an interface.',
+      'Keys and values in `context.WithValue` are `any`; use an unexported key type to avoid collisions.',
+    ],
+    misconceptions: [
+      {
+        myth: '`any` is a special dynamic type, like `Object` in Java.',
+        reality: 'It is just an alias for `interface{}`, the interface with no methods. Storing a value copies it and records its dynamic type.',
+      },
+      {
+        myth: 'Since any value fits in `any`, a `[]string` fits in a `[]any`.',
+        reality: 'They are different types with different memory layouts, so no conversion exists between them.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'small-interfaces'],
+  },
 }

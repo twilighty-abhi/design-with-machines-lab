@@ -378,4 +378,39 @@ func TestTranspose(t *testing.T) {
     { title: 'Robust generic functions on slices (why Delete zeroes)', url: 'https://go.dev/blog/generic-slice-functions', kind: 'blog' },
     { title: 'Go 1.22 release notes', url: 'https://go.dev/doc/go1.22', kind: 'official' },
   ],
+  thinking: {
+    model:
+      "There are two kinds of slice operations: ones that move elements inside memory you already have (`copy`, `Insert` when there is room, `Delete`) and ones that make new memory (`Clone`, `Concat`, a growing `Insert`). Know which kind you are calling, because only the second kind leaves the old slice untouched.",
+    questions: [
+      'Does the destination already have the length I need, or is it empty?',
+      'Do I need an independent copy, or is editing in place fine?',
+      'Is anyone else holding the old slice header after this edit?',
+      'Are the elements themselves pointers, slices or maps, so a clone still shares data?',
+      'For a 2D slice, has every row been allocated?',
+    ],
+    approach: [
+      'Decide first: independent result (`Clone`, `Concat`) or in-place edit (`Insert`, `Delete`, `DeleteFunc`).',
+      'For `copy`, size the destination with `make([]T, len(src))` and check the returned count when lengths can differ.',
+      'Assign the result of every editing helper back, and stop using the old header.',
+      'If elements contain references, decide whether a shallow copy is enough or whether each element needs its own copy.',
+      'Build 2D slices with an outer `make` and a loop that makes each row.',
+    ],
+    rulesOfThumb: [
+      '`copy` never grows anything; if `dst` is empty, nothing is copied.',
+      'Every `slices` editing helper returns a slice; ignoring the return value is almost always a bug.',
+      'Use `slices.Clone` before handing a slice to code you do not control, or before keeping one you were given.',
+      'Hand-written index shuffling is rarely worth it now; the `slices` helpers handle overlap and zero the vacated tail.',
+    ],
+    misconceptions: [
+      {
+        myth: '`copy(dst, src)` makes `dst` big enough to hold `src`.',
+        reality: 'It copies min(len(dst), len(src)) elements and never allocates. An empty `dst` receives nothing.',
+      },
+      {
+        myth: '`slices.Clone` gives a fully independent copy.',
+        reality: 'It copies the elements one level deep. If they are pointers or maps, both slices still point at the same data.',
+      },
+    ],
+    models: ['where-is-the-state', 'run-it-in-your-head'],
+  },
 }

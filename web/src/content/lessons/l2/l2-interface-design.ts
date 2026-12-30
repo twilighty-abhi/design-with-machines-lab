@@ -426,4 +426,35 @@ func TestSummarize(t *testing.T) {
     { title: 'Effective Go: Interfaces and other types', url: 'https://go.dev/doc/effective_go#interfaces_and_types', kind: 'official' },
     { title: 'Effective Go: Generality', url: 'https://go.dev/doc/effective_go#generality', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'An interface is a requirement written by whoever has the need, not a description written by whoever has the code. Ask "what does this function call?" and declare exactly that, next to the function; let producers just be concrete types with full APIs.',
+    questions: [
+      'Which methods does this consumer actually call?',
+      'Is there more than one real implementation, or a test double that needs to substitute?',
+      'Who owns this interface: the package that uses it, or the package that implements it?',
+      'Am I returning an interface where a concrete type would give callers more?',
+      'Does a standard interface (`io.Reader`, `fmt.Stringer`) already describe this need?',
+    ],
+    approach: [
+      'Write the consumer against the concrete type first.',
+      'When you need substitution (tests, a second backend), list the methods the consumer calls.',
+      'Declare an interface with only those methods in the consumer package, and accept it as a parameter.',
+      'Keep constructors returning concrete types so callers keep the full API.',
+      'Merge or promote an interface only when several consumers truly share the same need.',
+    ],
+    rulesOfThumb: [
+      'Accept interfaces, return structs.',
+      'One or two methods is the normal size; a ten-method interface usually mirrors one implementation.',
+      'A producer-side interface with a single implementation and no consumer substitution is interface pollution; delete it.',
+      'Exceptions exist: a package that genuinely defines a pluggable contract (like `database/sql/driver`) declares the interface itself.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Every type should have an interface so it can be mocked.',
+        reality: 'In Go the consumer declares a small interface only when it needs substitution. Most concrete types never need one.',
+      },
+    ],
+    models: ['small-interfaces', 'boundaries-and-contracts', 'simplest-thing-then-evolve'],
+  },
 }

@@ -497,4 +497,38 @@ func TestSafeRun(t *testing.T) {
     { title: 'Effective Go: Recover', url: 'https://go.dev/doc/effective_go#recover', kind: 'official' },
     { title: 'Package runtime/debug: Stack', url: 'https://pkg.go.dev/runtime/debug#Stack', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'Recover is a bulkhead, not a mop: you install it at a boundary (one HTTP request, one job, one goroutine) so a bug in one unit of work does not sink the whole process. Below the boundary, let panics travel; at it, log the value and stack and turn the panic into a failure for that unit.',
+    questions: [
+      'Where is the boundary of one independent unit of work here?',
+      'Is the `recover` call made directly by a deferred function in the same goroutine that may panic?',
+      'How does the caller learn the work failed: a named error result, a status code, a failed-job record?',
+      'Is the shared state still consistent after a panic halfway through, or should the process exit?',
+      'Is this a panic value I own and expect, or one I should re-panic?',
+    ],
+    approach: [
+      'Identify the boundaries: request handlers, job runners, the top of each long-lived goroutine.',
+      'At each, `defer func() { if r := recover(); r != nil { ... } }()` directly in the function that runs the work.',
+      'Log the value with `debug.Stack()`, increment a metric, and convert it to an error through a named result.',
+      'Decide whether to continue: if locks or shared data could be half-updated, prefer crashing and restarting.',
+    ],
+    rulesOfThumb: [
+      'Every goroutine you start that must not crash the process needs its own `recover`.',
+      'Never recover just to ignore; a silent recover hides bugs and corrupt state.',
+      '`net/http` already recovers handler panics but just drops the connection; your own middleware should log with request context and return a 500.',
+      'Inside a package, panic plus recover can simplify deep error exits, but never let it cross the API.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A `recover` in `main` protects the whole program.',
+        reality: 'Recover only works in the panicking goroutine. A panic in any other goroutine still crashes the program.',
+      },
+      {
+        myth: 'Calling `recover` anywhere in a deferred chain stops the panic.',
+        reality: 'It must be called directly by the deferred function. Called from a helper that the deferred function calls, it returns nil.',
+      },
+    ],
+    models: ['blast-radius', 'what-if-it-fails'],
+  },
 }

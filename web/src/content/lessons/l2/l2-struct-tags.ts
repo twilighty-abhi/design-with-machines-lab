@@ -316,4 +316,39 @@ func main() {
     { title: 'JSON and Go', url: 'https://go.dev/blog/json', kind: 'blog' },
     { title: 'go vet structtag analyzer', url: 'https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/structtag', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'A struct tag is a note to a library, not to the compiler. The compiler keeps it and checks nothing, so treat tags like strings in a config file: typos fail silently, and the only safety nets are `go vet` and a test that round-trips the data.',
+    questions: [
+      'Which package will read this tag, and what options does it actually support?',
+      'Is the field exported? If not, no tag will make it appear.',
+      'What should happen to zero values: always sent, `omitempty`, or `omitzero`?',
+      'Does this struct carry anything secret that must never be serialized?',
+      'Is this struct the wire format itself, or an internal type that just happens to be marshaled?',
+    ],
+    approach: [
+      'Decide the wire name and casing for each field and write `json:"name"` with no spaces.',
+      'For each field, pick the zero-value policy: always, `omitempty` (empty values), or `omitzero` (zero values, including structs and `time.Time`).',
+      'Mark secrets and internal-only fields `json:"-"`, or better, keep them out of the wire struct entirely.',
+      'Run `go vet` to catch malformed tags.',
+      'Write a test that marshals a value and compares the JSON, plus one that decodes sample input.',
+    ],
+    rulesOfThumb: [
+      'Use a separate request or response struct for the API instead of tagging your domain or database model; it stops accidental leaks.',
+      'A field that does not show up in the output is usually unexported or has a malformed tag.',
+      '`omitempty` does not drop zero structs such as `time.Time`; use `omitzero` or a pointer.',
+      'Decoding matches keys case-insensitively, so do not rely on casing to keep fields apart.',
+    ],
+    misconceptions: [
+      {
+        myth: 'The compiler checks struct tags.',
+        reality: 'It stores them as plain strings. Bad syntax compiles fine; only `go vet` and the reading package notice.',
+      },
+      {
+        myth: 'Adding a json tag to an unexported field makes it serialize.',
+        reality: 'Reflection-based encoders skip unexported fields regardless of tags.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'think-like-an-attacker'],
+  },
 }

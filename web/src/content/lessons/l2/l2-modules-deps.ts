@@ -460,4 +460,39 @@ tool golang.org/x/tools/cmd/stringer
     { title: 'Go Modules Reference: Checksum database', url: 'https://go.dev/ref/mod#checksum-database', kind: 'official' },
     { title: 'Go blog: Using Go Modules', url: 'https://go.dev/blog/using-go-modules', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      '`go.mod` states what you require and `go.sum` proves what you got. Every dependency change is a code change you are importing from someone else, so treat `go get` like merging their pull request: deliberately, reviewed, and tested.',
+    questions: [
+      'Why is this module in my graph? (`go mod why -m`)',
+      'Is it a direct dependency, or indirect through something else?',
+      'What changed between the version I have and the one I am moving to?',
+      'Are `go.mod` and `go.sum` committed and in sync with my imports?',
+      'Is this new dependency worth its maintenance and supply-chain risk, or could the standard library do it?',
+    ],
+    approach: [
+      'Add or change one dependency at a time with `go get module@version`.',
+      'Run `go mod tidy` so `go.mod` and `go.sum` match your imports.',
+      'Review the diff of `go.mod`, `go.sum` and, for upgrades, the upstream changelog.',
+      'Build and run the full test suite, then commit the code and the module files together.',
+      'Periodically check for available updates (`go list -m -u all`) and known vulnerabilities (`govulncheck`).',
+    ],
+    rulesOfThumb: [
+      'Never hand-edit `go.sum`; never edit files in the module cache.',
+      'Avoid blanket `go get -u ./...` in one commit; upgrade in small, reviewable steps.',
+      'A small helper from a large dependency tree is often cheaper to write yourself.',
+      'A `go.sum` mismatch is a security signal: stop and investigate, do not delete the line.',
+    ],
+    misconceptions: [
+      {
+        myth: '`go.sum` is a lock file that decides which versions are used.',
+        reality: '`go.mod` and minimal version selection decide versions. `go.sum` only records checksums to verify the downloads.',
+      },
+      {
+        myth: '`// indirect` dependencies can be ignored.',
+        reality: 'They are part of your build and your supply chain. They are marked indirect only because you do not import them yourself.',
+      },
+    ],
+    models: ['data-outlives-code', 'blast-radius', 'think-like-an-attacker'],
+  },
 }

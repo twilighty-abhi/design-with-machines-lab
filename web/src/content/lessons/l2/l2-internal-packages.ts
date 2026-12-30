@@ -342,4 +342,32 @@ func TestCanImport(t *testing.T) {
     { title: 'Organizing a Go module', url: 'https://go.dev/doc/modules/layout', kind: 'official' },
     { title: 'Package go/ast: FileExports', url: 'https://pkg.go.dev/go/ast#FileExports', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'Think of a module as having three rings of visibility: inside a package (lower-case), inside a subtree (`internal/`), and the whole world (exported from a non-internal package). Put every piece of code in the smallest ring that still lets its real users reach it.',
+    questions: [
+      'Who needs this code: one package, several of my own packages, or outside users?',
+      'If an outside user started depending on it, could I still change it freely?',
+      'Which directory is the parent of `internal`, and is the importer inside that tree?',
+      'Does my exported API mention unexported types or internal packages in ways callers will trip over?',
+    ],
+    approach: [
+      'Default shared helpers to `internal/` under the highest directory whose packages need them.',
+      'Check the import rule: allowed only from the tree rooted at the parent of the `internal` element.',
+      'Review the public API the way a user sees it (`go doc`), looking for accidental exports.',
+      'Promote code out of `internal/` only when an external user has a real need, and treat it as a versioned API from then on.',
+    ],
+    rulesOfThumb: [
+      'In an application module, most packages can live under `internal/`; only libraries need a large public surface.',
+      'Placing `internal` deeper narrows who may import it; place it at the lowest common parent of its users.',
+      'Exporting a helper only so a sibling package can use it is the cue to move it into `internal/`.',
+    ],
+    misconceptions: [
+      {
+        myth: '`internal` is just a naming convention, like a leading underscore.',
+        reality: 'The go command enforces it: importing an internal package from outside its parent tree fails the build.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'blast-radius', 'reversible-decisions'],
+  },
 }

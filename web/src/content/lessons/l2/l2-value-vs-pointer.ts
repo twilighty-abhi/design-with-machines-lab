@@ -402,4 +402,39 @@ func TestFind(t *testing.T) {
     { title: 'Go FAQ: Should I define methods on values or pointers?', url: 'https://go.dev/doc/faq#methods_on_values_or_pointers', kind: 'official' },
     { title: 'Go Code Review Comments: Receiver Type', url: 'https://go.dev/wiki/CodeReviewComments#receiver-type', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'Every type is either a value (like a number: copies are interchangeable and independent) or an entity (like a bank account: one thing with identity that everyone refers to). Decide which it is once, then let that decision drive constructors, receivers, parameters and the element type of every slice and map.',
+    questions: [
+      'If I copy this, do I have two equal values or a fake second copy of one real thing?',
+      'Does it own a resource with identity: a file, connection, lock, cache or counter?',
+      'Should operations change it in place or return a new value?',
+      'Does a "value" type hide a slice or map field that copies would share?',
+      'Do the constructor, receivers, parameters and collections all agree on the choice?',
+    ],
+    approach: [
+      'Classify the type with the copy test: can two copies exist without lying about the world?',
+      'For values: return `T` from constructors, use value receivers, make methods return new values, store `[]T`.',
+      'For entities: return `*T`, use pointer receivers, pass `*T`, store `[]*T` or `map[K]*T`.',
+      'Audit value types for reference-typed fields; clone them before writing, or make the type an entity.',
+      'Grep for the odd one out: a `*Time`-style pointer to a value type, or an entity passed by value.',
+    ],
+    rulesOfThumb: [
+      'Anything wrapping an OS resource, a mutex or a cache is an entity.',
+      'Small, immutable, comparable data (money amounts, IDs, coordinates, times) is a value.',
+      'Use a pointer to a value type only to express "optional", and prefer a separate `ok` flag or zero value when you can.',
+      'Copying an entity by value is the bug that loses updates silently; the compiler will not warn you.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Choosing value or pointer is a per-function decision about efficiency.',
+        reality: 'It is a per-type decision about meaning. Mixing them for one type causes lost updates and surprising sharing.',
+      },
+      {
+        myth: 'A struct passed by value is always safe from changes elsewhere.',
+        reality: 'If it contains a slice, map or pointer, the copy still shares that data with the original.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'where-is-the-state', 'invariants-first'],
+  },
 }

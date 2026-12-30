@@ -507,4 +507,34 @@ func main() {
     { title: 'Effective Go: Panic', url: 'https://go.dev/doc/effective_go#panic', kind: 'official' },
     { title: 'Package runtime: Error', url: 'https://pkg.go.dev/runtime#Error', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'A panic means "the program is in a state the code did not expect, so stop": a bug or an impossible invariant. Errors are for things that can go wrong in a correct program (missing files, bad input, timeouts). Unwinding still runs defers, so cleanup happens on the way out.',
+    questions: [
+      'Can this happen in a correct program with valid but unlucky input? Then it is an error, not a panic.',
+      'Is this an invariant violation that means my own code is broken?',
+      'Is this start-up code where failing fast (a `Must` function on a constant) is clearer than an error?',
+      'Which deferred calls run as this unwinds, and do they release locks and files?',
+      'In the trace, which is the first frame in my own code?',
+    ],
+    approach: [
+      'Read the first line of the trace: the panic value says what kind of run-time error it was.',
+      'Find the goroutine that panicked, then the topmost frame in your code, with its file and line.',
+      'Ask which value was nil, out of range or of the wrong type, and how it got there.',
+      'Fix the cause; if the input can legitimately be like that, replace the panic path with an error return.',
+    ],
+    rulesOfThumb: [
+      'Library code should almost never panic across its API; return errors instead.',
+      '`Must` helpers are for compile-time constants such as `regexp.MustCompile` on a literal, never for user input.',
+      '`os.Exit` and `log.Fatal` skip deferred calls; a panic does not.',
+      'An unrecovered panic in any goroutine kills the whole program, not just that goroutine.',
+    ],
+    misconceptions: [
+      {
+        myth: "Panic is Go's version of exceptions, for any failure.",
+        reality: 'Idiomatic Go returns errors for expected failures and reserves panic for bugs and impossible states.',
+      },
+    ],
+    models: ['errors-are-values', 'invariants-first', 'what-if-it-fails'],
+  },
 }

@@ -540,4 +540,35 @@ func main() {
     { title: 'Package io/fs: PathError', url: 'https://pkg.go.dev/io/fs#PathError', kind: 'package' },
     { title: 'Package strconv: NumError', url: 'https://pkg.go.dev/strconv#NumError', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'Reach for an error type when the caller needs to read something off the failure: a field name, a status code, a path, a "temporary?" flag. The type is a small, documented record of what went wrong, and `Unwrap` keeps the original cause attached underneath it.',
+    questions: [
+      'What will the caller do with this error, and which fields does that require?',
+      'Does it wrap a lower-level cause that callers might still want to match?',
+      'Pointer or value receiver for `Error()`, and do I always return that same form?',
+      'Could I return a nil pointer of this type through an `error` result by accident?',
+      'Would a behaviour interface (`Timeout() bool`) be a better thing for callers to depend on than my concrete type?',
+    ],
+    approach: [
+      'Define a struct with the fields callers need, plus `Err error` if it wraps a cause.',
+      'Implement `Error()` from those fields (without calling `fmt` on the receiver itself) and `Unwrap() error` returning `Err`.',
+      'Pick a pointer receiver and always return `&XxxError{...}`; return a literal `nil` on success.',
+      'Tell callers to extract it with `errors.As` (or `errors.AsType`), using the matching pointer type as the target.',
+      'If callers only care about a behaviour, document an interface they can target instead.',
+    ],
+    rulesOfThumb: [
+      'Sentinel for "which condition"; error type for "which condition, plus details".',
+      'Name types `XxxError` and use pointer receivers unless the type is tiny and comparable.',
+      'Without `Unwrap`, the wrapped cause is invisible to `errors.Is` and `errors.As`.',
+      'Keep secrets and huge payloads out of error fields; errors end up in logs.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A function returning `*MyError` and a function returning `error` are interchangeable.',
+        reality: 'Returning a nil `*MyError` through an `error` creates a non-nil error. Declare the result as `error` and return a literal `nil`.',
+      },
+    ],
+    models: ['errors-are-values', 'boundaries-and-contracts'],
+  },
 }

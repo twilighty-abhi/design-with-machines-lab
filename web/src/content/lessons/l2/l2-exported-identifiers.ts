@@ -325,4 +325,35 @@ func TestProductJSON(t *testing.T) {
     { title: 'Go Doc Comments', url: 'https://go.dev/doc/comment', kind: 'official' },
     { title: 'Package encoding/json: Marshal', url: 'https://pkg.go.dev/encoding/json#Marshal', kind: 'package' },
   ],
+  thinking: {
+    model:
+      'In Go, visibility is a property of the name, decided by the package boundary: capital letter means part of your public promise, lower-case means free to change. Every exported identifier is a commitment you will have to keep, so export on purpose.',
+    questions: [
+      'Does code outside this package actually need this name today?',
+      'If I export it, am I ready to keep it stable for every caller?',
+      'Does a reflection-based package (like `encoding/json`) need to see these fields?',
+      'Does an exported function return or accept an unexported type that callers cannot name?',
+      'Does each exported name have a doc comment that starts with its name?',
+    ],
+    approach: [
+      'Start every new identifier lower-case.',
+      'Export only when a caller in another package needs it, and write its doc comment at the same time.',
+      'For types with invariants, keep fields unexported and expose a constructor plus methods.',
+      'For types that cross a wire (JSON, config), export the fields that must be serialized and tag them.',
+      'Read your package from the outside (`go doc`) and unexport anything that should not be there.',
+    ],
+    rulesOfThumb: [
+      'It is easy to export something later and very hard to unexport it.',
+      'Unexported fields with an exported constructor protect invariants; exported fields invite callers to bypass them.',
+      'A field missing from JSON output is usually lower-case.',
+      "Do not reach for `unsafe` or reflection to read another package's unexported names; ask for an API instead.",
+    ],
+    misconceptions: [
+      {
+        myth: 'Lower-case fields are private to the struct, like `private` in Java.',
+        reality: 'They are private to the package. Any file in the same package can read and write them.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'reversible-decisions'],
+  },
 }

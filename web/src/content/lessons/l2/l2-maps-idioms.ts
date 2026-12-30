@@ -320,4 +320,39 @@ func TestTopWords(t *testing.T) {
     { title: 'Range Over Function Types (iterators)', url: 'https://go.dev/blog/range-functions', kind: 'blog' },
     { title: 'Effective Go: Maps', url: 'https://go.dev/doc/effective_go#maps', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'A Go map behaves as if every possible key is already present, holding the zero value. Sets, counters and groups all fall out of choosing a value type whose zero value means "nothing yet": `false`, `0` or a nil slice.',
+    questions: [
+      'What does the zero value of my value type mean, and is that the right "missing" answer?',
+      'Do I need to tell "absent" apart from "present with the zero value"? If so, use comma-ok.',
+      'Does the output depend on iteration order? Then sort the keys.',
+      'Do I need to keep the original order of first appearance (a slice alongside the map)?',
+      'Is this map shared across goroutines?',
+    ],
+    approach: [
+      'Name the structure you need: set, counter, multimap, or index.',
+      'Pick the value type whose zero value lets you skip existence checks (`bool`, `int`, `[]T`, `struct{}`).',
+      'Write the update as one line (`m[k]++`, `m[k] = append(m[k], v)`, `m[k] = true`).',
+      'Wherever output must be stable (tests, logs, API responses), iterate `slices.Sorted(maps.Keys(m))`.',
+      'If order of first appearance matters, keep a slice and use the map only as a "seen" set.',
+    ],
+    rulesOfThumb: [
+      '`map[K]bool` reads more simply (`if seen[x]`); `map[K]struct{}` saves a little memory and needs comma-ok. Pick one per codebase.',
+      'If you write `if _, ok := m[k]; !ok { m[k] = 0 }` before counting, delete it; the zero value already does that.',
+      'Never let map iteration order leak into anything a human or a test compares.',
+      'For tiny fixed sets (a handful of values), a `switch` or `slices.Contains` can be clearer than a map.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Map iteration order is insertion order, or at least stable between runs.',
+        reality: 'Order is unspecified and the runtime deliberately varies it. Sort the keys whenever order matters.',
+      },
+      {
+        myth: '`maps.Keys(m)` returns a slice of keys.',
+        reality: 'It returns an iterator. Wrap it in `slices.Collect` or `slices.Sorted` to get a slice.',
+      },
+    ],
+    models: ['zero-value-useful', 'run-it-in-your-head'],
+  },
 }

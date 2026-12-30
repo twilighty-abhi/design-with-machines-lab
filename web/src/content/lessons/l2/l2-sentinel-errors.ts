@@ -466,4 +466,35 @@ func TestStack(t *testing.T) {
     { title: 'Working with Errors in Go 1.13', url: 'https://go.dev/blog/go1.13-errors', kind: 'blog' },
     { title: 'Errors are values', url: 'https://go.dev/blog/errors-are-values', kind: 'blog' },
   ],
+  thinking: {
+    model:
+      'A sentinel is a named signal whose meaning comes from which variable it is, not from what it says. Exporting one is a promise to callers: "I will keep returning exactly this value for exactly this condition", so export only the conditions callers must branch on.',
+    questions: [
+      'Will callers need to react differently to this condition (retry, show 404, stop reading)?',
+      'Do they need only "which condition", or also data about it (then an error type fits better)?',
+      'Am I returning the sentinel itself, or wrapping it with context?',
+      'Is there an API contract (like `io.EOF` from `Read`) that requires the bare, unwrapped value?',
+      'Am I ready to support this sentinel for as long as the package exists?',
+    ],
+    approach: [
+      'List the conditions callers will branch on, and nothing more.',
+      'Declare each as `var ErrX = errors.New("pkg: description")` at package level, with a doc comment.',
+      'Return it, or wrap it with `fmt.Errorf("...: %w", ErrX)` when you add context.',
+      'Document which functions can return which sentinels.',
+      'On the caller side, check with `errors.Is(err, pkg.ErrX)`.',
+    ],
+    rulesOfThumb: [
+      'Use `errors.Is`, not `==`, unless the API promises the bare value; `io.EOF` from `Read` is the classic exception.',
+      'Never match on `err.Error()` text; messages are not API and change.',
+      'Prefix the message with the package name (`"store: not found"`) so it reads well when printed alone.',
+      "Don't wrap `io.EOF` when implementing a Reader; callers compare it with `==`.",
+    ],
+    misconceptions: [
+      {
+        myth: 'Two errors with the same message are equal.',
+        reality: 'Each `errors.New` call creates a distinct value. Only the same variable matches.',
+      },
+    ],
+    models: ['errors-are-values', 'boundaries-and-contracts', 'reversible-decisions'],
+  },
 }

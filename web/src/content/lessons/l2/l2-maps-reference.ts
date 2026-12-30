@@ -440,4 +440,39 @@ func TestInventory(t *testing.T) {
     { title: 'The Go Memory Model', url: 'https://go.dev/ref/mem', kind: 'spec' },
     { title: 'sync.Map', url: 'https://pkg.go.dev/sync#Map', kind: 'package' },
   ],
+  thinking: {
+    model:
+      "A map variable is a handle to one shared table, so the useful question is never \"was the map copied?\" but \"who else holds a handle to this table, and might any of them write while I read?\"",
+    questions: [
+      'Who else holds this map: the caller, a struct field, a cache, another goroutine?',
+      'Do I want callers to see my changes, or do I need `maps.Clone`?',
+      'Am I trying to modify a struct stored as a map value in place?',
+      'Can two goroutines touch this map at the same time, even if one only reads?',
+      'Which mutex guards this map, and is it right next to it in the struct?',
+    ],
+    approach: [
+      'Trace every place the map value flows: assignments, parameters, fields, return values.',
+      'At each API boundary decide: share on purpose, or clone (on the way in, on the way out, or both).',
+      'For struct values, either copy-modify-store (`v := m[k]; v.N++; m[k] = v`) or store pointers.',
+      'List the goroutines that can reach the map; if any writes, put a `sync.Mutex` (or `RWMutex`) beside it and lock every access.',
+      'Run the tests with `-race` to confirm.',
+    ],
+    rulesOfThumb: [
+      'Returning an internal map from a method hands callers a way to mutate your state; return a clone or an iterator.',
+      'Keep the mutex and the map in the same struct and never export the map field.',
+      "Reach for `sync.Map` only for its documented cases (keys written once and read many times, or goroutines working on disjoint keys); otherwise a mutex is simpler and often faster.",
+      'A concurrent map write is a `fatal error`, not a panic: `recover` cannot save the process.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Concurrent reads plus one writer is fine for a map.',
+        reality: 'Any write concurrent with any other access is a data race. Readers need the lock too, or a read lock with `RWMutex`.',
+      },
+      {
+        myth: 'A function can give the caller a new map by assigning to its map parameter.',
+        reality: 'Assigning to the parameter changes only the local copy of the handle. Return the new map instead.',
+      },
+    ],
+    models: ['where-is-the-state', 'one-owner-per-resource', 'boundaries-and-contracts'],
+  },
 }

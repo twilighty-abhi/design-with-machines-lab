@@ -448,4 +448,36 @@ func TestValidate(t *testing.T) {
     { title: 'Language spec: Comparison operators', url: 'https://go.dev/ref/spec#Comparison_operators', kind: 'spec' },
     { title: 'Go blog: The Laws of Reflection', url: 'https://go.dev/blog/laws-of-reflection', kind: 'blog', note: 'Explains the (value, type) pair stored in interface variables.' },
   ],
+  thinking: {
+    model:
+      'An interface value is a pair (type, value), and `== nil` asks "is the type slot empty?". A nil pointer fills the type slot, so the interface is not nil, even though there is nothing inside.',
+    questions: [
+      'What concrete type, if any, is stored in this interface right now?',
+      'Did I return a variable of a concrete pointer type through an `error` or other interface result?',
+      'Is there any path where a typed nil gets converted to the interface?',
+      'Do methods on this type cope with a nil receiver, if one does slip through?',
+    ],
+    approach: [
+      'At every return of an interface type, look at the static type of the expression returned.',
+      'If it is a concrete pointer type that can be nil, return the literal `nil` on the success path instead.',
+      'Make helpers return `error` (the interface), not `*MyError`, so no conversion happens on a nil value.',
+      'When debugging a phantom error, print it with `%T` and `%v` to see the type slot.',
+    ],
+    rulesOfThumb: [
+      'Functions that return `error` should say `return nil` on success, never `return err` where `err` is a concrete pointer type.',
+      'Do not declare `var err *MyError` in a function that returns `error`.',
+      'When storing an optional dependency in an interface field, assign it only when the concrete value is non-nil.',
+    ],
+    misconceptions: [
+      {
+        myth: 'An interface holding a nil pointer equals nil.',
+        reality: 'It does not: the dynamic type is set. Only an interface with no type and no value is nil.',
+      },
+      {
+        myth: 'If it prints `<nil>`, it is nil.',
+        reality: '`fmt` prints `<nil>` for the nil pointer inside a non-nil interface too. `%T` shows the type that makes it non-nil.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'errors-are-values'],
+  },
 }

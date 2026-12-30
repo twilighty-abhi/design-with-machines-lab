@@ -563,4 +563,39 @@ closed file log.txt; closed conn db:5432` },
     { title: 'Language spec: Selectors', url: 'https://go.dev/ref/spec#Selectors', kind: 'spec' },
     { title: 'Language spec: Method sets', url: 'https://go.dev/ref/spec#Method_sets', kind: 'spec' },
   ],
+  thinking: {
+    model:
+      'Embedding is a field with automatic forwarding, nothing more. The outer struct contains the inner value, `s.M()` is shorthand for `s.Inner.M()`, and the method runs knowing only about the inner value; there is no "this" that points back to the outer type.',
+    questions: [
+      'Do I want every exported method of the inner type to become part of my API?',
+      'Would a named field with a couple of explicit forwarding methods be clearer?',
+      'Do two embedded types promote the same name at the same depth?',
+      'Value or pointer embedding: should the inner part be copied with the outer struct, or shared?',
+      'If I embed a pointer, who guarantees it is not nil?',
+    ],
+    approach: [
+      'Decide whether the outer type "is usable as" the inner one (embed) or merely "uses" it (named field).',
+      'List the promoted fields and methods; any you would not want callers to use argue against embedding.',
+      'Resolve conflicts by declaring the method on the outer type, which shadows the promoted one.',
+      'Check method sets: pointer-receiver methods of an embedded `T` reach only `*Outer`; embedding `*T` gives them to both.',
+      'Initialize embedded pointers in the constructor.',
+    ],
+    rulesOfThumb: [
+      'Embed for small, well-understood helpers (`sync.Mutex` in unexported types, a base logger); use named fields for big dependencies.',
+      'Do not embed a mutex in an exported type; callers could then call `Lock` on it.',
+      'Embedding an exported type adds its whole method set to your public API, including methods it gains later.',
+      'Overriding a method does not change what the inner type calls internally; there is no virtual dispatch.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Embedding is inheritance: an `Outer` is a kind of `Inner`.',
+        reality: 'An `Outer` cannot be passed where an `Inner` is expected. Only interfaces satisfied through promoted methods give substitutability.',
+      },
+      {
+        myth: "If the outer type defines `M`, the inner type's methods will call the outer `M`.",
+        reality: 'Inner methods always call the inner `M`. Shadowing affects only selectors written on the outer value.',
+      },
+    ],
+    models: ['small-interfaces', 'name-the-tradeoff'],
+  },
 }

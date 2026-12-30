@@ -342,4 +342,33 @@ func TestParallelSum(t *testing.T) {
     { title: 'Effective Go: Goroutines', url: 'https://go.dev/doc/effective_go#goroutines', kind: 'official' },
   ],
   glossary: ['goroutine', 'scheduler', 'concurrency', 'parallelism'],
+  thinking: {
+    model:
+      'Processes are walls; threads are rooms without walls inside one building. Everything about threads (cheap sharing, data races, context-switch costs, memory per thread) follows from "same memory, separately scheduled", and goroutines inherit the same sharing on top of a few OS threads.',
+    questions: [
+      'What memory and resources do these flows of execution share?',
+      'How many runnable threads are there compared with CPU cores?',
+      'How often do threads block and wake, forcing context switches?',
+      'What does each thread cost in stack reservation and kernel bookkeeping, multiplied by how many?',
+      'Do I need the isolation of separate processes (crash containment, security), or the cheap sharing of threads?',
+    ],
+    approach: [
+      'Draw the process boundary: everything inside shares memory; crossing it needs pipes, sockets or files.',
+      'Count runnable work against cores to see whether you are CPU-bound or waiting.',
+      'Estimate per-task cost: threads cost far more memory and scheduling work per task than goroutines do.',
+      'Place Go in the picture: one process, roughly GOMAXPROCS threads running Go code, plus some blocked in system calls, multiplexing many goroutines.',
+    ],
+    rulesOfThumb: [
+      'More runnable threads than cores adds context switches, not throughput, for CPU-bound work.',
+      'Use separate processes when you need isolation (crash, memory, privileges), not for parallelism inside one Go program.',
+      'Anything shared between threads or goroutines needs synchronization; shared memory is the default, not the exception.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Goroutines are isolated from each other like processes.',
+        reality: 'They share the process memory like threads. Two goroutines writing the same variable without synchronization is a data race.',
+      },
+    ],
+    models: ['first-principles-physics', 'where-is-the-state'],
+  },
 }

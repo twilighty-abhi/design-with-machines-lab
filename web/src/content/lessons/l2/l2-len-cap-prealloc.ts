@@ -358,4 +358,39 @@ func TestFirstWord(t *testing.T) {
     { title: 'testing.AllocsPerRun', url: 'https://pkg.go.dev/testing#AllocsPerRun', kind: 'package' },
     { title: 'slices.Grow', url: 'https://pkg.go.dev/slices#Grow', kind: 'package' },
   ],
+  thinking: {
+    model:
+      "Capacity is a promise about the future, and a backing array's lifetime is set by its longest-lived viewer. Preallocating spends memory now to skip copies later; retaining a tiny sub-slice quietly keeps the whole array paid for until that last view dies.",
+    questions: [
+      'Do I know, or can I cheaply bound, how many elements this will end up holding?',
+      'Is this code hot enough that allocations show up in a profile or benchmark?',
+      'Where did the size hint come from, and could a client make it huge?',
+      'How long will the slice I return or store live compared with the buffer it was cut from?',
+      'Is the big array still reachable through any small slice I kept?',
+    ],
+    approach: [
+      'Write the plain `append` version first and measure it with `testing.AllocsPerRun` or a benchmark.',
+      'If the final length is known, use `make([]T, 0, n)`; if you are adding to an existing slice, use `slices.Grow`.',
+      'Clamp any size that comes from input to a sane maximum before passing it to `make`.',
+      'For every sub-slice that outlives its source buffer, ask whether it should be a copy (`slices.Clone`, `bytes.Clone`, `string(b)`).',
+      'Re-measure allocations and, for retention, watch heap size in a profile rather than guessing.',
+    ],
+    rulesOfThumb: [
+      'Preallocate when the size is known exactly (converting one slice into another); skip it when the estimate is a wild guess.',
+      'A sub-slice that escapes a function or goes into a cache or map is a retention risk; copy it.',
+      'Never pass an untrusted length straight to `make`; cap it and let `append` grow past the cap if the data really is that big.',
+      'Growth factors are a runtime detail; tests should check allocation counts or behaviour, never exact capacities.',
+    ],
+    misconceptions: [
+      {
+        myth: '`make([]T, n)` and `make([]T, 0, n)` are the same thing.',
+        reality: 'The first has length n (n zero values already in it), so appending adds after them. Only the second is an empty slice with room for n.',
+      },
+      {
+        myth: 'Slicing a big buffer down to a few bytes frees the rest.',
+        reality: 'The garbage collector keeps the whole backing array alive while any slice points into it. Only copying the bytes out lets the big array go.',
+      },
+    ],
+    models: ['measure-before-optimizing', 'where-is-the-state', 'think-like-an-attacker'],
+  },
 }

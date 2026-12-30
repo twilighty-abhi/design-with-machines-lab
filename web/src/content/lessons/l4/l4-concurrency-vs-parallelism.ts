@@ -311,4 +311,38 @@ func TestCoresFor(t *testing.T) {
     { title: 'Effective Go: Parallelization', url: 'https://go.dev/doc/effective_go#parallel', kind: 'official' },
   ],
   glossary: ['concurrency', 'parallelism', 'gomaxprocs', 'sd-amdahls-law'],
+  thinking: {
+    model:
+      'Concurrency is how you organize the work; parallelism is how many hands are working at the same instant. First ask "where does the time go?": waiting benefits from concurrency on a single core, and computing needs cores, capped by whatever part must stay sequential.',
+    questions: [
+      'Is this work mostly waiting (network, disk, locks) or mostly computing?',
+      'If computing, what fraction must stay sequential?',
+      'Is each piece of work large enough to be worth handing to another goroutine?',
+      'How many cores will this actually run on (GOMAXPROCS, container CPU limits)?',
+      'Does the result depend on the order tasks finish in?',
+    ],
+    approach: [
+      'Profile or time the work to split it into waiting time and CPU time.',
+      'For waiting-heavy work, make the waits overlap with goroutines; one core is often enough.',
+      "For CPU-heavy work, estimate the best speedup with Amdahl's law: 1 / (s + (1 - s) / n) for sequential fraction s on n cores.",
+      'Split into chunks large enough that coordination cost is small, about one worker per core.',
+      'Benchmark at several core counts and compare with the estimate.',
+    ],
+    rulesOfThumb: [
+      'If 10% of the work is sequential, no number of cores gets you past 10x.',
+      'Thousands of goroutines for I/O is normal; thousands of goroutines for tiny CPU tasks is overhead.',
+      'Concurrent code must be correct with any interleaving, including running on a single core.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Adding goroutines makes any program faster.',
+        reality: 'It helps when work waits or when there are idle cores for CPU work. Otherwise it adds scheduling and synchronization cost.',
+      },
+      {
+        myth: 'Concurrent means the tasks run at the same time.',
+        reality: 'Concurrent means they are in progress at the same time. Whether they run simultaneously depends on cores and the scheduler.',
+      },
+    ],
+    models: ['find-the-bottleneck', 'estimate-first', 'measure-before-optimizing'],
+  },
 }

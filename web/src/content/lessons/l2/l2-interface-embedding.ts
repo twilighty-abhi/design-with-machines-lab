@@ -415,4 +415,32 @@ func TestPrefixWriter(t *testing.T) {
     { title: 'Package io', url: 'https://pkg.go.dev/io', kind: 'package' },
     { title: 'Go 1.14 release notes: overlapping interfaces', url: 'https://go.dev/doc/go1.14#language', kind: 'official' },
   ],
+  thinking: {
+    model:
+      'Interfaces compose like sets of skills: `ReadWriter` is the union of `Reader` and `Writer`, so values flow from bigger interfaces to smaller ones for free. Embedding an interface in a struct builds a decorator: override the one method you care about, forward the rest to whatever value fills the field.',
+    questions: [
+      'What is the smallest interface this function really needs?',
+      'Can I build it from existing small interfaces instead of listing methods again?',
+      'In my decorator, is the embedded interface field always set?',
+      'Does the wrapped value have extra methods (`Flush`, `ReadFrom`, `http.Flusher`) that my wrapper now hides?',
+    ],
+    approach: [
+      'Ask for the narrowest interface each function uses; compose bigger ones only where both abilities are needed.',
+      'For a decorator, define a struct that embeds the interface, and implement only the methods you change.',
+      'Construct it with the inner value set, never as a zero-value literal.',
+      'List the optional interfaces callers might type-assert for, and decide whether the wrapper must forward them too.',
+    ],
+    rulesOfThumb: [
+      'Name composed interfaces after their parts (`ReadCloser`) and keep them in the package that needs them.',
+      'A nil embedded interface compiles fine and panics on the first forwarded call.',
+      'Wrapping an `http.ResponseWriter` hides `Flusher` and friends unless you forward them (or give the wrapper an `Unwrap` method so `http.ResponseController` can reach the original).',
+    ],
+    misconceptions: [
+      {
+        myth: 'A decorator that embeds an interface keeps all the methods of the value it wraps.',
+        reality: 'It has only the methods of the embedded interface type, plus its own. Extra methods on the concrete value become invisible.',
+      },
+    ],
+    models: ['small-interfaces', 'boundaries-and-contracts'],
+  },
 }
