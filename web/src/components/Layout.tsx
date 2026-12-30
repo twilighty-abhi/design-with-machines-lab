@@ -58,7 +58,7 @@ function useThemeEffect() {
   useEffect(() => { document.documentElement.classList.toggle('reduce-motion', reduce) }, [reduce])
 }
 
-const kindLabel: Record<Hit['kind'], string> = { challenge: 'Challenge', lab: 'Lab', lesson: 'Lesson', planned: 'Planned', module: 'Module', level: 'Level', project: 'Project', glossary: 'Term', reference: 'Reference', exercise: 'Exercise', story: 'Story', practice: 'Practice', blueprint: 'Blueprint', cheatsheet: 'Cheatsheet' }
+const kindLabel: Record<Hit['kind'], string> = { challenge: 'Challenge', lab: 'Lab', lesson: 'Lesson', planned: 'Planned', module: 'Module', level: 'Level', project: 'Project', glossary: 'Term', reference: 'Reference', exercise: 'Exercise', story: 'Story', practice: 'Practice', blueprint: 'Blueprint', cheatsheet: 'Sheet' }
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [q, setQ] = useState('')

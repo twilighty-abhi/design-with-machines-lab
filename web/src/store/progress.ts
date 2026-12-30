@@ -71,6 +71,16 @@ export interface StoryProgress {
   step?: number
 }
 
+/** A practice item the learner has finished (Practice). */
+export interface PracticeRecord {
+  /** When it was last finished. */
+  at: number
+  /** Best score so far, 0–1 (first choice for incidents, right answers for drills and quick checks). */
+  score?: number
+  /** Picked the best option first time (incidents) or found every answer without a miss (spot). */
+  best?: boolean
+}
+
 export type ThemePref = 'light' | 'dark' | 'system'
 
 interface State {
@@ -79,6 +89,7 @@ interface State {
   projects: Record<string, ProjectProgress>
   challenges: Record<string, ChallengeProgress>
   storiesDone: Record<string, StoryProgress>
+  practiceDone: Record<string, PracticeRecord>
   srs: Record<string, SrsCard>
   /** Active learning ms per local day, key YYYY-MM-DD. */
   activity: Record<string, number>
@@ -111,6 +122,8 @@ interface Actions {
   completeChallenge(id: string, done: boolean): void
   visitStory(id: string, step: number): void
   completeStory(id: string): void
+  /** Record a finished practice item; keeps the best score seen. */
+  completePractice(id: string, rec: { score?: number; best?: boolean }): void
   saveDraft(key: string, code: string): void
   clearDraft(key: string): void
   setTheme(t: ThemePref): void
@@ -131,6 +144,7 @@ const initial: State = {
   projects: {},
   challenges: {},
   storiesDone: {},
+  practiceDone: {},
   srs: {},
   activity: {},
   activeDays: {},
@@ -298,6 +312,16 @@ export const useProgress = create<State & Actions>()(
               activeDays: { ...s.activeDays, [dayKey()]: true },
             }
           }),
+        completePractice: (id, rec) =>
+          set((s) => {
+            const prev = s.practiceDone?.[id]
+            const score = rec.score === undefined ? prev?.score : Math.max(prev?.score ?? 0, rec.score)
+            const best = !!(prev?.best || rec.best) || undefined
+            return {
+              practiceDone: { ...s.practiceDone, [id]: { at: Date.now(), ...(score !== undefined ? { score } : {}), ...(best ? { best } : {}) } },
+              activeDays: { ...s.activeDays, [dayKey()]: true },
+            }
+          }),
         saveDraft: (key, code) => set((s) => ({ drafts: { ...s.drafts, [key]: code } })),
         clearDraft: (key) =>
           set((s) => {
@@ -321,8 +345,8 @@ export const useProgress = create<State & Actions>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => {
         // persist data only, not functions
-        const { version, lessons, projects, challenges, storiesDone, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion } = s
-        return { version, lessons, projects, challenges, storiesDone, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion }
+        const { version, lessons, projects, challenges, storiesDone, practiceDone, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion } = s
+        return { version, lessons, projects, challenges, storiesDone, practiceDone, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion }
       },
     },
   ),

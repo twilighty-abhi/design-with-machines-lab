@@ -1,0 +1,171 @@
+/* Cheatsheets: a dense, multi-column page of cards that also prints cleanly. */
+.cs-cols {
+  columns: 17rem 3;
+  column-gap: 1rem;
+}
+.cs-card {
+  display: block;
+  break-inside: avoid;
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem 0.8rem;
+}
+.cs-card-title {
+  margin-bottom: 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.cs-blocks > * + * { margin-top: 0.6rem; }
+
+.cs-card code {
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--surface-2);
+  padding: 0 0.25em;
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  color: var(--ink);
+  font-variant-ligatures: none;
+}
+.cs-card pre code, .cs-card .cs-code code { border: 0; background: none; padding: 0; }
+.cs-card strong { color: var(--ink); font-weight: 600; }
+
+.cs-list li, .cs-steps li {
+  position: relative;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.cs-list li + li, .cs-steps li + li { margin-top: 0.3rem; }
+.cs-list li { padding-left: 0.95rem; }
+.cs-list li::before {
+  content: '';
+  position: absolute;
+  left: 0.1rem;
+  top: 0.6em;
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 1px;
+  background: var(--ink-3);
+}
+.cs-steps { counter-reset: cs-step; }
+.cs-steps li { counter-increment: cs-step; padding-left: 1.6rem; }
+.cs-steps li::before {
+  content: counter(cs-step);
+  position: absolute;
+  left: 0;
+  top: 0.05rem;
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  line-height: 1.42;
+}
+.cs-table th, .cs-table td {
+  padding: 0.35rem 0.45rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  color: var(--ink-2);
+}
+.cs-table thead th {
+  border-bottom-color: color-mix(in srgb, var(--ink-3) 45%, var(--line));
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.cs-table tbody th { font-weight: 600; color: var(--ink); }
+.cs-table tbody tr:last-child > * { border-bottom: 0; }
+.cs-table th:first-child, .cs-table td:first-child { padding-left: 0; }
+.cs-symptoms thead th:nth-child(1) { color: var(--err); }
+.cs-symptoms thead th:nth-child(2) { color: var(--warn); }
+.cs-symptoms thead th:nth-child(3) { color: var(--ok); }
+
+.cs-nums {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr));
+  gap: 0.4rem;
+}
+.cs-num {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface-2);
+  padding: 0.45rem 0.55rem;
+}
+
+.cs-callout { padding: 0.5rem 0.75rem; }
+
+.cs-see {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--line);
+}
+.cs-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  padding: 0.1rem 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.cs-chip:hover { background: var(--accent-soft); color: var(--accent-ink); }
+
+.cs-toc a[aria-current='true'] { color: var(--accent-ink); font-weight: 600; border-color: var(--accent); }
+
+.cs-wides { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-bottom: 1rem; }
+.cs-wides .cs-card { margin-bottom: 0; }
+
+/* ---- print: clean black on white, no app chrome, cards never split ---------------------- */
+@media print {
+  @page { margin: 12mm; }
+  html:has(.cs-page) {
+    --bg: #fff; --surface: #fff; --surface-2: #f2f2f2; --line: #c8c8c8;
+    --ink: #000; --ink-2: #111; --ink-3: #444;
+    --accent: #000; --accent-soft: #eee; --accent-ink: #000;
+    --ok: #000; --warn: #000; --err: #000;
+    --shadow-card: none; --shadow-pop: none;
+    color-scheme: light;
+    background: #fff;
+  }
+  html:has(.cs-page) body { background: #fff; color: #000; }
+  html:has(.cs-page) .min-h-screen > header,
+  html:has(.cs-page) [data-chrome],
+  html:has(.cs-page) a[href='#main'],
+  .cs-noprint { display: none !important; }
+  html:has(.cs-page) #main { padding: 0 !important; }
+  .cs-page { max-width: none !important; font-size: 10pt; }
+  .cs-layout { display: block !important; }
+  .cs-cols { columns: 2; column-gap: 6mm; }
+  .cs-card { box-shadow: none !important; border: 1px solid #bbb !important; break-inside: avoid; page-break-inside: avoid; }
+  .cs-section h2 { break-after: avoid; page-break-after: avoid; }
+  .cs-scroll { overflow: visible !important; }
+  .cs-chip { background: none; padding: 0; border: 0; }
+  .cs-card a, .cs-page a { color: #000 !important; text-decoration: none; }
+  .cs-card pre { white-space: pre-wrap !important; }
+}

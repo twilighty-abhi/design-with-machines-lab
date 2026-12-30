@@ -52,6 +52,10 @@ interface Ent {
   labelW: number
   tagH: number
   tagW: number
+  /** Transparent box behind the glyph that catches pointer events when the entity is a hit target. */
+  hitbox: SVGRectElement
+  /** Right / wrong / focus marker drawn above the glyph (practice "spot" items). */
+  markEl: SVGGElement | null
 }
 
 interface Lnk {
@@ -96,6 +100,9 @@ interface Pkt {
 
 interface Burst { el: SVGGElement; life: number; x: number; y: number }
 
+/** How a clickable entity is marked (practice "spot" items). Shown with an icon, not colour alone. */
+export type EntityMark = 'right' | 'wrong' | 'focus'
+
 export interface EngineOptions {
   /** Static thumbnail: no grid fade, no packets, no loop. */
   thumb?: boolean
@@ -135,6 +142,12 @@ export class SceneEngine {
   private first = true
   private linkSeq = 0
   private destroyed = false
+  // hit testing (additive; stories never call these)
+  private hitIds = new Set<string>()
+  private onPick: ((id: string) => void) | null = null
+  private marks: Record<string, EntityMark> = {}
+  private hoverId: string | null = null
+  private hitListeners: (() => void) | null = null
 
   constructor(svg: SVGSVGElement, opts: EngineOptions = {}) {
     this.svg = svg
@@ -296,24 +309,111 @@ export class SceneEngine {
   destroy() {
     this.destroyed = true
     cancelAnimationFrame(this.raf)
+    this.hitListeners?.()
     this.svg.innerHTML = ''
+  }
+
+  /**
+   * Make some entities clickable. `onPick` gets the entity id. Pass an empty list to turn it off.
+   * Pointer only: callers must offer the same choices as buttons for keyboard users.
+   */
+  setHits(ids: string[], onPick: ((id: string) => void) | null) {
+    this.hitIds = new Set(ids)
+    this.onPick = onPick
+    if (ids.length && !this.hitListeners) {
+      const entOf = (ev: Event) => {
+        const el = (ev.target as Element | null)?.closest?.('[data-ent]')
+        const id = el?.getAttribute('data-ent') ?? null
+        return id && this.hitIds.has(id) && this.ents.get(id) && !this.ents.get(id)!.removing ? id : null
+      }
+      const click = (ev: MouseEvent) => { const id = entOf(ev); if (id) this.onPick?.(id) }
+      const over = (ev: PointerEvent) => this.setHover(entOf(ev))
+      const leave = () => this.setHover(null)
+      this.svg.addEventListener('click', click)
+      this.svg.addEventListener('pointerover', over)
+      this.svg.addEventListener('pointerleave', leave)
+      this.hitListeners = () => {
+        this.svg.removeEventListener('click', click)
+        this.svg.removeEventListener('pointerover', over)
+        this.svg.removeEventListener('pointerleave', leave)
+      }
+    }
+    this.svg.classList.toggle('sc-hitmode', ids.length > 0)
+    for (const e of this.ents.values()) this.styleHit(e)
+    if (this.hoverId && !this.hitIds.has(this.hoverId)) this.setHover(null)
+  }
+
+  /** Marks drawn on entities (right / wrong / focus). Ids missing from the scene are ignored. */
+  setMarks(marks: Record<string, EntityMark>) {
+    this.marks = { ...marks }
+    for (const e of this.ents.values()) this.styleMark(e)
+  }
+
+  private setHover(id: string | null) {
+    if (id === this.hoverId) return
+    const prev = this.hoverId ? this.ents.get(this.hoverId) : undefined
+    if (prev) { prev.g.classList.remove('sc-hover'); prev.over.classList.remove('sc-hover') }
+    this.hoverId = id
+    const e = id ? this.ents.get(id) : undefined
+    if (e) { e.g.classList.add('sc-hover'); e.over.classList.add('sc-hover') }
+  }
+
+  private styleHit(e: Ent) {
+    const on = this.hitIds.has(e.id)
+    e.g.classList.toggle('sc-hit', on)
+    e.over.classList.toggle('sc-hit', on)
+    if (on) this.placeHitbox(e)
+  }
+
+  private placeHitbox(e: Ent) {
+    const g = e.glyph
+    const pad = 6
+    e.hitbox.setAttribute('x', f1(g.x0 - pad))
+    e.hitbox.setAttribute('y', f1(g.y0 - pad))
+    e.hitbox.setAttribute('width', f1(g.x1 - g.x0 + pad * 2))
+    e.hitbox.setAttribute('height', f1(g.y1 - g.y0 + pad * 2 + (e.labelH ? e.labelH * this.ts : 0)))
+  }
+
+  private styleMark(e: Ent) {
+    const m = this.marks[e.id]
+    e.g.classList.toggle('sc-marked', !!m)
+    if (!m) { e.markEl?.remove(); e.markEl = null; return }
+    if (!e.markEl || e.markEl.dataset.mark !== m) {
+      e.markEl?.remove()
+      const el = mk('g', { class: `sc-mark m-${m}` }, e.over)
+      el.dataset.mark = m
+      const icon = m === 'right' ? '<path d="M-3.6 0.2 -1 2.8 3.8 -2.4"/>' : m === 'wrong' ? '<path d="M-2.8 -2.8l5.6 5.6M2.8 -2.8l-5.6 5.6"/>' : '<circle r="2.4"/>'
+      el.innerHTML = `<circle class="sc-mark-bg" r="8.5"/>${icon}`
+      e.markEl = el
+    }
+    this.placeMark(e)
+  }
+
+  private placeMark(e: Ent) {
+    if (!e.markEl) return
+    const g = e.glyph
+    const ty = e.tagH ? g.y0 - 6 - e.tagH * this.ts - 12 * this.ts : g.y0 - 12 * this.ts
+    e.markEl.setAttribute('transform', `translate(0 ${f1(ty)}) scale(${this.ts.toFixed(3)})`)
   }
 
   // ---- entities -------------------------------------------------------------
   private createEnt(id: string, spec: SceneEntity): Ent {
     const floor = floorKinds.has(spec.kind)
-    const g = mk('g', { class: 'sc-ent-pos' }, floor ? this.L.floor : this.L.ents)
-    const over = mk('g', { class: 'sc-over-pos' }, this.L.over)
+    const g = mk('g', { class: 'sc-ent-pos', 'data-ent': id }, floor ? this.L.floor : this.L.ents)
+    const hitbox = mk('rect', { class: 'sc-hitbox', fill: 'transparent', rx: 8 }, g)
+    const over = mk('g', { class: 'sc-over-pos', 'data-ent': id }, this.L.over)
     const overInner = mk('g', {}, over)
     const e: Ent = {
       id, spec, x: spec.x, y: spec.y, w: spec.w ?? 0, h: spec.h ?? 0, load: spec.load ?? 0, op: 1, sc: 1,
       from: { x: 0, y: 0, w: 0, h: 0, load: 0, op: 1, sc: 1 }, to: { x: 0, y: 0, w: 0, h: 0, load: 0, op: 1, sc: 1 },
       delay: 0, enter: false, g, body: mk('g', {}, g), over, overInner, glyph: glyphFor(spec), meterEl: null, meterLv: '',
-      sig: '', osig: '', removing: false, floor, labelH: 0, labelW: 0, tagH: 0, tagW: 0,
+      sig: '', osig: '', removing: false, floor, labelH: 0, labelW: 0, tagH: 0, tagW: 0, hitbox, markEl: null,
     }
     this.buildBody(e, false)
     this.buildOver(e, false)
     this.ents.set(id, e)
+    this.styleHit(e)
+    this.styleMark(e)
     return e
   }
 
@@ -340,6 +440,7 @@ export class SceneEngine {
     e.body = nb
     e.meterEl = nb.querySelector('[data-meter]')
     e.meterLv = ''
+    if (this.hitIds?.has(e.id)) this.placeHitbox(e)
     if (fade && old.parentNode) {
       fadeIn(nb, 420)
       fadeOut(old, 360)
@@ -409,6 +510,8 @@ export class SceneEngine {
     if (badge) badge.setAttribute('transform', `translate(${f1(g.x1 - 6)} ${f1(g.y0 + 8)}) scale(${ts.toFixed(3)})`)
     const note = e.overInner.querySelector<SVGGElement>('.sc-note')
     if (note) note.setAttribute('transform', `scale(${ts.toFixed(3)})`)
+    if (e.markEl) this.placeMark(e)
+    if (this.hitIds?.has(e.id)) this.placeHitbox(e)
   }
 
   private removeEnt(e: Ent) {

@@ -5,6 +5,9 @@ import { flatById } from './course.ts'
 import { lessonsForTerm, loadGlossary } from './glossary.ts'
 import type { DesignChallenge, GlossaryTerm, Project, ReferenceSection } from '../types/content.ts'
 import type { StoryEntry, StoryPart } from '../types/story.ts'
+import type { PracticeMeta } from '../content/practice/load.ts'
+import type { BlueprintEntry } from '../content/blueprints/load.ts'
+import type { CheatsheetEntry } from '../content/cheatsheets/load.ts'
 
 /**
  * Only levels, modules and lesson titles are always loaded. Two lazy parts arrive the first
@@ -13,19 +16,25 @@ import type { StoryEntry, StoryPart } from '../types/story.ts'
  */
 type LessonDocs = Record<string, { body: string; exercises: { title: string; prompt: string }[] }>
 let lessonDocs: LessonDocs | undefined
-let extras: { projects: Project[]; challenges: DesignChallenge[]; glossary: GlossaryTerm[]; reference: ReferenceSection[]; stories: StoryEntry[]; storyParts: StoryPart[] } | undefined
+let extras: { projects: Project[]; challenges: DesignChallenge[]; glossary: GlossaryTerm[]; reference: ReferenceSection[]; stories: StoryEntry[]; storyParts: StoryPart[]; practice: PracticeMeta[] } | undefined
 let loading: Promise<void> | undefined
+/** Blueprints and cheatsheets: their own lazy chunks, arriving on their own. */
+let sheets: { blueprints: BlueprintEntry[]; cheatsheets: CheatsheetEntry[] } | undefined
 const listeners = new Set<() => void>()
 const arrived = () => { docs = undefined; for (const l of listeners) l() }
 export function loadSearchCorpus(): Promise<void> {
   loading ??= Promise.all([
-    Promise.all([import('../content/projects-all.ts'), import('../content/challenges.ts'), loadGlossary(), import('../content/reference.ts'), import('../content/stories/catalog.ts'), import('../content/stories/load.ts')]).then(
-      ([p, c, g, r, sc, sl]) => {
-        extras = { projects: p.projects, challenges: c.challenges, glossary: g, reference: r.reference, stories: sc.storyEntries.filter((e) => sl.availableStories.has(e.id)), storyParts: sc.storyParts }
+    Promise.all([import('../content/projects-all.ts'), import('../content/challenges.ts'), loadGlossary(), import('../content/reference.ts'), import('../content/stories/catalog.ts'), import('../content/stories/load.ts'), import('../content/practice/load.ts').then((m) => m.loadPracticeIndex()).catch(() => [] as PracticeMeta[])]).then(
+      ([p, c, g, r, sc, sl, pr]) => {
+        extras = { projects: p.projects, challenges: c.challenges, glossary: g, reference: r.reference, stories: sc.storyEntries.filter((e) => sl.availableStories.has(e.id)), storyParts: sc.storyParts, practice: pr }
         arrived()
       },
     ),
     import('../content/generated/lesson-search.ts').then((m) => { lessonDocs = Object.fromEntries(m.lessonSearchDocs.map((d) => [d.id, d])); arrived() }),
+    Promise.all([
+      import('../content/blueprints/load.ts').then((m) => m.loadBlueprintEntries()).catch(() => [] as BlueprintEntry[]),
+      import('../content/cheatsheets/load.ts').then((m) => m.loadCheatsheetEntries()).catch(() => [] as CheatsheetEntry[]),
+    ]).then(([blueprints, cheatsheets]) => { sheets = { blueprints, cheatsheets }; arrived() }),
   ]).then(
     () => {},
     (e: unknown) => { loading = undefined; throw e },
@@ -45,7 +54,7 @@ export function useSearchCorpus(enabled = true): boolean {
   return !!lessonDocs && !!extras
 }
 
-export type HitKind = 'lesson' | 'planned' | 'module' | 'level' | 'project' | 'glossary' | 'reference' | 'exercise' | 'challenge' | 'lab' | 'story'
+export type HitKind = 'lesson' | 'planned' | 'module' | 'level' | 'project' | 'glossary' | 'reference' | 'exercise' | 'challenge' | 'lab' | 'story' | 'practice' | 'blueprint' | 'cheatsheet'
 export interface Doc { kind: HitKind; title: string; subtitle: string; href: string; title_l: string; body_l: string }
 export interface Hit extends Doc { score: number; snippet?: string }
 
@@ -71,10 +80,23 @@ function build(): Doc[] {
       }
     }
   }
-  const { projects = [], challenges = [], glossary = [], reference = [], stories = [], storyParts = [] } = extras ?? {}
+  const { projects = [], challenges = [], glossary = [], reference = [], stories = [], storyParts = [], practice = [] } = extras ?? {}
+  const practiceKind = { incident: 'Incident', spot: 'Spot it', drill: 'Drill', quiz: 'Quick check' } as const
+  for (const it of practice) {
+    const part = storyParts.find((p) => p.id === it.part)
+    add('practice', it.title, `Practice · ${practiceKind[it.kind]} · ${part?.title ?? it.part}`, `/practice/${it.id}`, [it.blurb, it.ask ?? '', part?.title ?? '', 'practice exercise', practiceKind[it.kind]].join(' '))
+  }
   for (const st of stories) {
     const part = storyParts.find((p) => p.id === st.part)
     add('story', st.title, `Story · ${part?.title ?? st.part} · ${st.minutes} min`, `/stories/${st.id}`, [st.summary, part?.title ?? '', 'story animated scene'].join(' '))
+  }
+  for (const b of sheets?.blueprints ?? []) {
+    add('blueprint', b.title, `Blueprint · ${b.stages.length} stages · ${b.stages[0]?.scale ?? ''} → ${b.stages[b.stages.length - 1]?.scale ?? ''}`, `/blueprints/${b.id}`,
+      [b.blurb, b.example, ...b.traits, ...b.stages.map((st) => st.title), ...b.parts, 'blueprint architecture scale stages'].join(' '))
+  }
+  for (const c of sheets?.cheatsheets ?? []) {
+    add('cheatsheet', c.title, 'Cheatsheet', `/cheatsheets/${c.part}`, [c.blurb, ...c.sections.map((x) => x.title), 'cheatsheet cheat sheet summary'].join(' '))
+    for (const x of c.sections) add('cheatsheet', x.title, `Cheatsheet · ${c.title}`, `/cheatsheets/${c.part}#${x.slug}`, x.text)
   }
   for (const p of projects) add('project', p.title, `Project · ${p.tier}`, `/projects/${p.id}`, [p.summary, p.description, ...p.learn, ...p.features].join(' '))
   for (const c of challenges) add('challenge', c.title, `Design challenge · ${c.tier}`, `/challenges/${c.id}`, [c.summary, c.problem, ...c.functional].join(' '))
@@ -88,7 +110,7 @@ function build(): Doc[] {
   return out
 }
 
-const weight: Record<HitKind, number> = { story: 1.25, challenge: 1, lab: 1.1, lesson: 1.3, glossary: 1.2, reference: 1.1, project: 1, module: 1, level: 0.9, exercise: 0.9, planned: 0.7 }
+const weight: Record<HitKind, number> = { story: 1.25, practice: 1.15, blueprint: 1.2, cheatsheet: 1.05, challenge: 1, lab: 1.1, lesson: 1.3, glossary: 1.2, reference: 1.1, project: 1, module: 1, level: 0.9, exercise: 0.9, planned: 0.7 }
 
 export function search(q: string, limit = 30): Hit[] {
   docs ??= build()

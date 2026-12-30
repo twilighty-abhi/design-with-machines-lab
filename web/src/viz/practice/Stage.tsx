@@ -1,0 +1,54 @@
+/**
+ * Layout for scene-based practice (incident, spot): gauges + isometric scene on the left,
+ * the reading / deciding panel on the right (stacked on small screens).
+ */
+import type { ReactNode, Ref } from 'react'
+import type { Gauge, GaugeValues, PracticeItem } from '../../types/practice.ts'
+import type { Scene } from '../../types/story.ts'
+import type { EntityMark } from '../scene/engine.ts'
+import { SceneStage } from '../scene/SceneStage.tsx'
+import { PacketLegend } from '../scene/Player.tsx'
+import { GaugeStrip } from './Gauges.tsx'
+
+export function PracticeStage({ item, gauges, values, scene, label, reduced, hits, onHit, marks, overlay, under, stageRef, children }: {
+  item: PracticeItem
+  gauges: Gauge[]
+  values: GaugeValues
+  scene: Scene
+  label: string
+  reduced: boolean
+  hits?: string[]
+  onHit?: (id: string) => void
+  marks?: Record<string, EntityMark>
+  /** Small status line drawn over the scene's top-left corner. */
+  overlay?: ReactNode
+  /** Shown under the scene on small screens only (where the panel is far below). */
+  under?: ReactNode
+  stageRef?: Ref<HTMLDivElement>
+  children: ReactNode
+}) {
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)] lg:items-start">
+      <div ref={stageRef} className="min-w-0 scroll-mt-20 space-y-3 lg:sticky lg:top-20">
+        <GaugeStrip gauges={gauges} values={values} reduced={reduced} />
+        <div className="relative overflow-hidden rounded-xl border border-line">
+          <SceneStage scene={scene} label={label} hits={hits} onHit={onHit} marks={marks} className="aspect-[4/3] max-h-[68vh] min-h-[260px] w-full sm:aspect-[16/10] lg:max-h-[calc(100vh-15rem)]" />
+          {overlay && <div className="pointer-events-none absolute left-2.5 top-2.5 max-w-[80%]">{overlay}</div>}
+        </div>
+        {under && <div className="lg:hidden">{under}</div>}
+        <PacketLegend legend={item.legend ?? ['req', 'res']} />
+      </div>
+      <div className="min-w-0">{children}</div>
+    </div>
+  )
+}
+
+/** After a pick: on wide screens bring the outcome into view; on narrow ones the scene, so the change is seen. */
+export function revealAfterPick(stage: HTMLElement | null, outcome: HTMLElement | null, reduced: boolean) {
+  requestAnimationFrame(() => {
+    const wide = window.matchMedia('(min-width: 1024px)').matches
+    const behavior = reduced ? 'auto' : 'smooth'
+    if (wide) outcome?.scrollIntoView({ block: 'nearest', behavior })
+    else stage?.scrollIntoView({ block: 'start', behavior })
+  })
+}
