@@ -7,3 +7,6 @@ export function loadStory(id: string): Promise<Story | undefined> {
   const m = modules[`./${id}.ts`]
   return m ? m().then((x) => x.story) : Promise.resolve(undefined)
 }
+
+/** Ids of stories whose file exists (catalog entries without a file are not shown). */
+export const availableStories: ReadonlySet<string> = new Set(Object.keys(modules).map((k) => k.slice(2, -3)))

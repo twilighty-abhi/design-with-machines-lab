@@ -4,6 +4,7 @@ import { levels, lessonIndex } from '../content/catalog.ts'
 import { flatById } from './course.ts'
 import { lessonsForTerm, loadGlossary } from './glossary.ts'
 import type { DesignChallenge, GlossaryTerm, Project, ReferenceSection } from '../types/content.ts'
+import type { StoryEntry, StoryPart } from '../types/story.ts'
 
 /**
  * Only levels, modules and lesson titles are always loaded. Two lazy parts arrive the first
@@ -12,14 +13,17 @@ import type { DesignChallenge, GlossaryTerm, Project, ReferenceSection } from '.
  */
 type LessonDocs = Record<string, { body: string; exercises: { title: string; prompt: string }[] }>
 let lessonDocs: LessonDocs | undefined
-let extras: { projects: Project[]; challenges: DesignChallenge[]; glossary: GlossaryTerm[]; reference: ReferenceSection[] } | undefined
+let extras: { projects: Project[]; challenges: DesignChallenge[]; glossary: GlossaryTerm[]; reference: ReferenceSection[]; stories: StoryEntry[]; storyParts: StoryPart[] } | undefined
 let loading: Promise<void> | undefined
 const listeners = new Set<() => void>()
 const arrived = () => { docs = undefined; for (const l of listeners) l() }
 export function loadSearchCorpus(): Promise<void> {
   loading ??= Promise.all([
-    Promise.all([import('../content/projects-all.ts'), import('../content/challenges.ts'), loadGlossary(), import('../content/reference.ts')]).then(
-      ([p, c, g, r]) => { extras = { projects: p.projects, challenges: c.challenges, glossary: g, reference: r.reference }; arrived() },
+    Promise.all([import('../content/projects-all.ts'), import('../content/challenges.ts'), loadGlossary(), import('../content/reference.ts'), import('../content/stories/catalog.ts'), import('../content/stories/load.ts')]).then(
+      ([p, c, g, r, sc, sl]) => {
+        extras = { projects: p.projects, challenges: c.challenges, glossary: g, reference: r.reference, stories: sc.storyEntries.filter((e) => sl.availableStories.has(e.id)), storyParts: sc.storyParts }
+        arrived()
+      },
     ),
     import('../content/generated/lesson-search.ts').then((m) => { lessonDocs = Object.fromEntries(m.lessonSearchDocs.map((d) => [d.id, d])); arrived() }),
   ]).then(
@@ -41,7 +45,7 @@ export function useSearchCorpus(enabled = true): boolean {
   return !!lessonDocs && !!extras
 }
 
-export type HitKind = 'lesson' | 'planned' | 'module' | 'level' | 'project' | 'glossary' | 'reference' | 'exercise' | 'challenge' | 'lab'
+export type HitKind = 'lesson' | 'planned' | 'module' | 'level' | 'project' | 'glossary' | 'reference' | 'exercise' | 'challenge' | 'lab' | 'story'
 export interface Doc { kind: HitKind; title: string; subtitle: string; href: string; title_l: string; body_l: string }
 export interface Hit extends Doc { score: number; snippet?: string }
 
@@ -67,7 +71,11 @@ function build(): Doc[] {
       }
     }
   }
-  const { projects = [], challenges = [], glossary = [], reference = [] } = extras ?? {}
+  const { projects = [], challenges = [], glossary = [], reference = [], stories = [], storyParts = [] } = extras ?? {}
+  for (const st of stories) {
+    const part = storyParts.find((p) => p.id === st.part)
+    add('story', st.title, `Story · ${part?.title ?? st.part} · ${st.minutes} min`, `/stories/${st.id}`, [st.summary, part?.title ?? '', 'story animated scene'].join(' '))
+  }
   for (const p of projects) add('project', p.title, `Project · ${p.tier}`, `/projects/${p.id}`, [p.summary, p.description, ...p.learn, ...p.features].join(' '))
   for (const c of challenges) add('challenge', c.title, `Design challenge · ${c.tier}`, `/challenges/${c.id}`, [c.summary, c.problem, ...c.functional].join(' '))
   for (const [id, t, b] of [['architecture', 'Architecture designer', 'canvas components load balancer api gateway kafka redis postgres validation single point of failure'], ['distributed', 'Distributed systems lab', 'cap quorum raft leader election partition saga idempotency backpressure 2pc'], ['database', 'Database internals lab', 'sql b-tree index explain mvcc isolation deadlock replication sharding'], ['scalability', 'Scalability simulator', 'throughput latency p99 queueing cache load balancer rate limit consistent hashing'], ['cloud', 'Cloud & networking lab', 'docker containers kubernetes pods deployment ingress ci/cd terraform tcp dns tls http']])
@@ -80,7 +88,7 @@ function build(): Doc[] {
   return out
 }
 
-const weight: Record<HitKind, number> = { challenge: 1, lab: 1.1, lesson: 1.3, glossary: 1.2, reference: 1.1, project: 1, module: 1, level: 0.9, exercise: 0.9, planned: 0.7 }
+const weight: Record<HitKind, number> = { story: 1.25, challenge: 1, lab: 1.1, lesson: 1.3, glossary: 1.2, reference: 1.1, project: 1, module: 1, level: 0.9, exercise: 0.9, planned: 0.7 }
 
 export function search(q: string, limit = 30): Hit[] {
   docs ??= build()

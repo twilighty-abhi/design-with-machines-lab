@@ -63,6 +63,14 @@ export interface ChallengeProgress {
   completedAt?: number
 }
 
+/** A story the learner has opened (Stories). Completed = reached the last step. */
+export interface StoryProgress {
+  visitedAt: number
+  completedAt?: number
+  /** Last step seen (0-based), to resume. */
+  step?: number
+}
+
 export type ThemePref = 'light' | 'dark' | 'system'
 
 interface State {
@@ -70,6 +78,7 @@ interface State {
   lessons: Record<string, LessonProgress>
   projects: Record<string, ProjectProgress>
   challenges: Record<string, ChallengeProgress>
+  storiesDone: Record<string, StoryProgress>
   srs: Record<string, SrsCard>
   /** Active learning ms per local day, key YYYY-MM-DD. */
   activity: Record<string, number>
@@ -100,6 +109,8 @@ interface Actions {
   revealClarification(id: string, index: number): void
   toggleChallengeRubric(id: string, index: number): void
   completeChallenge(id: string, done: boolean): void
+  visitStory(id: string, step: number): void
+  completeStory(id: string): void
   saveDraft(key: string, code: string): void
   clearDraft(key: string): void
   setTheme(t: ThemePref): void
@@ -119,6 +130,7 @@ const initial: State = {
   lessons: {},
   projects: {},
   challenges: {},
+  storiesDone: {},
   srs: {},
   activity: {},
   activeDays: {},
@@ -271,6 +283,21 @@ export const useProgress = create<State & Actions>()(
             const c = s.challenges[id] ?? blankChallenge()
             return { challenges: { ...s.challenges, [id]: { ...c, completedAt: done ? (c.completedAt ?? Date.now()) : undefined } }, activeDays: { ...s.activeDays, [dayKey()]: true } }
           }),
+        visitStory: (id, step) =>
+          set((s) => {
+            const prev = s.storiesDone?.[id]
+            if (prev && prev.step === step) return {}
+            return { storiesDone: { ...s.storiesDone, [id]: { ...prev, visitedAt: prev?.visitedAt ?? Date.now(), step } } }
+          }),
+        completeStory: (id) =>
+          set((s) => {
+            const prev = s.storiesDone?.[id]
+            if (prev?.completedAt) return {}
+            return {
+              storiesDone: { ...s.storiesDone, [id]: { ...prev, visitedAt: prev?.visitedAt ?? Date.now(), completedAt: Date.now() } },
+              activeDays: { ...s.activeDays, [dayKey()]: true },
+            }
+          }),
         saveDraft: (key, code) => set((s) => ({ drafts: { ...s.drafts, [key]: code } })),
         clearDraft: (key) =>
           set((s) => {
@@ -294,8 +321,8 @@ export const useProgress = create<State & Actions>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => {
         // persist data only, not functions
-        const { version, lessons, projects, challenges, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion } = s
-        return { version, lessons, projects, challenges, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion }
+        const { version, lessons, projects, challenges, storiesDone, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion } = s
+        return { version, lessons, projects, challenges, storiesDone, srs, activity, activeDays, lastLessonId, drafts, theme, reduceMotion }
       },
     },
   ),

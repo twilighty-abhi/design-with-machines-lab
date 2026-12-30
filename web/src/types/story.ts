@@ -111,7 +111,7 @@ export interface SceneEntity {
   count?: number
   /** channel/queue: capacity (slots drawn). */
   capacity?: number
-  /** region/zone: size in grid units. */
+  /** region/zone: size in grid units (x,y is the CENTRE of the area, like every other entity). */
   w?: number
   h?: number
   /** A Go identifier shown in mono on the entity, e.g. "http.Server", "chan Job", "sync.Mutex". */

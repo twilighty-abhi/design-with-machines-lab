@@ -36,6 +36,7 @@ const registry: Record<VizKind, ComponentType<any>> = {
   visibility: lazy(() => import('./VisibilityViz.tsx')),
   structjson: lazy(() => import('./StructJsonViz.tsx')),
   ifacelayout: lazy(() => import('./IfaceLayoutViz.tsx')),
+  scene: lazy(() => import('./scene/SceneViz.tsx')),
 }
 
 export function Viz({ spec }: { spec: VizSpec }) {

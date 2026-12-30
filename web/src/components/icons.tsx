@@ -32,6 +32,10 @@ const paths = {
   info: <><circle cx="12" cy="12" r="8.500" /><path d="M12 11v5M12 8h.01" /></>,
   keyboard: <><rect x="3" y="6.500" width="18" height="11" rx="2" /><path d="M7 10.500h.01M11 10.500h.01M15 10.500h.01M8 14h8" /></>,
   text: <><path d="M4 18 8.500 6h1L14 18M5.500 14.500h7" /><path d="M16 18l2.500-6.500h.5L21.500 18M16.800 16h3.900" /></>,
+  /** Stories: an isometric block with a play mark (animated system design stories). */
+  stories: <><path d="M12 3.500 4.500 7.750v8.500L12 20.500l7.500-4.250v-8.500L12 3.500Z" /><path d="M4.500 7.750 12 12l7.500-4.250M12 12v8.500" /><path d="m14.600 13.600 2.400 1.300-2.400 1.400v-2.700Z" /></>,
+  pause: <><path d="M9 6v12M15 6v12" /></>,
+  layers: <><path d="M12 4 3 9l9 5 9-5-9-5Z" /><path d="m3 14 9 5 9-5" /></>,
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof paths
