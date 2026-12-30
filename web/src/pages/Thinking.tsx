@@ -4,7 +4,8 @@
  * Content: src/content/thinking/models.ts.
  */
 import { useEffect, useMemo, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigationType, useSearchParams } from 'react-router-dom'
+import { useHashScroll } from './useHashScroll.ts'
 import type { MentalModel } from '../types/thinking.ts'
 import { mentalModels, thinkingGroups } from '../content/thinking/models.ts'
 import { storyEntries } from '../content/stories/catalog.ts'
@@ -51,10 +52,15 @@ export default function Thinking() {
   const id = params.get('model')
   const model = id ? byId.get(id) : undefined
 
+  const navType = useNavigationType()
+  useEffect(() => { document.title = model ? `${model.name} · Thinking toolkit` : 'Thinking toolkit' }, [model])
+  // Opening a model (or the next one) starts at its top. Back and Forward are left alone so the
+  // app's scroll restoration can return the reader to the card they opened; a #group link
+  // (the breadcrumb on a model page) scrolls to that group once the overview is rendered.
   useEffect(() => {
-    document.title = model ? `${model.name} · Thinking toolkit` : 'Thinking toolkit'
-    window.scrollTo({ top: 0 })
-  }, [model])
+    if (navType !== 'POP' && !window.location.hash) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [model, navType])
+  useHashScroll(!model)
 
   if (id && !model) {
     return (
@@ -70,8 +76,8 @@ function ModelChip({ id }: { id: string }) {
   const m = byId.get(id)
   if (!m) return null
   return (
-    <Link to={modelHref(id)} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-2 hover:border-accent/60 hover:text-accent-ink">
-      <Icon name="brain" size={12} />{m.name}
+    <Link to={modelHref(id)} className="inline-flex max-w-full items-center gap-1 rounded-[0.8rem] border border-line bg-surface px-2.5 py-0.5 text-left text-xs font-medium leading-snug text-ink-2 hover:border-accent/60 hover:text-accent-ink">
+      <Icon name="brain" size={12} className="shrink-0" /><span className="min-w-0">{m.name}</span>
     </Link>
   )
 }
@@ -89,7 +95,7 @@ function Overview() {
       <section aria-labelledby="method-h" className="card mb-10 p-5 sm:p-6">
         <h2 id="method-h" className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink"><Icon name="target" size={18} className="text-accent-ink" />How to use this toolkit</h2>
         <p className="mt-1 max-w-3xl text-sm text-ink-2">Facing a system or a Go problem you have never seen? Run these five moves in order. Each one names the models that do the work; open a model for its full method. Lessons and stories show a “How to think about it” panel that applies the same moves to their topic.</p>
-        <ol className="mt-4 grid gap-3 md:grid-cols-5">
+        <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 min-[1360px]:grid-cols-5">
           {METHOD.map((m, i) => (
             <li key={m.title} className="flex flex-col rounded-xl border border-line bg-surface-2/40 p-3.5">
               <span className="font-mono text-xs font-semibold text-accent-ink">{String(i + 1).padStart(2, '0')}</span>

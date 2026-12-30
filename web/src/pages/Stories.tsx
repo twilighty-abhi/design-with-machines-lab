@@ -7,11 +7,14 @@ import { ButtonLink, Empty, PageHeader, Pill, ProgressBar, StatusDot } from '../
 import { Icon } from '../components/icons.tsx'
 import { StoryThumb } from '../viz/scene/Thumb.tsx'
 import '../viz/scene/scene.css'
+import { useHashScroll } from './useHashScroll.ts'
 
 const NONE = {}
 const levelLabel = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' } as const
 
 export default function Stories() {
+  // /stories#part (the breadcrumb on a story) lands on that part, not the top of the page
+  useHashScroll()
   const done = useProgress((s) => s.storiesDone ?? NONE) as Record<string, { completedAt?: number; step?: number }>
   const list = storyEntries.filter((e) => availableStories.has(e.id))
   const finished = list.filter((e) => done[e.id]?.completedAt).length

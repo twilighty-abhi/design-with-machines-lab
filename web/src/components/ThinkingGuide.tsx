@@ -21,10 +21,10 @@ export function ModelChips({ ids, label = 'Thinking tools used here', className 
   if (!known.length) return null
   return (
     <div className={cx('flex flex-wrap items-center gap-1.5', className)}>
-      <span className="mr-1 text-xs text-ink-3">{label}:</span>
+      <span className="mr-1 w-full text-xs text-ink-3 sm:w-auto">{label}:</span>
       {known.map((id) => (
-        <Link key={id} to={`/thinking?model=${id}`} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-2 hover:border-accent/60 hover:text-accent-ink">
-          <Icon name="brain" size={12} />{mentalModelIds[id].name}
+        <Link key={id} to={`/thinking?model=${id}`} className="inline-flex max-w-full items-center gap-1 rounded-[0.8rem] border border-line bg-surface px-2.5 py-0.5 text-left text-xs font-medium leading-snug text-ink-2 hover:border-accent/60 hover:text-accent-ink">
+          <Icon name="brain" size={12} className="shrink-0" /><span className="min-w-0">{mentalModelIds[id].name}</span>
         </Link>
       ))}
     </div>
@@ -34,21 +34,21 @@ export function ModelChips({ ids, label = 'Thinking tools used here', className 
 export function ThinkingGuide({ guide, compact = false, className = '' }: { guide: Guide; compact?: boolean; className?: string }) {
   return (
     <div className={cx('card overflow-hidden', className)}>
-      <div className="flex gap-3 border-b border-line bg-accent-soft/40 px-5 py-4">
-        <Icon name="bulb" size={20} className="mt-0.5 text-accent-ink" />
+      <div className="flex gap-3 border-b border-line bg-accent-soft/40 px-4 py-4 sm:px-5">
+        <Icon name="bulb" size={20} className="mt-0.5 shrink-0 text-accent-ink" />
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.07em] text-accent-ink">The mental model</p>
-          <Markdown text={guide.model} className="mt-1 text-[0.98rem] text-ink [&_p]:my-1" />
+          <Markdown text={guide.model} className="mt-1 max-w-[72ch] text-[0.98rem] text-ink [&_p]:my-1" />
         </div>
       </div>
 
-      <div className={cx('grid gap-6 px-5 py-4', !compact && 'md:grid-cols-2')}>
+      <div className={cx('grid gap-6 px-4 py-4 sm:px-5', !compact && 'md:grid-cols-2')}>
         <section>
           <Heading>Questions to ask, in order</Heading>
           <ol className="space-y-2">
             {guide.questions.map((q, i) => (
               <li key={i} className="flex gap-2.5 text-[0.94rem] text-ink-2">
-                <span aria-hidden className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-2 font-mono text-[0.7rem] font-semibold text-ink-2">{i + 1}</span>
+                <span aria-hidden className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-2 font-mono text-[0.7rem] font-semibold text-ink-2 ring-1 ring-line">{i + 1}</span>
                 <span className="min-w-0"><Inline text={q} /></span>
               </li>
             ))}
@@ -67,7 +67,7 @@ export function ThinkingGuide({ guide, compact = false, className = '' }: { guid
         </section>
       </div>
 
-      <div className={cx('grid gap-6 border-t border-line px-5 py-4', !compact && !!guide.misconceptions?.length && 'md:grid-cols-2')}>
+      <div className={cx('grid gap-6 border-t border-line px-4 py-4 sm:px-5', !compact && !!guide.misconceptions?.length && 'md:grid-cols-2')}>
         <section>
           <Heading>Rules of thumb</Heading>
           <ul className="space-y-1.5">
@@ -79,19 +79,22 @@ export function ThinkingGuide({ guide, compact = false, className = '' }: { guid
         {guide.misconceptions && guide.misconceptions.length > 0 && (
           <section>
             <Heading>Myth → reality</Heading>
-            <ul className="space-y-2.5">
+            {/* one grid for every pair, so the labels form a column and all the texts start on the same line */}
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 gap-y-0.5 text-[0.94rem]">
               {guide.misconceptions.map((m, i) => (
-                <li key={i} className="text-[0.94rem]">
-                  <p className="flex gap-2 text-ink-3"><span className="shrink-0 font-semibold text-err">✗ Myth</span><span className="min-w-0"><Inline text={m.myth} /></span></p>
-                  <p className="mt-0.5 flex gap-2 text-ink-2"><span className="shrink-0 font-semibold text-ok">✓ Reality</span><span className="min-w-0"><Inline text={m.reality} /></span></p>
-                </li>
+                <div key={i} className={cx('col-span-2 grid grid-cols-subgrid gap-y-0.5', i > 0 && 'mt-2.5')}>
+                  <dt className="whitespace-nowrap font-semibold text-err"><span aria-hidden>✗ </span>Myth</dt>
+                  <dd className="min-w-0 text-ink-3"><Inline text={m.myth} /></dd>
+                  <dt className="whitespace-nowrap font-semibold text-ok"><span aria-hidden>✓ </span>Reality</dt>
+                  <dd className="min-w-0 text-ink-2"><Inline text={m.reality} /></dd>
+                </div>
               ))}
-            </ul>
+            </dl>
           </section>
         )}
       </div>
 
-      {guide.models && guide.models.length > 0 && <ModelChips ids={guide.models} className="border-t border-line px-5 py-3" />}
+      {guide.models && guide.models.length > 0 && <ModelChips ids={guide.models} className="border-t border-line px-4 py-3 sm:px-5" />}
     </div>
   )
 }
