@@ -63,6 +63,7 @@ export const story: Story = {
     { text: 'Invalidation, TTLs, write-through and write-behind', step: 4 },
     { text: 'Eviction with LRU and LFU', step: 6 },
     { text: 'Stampedes, single-flight and missing keys', step: 8 },
+    { text: 'Caches at every layer, and how to run them', step: 10 },
   ],
   steps: [
     {
@@ -124,11 +125,12 @@ export const story: Story = {
       short: 'Hit rate',
       chapter: 'technique',
       title: 'Small gains in hit rate, big wins',
+      predict: { question: 'A hit costs 1 ms and a miss costs 25 ms. At an 85% hit rate, roughly what does the average read cost?', hint: 'Weight each cost by how often it happens.' },
       body: [
         'The **hit rate** is the share of reads the cache answers. Say a hit costs 1 ms and a miss costs 25 ms. At 85% hits the average read is 0.85×1 + 0.15×25 ≈ 4.6 ms. At 97% it is about 1.7 ms.',
         'The database feels it even more: 15% of reads reaching it drops to 3%, a fifth of the work. We got there by caching the trail list pages too and giving Redis enough memory to hold the popular set.',
       ],
-      callout: { kind: 'insight', text: 'Misses dominate the cost. Watch the miss rate, not the hit rate: 15% → 3% is five times less database work.' },
+      callout: { kind: 'insight', text: 'Misses dominate the cost. Watch the miss rate, not the hit rate: 15% → 3% is five times less database work. Graph it per key prefix, next to evictions and cache memory, so you see which data stopped fitting.' },
       changes: ['~ Hit rate 85% → 97%', '~ Trail list pages cached too', '~ Postgres CPU 22% → 6%'],
       metrics: { p95: 20, hit: 97, db: 6, stale: 0 },
       scene: cached(5, 0.4, 0.06, { load: 0.4, tags: [{ text: '97% hits', tone: 'green', icon: 'check' }] }),
@@ -160,6 +162,7 @@ export const story: Story = {
       short: 'Invalidate',
       chapter: 'technique',
       title: 'Delete on write, expire with a TTL',
+      predict: { question: 'A ranger saves a change. Should the code delete the cached key before or after the database commit?', hint: 'Imagine a reader arriving between the two steps.' },
       body: [
         'Now every write updates Postgres and then **deletes** the cached key. The next read misses and loads the fresh row. Deleting beats overwriting: two racing writers can leave the older value in the cache, but a delete just forces a reload.',
         'As a safety net, every entry gets a **TTL** (time to live). If an invalidation is lost, the stale copy still disappears when it expires. Choose the TTL by asking how stale is acceptable: seconds for trail status, a day for a trail description.',
@@ -261,6 +264,7 @@ func (c *LRU) evict() {
       short: 'Stampede',
       chapter: 'problem',
       title: 'The hottest key expires',
+      predict: { question: 'A key read 3,000 times a second expires. With plain cache-aside, how many database queries for it run in the next second?' },
       body: [
         'The home page shows "trending trails", read 3,000 times a second. Its TTL runs out. In the next instant every one of those requests misses, and each one runs the same expensive query.',
         'Postgres was idling at 7%. Now it gets thousands of identical queries at once, stalls, and starts timing out. This is a **cache stampede**, also called the thundering herd.',
@@ -324,6 +328,7 @@ func (s *Store) Trending(ctx context.Context) ([]byte, error) {
       short: 'Ghost keys',
       chapter: 'case',
       title: 'Case: a bot asks for trails that do not exist',
+      predict: { question: 'A bot requests trail IDs that do not exist. Why does cache-aside not protect Postgres from it?' },
       body: [
         'A scraper walks through IDs: `/trails/880001`, `/trails/880002`... None exist. Each one misses the cache, Postgres finds nothing, and since there was nothing to store, the next request misses again. This is **cache penetration**: the cache only remembers answers, so it never protects you from questions with no answer.',
         'Fix one: **negative caching**, store "not found" with a short TTL. Fix two, for keys that never repeat: keep a **Bloom filter** of every real ID in the API\'s memory. It answers "definitely not here" or "maybe", so impossible IDs get a 404 without touching Redis or Postgres.',
@@ -344,6 +349,35 @@ func (s *Store) Trending(ctx context.Context) ([]byte, error) {
       },
     },
     {
+      short: 'Layers',
+      chapter: 'insight',
+      title: 'Caches at every layer',
+      body: [
+        'Redis is one layer of several. The **browser** keeps responses it was told to keep (`Cache-Control: max-age`). A **CDN edge** answers public pages near the hiker. A small **in-process** cache in each Go instance holds the very hottest keys for a few seconds, which also takes load off the one Redis node that owns a hot key. Postgres keeps hot pages in its own buffer cache. Each layer that answers saves every layer behind it.',
+        'More layers mean more copies to keep fresh, so give inner layers longer TTLs and outer, harder-to-purge layers shorter ones. The cache key must include everything the answer depends on, such as user, language and tenant, or one hiker sees another hiker\'s page. Never put private responses in a shared cache.',
+        'Plan for a **cold cache**: after a Redis restart or a flush, every read misses at once. Warm the hottest keys before taking traffic, or bring traffic back gradually, and size Postgres to survive a few minutes without the cache.',
+      ],
+      callout: { kind: 'tip', text: 'Ask "what if the cache vanished right now?" If the answer is "the database falls over", the cache has become part of your capacity, and needs replicas, alerts and a warm-up plan like any other critical system.' },
+      changes: ['+ Browser cache (Cache-Control)', '+ CDN edge for public pages', '+ 5 s in-process cache for hot keys', '~ p95 20 → 12 ms'],
+      metrics: { p95: 12, hit: 97, db: 6, stale: 0 },
+      scene: {
+        entities: {
+          users: users({ tags: [{ text: 'browser cache', icon: 'clock' }] }),
+          edge: { kind: 'cdn', x: -8, y: -9, label: 'CDN edge', sub: 'public pages', state: 'new' },
+          api: api({ tags: [{ text: 'in-process · 5 s', icon: 'layers' }] }),
+          cache: cache({ load: 0.4 }),
+          db: db(0.06, { tags: [{ text: 'buffer cache', icon: 'layers' }] }),
+        },
+        links: { ue: { from: 'users', to: 'edge' }, ea: { from: 'edge', to: 'api' }, ac: { from: 'api', to: 'cache' }, ad: { from: 'api', to: 'db' } },
+        flows: [
+          { route: ['ue'], rate: 2.5, back: true },
+          { route: ['ue', 'ea'], rate: 1, back: true },
+          { route: ['ue', 'ea', 'ac'], rate: 1.2, back: true },
+          { route: ['ue', 'ea', 'ad'], rate: 0.4, kind: 'slow', back: true },
+        ],
+      },
+    },
+    {
       short: 'Recap',
       chapter: 'recap',
       title: 'Recap',
@@ -358,5 +392,33 @@ func (s *Store) Trending(ctx context.Context) ([]byte, error) {
   lessons: ['b5-scale-caching', 'b5-cache-invalidation-stampede', 'b3-access-redis-caching', 'l5-caching-strategies', 'l5-in-memory-cache', 'l5-redis'],
   goTakeaway:
     'In Go, caching starts with a small interface (`Get`, `Set`, `Delete`) so handlers do not care whether Redis or a map sits behind it. An in-process cache is a map guarded by a `sync.Mutex` or `sync.RWMutex`, with `container/list` for LRU order. Pass the request `context.Context` to every cache call so a slow Redis cannot hang a handler, treat cache errors as misses, wrap refills in `singleflight.Group`, add jitter to TTLs, and for write-behind use a buffered channel drained by one goroutine on a `time.Ticker`, flushed again in your shutdown path.',
+  thinking: {
+    model: 'A cache is a second copy of the truth that is faster and possibly wrong. Every caching decision is a trade between how fast the copy is and how stale it may be, paid for in memory.',
+    questions: [
+      'What is the read/write ratio, and how skewed are the reads? A few hot keys cache well; uniform reads do not.',
+      'How stale may this data be: never, seconds, hours?',
+      'What makes a cached entry wrong, and who will delete or expire it?',
+      'What does the cache key depend on (user, language, tenant), and could it leak one user\'s data to another?',
+      'What happens to the database when the cache is empty, slow or down?',
+    ],
+    approach: [
+      'Measure first: find the queries that cost the most in total (count × time), not the slowest single query.',
+      'Start with cache-aside on the hottest read, with a TTL that matches its allowed staleness.',
+      'Add delete-on-write after the commit for data that must update quickly.',
+      'Protect the hot keys: single-flight refills, TTL jitter, early refresh; cache "not found" for missing keys.',
+      'Watch miss rate, evictions and memory per key prefix, and rehearse a cold start before relying on the cache for capacity.',
+    ],
+    rulesOfThumb: [
+      'Cache data that is read far more than it is written and can tolerate some staleness.',
+      'Delete rather than overwrite on writes, and always set a TTL as a safety net.',
+      'If the database cannot survive without the cache, the cache is part of your capacity plan.',
+      'Do not cache per-user or private responses in a shared layer unless the key includes the user.',
+    ],
+    misconceptions: [
+      { myth: 'A higher hit rate is a small improvement once you are past 90%.', reality: 'The miss rate is what reaches the database: going from 90% to 99% cuts database reads tenfold.' },
+      { myth: 'Invalidation on write keeps the cache perfectly fresh.', reality: 'Races and lost deletes still happen; the TTL is what bounds how long a wrong value can live.' },
+    ],
+    models: ['read-write-ratio', 'tails-not-averages', 'what-if-it-fails'],
+  },
   modelNote: 'A conceptual model: latencies, hit rates and CPU figures are illustrative, packet rates are slowed and not to scale, and cache fills are drawn as a separate packet for clarity.',
 }

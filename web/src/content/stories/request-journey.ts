@@ -48,6 +48,7 @@ export const story: Story = {
     { text: 'Where the milliseconds of one page load go', step: 4 },
     { text: 'Reusing connections and HTTP/2', step: 5 },
     { text: 'Two cases: a slow query and a distant reader', step: 7 },
+    { text: 'Measuring real readers at the percentiles, not one trace', step: 9 },
   ],
   steps: [
     {
@@ -95,6 +96,10 @@ export const story: Story = {
       short: 'Handshakes',
       chapter: 'technique',
       title: 'Open a connection: two round trips',
+      predict: {
+        question: 'The address is known. How many round trips does a brand-new HTTPS connection cost before the request itself can be sent?',
+        hint: 'One to agree on the connection, then count what encryption needs with TLS 1.3.',
+      },
       body: [
         'Now the browser connects to that address. TCP needs one **round trip** to agree on a connection. TLS 1.3 then needs one more to agree on encryption keys. Older TLS 1.2 needed two.',
         'A round trip here is 40 ms, so we spend 80 ms before the request itself is even sent. Your server is not doing any of your work yet.',
@@ -186,6 +191,10 @@ at("done")`,
       short: 'Reuse',
       chapter: 'solution',
       title: 'The second click is much cheaper',
+      predict: {
+        question: 'The reader clicks a second recipe a minute later. Which costs from the first visit disappear, and which stay?',
+        hint: 'Think about what the browser kept from last time: an answer and a connection.',
+      },
       body: [
         'The reader clicks another recipe. The address is still cached, so DNS costs 0 ms. The browser kept the connection open (**keep-alive**), so the handshakes cost 0 ms too.',
         'What is left: one round trip, server work and the download. 40 + 18 + 15 = **73 ms**, less than half of the first visit.',
@@ -264,6 +273,10 @@ func fetch(ctx context.Context, url string) ([]byte, error) {
       short: 'Far away',
       chapter: 'case',
       title: 'Case: a reader on another continent',
+      predict: {
+        question: 'The round trip grows from 40 ms to 200 ms. Which phases of the first visit grow, and which stay exactly the same?',
+        hint: 'Server work does not know where the reader is. Everything that crosses the ocean does.',
+      },
       body: [
         'The query is fixed. Now a reader in Toronto opens the site, which runs in Mumbai. A round trip there and back is now about **200 ms** instead of 40.',
         'First visit: 25 DNS + 400 connect + 200 request + 18 server + 40 download = **683 ms**. Same code, same server, almost four times slower. The download grows too, because TCP raises its sending rate one round trip at a time.',
@@ -283,11 +296,34 @@ func fetch(ctx context.Context, url string) ([]byte, error) {
       },
     },
     {
+      short: 'Measure all',
+      chapter: 'technique',
+      title: 'One trace is an anecdote',
+      body: [
+        'Everything so far came from one click on one good connection. Real readers sit on phones, hotel Wi-Fi and other continents, so the same page has a **distribution** of load times. Track the p50, p95 and p99, not the average: the slowest 5% are often your most loyal readers on bad networks.',
+        'Measure from both ends. On the server, record a latency histogram per route and a trace span for each query, so a slow p99 points at a phase. In the browser, the Navigation Timing API reports DNS, connect, TLS and first byte for every real visit (real user monitoring). A `Server-Timing` response header such as `db;dur=12` shows your server phases right in the browser\'s developer tools.',
+      ],
+      callout: { kind: 'insight', text: 'Time to first byte minus server time is roughly the network\'s share. If p99 TTFB is high but server spans are fast, look at distance, handshakes or queuing in front of the service.' },
+      changes: ['+ Latency histogram per route', '+ Trace span per query', '+ Real user timings from browsers', '~ Watch p95 and p99, not one sample'],
+      metrics: { rtt: 40, dns: 25, connect: 80, server: 18, total: 178 },
+      scene: {
+        entities: {
+          browser: browser([{ text: 'p50 178 · p99 900 ms', tone: 'amber', icon: 'gauge' }]),
+          dns: dns(),
+          api: api({ tags: [{ text: 'Server-Timing: db;dur=12', icon: 'timer' }] }),
+          db: db(),
+          mon: { kind: 'monitor', x: 8, y: -4, label: 'Metrics + traces', sub: 'p50 / p95 / p99', state: 'new', tags: [{ text: 'per phase', icon: 'activity' }] },
+        },
+        links: { ...links({ q: { style: 'off' } }), m: { from: 'api', to: 'mon', style: 'dashed', label: 'spans, histograms' } },
+        flows: [...fullTrip(0.8), { route: ['m'], rate: 0.6 }],
+      },
+    },
+    {
       short: 'Recap',
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'DNS turns a name into an address and caches it. TCP and TLS cost round trips before any work starts, so keep connections open and reuse them. Your Go handler and database are often the smallest slice, until one slow query takes over. Distance multiplies every round trip.',
+        'DNS turns a name into an address and caches it. TCP and TLS cost round trips before any work starts, so keep connections open and reuse them. Your Go handler and database are often the smallest slice, until one slow query takes over. Distance multiplies every round trip. And one trace is only a sample: judge the page by the p95 and p99 of real readers.',
         'So far we followed one reader. Next, thousands arrive at once: **Latency & Throughput**.',
       ],
       metrics: { rtt: 40, dns: 25, connect: 80, server: 18, total: 178 },
@@ -298,4 +334,34 @@ func fetch(ctx context.Context, url string) ([]byte, error) {
   goTakeaway:
     'In Go you see both ends of this journey. On the server, `net/http` runs each request on a goroutine and hands you `r.Context()`, which you pass to every database call so abandoned requests stop working. On the client, one shared `http.Client` reuses connections through its `Transport` (read and close every body), and `net/http/httptrace` tells you exactly how long DNS, connect, TLS and the first byte took.',
   modelNote: 'A conceptual model: every number is illustrative, real round trips vary from moment to moment, and packets are slowed down so you can follow them.',
+  thinking: {
+    model:
+      'A page load is a chain of round trips with a little work at the end. Count the round trips, multiply by the distance, add server time, and spend your effort on whichever term is biggest.',
+    questions: [
+      'Is this a first visit or a warm one, with DNS cached and a connection already open?',
+      'How many round trips happen before the first byte arrives?',
+      'What is the round-trip time for this reader, and where are they?',
+      'How much of the total is server work, and how much of that is waiting on a query or a call?',
+      'Which phase changed since the page was last fast?',
+      'Am I looking at one sample, or the p95 and p99 of real readers?',
+    ],
+    approach: [
+      'Write the timeline as phases: DNS, connect, TLS, request, server, download.',
+      'Put a measured number on each phase, from httptrace, browser timings or server spans.',
+      'Find the biggest term and name what drives it: distance, the number of round trips, or work.',
+      'Attack that driver: reuse connections, TLS 1.3 or HTTP/3 for round trips; a CDN or nearer region for distance; an index or cache for work.',
+      'Measure again at the percentile readers feel, and keep the per-phase metrics so the next regression points at itself.',
+    ],
+    rulesOfThumb: [
+      'On a first visit the network usually outweighs server work; a slow query flips that.',
+      'A new HTTPS connection costs at least two round trips with TLS 1.3; reuse connections everywhere, including between your own services.',
+      'Hundreds of milliseconds of server time almost always mean waiting on something, not CPU.',
+      'Distance multiplies every round trip, so cut round trips before you speed up code for far-away readers.',
+    ],
+    misconceptions: [
+      { myth: 'A faster server makes every page faster.', reality: 'If 160 of 178 ms are network round trips, faster code changes little. Fix the biggest phase.' },
+      { myth: 'HTTP/2 makes each round trip quicker.', reality: 'It removes queuing and extra connections by sending many requests at once. Each round trip still costs the same distance.' },
+    ],
+    models: ['follow-one-request', 'first-principles-physics', 'measure-before-optimizing'],
+  },
 }

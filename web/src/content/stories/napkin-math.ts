@@ -62,7 +62,8 @@ export const story: Story = {
     { text: 'Servers from a measured per-server number', step: 3 },
     { text: 'Storage, bandwidth and memory', step: 4 },
     { text: 'Little’s Law for concurrency', step: 7 },
-    { text: 'Orders of magnitude worth remembering', step: 8 },
+    { text: 'Turning the estimate into a monthly bill', step: 8 },
+    { text: 'Orders of magnitude worth remembering', step: 9 },
   ],
   steps: [
     {
@@ -87,6 +88,10 @@ export const story: Story = {
       short: 'Per second',
       chapter: 'technique',
       title: 'Daily users → requests per second',
+      predict: {
+        question: '4 million users each make about 30 requests a day. Roughly how many requests per second is that on average?',
+        hint: 'Round a day to 100,000 seconds.',
+      },
       body: [
         'Each user opens the app a few times a day; all together that is about 30 API requests per user. 4,000,000 × 30 = **120 million requests a day**.',
         'A day has 86,400 seconds. Round it to **100,000** so the division is easy: 120,000,000 ÷ 100,000 = **1,200 requests per second** on average. (The exact answer is about 1,390; rounding made us 14% low, which is fine here.)',
@@ -149,6 +154,10 @@ func main() {
       short: 'Servers',
       chapter: 'technique',
       title: 'How many API servers?',
+      predict: {
+        question: 'Peak is 3,600 requests per second and one instance handles 800. Are 5 instances enough?',
+        hint: 'How busy would each one be, and what happens while one is being redeployed?',
+      },
       body: [
         'We load-test one 4 vCPU instance of the Go API with its real database behind it: it keeps p99 under 100 ms up to about **800 requests per second**. That number is measured, not guessed.',
         '3,600 ÷ 800 = 4.5, so 5 servers would just cope. To run at about 70% busy: 3,600 ÷ 560 ≈ 6.4, so 7. One more so a server can fail or be redeployed: **8**. At peak each then handles 450 requests per second, 56% busy.',
@@ -212,6 +221,9 @@ func main() {
       short: 'Memory',
       chapter: 'insight',
       title: 'Will the hot data fit in memory?',
+      predict: {
+        question: 'Active users’ profiles (about 1 KB each) plus today’s note list (about 500 bytes per note): will that fit in one cache server’s memory?',
+      },
       body: [
         'Every app open loads friends’ profiles and today’s notes list. Could a cache hold all of that? Profiles of active users: 4M × 1 KB = 4 GB. Today’s note metadata: 4M × 500 B = 2 GB. Together, **6 GB**.',
         'That fits in the memory of one ordinary cache server, with a second as a spare. No clever architecture needed.',
@@ -233,6 +245,29 @@ func main() {
       changes: ['+ 180 in flight at peak', '+ ≈ 18 queries in flight'],
       metrics: DONE,
       scene: fullSystem({ api: fleet([{ text: '≈ 23 in flight each', icon: 'activity' }]), db: db({ tags: [{ text: '≈ 18 queries', icon: 'database' }] }), note: note('3,600 × 0.05 s = 180') }),
+    },
+    {
+      short: 'Cost',
+      chapter: 'insight',
+      title: 'Turn the numbers into a monthly bill',
+      predict: {
+        question: 'Servers, stored audio, or bytes sent to listeners: which do you expect to be the biggest line on the monthly bill?',
+        hint: 'Look at which number is measured in terabytes per day.',
+      },
+      body: [
+        'Every estimate has a price. With illustrative cloud prices (they vary a lot by provider, region and contract): 8 API servers at about $150 a month each is **$1,200**. Stored audio at about $20 per TB-month, with redundancy included, starts small but reaches about **$3,500 a month** after a year of 175 TB, and keeps climbing.',
+        'Bytes out are the surprise: 9.6 TB a day is about 290 TB a month. At $0.02–0.05 per GB through a CDN, that is **$6,000–15,000 a month**, more than everything else together. So the cheapest design change is not a faster server; it is a smaller file. Halving the bitrate to 16 kbit/s halves the biggest line on the bill.',
+        'Write the estimate down with its assumptions. After launch, put the real numbers next to it (requests per user, note length, plays per day). The gap between forecast and actual is how your next estimate gets better.',
+      ],
+      callout: { kind: 'tip', text: 'Ask "what does each unit cost?" for the three things that scale with users: compute, stored bytes and bytes out. Then ask which assumption moves the biggest one.' },
+      changes: ['+ Compute ≈ $1.2k/month', '+ Storage ≈ $3.5k/month after a year', '+ Egress ≈ $6–15k/month', '~ Bitrate is the biggest cost lever'],
+      metrics: DONE,
+      scene: fullSystem({
+        api: fleet([{ text: '≈ $1.2k/mo', icon: 'gauge' }]),
+        storage: storage({ tags: [{ text: '≈ $3.5k/mo, growing', tone: 'amber', icon: 'box' }] }),
+        cdn: cdn({ state: 'hot', tags: [{ text: '≈ $6–15k/mo', tone: 'red', icon: 'globe' }] }),
+        note: note('cost per unit × units'),
+      }),
     },
     {
       short: 'Numbers',
@@ -276,7 +311,7 @@ func main() {
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'Users × actions ÷ 100,000 s gives average requests per second; multiply by 2–3 for the peak. Servers = peak ÷ (measured capacity × target busy) + spares. Storage = items per day × size × 365 × copies. Estimate bytes out and memory too, and use Little’s Law for concurrency. Then ask which piece cannot simply be copied.',
+        'Users × actions ÷ 100,000 s gives average requests per second; multiply by 2–3 for the peak. Servers = peak ÷ (measured capacity × target busy) + spares. Storage = items per day × size × 365 × copies. Estimate bytes out and memory too, use Little’s Law for concurrency, and price the result. Then ask which piece cannot simply be copied, and check the forecast against reality after launch.',
         'When the numbers say one machine will not do, you have two choices: **Vertical vs Horizontal**.',
       ],
       metrics: DONE,
@@ -286,5 +321,34 @@ func main() {
   lessons: ['b1-est-back-of-envelope', 'b8-method-estimation-drills', 'b5-perf-capacity-planning', 'b1-cs-memory-latency', 'l3-benchmarks'],
   goTakeaway:
     'Go makes napkin math cheap to check. Write the estimate as a small program with named constants so the assumptions are visible, measure the cost of one request with a `testing.B` benchmark (`for b.Loop()`), and confirm the per-instance capacity with a load test of the real service. Little’s Law turns your request rate into goroutines in flight and database connections, which tells you how to set `db.SetMaxOpenConns` before production tells you the hard way.',
-  modelNote: 'A conceptual model: all inputs (users, requests per user, note size, per-server capacity) are illustrative assumptions, and the latency figures are order-of-magnitude only.',
+  thinking: {
+    model: 'Every big number is a chain of small, guessable ones: users × actions × size ÷ time. Get each link within a factor of two, keep the units, and the answer tells you which order of magnitude you are designing for.',
+    questions: [
+      'What is the unit of demand (requests, writes, bytes) and how much does one user generate per day?',
+      'What is the peak, and how much bigger than the average is it?',
+      'What does one instance handle, and was that measured or guessed?',
+      'Which number grows forever (stored bytes) and which comes and goes (requests)?',
+      'Which resource runs out first: CPU, memory, disk, bandwidth, or one write path?',
+      'What does it cost per month, and which assumption moves the biggest line?',
+    ],
+    approach: [
+      'Write down the inputs as named, round assumptions you can change later.',
+      'Convert to per second (÷ 100,000) and multiply by a peak factor; split reads from writes.',
+      'Size servers from a measured per-instance number, a target busy share and spares.',
+      'Estimate storage per year with copies, bytes out at peak, and the hot set in memory.',
+      'Price compute, storage and egress, then scale everything by 10× and find what cannot simply be copied.',
+    ],
+    rulesOfThumb: [
+      '1 million requests a day is about 12 per second on average.',
+      'Peak is usually 2–3× the average; spiky consumer or event-driven traffic can be 10× or more.',
+      'For media apps, bandwidth and storage usually cost more than compute.',
+      'If two estimates differ by less than 2×, the design usually does not change; if they differ by 10×, it does.',
+    ],
+    misconceptions: [
+      { myth: 'Estimates need exact inputs to be useful.', reality: 'Round numbers within a factor of two are enough to choose between designs that differ by 10× or 100×.' },
+      { myth: 'Requests per second is the number that matters most.', reality: 'Often the binding limit is bytes stored, bytes out, or a single write path, not request count.' },
+    ],
+    models: ['estimate-first', 'find-the-bottleneck', 'read-write-ratio'],
+  },
+  modelNote: 'A conceptual model: all inputs (users, requests per user, note size, per-server capacity) are illustrative assumptions, and the latency figures are order-of-magnitude only. Prices are rough illustrations, not quotes from any provider.',
 }

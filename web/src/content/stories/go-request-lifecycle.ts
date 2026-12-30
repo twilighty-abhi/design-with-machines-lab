@@ -53,8 +53,9 @@ export const story: Story = {
     { text: 'Why net/http starts one goroutine per connection', step: 2 },
     { text: 'How routing and middleware fit around your handler', step: 3 },
     { text: 'What happens to a goroutine that waits on the database', step: 5 },
-    { text: 'Why a zero-value http.Server needs timeouts', step: 8 },
-    { text: 'How net/http contains a panic', step: 9 },
+    { text: 'How a client hanging up cancels the work it started', step: 6 },
+    { text: 'Why a zero-value http.Server needs timeouts', step: 9 },
+    { text: 'How net/http contains a panic', step: 10 },
   ],
   steps: [
     {
@@ -93,6 +94,10 @@ export const story: Story = {
       short: 'Goroutine',
       chapter: 'technique',
       title: 'A goroutine per connection',
+      predict: {
+        question: 'Accept just returned a connection. Should the accept loop read and answer that request itself before it calls Accept again?',
+        hint: 'Picture a client that takes ten seconds to send its headers.',
+      },
       body: [
         'For every accepted connection, `Serve` starts a new goroutine and goes straight back to `Accept`. That goroutine owns the connection: it reads requests from it, runs your handler and writes the answers.',
         'This is why a Go server handles thousands of clients with plain, blocking-looking code. Each connection gets its own cheap goroutine, so one slow client never stalls the accept loop.',
@@ -128,6 +133,7 @@ for {
       body: [
         'The conn goroutine reads the request line and headers through a buffered reader and builds an `*http.Request`. The body is not read yet: it stays on the wire behind `r.Body` until your code asks for it.',
         'The request goes to `srv.Handler`. Here that is a `ServeMux`, which matches the pattern `GET /orders/{id}`. Since Go 1.22, patterns can name a method and wildcards, and `r.PathValue("id")` returns `"42"`.',
+        'The body is untrusted and unbounded. Any handler that reads one should first wrap it with `http.MaxBytesReader(w, r.Body, 1<<20)`, so a client cannot stream gigabytes into your memory.',
       ],
       callout: { kind: 'tip', text: 'When two patterns match, the more specific one wins. A path that matches only with another method gets `405 Method Not Allowed`.' },
       changes: ['+ *http.Request built', '~ ServeMux picks getOrder'],
@@ -145,8 +151,10 @@ for {
       body: [
         'Middleware is just a function that takes an `http.Handler` and returns another. Ours logs the method, path, status and duration, and turns a panic into a clean `500`.',
         'It runs on the same goroutine as the handler, before and after it. No queue, no hand-off: wrapping handlers is ordinary function calls.',
+        'Middleware is also where a production service gets its eyes: a request ID put on the context for every log line, and a latency histogram labelled by route pattern (`r.Pattern`, Go 1.23+) and status class. Label by pattern, never by raw path, or `/orders/1` … `/orders/9999` become ten thousand metric series.',
       ],
-      changes: ['~ Request passes through logRequests', '~ Same goroutine end to end'],
+      callout: { kind: 'tip', text: 'To log the status, wrap the `ResponseWriter` in a small struct that records the code passed to `WriteHeader`.' },
+      changes: ['~ Request passes through logRequests', '~ Same goroutine end to end', '+ Request ID and latency by route'],
       metrics: { conns: 1, connG: 1, elapsed: 0.7 },
       scene: {
         entities: service({ m: { tags: [{ text: 'before', icon: 'clock' }, { text: 'after', icon: 'check' }] } }),
@@ -199,6 +207,35 @@ for {
       },
     },
     {
+      short: 'Hang up',
+      chapter: 'case',
+      title: 'Case: the client gives up',
+      predict: {
+        question: 'The browser closes the tab while our query is still running. Does the query keep running to the end?',
+        hint: 'Think about what the handler passed to QueryRowContext.',
+      },
+      body: [
+        'The user closes the tab 2 ms into our query. net/http notices the connection is gone and **cancels `r.Context()`**. Because the handler passed that context to `QueryRowContext`, `database/sql` stops waiting, returns `context.Canceled` and gives the connection back to the pool.',
+        'Without the context, the goroutine would wait for a result nobody will read, holding a pool connection the whole time. Under load, abandoned requests like this are what drain a pool.',
+        'A cancelled request is not a server bug. Check `errors.Is(err, context.Canceled)` and log it at a low level, or your error rate climbs every time users get impatient.',
+      ],
+      callout: { kind: 'insight', text: 'The context is the request\'s lifetime. Everything the handler starts that can wait should take it, so all of it stops when the request ends.' },
+      changes: ['− Browser hangs up', '~ r.Context() cancelled', '~ Query stops, pool conn returned'],
+      metrics: { conns: 0, connG: 1, elapsed: 2 },
+      scene: {
+        entities: service({
+          b: { state: 'down', sub: 'tab closed' },
+          c: { tags: [{ text: 'ctx cancelled', tone: 'amber', icon: 'ban' }] },
+          d: { tags: [{ text: 'conn back to pool', tone: 'green', icon: 'refresh' }] },
+        }),
+        links: links({ wire: { fail: 1 }, accept: { style: 'off' }, spawn: { style: 'off' } }),
+        flows: [
+          { route: ['wire'], rate: 0.6, kind: 'fail' },
+          { route: ['hd'], rate: 0.6, kind: 'fail' },
+        ],
+      },
+    },
+    {
       short: 'Respond',
       chapter: 'technique',
       title: 'Writing the response',
@@ -219,6 +256,9 @@ for {
       short: 'Keep-alive',
       chapter: 'insight',
       title: 'One goroutine, many requests',
+      predict: {
+        question: 'The same browser sends a second request over its open HTTP/1.1 connection. Does net/http start a new goroutine for it?',
+      },
       body: [
         'With HTTP/1.1 keep-alive, the connection stays open. The same conn goroutine waits for the next request and handles it, one after another. Concurrency comes from *many connections*, each with its own goroutine.',
         'With HTTP/2, one connection carries many streams at once, and net/http runs each stream\'s handler in its own goroutine. Either way, your handler must be safe to run many times in parallel.',
@@ -286,6 +326,10 @@ log.Fatal(srv.ListenAndServe())`,
       short: 'Panic',
       chapter: 'insight',
       title: 'A panic stays in its request',
+      predict: {
+        question: 'One handler panics on a nil map. Do the other requests being served at that moment fail too?',
+        hint: 'Which goroutine was the handler running on, and who started it?',
+      },
       body: [
         'If a handler panics, net/http recovers it on the conn goroutine, logs the stack trace and closes that one connection. Every other request keeps going. A recovery middleware does better: it sends the client a proper `500` and logs with your request ID.',
         'The safety net covers only the goroutine net/http started. A panic in a goroutine *you* start with `go` inside a handler is not recovered, and it crashes the whole process.',
@@ -316,7 +360,7 @@ log.Fatal(srv.ListenAndServe())`,
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'The listener accepts, and each connection gets its own goroutine. That goroutine parses the request, runs middleware and your handler as plain function calls, parks cheaply while it waits on the database, and writes a buffered response. Timeouts stop slow clients from pinning goroutines, and net/http contains a panic to one connection.',
+        'The listener accepts, and each connection gets its own goroutine. That goroutine parses the request, runs middleware and your handler as plain function calls, parks cheaply while it waits on the database, stops when the client hangs up because the context is cancelled, and writes a buffered response. Timeouts stop slow clients from pinning goroutines, and net/http contains a panic to one connection.',
         'One goroutine per connection is cheap, until there are tens of thousands of them all waiting on the same thing. That is the next story: **Goroutines Under Load**.',
       ],
       metrics: { conns: 1, connG: 1, elapsed: 5 },
@@ -326,5 +370,35 @@ log.Fatal(srv.ListenAndServe())`,
   lessons: ['l5-http-architecture', 'l5-net-http-handlers', 'l3-routing-patterns', 'l3-middleware-pattern', 'l5-net-http-server-config', 'l4-goroutine-blocking'],
   goTakeaway:
     'In Go you rarely write the concurrency of a server yourself: `http.Server` starts a goroutine per connection and calls your `Handler` on it, so you write straight-line code that blocks on the database and lets the runtime park it. Your jobs are the parts net/http cannot guess: set `ReadHeaderTimeout` and the other server timeouts, pass `r.Context()` to every call that can wait, keep shared state safe for parallel handlers, and remember that panic recovery covers only the goroutines net/http started.',
+  thinking: {
+    model: 'Follow one request and ask, at every box, *which goroutine is running this and what is it waiting for?* In net/http the answer is almost always the connection\'s own goroutine, and the wait is either the network, the database or your code.',
+    questions: [
+      'Which goroutine runs this code, and who started it?',
+      'What can this goroutine wait on, and what makes it stop waiting?',
+      'What does a slow or malicious client control here: headers, body, read speed?',
+      'Is this state shared between requests that run in parallel?',
+      'If this line panics or errors, how far does the damage reach?',
+      'What will I see in logs and metrics when this goes wrong?',
+    ],
+    approach: [
+      'Draw the path: listener, conn goroutine, middleware, mux, handler, dependencies.',
+      'Mark every place the goroutine can block, and check each one takes `r.Context()` or has a timeout.',
+      'Bound everything a client controls: header time, body size, total read and write time, idle time.',
+      'Check shared state for races and run the tests with `-race`.',
+      'Add the eyes last but never skip them: request ID, status, latency by route pattern.',
+    ],
+    rulesOfThumb: [
+      'Never ship a zero-value `http.Server`: set at least `ReadHeaderTimeout`.',
+      'Pass `r.Context()` to every call that can wait; a function that can block should accept a context.',
+      'Every `go` statement inside a handler needs its own answer to panics, errors and stopping.',
+      'Label metrics by route pattern, not raw path. Unbounded labels hurt the metrics system.',
+    ],
+    misconceptions: [
+      { myth: 'net/http runs handlers on a fixed pool of worker threads.', reality: 'Each connection (and each HTTP/2 stream) gets its own goroutine; the runtime multiplexes them onto a few OS threads.' },
+      { myth: 'A blocking database call ties up an OS thread.', reality: 'Network waits park the goroutine on the netpoller; the thread moves on to other goroutines.' },
+      { myth: 'net/http catches every panic in my server.', reality: 'It recovers only on the goroutines it started. A panic in a goroutine you launched crashes the process.' },
+    ],
+    models: ['follow-one-request', 'run-it-in-your-head', 'one-owner-per-resource'],
+  },
   modelNote: 'A conceptual model: one process is drawn as boxes, timings are illustrative and slowed down so the request can be followed, and the Serve loop shown is simplified from the real net/http code.',
 }

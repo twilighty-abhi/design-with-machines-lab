@@ -39,9 +39,10 @@ export const story: Story = {
     { text: 'Latency and throughput are different questions', step: 0 },
     { text: 'Why latency shoots up near 100% busy', step: 2 },
     { text: 'Reading p50 and p99 instead of the average', step: 3 },
-    { text: 'Distance puts a floor under latency', step: 5 },
-    { text: 'Little’s Law: in flight = throughput × latency', step: 6 },
-    { text: 'Fan-out tails, hedging and batching', step: 7 },
+    { text: 'Finding the knee with an open-loop load test', step: 5 },
+    { text: 'Distance puts a floor under latency', step: 6 },
+    { text: 'Little’s Law: in flight = throughput × latency', step: 7 },
+    { text: 'Fan-out tails, hedging and batching', step: 8 },
   ],
   steps: [
     {
@@ -73,9 +74,13 @@ export const story: Story = {
       short: 'Hockey stick',
       chapter: 'problem',
       title: 'The last 20% is the expensive part',
+      predict: {
+        question: 'Traffic grows about 29%, from 600 to 776 requests per second. Roughly how much do you expect p99 latency to grow?',
+        hint: 'At 97% busy, how often does the queue get a chance to empty?',
+      },
       body: [
         'Traffic climbs to 776 requests per second: 97% busy. Throughput rose by only 29% (600 → 776), but p50 grew almost nine times and p99 almost twenty. With so little spare time, each burst piles up behind the last one and the line rarely empties.',
-        'Past 100% it gets worse: more arrives than can finish, the queue grows without limit and requests time out. Throughput stays stuck at 800 while latency keeps climbing.',
+        'Past 100% it gets worse: more arrives than can finish, the queue grows without limit and requests time out. Throughput stays stuck at 800 while latency keeps climbing. Worse, callers retry the timeouts, so the server spends its last cores on work nobody is still waiting for. A server that caps how many requests it runs at once and rejects the rest fast (a `503` with `Retry-After`) keeps serving the ones it accepts.',
       ],
       callout: { kind: 'warn', text: 'Latency grows slowly, then suddenly. Plan to run around 60–70% busy at peak and keep the rest as headroom.' },
       changes: ['~ Arrivals 600 → 776 req/s', '~ CPU 75% → 97%', '~ Queue 3 → 11 waiting', '~ p99 85 ms → 1.6 s'],
@@ -105,6 +110,10 @@ export const story: Story = {
       short: 'Headroom',
       chapter: 'solution',
       title: 'Buy back latency with headroom',
+      predict: {
+        question: 'We double the cores while demand stays at 600 requests per second. Does throughput go up?',
+        hint: 'Throughput can only count requests that actually arrive.',
+      },
       body: [
         'We move to 16 cores. The same 600 requests per second now use only 38% of the capacity, the queue empties, and both p50 and p99 drop.',
         'Throughput did not change, because demand did not change. What changed is the spare capacity that soaks up bursts before they turn into waiting.',
@@ -113,6 +122,32 @@ export const story: Story = {
       changes: ['~ 8 → 16 cores', '~ CPU 75% → 38%', '− Queue gone', '~ p99 85 → 30 ms'],
       metrics: { rps: 600, util: 38, p50: 11, p99: 30 },
       scene: loaded({ users: 6, queue: 0, load: 0.38, rate: 3, apiExtra: { sub: '16 cores · 10 ms each' } }),
+    },
+    {
+      short: 'Load test',
+      chapter: 'technique',
+      title: 'Find the knee before your users do',
+      body: [
+        'How do we know the knee sits near 70% busy for *this* service? We measure it. A **load test** replays realistic traffic (the same mix of routes, payload sizes and cache hit rate as production) against a production-sized copy, then raises the rate in steps: 200, 400, 600, 800 requests per second, a few minutes each. At every step we record throughput, CPU and the p99.',
+        'The generator must be **open loop**: it sends at a fixed rate whether or not answers come back, the way real users do. A closed-loop tool that waits for each reply before sending the next quietly slows down when the server does, so it never sees the queue and reports a p99 that is far too kind. This mistake is called *coordinated omission*.',
+        'The result is a curve. Throughput rises in a straight line, then flattens; p99 stays flat, then turns up. Our safe capacity is the highest rate whose p99 still meets the target, minus a margin, and that number goes into the capacity plan and the autoscaler.',
+      ],
+      callout: { kind: 'tip', text: 'Record latency in a histogram (HDR or Prometheus buckets), never as an average of averages. Percentiles cannot be averaged across servers or time windows; merge the histograms, then read the percentile.' },
+      changes: ['+ Open-loop load generator', '+ Step ramp: 200 → 800 req/s', '+ p99 target: 50 ms', '~ Safe capacity ≈ 650 req/s on 8 cores'],
+      metrics: { rps: 650, util: 81, p50: 18, p99: 50 },
+      scene: {
+        entities: {
+          lg: { kind: 'job', x: -11, y: 0, label: 'Load generator', sub: 'open loop · step ramp', tags: [{ text: '+200 req/s per step', tone: 'blue', icon: 'trend' }] },
+          q: runq(4),
+          api: api(0.81, { sub: 'prod-sized copy', tags: [{ text: 'knee ≈ 650 req/s', tone: 'amber', icon: 'gauge' }] }),
+          mon: { kind: 'monitor', x: 3, y: 8, label: 'Latency histogram', sub: 'p50 · p99 per step', tags: [{ text: 'p99 target 50 ms', tone: 'green', icon: 'activity' }] },
+        },
+        links: { lq: { from: 'lg', to: 'q' }, qs: { from: 'q', to: 'api' }, am: { from: 'api', to: 'mon', style: 'dashed' } },
+        flows: [
+          { route: ['lq', 'qs'], rate: 3.5, back: true },
+          { route: ['am'], kind: 'msg', rate: 0.8 },
+        ],
+      },
     },
     {
       short: 'Distance',
@@ -139,6 +174,10 @@ export const story: Story = {
       short: 'In flight',
       chapter: 'technique',
       title: 'Little’s Law: how much is in flight',
+      predict: {
+        question: 'The pool has 50 connections and every query now takes 0.5 s. What is the most requests per second the API can serve?',
+        hint: 'In flight = throughput × latency. Solve for throughput.',
+      },
       body: [
         'One rule ties the numbers together: **in flight = throughput × latency**. At 600 requests per second and 15 ms each, about 9 requests are in progress at any moment, each holding a goroutine and maybe a database connection.',
         'Now Postgres slows down and each query takes 0.5 s. Turn the rule around: 50 connections ÷ 0.5 s = **100 requests per second**, at most. 600 arrive, 100 finish, the rest wait for a connection. The CPU is nearly idle and the service is drowning.',
@@ -177,6 +216,10 @@ err := db.QueryRowContext(ctx,
       short: 'Fan-out',
       chapter: 'problem',
       title: 'One page, fifty servers, one slow',
+      predict: {
+        question: 'Each shard is slow 1% of the time and the page waits for all 50. Roughly what share of searches wait on a slow shard?',
+        hint: 'First work out the chance that all 50 are fast: 0.99 multiplied by itself 50 times.',
+      },
       body: [
         'The database is healthy again. Our search page asks **50** index shards in parallel and must wait for the slowest. Each shard answers in 8 ms 99% of the time, and in 200 ms the other 1%.',
         'With 50 of them, 1 − 0.99⁵⁰ ≈ **39%** of searches wait on somebody’s slow moment. A rare tail on one server becomes the normal case for the page.',
@@ -300,5 +343,33 @@ err := db.QueryRowContext(ctx,
   lessons: ['b1-est-latency-throughput', 'b5-scale-queues-backpressure', 'l5-connection-pooling', 'l4-select-timeouts', 'b1-cs-memory-latency'],
   goTakeaway:
     'In Go, every in-flight request is a goroutine, so Little’s Law tells you how many you will have and how many database connections they will want: size `db.SetMaxOpenConns` from rate × query time, and give every call a `context.WithTimeout` so a slow dependency cannot hold goroutines forever. Measure latency as a histogram and report percentiles rather than an average. When throughput matters more than per-item latency, a goroutine with a `select` over a channel and a `time.Ticker` makes a simple, bounded batcher.',
+  thinking: {
+    model: 'Every service is a queue. Latency is work time plus waiting time, and waiting grows slowly, then explodes as the busy share nears 100%. Throughput is how fast work leaves; Little’s Law (in flight = throughput × latency) ties the two together.',
+    questions: [
+      'Which question am I answering: how long one request takes, or how many finish per second?',
+      'How busy is the bottleneck resource at peak, and how close is that to the knee?',
+      'What does the p99 look like, and how many tail-prone calls does one user action make?',
+      'How much of the latency is distance or a dependency that no extra core can fix?',
+      'What is in flight right now, and which pool or limit will run out first?',
+    ],
+    approach: [
+      'Split latency into parts: network round trips, waiting in queues, and actual work.',
+      'Find the bottleneck resource and its utilisation at peak, not on average.',
+      'Use Little’s Law to size pools and concurrency limits from rate × time.',
+      'Load test with an open-loop generator to find the knee, and set capacity below it.',
+      'Watch percentiles from merged histograms, and alert on the p99 against a target.',
+    ],
+    rulesOfThumb: [
+      'Plan to run the bottleneck at 60–70% busy at peak; less if traffic is very bursty.',
+      'A page making N parallel calls sees roughly N times the per-call tail rate, until N gets large.',
+      'If latency rises while CPU falls, look for a full pool or a slow dependency, not a slow server.',
+      'Batch when nobody waits on the individual item; never batch the write a user is staring at.',
+    ],
+    misconceptions: [
+      { myth: 'A faster average means users are happier.', reality: 'Users feel the tail. A good mean can hide a p99 that ruins one page load in five.' },
+      { myth: 'More servers make each request faster.', reality: 'Capacity only removes waiting. On an idle server, or against distance, it changes nothing.' },
+    ],
+    models: ['everything-is-a-queue', 'tails-not-averages', 'find-the-bottleneck'],
+  },
   modelNote: 'A conceptual model: all numbers are illustrative and rounded, real queueing depends on how bursty arrivals are, and packets are slowed down so you can follow them.',
 }

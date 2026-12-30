@@ -54,6 +54,7 @@ export const story: Story = {
     { kind: 'heavy', label: 'resize (300 ms CPU)' },
     { kind: 'slow', label: 'blocked send' },
     { kind: 'fail', label: '503 / lost job' },
+    { kind: 'poison', label: 'corrupt photo' },
   ],
   goals: [
     { text: 'Why `go doWork()` per job is unbounded', step: 1 },
@@ -62,7 +63,8 @@ export const story: Story = {
     { text: 'Blocking sends as backpressure', step: 4 },
     { text: 'Shedding load with select and default', step: 5 },
     { text: 'Sizing the buffer from the wait you accept', step: 7 },
-    { text: 'Closing and draining a channel safely', step: 8 },
+    { text: 'Keeping one bad job from killing the pool', step: 8 },
+    { text: 'Closing and draining a channel safely', step: 9 },
   ],
   steps: [
     {
@@ -84,6 +86,10 @@ export const story: Story = {
       short: 'go per job',
       chapter: 'problem',
       title: 'A goroutine per job',
+      predict: {
+        question: 'Uploads jump from 8 to 40 a second and every upload starts its own resize goroutine on a 4-CPU box. What runs out first?',
+        hint: 'Each resize holds a decoded image of about 50 MB until it finishes.',
+      },
       body: [
         'The quick fix is `go resize(job)` in the handler. Replies drop to 20 ms. Then a school uploads its yearbook: 40 photos a second for a minute.',
         'Every upload starts another resize. Hundreds run at once on four CPUs, so each one crawls, and each holds a decoded image of around 50 MB. Memory climbs past the container limit and the process dies, taking every half-finished job with it.',
@@ -165,6 +171,9 @@ wg.Wait()`,
       short: 'Backpressure',
       chapter: 'problem',
       title: 'When the burst does not stop',
+      predict: {
+        question: 'The buffer has 16 slots, workers finish 13 jobs a second and 40 arrive each second. How soon is it full, and what does the next `jobs <- job` do?',
+      },
       body: [
         'The yearbook arrives again: 40 uploads a second against 13 finished. The buffer fills in well under a second. After that every send blocks, so every upload handler waits on `jobs <- job`.',
         'That is **backpressure**: a full channel pushes slowness back to whoever is sending. Between two pipeline stages, that is exactly right. But our senders are HTTP handlers with users behind them, and blocked handlers pile up as goroutines while replies take seconds.',
@@ -264,9 +273,14 @@ wg.Wait()`,
       short: 'Sizing',
       chapter: 'insight',
       title: 'How big should the buffer be?',
+      predict: {
+        question: 'Workers drain 13 jobs a second. If the buffer held 10,000 jobs and was full, how long would a new job wait before a worker even starts it?',
+        hint: 'Wait ≈ queue length ÷ drain rate.',
+      },
       body: [
         'A full buffer is a waiting line, and the wait is its length divided by how fast it drains: 16 jobs ÷ 13 per second ≈ **1.2 s** before a new job even starts. A 10,000-slot buffer would mean a 12-minute wait, plus 10,000 jobs held in memory.',
         'So pick the size from the wait you are willing to accept, not from "big enough to never fill". A huge buffer does not prevent overload; it hides it until the backlog is too old to be useful.',
+        'The queue needs its own dashboard: depth, rejections per second, job duration, and the **age of the oldest job**. Age is the number users feel, and it is the one to alert on.',
       ],
       callout: { kind: 'tip', text: 'Export `len(jobs)` as a gauge. It is only a snapshot, which is fine for a metric, but never use it to decide whether a send will block: use `select` for that.' },
       changes: ['~ Wait = queue length ÷ drain rate', '~ 16 slots ≈ 1.2 s wait'],
@@ -281,12 +295,60 @@ wg.Wait()`,
       }),
     },
     {
+      short: 'Bad job',
+      chapter: 'case',
+      title: 'Case: one corrupt photo',
+      predict: {
+        question: 'A corrupt photo makes resize panic inside worker 2. What happens to the other workers and to the HTTP server?',
+        hint: 'net/http recovers panics only on the goroutines it started.',
+      },
+      body: [
+        'Someone uploads a truncated JPEG and the decoder panics inside worker 2. Nothing recovers a panic in a goroutine *we* started, so the whole process exits: all four workers, every buffered job and every in-flight HTTP request.',
+        'Wrap each job, not the whole loop, in a function with a deferred `recover`. The worker logs the job ID, counts the failure and moves on to the next job. Give each job its own timeout too, so a photo that makes the decoder spin forever cannot hold a worker hostage.',
+        'Jobs that fail every time are **poison**. Retrying them forever just burns a worker. Mark them failed after a few attempts and keep them somewhere you can inspect.',
+      ],
+      callout: { kind: 'warn', text: 'Recover is a last line of defence, not error handling. Fix the bug the panic points at; the recover only stops one bad input from taking everyone down.' },
+      changes: ['+ Corrupt upload', '+ recover per job', '+ 5 s timeout per job', '~ Worker 2 survives, job marked failed'],
+      metrics: { queued: 6, running: 4, done: 8, p95: 25, rejected: 0 },
+      scene: {
+        entities: {
+          users: users(),
+          server: server(),
+          jobs: jobs(6, { sub: 'cap 16' }),
+          ...workers(),
+          w1: worker(1, { state: 'slow', tags: [{ text: 'panic recovered', tone: 'amber', icon: 'shield' }] }),
+          store: store(),
+        },
+        links: poolLinks(),
+        flows: [uploads(2), drain(2), output(1.6), { route: ['sc', 'c1'], rate: 0.4, kind: 'poison' }],
+      },
+      go: {
+        code: `func process(ctx context.Context, job Job) {
+	defer func() {
+		if p := recover(); p != nil {
+			slog.Error("resize panicked", "job", job.ID, "panic", p)
+			failedJobs.Add(1)
+		}
+	}()
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if err := resize(ctx, job); err != nil {
+		slog.Warn("resize failed", "job", job.ID, "err", err)
+		failedJobs.Add(1)
+	}
+}`,
+        caption: 'The worker loop calls `process(ctx, job)` for each job. Because `recover` runs in a deferred call per job, a panic ends only that job, and the loop continues.',
+        lesson: 'l4-worker-pool-errors',
+      },
+    },
+    {
       short: 'Close',
       chapter: 'technique',
       title: 'Closing the queue cleanly',
       body: [
         'At shutdown the HTTP server stops taking uploads, then the code that owns the channel calls `close(jobs)`. Workers finish the jobs still in the buffer, their `range` loops end, and `wg.Wait()` returns.',
         'Only the sender closes. Sending on a closed channel panics, while receiving from one returns the zero value and `ok == false`. One owner per channel keeps those rules easy to follow.',
+        'Draining must fit the shutdown budget your platform gives you. Wait for `wg.Wait()` with a deadline; if it runs out, cancel the workers\' context and let the next start pick up what was left.',
       ],
       callout: { kind: 'warn', text: 'If several goroutines send, none of them can safely close. Close after all senders are done, for example after the HTTP server has shut down.' },
       changes: ['~ Server stops accepting', '+ close(jobs)', '~ Workers drain 5 left, then exit'],
@@ -329,7 +391,7 @@ wg.Wait()`,
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'A goroutine per job is an unbounded queue. A worker pool reading a channel bounds concurrency; a buffer absorbs bursts; a blocking send is backpressure; `select` with `default` or a timer turns overload into quick, honest rejections. Size the buffer from the wait you accept, close from the single owner, and keep anything precious somewhere durable.',
+        'A goroutine per job is an unbounded queue. A worker pool reading a channel bounds concurrency; a buffer absorbs bursts; a blocking send is backpressure; `select` with `default` or a timer turns overload into quick, honest rejections. Size the buffer from the wait you accept, recover and time out each job so one bad input cannot stop the pool, close from the single owner, and keep anything precious somewhere durable.',
         'The bounded wait used a timer and a context. Next we follow one deadline through a whole request: **Deadlines with context**.',
       ],
       metrics: { queued: 3, running: 4, done: 8, p95: 25, rejected: 0 },
@@ -339,5 +401,33 @@ wg.Wait()`,
   lessons: ['l4-buffered-channels', 'l4-worker-pool', 'l4-select-basics', 'l4-closing-channels', 'l5-background-jobs', 'b5-scale-queues-backpressure'],
   goTakeaway:
     'In Go a bounded queue is one line, `make(chan Job, n)`, and a worker pool is a loop that starts N goroutines ranging over it. The decisions that matter are around it: what a sender does when the channel is full (block for backpressure, `select` with `default` to shed, or a timer and `ctx.Done()` for a bounded wait), who owns and closes the channel, how big the buffer is in terms of seconds of waiting, and whether losing the buffer in a crash is acceptable.',
+  thinking: {
+    model: 'A channel is a bounded queue between a producer and its consumers. Throughput is set by the consumers; the buffer only decides how much waiting you store and where. When arrivals beat throughput, you must choose: block the sender, reject, or wait a bounded time.',
+    questions: [
+      'How fast does work arrive, and how fast can the consumers finish it?',
+      'When the channel is full, what should the sender do: wait, give up, or wait a little?',
+      'Who is the sender? A pipeline stage can wait; an HTTP handler with a user behind it usually should not.',
+      'Who owns the channel and closes it, and how do workers stop?',
+      'What happens to queued and in-flight jobs if the process dies?',
+    ],
+    approach: [
+      'Measure or estimate the arrival rate and the per-job time; compute workers × (1 ÷ job time) for throughput.',
+      'Size the worker count from the bottleneck: CPUs for CPU work, the downstream limit for I/O work.',
+      'Size the buffer from the longest wait you accept: buffer ≈ drain rate × acceptable wait.',
+      'Choose the full-channel policy per sender and make rejections visible as a metric.',
+      'Make each job safe: its own timeout, panic recovery, and a durable record if losing it matters.',
+    ],
+    rulesOfThumb: [
+      'A bare `go` per job in a request path is an unbounded queue; use a fixed pool or a semaphore.',
+      'Buffers absorb bursts, not sustained overload. If the buffer is always full, you need more consumers or less work.',
+      'Alert on the age of the oldest job, not just queue depth.',
+      'Only the sole sender closes a channel. With many senders, close after they have all stopped.',
+    ],
+    misconceptions: [
+      { myth: 'A bigger buffer makes the system handle more load.', reality: 'It only stores more waiting. Throughput is still the workers\' rate, and a big backlog makes every job late.' },
+      { myth: 'A buffered channel is a safe place to keep jobs.', reality: 'It lives in process memory. A crash or deploy loses whatever is in it.' },
+    ],
+    models: ['everything-is-a-queue', 'one-owner-per-resource', 'share-by-communicating'],
+  },
   modelNote: 'A conceptual model: rates, resize times and memory sizes are illustrative, packets are slowed down, and one burst of uploads stands in for real, uneven traffic.',
 }

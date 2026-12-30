@@ -32,6 +32,7 @@ const L: Record<string, SceneLink> = {
   ss: { from: 'sql', to: 'stream', style: 'dashed' },
   sx: { from: 'stream', to: 'search', style: 'dashed' },
   ax: { from: 'api', to: 'search', via: [[-4, -1]] },
+  sd: { from: 'stream', to: 'docs', style: 'dashed' },
 }
 const pick = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, L[id]]))
 
@@ -72,8 +73,9 @@ export const story: Story = {
     { text: 'What tables, joins and transactions give you', step: 1 },
     { text: 'Where a single relational database strains', step: 2 },
     { text: 'Document and key-value stores, and what they give up', step: 5 },
-    { text: 'Choosing by access pattern, store by store', step: 7 },
-    { text: 'Search engines and other specialists', step: 8 },
+    { text: 'Keeping two stores in step with an outbox, not dual writes', step: 6 },
+    { text: 'Choosing by access pattern, store by store', step: 8 },
+    { text: 'Search engines and other specialists', step: 9 },
   ],
   steps: [
     {
@@ -112,6 +114,9 @@ return feed, rows.Err()`,
     {
       short: 'Transactions',
       chapter: 'technique',
+      predict: {
+        question: 'Without a transaction, the process crashes after the payment INSERT but before the plan UPDATE. What state is the athlete left in?',
+      },
       title: 'All or nothing',
       body: [
         'Upgrading to Pro is two writes: record the payment and change the plan. If the process dies between them, someone paid and got nothing, or got Pro for free.',
@@ -154,6 +159,7 @@ return tx.Commit()`,
       body: [
         'A run has distance, GPS points and per-kilometre splits. A lifting session has exercises, sets, reps and weights. A swim has laps and strokes. Squeezing them into one `workouts` table means dozens of mostly empty columns, or side tables joined back together on every read, and a migration for every new sport.',
         'Meanwhile watches upload samples all day, and every write in the app goes through the one Postgres primary. It sits at 92% CPU.',
+        'Before adding a new kind of database, check the cheap fixes: are the hot queries indexed, can reads move to a **read replica**, would a bigger machine buy a year, can old workouts be **partitioned** by month? Here those buy time, but the shape problem remains, so we look further.',
       ],
       callout: { kind: 'warn', text: 'The classic strains of one relational database at scale: rigid shapes for varied data, and a single machine taking every write.' },
       changes: ['+ Many workout types', '~ workouts: 80 columns, mostly empty', '~ Postgres CPU 45% → 92%'],
@@ -216,6 +222,7 @@ func runDetails(w Workout) (RunDetails, error) {
       body: [
         'Sessions, daily streaks and "is this feature on for me" are always fetched by one id. A **key-value** store such as Redis or DynamoDB maps a key to a value: get, set, delete, in about a millisecond.',
         'Each key stands alone, so the data splits across many nodes almost for free. There is nothing to query, and that is the point.',
+        'The one design decision that matters is the **partition key**. Spread by user id and load spreads evenly. Key a counter by date, such as `streaks:2026-12-30`, and every write today lands on one node: a **hot partition**.',
       ],
       callout: { kind: 'tip', text: 'Good fits: sessions, carts, counters, rate-limit buckets, feature flags. Anything you never need to search.' },
       changes: ['+ Key-value store for sessions and streaks', '~ Postgres CPU 35% → 25%', '~ p95 70 → 45 ms'],
@@ -236,9 +243,44 @@ func runDetails(w Workout) (RunDetails, error) {
       scene: threeStores(0.25, { tags: [{ text: 'no joins', tone: 'gray', icon: 'ban' }] }, { tags: [{ text: 'lookups only', tone: 'gray', icon: 'key' }] }),
     },
     {
+      short: 'Two stores',
+      chapter: 'case',
+      title: 'Case: half a deletion',
+      predict: {
+        question: 'The API deletes an account in Postgres, then crashes before deleting that athlete\'s workout documents. What is left behind, and who will notice?',
+        hint: 'There is no transaction that spans both stores.',
+      },
+      body: [
+        'An athlete asks us to delete their account. The handler deletes the Postgres row, then deletes their workout documents. One deploy restarts the pod between the two calls. Now thousands of workout documents point at a user who no longer exists, and nobody finds out until a privacy audit. Writing to two stores from one request, a **dual write**, fails this way sooner or later.',
+        'The fix is the **outbox pattern**. In the same Postgres transaction that deletes the user, insert a row into an `outbox` table: "account 42 deleted". A relay reads new outbox rows (or the change stream) and publishes them; a consumer deletes the documents and can retry until it succeeds. Make the consumer **idempotent**, because the relay may deliver the same event twice.',
+      ],
+      callout: { kind: 'warn', text: 'Every extra store needs an answer to "how does it hear about changes?" If the answer is "the handler writes both", expect drift. Add a nightly job that counts orphans, so drift is seen, not assumed away.' },
+      changes: ['+ outbox table, written in the same transaction', '+ Relay publishes outbox rows', '~ Document deletes: retried, idempotent', '− Dual writes from the handler'],
+      metrics: { p95: 45, primary: 26, stores: 3 },
+      scene: {
+        entities: {
+          users: users(),
+          api: api(),
+          sql: sql(0.26, { tags: [{ text: 'DELETE + outbox row', tone: 'green', icon: 'lock' }] }),
+          docs: docs(0.35, { tags: [{ text: 'deletes retried', icon: 'replay' }] }),
+          kv: kv(),
+          stream: stream({ state: 'new', sub: 'outbox rows → events' }),
+        },
+        links: pick('ua', 'as', 'ad', 'ak', 'ss', 'sd'),
+        flows: [
+          { route: ['ua', ['ad', 'ak']], pick: 'rr', rate: 2.4, back: true },
+          { route: ['ua', 'as'], rate: 0.8, kind: 'write', back: true },
+          { route: ['ss', 'sd'], rate: 0.8, kind: 'msg' },
+        ],
+      },
+    },
+    {
       short: 'New question',
       chapter: 'case',
       title: 'Case: the query nobody planned for',
+      predict: {
+        question: 'Product wants average running pace by age group and city. Ages live in Postgres; runs are documents spread by user id. What does answering it cost?',
+      },
       body: [
         'The product team asks: "average running pace by age group, per city, last month". In Postgres that is a join and a `GROUP BY`. Our workouts are now documents spread by user id, and ages live in Postgres, so the answer means reading every run document and joining in Go.',
         'The fix is not to bend the operational store. Copy the data into a store built for that question, such as an analytics warehouse fed from both databases, and query it there.',
@@ -261,6 +303,7 @@ func runDetails(w Workout) (RunDetails, error) {
       body: [
         'Real systems mix stores, which is called **polyglot persistence**. Accounts and payments stay relational for transactions and ad-hoc questions. Workout logs live as documents, read whole. Sessions and streaks go to key-value.',
         'Start with one database and add another only when a kind of data clearly wants it. The question is never "SQL or NoSQL?" but "what does this data need: relations and transactions, flexible shapes, or raw lookup speed?"',
+        'Count the running cost too. Each store needs backups you have restored at least once, monitoring, upgrades, access control and someone on call who understands it. A managed service removes some of that work, not the need to understand failure modes.',
       ],
       callout: { kind: 'tip', text: 'Write down each feature\'s main reads and writes first. The access pattern picks the store.' },
       changes: ['~ Payments, accounts → Postgres', '~ Workout logs → documents', '~ Sessions, streaks → key-value', '~ Analytics → a separate copy'],
@@ -330,7 +373,7 @@ func runDetails(w Workout) (RunDetails, error) {
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'Relational databases give you schemas, joins, transactions and answers to questions you did not plan. Document stores give flexible shapes read whole; key-value stores give fast lookups by id; both spread out easily by giving things up. Choose per kind of data, by access pattern, and add stores only for a measured need.',
+        'Relational databases give you schemas, joins, transactions and answers to questions you did not plan. Document stores give flexible shapes read whole; key-value stores give fast lookups by id; both spread out easily by giving things up. Choose per kind of data, by access pattern, and add stores only for a measured need. When data lives in two stores, sync it through an outbox or change stream, never two writes in one handler.',
         'Whichever store you pick, a query that cannot find its rows quickly reads all of them. The next story, **Indexes**, shows how databases jump straight to the row.',
       ],
       metrics: { p95: 48, primary: 22, stores: 4 },
@@ -348,4 +391,33 @@ func runDetails(w Workout) (RunDetails, error) {
   goTakeaway:
     'In Go, SQL means `database/sql` (or pgx) with placeholders, `QueryContext`, `rows.Scan` and `BeginTx` for transactions, and your structs mirror tables. With a document or key-value store your Go types become the schema: validate on the way in, use `json.RawMessage` or a `Kind` field for varied shapes, and version documents so old ones still decode. Hide each store behind a small repository interface shaped by your access patterns, so a feature that outgrows its store can move without touching handlers.',
   modelNote: 'A conceptual model: latencies, CPU figures and store counts are illustrative, product names are examples rather than endorsements, and the change stream is drawn as one box although it can be logical replication, CDC or an outbox.',
+  thinking: {
+    model: 'A database is a bet on how data will be read and written. Relational stores bet on not knowing the questions yet; document and key-value stores bet on knowing them exactly. Pick the bet each kind of data can win.',
+    questions: [
+      'What are the main reads and writes for this data, and how often each?',
+      'Which invariants span several records (money, stock, uniqueness) and need a transaction?',
+      'Will people ask new questions of this data later, or only the ones we know today?',
+      'How big will it get, and how will it split: what is the partition key, and could one key get hot?',
+      'If this data lives in two stores, how does the second one hear about changes?',
+      'Who will run, back up and restore this store at 3 a.m.?',
+    ],
+    approach: [
+      'List each feature\'s access patterns: lookup by id, list by owner, ad-hoc filters, full-text, aggregates.',
+      'Start everything in one relational database unless a pattern clearly fails there.',
+      'When something strains, try indexes, replicas, a bigger machine and partitioning before a new store.',
+      'Move one kind of data at a time to a store shaped for its pattern, and sync it with an outbox or change stream.',
+      'Keep copies (search, analytics, caches) rebuildable from the source of truth.',
+    ],
+    rulesOfThumb: [
+      'Money and anything with cross-row invariants stays relational.',
+      'If you always fetch it by one id and never search it, key-value is fine.',
+      'Schemaless storage moves the schema into your code; version documents from day one.',
+      'Every new store costs about as much in operations as in code. Add one only for a need you can measure.',
+    ],
+    misconceptions: [
+      { myth: 'NoSQL is faster than SQL.', reality: 'Each is fast for the access pattern it was designed for. A key lookup is fast in Postgres too; an ad-hoc join is slow in a key-value store.' },
+      { myth: 'SQL databases cannot scale.', reality: 'Replicas, partitioning and bigger machines take one relational database very far, and distributed SQL exists. Most apps never outgrow one well-run Postgres.' },
+    ],
+    models: ['read-write-ratio', 'invariants-first', 'data-outlives-code'],
+  },
 }

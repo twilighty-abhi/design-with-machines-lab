@@ -74,6 +74,7 @@ export const story: Story = {
     { text: 'Finding the pile-up with a goroutine profile', step: 6 },
     { text: 'Dropping abandoned work and bounding concurrency', step: 7 },
     { text: 'Spotting lock contention', step: 9 },
+    { text: 'Why a goroutine leak never drains, and how to prevent one', step: 10 },
   ],
   steps: [
     {
@@ -117,6 +118,9 @@ wg.Wait()`,
       short: 'G-M-P',
       chapter: 'technique',
       title: 'The scheduler: G, M and P',
+      predict: {
+        question: 'The process has 10,000 goroutines and GOMAXPROCS=4. How many of them can run Go code at the same instant?',
+      },
       body: [
         'The Go scheduler juggles three things. **G** is a goroutine. **M** is an OS thread. **P** is a processor slot that holds a run queue of runnable Gs. An M must hold a P to run Go code.',
         'There are `GOMAXPROCS` Ps, by default one per CPU the process may use. Since Go 1.25 the default on Linux also respects a container\'s CPU limit. Four Ps means at most four goroutines run Go code at the same instant, however many exist.',
@@ -162,6 +166,10 @@ wg.Wait()`,
       short: 'DB slows',
       chapter: 'problem',
       title: 'The database slows down',
+      predict: {
+        question: 'The pool has 20 connections and each query now takes 50 ms. How many queries per second can it finish, and where do the rest of the 2,000 requests go?',
+        hint: 'Throughput of a pool = connections ÷ time per query.',
+      },
       body: [
         'A bad query plan ships and every query now takes 50 ms instead of 5. Our pool allows 20 connections, so the most it can finish is 20 ÷ 0.05 s = **400 queries per second**. We still receive 2,000.',
         'The other 1,600 each second wait inside `database/sql` for a free connection. Each wait is a parked goroutine holding its request. Nothing crashes, nothing logs an error, and the goroutine count climbs by about 1,600 every second.',
@@ -259,6 +267,10 @@ func main() {
       short: 'Use context',
       chapter: 'solution',
       title: 'Stop work nobody is waiting for',
+      predict: {
+        question: 'Handlers now pass r.Context() and clients give up after 2 s. At 2,000 requests per second, roughly how many goroutines can be waiting at worst?',
+        hint: 'Little\'s law: in flight = arrival rate × time in system.',
+      },
       body: [
         'First fix: every query takes the request\'s context, `db.QueryContext(r.Context(), ...)`. When a client gives up, net/http cancels `r.Context()`, and `database/sql` stops waiting for a connection and returns an error.',
         'Abandoned requests now release their goroutines. The backlog is capped by how long clients wait: 2,000/s × 2 s ≈ 4,000 goroutines at worst. The process survives, but requests still sit 2 seconds before failing.',
@@ -288,6 +300,7 @@ func main() {
       body: [
         'Second fix: a limit in front of the handlers. A buffered channel with 40 slots acts as a semaphore. A request takes a slot to enter and gives it back when it finishes. If no slot frees up within 100 ms, it gets `503` with `Retry-After` straight away.',
         'Postgres can only do 400 queries a second today, so most requests are still refused. But they are refused in 100 ms, not 2 s, goroutines stay in the low hundreds, and the moment the database recovers, so does the service.',
+        'Pick the number with a load test, not a guess: raise the request rate in steps against a staging copy and watch where p99 bends upward. Then export the rejection count as a metric and alert on it, because a limit that fires silently hides an outage.',
       ],
       callout: { kind: 'insight', text: 'Size the limit from the bottleneck: a bit above the pool size. Letting in more than the database can serve only builds a queue in memory.' },
       changes: ['+ In-flight limit of 40', '~ Excess rejected in 100 ms', '~ Goroutines ≈4,000 → ≈120'],
@@ -362,11 +375,66 @@ func main() {
       },
     },
     {
+      short: 'Leak',
+      chapter: 'case',
+      title: 'Case: the goroutine that never returns',
+      predict: {
+        question: 'The handler gives up after 300 ms and returns. Its helper goroutine is still blocked sending the price on an unbuffered channel. When does that goroutine end?',
+        hint: 'Who is left to receive from the channel?',
+      },
+      body: [
+        'A new feature asks a pricing service for a discount. The handler starts a goroutine for the call and waits on a channel with a 300 ms timeout. When pricing is slow, the handler returns, and the helper later tries to send its answer on an unbuffered channel that nobody will ever read. It blocks **forever**.',
+        'Unlike the pile-up, this never drains when the dependency recovers. The goroutine graph climbs with every slow call and only a restart brings it down. Each leaked goroutine also pins its stack and everything it references.',
+        'Prevent it at the `go` statement: give the channel a buffer of one so the send always completes, pass the context so the call itself stops, and add a leak check to tests (compare `runtime.NumGoroutine()` before and after, or use a leak-checking test helper).',
+      ],
+      callout: { kind: 'insight', text: 'Before you write `go`, answer one question: *how does this goroutine end?* If the answer depends on someone else reading or closing a channel, check that they always will.' },
+      changes: ['+ Pricing call in a helper goroutine', '~ Timeout returns, helper blocks forever', '~ Fix: buffered chan + ctx'],
+      metrics: { goroutines: 9000, mem: 400e6, p99: 320, errors: 0 },
+      scene: {
+        entities: {
+          users: users(),
+          server: server({ load: 0.4 }),
+          sem: sem({ count: 14 }),
+          busy: busy({ tags: [{ text: 'returns at 300 ms', icon: 'timer' }] }),
+          waiting: waiting({ state: 'ghost', sub: 'none' }),
+          leak: { kind: 'goroutine', x: 8, y: -8, label: 'leaked helpers', sub: 'blocked on send', go: 'ch <- p', state: 'hot', tags: [{ text: 'never ends', tone: 'red', icon: 'ban' }] },
+          pricing: { kind: 'service', x: 13, y: -8, label: 'pricing svc', sub: 'slow today', state: 'slow' },
+          pool: pool(),
+          db: db(),
+        },
+        links: {
+          ...svcLinks({ sw: { style: 'off' }, wp: { style: 'off' } }, true),
+          bk: { from: 'busy', to: 'leak', style: 'dashed', label: 'go', via: [[3, -8]] },
+          kp: { from: 'leak', to: 'pricing' },
+        },
+        flows: [
+          { route: ['us', 'ss', 'sb', 'bp', 'pd'], rate: 2.5, back: true },
+          { route: ['bk', 'kp'], rate: 0.8, kind: 'slow', speed: 0.5 },
+        ],
+      },
+      go: {
+        code: `func discount(ctx context.Context, id string) (int, error) {
+	ch := make(chan int, 1) // buffer of 1: the send never blocks
+	go func() {
+		ch <- pricing.Discount(ctx, id) // ctx stops the call too
+	}()
+	select {
+	case d := <-ch:
+		return d, nil
+	case <-ctx.Done():
+		return 0, ctx.Err()
+	}
+}`,
+        caption: 'With an unbuffered channel, the helper would block forever once the caller stopped listening. One slot of buffer lets it finish and be collected.',
+        lesson: 'l4-goroutine-leaks',
+      },
+    },
+    {
       short: 'Recap',
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'Goroutines start with small stacks, and the scheduler multiplexes them onto `GOMAXPROCS` Ps, parking the ones that wait on I/O. That is why one goroutine per request works. But goroutines are bounded only by memory, so a slow dependency turns them into a silent queue. Pass the request context so abandoned work stops, cap in-flight work near the bottleneck, watch the goroutine count, and profile locks as well as CPU.',
+        'Goroutines start with small stacks, and the scheduler multiplexes them onto `GOMAXPROCS` Ps, parking the ones that wait on I/O. That is why one goroutine per request works. But goroutines are bounded only by memory, so a slow dependency turns them into a silent queue. Pass the request context so abandoned work stops, cap in-flight work near the bottleneck, know how every goroutine you start will end, watch the goroutine count, and profile locks as well as CPU.',
         'The semaphore was a channel used as a counter. Channels can also be real queues between producers and workers: **Channels as Queues**.',
       ],
       metrics: { goroutines: 16, mem: 60e6, p99: 20, errors: 0 },
@@ -381,8 +449,36 @@ func main() {
       },
     },
   ],
-  lessons: ['l4-goroutine-stacks', 'l4-scheduler-gmp', 'l4-goroutine-blocking', 'l5-connection-pooling', 'l4-errgroup-semaphore', 'l6-pprof-live'],
+  lessons: ['l4-goroutine-stacks', 'l4-scheduler-gmp', 'l5-connection-pooling', 'l4-errgroup-semaphore', 'l4-goroutine-leaks', 'l6-pprof-live'],
   goTakeaway:
     'In Go, starting a goroutine is so cheap that the danger is starting too many without noticing. Every `go` statement and every request needs a bound and a way to stop: pass `ctx` into every call that can wait, set `db.SetMaxOpenConns` and put a semaphore (a buffered `chan struct{}` or `errgroup.SetLimit`) in front of the bottleneck, export `runtime.NumGoroutine()` as a metric, and keep `net/http/pprof` on a private port so a goroutine or mutex profile is one command away when the graph starts climbing.',
+  thinking: {
+    model: 'Goroutines are a queue you did not draw. Their count is arrival rate × time in system, so anything that slows a request (a dependency, a lock, a client that never leaves) grows the count until memory runs out, unless something bounds it.',
+    questions: [
+      'What is the slowest thing every request waits on, and what is its throughput?',
+      'What bounds the number of goroutines: a limit, a timeout, or only memory?',
+      'When the caller gives up, does the work stop?',
+      'How does each goroutine I start end, on every path?',
+      'Which metric would show this climbing before users notice?',
+    ],
+    approach: [
+      'Estimate in-flight work with Little\'s law at normal and degraded latency.',
+      'Find the bottleneck (pool size ÷ query time, a lock, a downstream rate limit) and compute its throughput.',
+      'Put a bound just above that bottleneck and reject the excess quickly with a retryable error.',
+      'Thread the context through every wait so abandoned work is released.',
+      'Watch goroutine count, rejections and p99; when they move, take a goroutine or mutex profile before guessing.',
+    ],
+    rulesOfThumb: [
+      'A flat goroutine graph is healthy; one that climbs with load and falls after is a pile-up; one that never falls is a leak.',
+      'Size concurrency limits from the bottleneck, not from CPU count. I/O-bound services can use many more goroutines than cores.',
+      'Failing fast in 100 ms beats failing slowly in 2 s: it frees memory and gives clients a clear signal.',
+      'A quiet CPU profile with high latency usually means waiting: look at block, mutex and goroutine profiles.',
+    ],
+    misconceptions: [
+      { myth: 'Goroutines are free, so there is no reason to limit them.', reality: 'Each one is cheap, but each holds its stack and its request\'s memory. Unbounded goroutines turn a slow dependency into an out-of-memory crash.' },
+      { myth: 'More goroutines means more throughput.', reality: 'Throughput is capped by the bottleneck. Beyond that, extra goroutines only add queueing delay and memory.' },
+    ],
+    models: ['everything-is-a-queue', 'find-the-bottleneck', 'one-owner-per-resource'],
+  },
   modelNote: 'A conceptual model: request rates, memory and latency numbers are illustrative, the scheduler is simplified (per-P run queues are drawn as one queue), and packet speeds are slowed down so you can follow them.',
 }

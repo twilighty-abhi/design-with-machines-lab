@@ -69,6 +69,7 @@ export const story: Story = {
     { text: 'What a cache key is and how it splinters', step: 4 },
     { text: 'Shipping updates with fingerprinted file names', step: 6 },
     { text: 'Keeping personal pages out of shared caches', step: 8 },
+    { text: 'Serving stale copies when the origin fails, and locking the origin down', step: 10 },
   ],
   steps: [
     {
@@ -125,6 +126,7 @@ export const story: Story = {
       body: [
         'A **CDN** (content delivery network) runs **edge servers** in many cities. Point a hostname such as `static.example.com` at it, and DNS or anycast routing sends each reader to a nearby edge.',
         'The edge is a cache in front of our origin. If it has the file, it answers in a few milliseconds. If not, it fetches the file from Frankfurt, keeps a copy and serves it to everyone after that.',
+        'Even a miss gets faster. The reader\'s TCP and TLS handshakes now end at the nearby edge, and the edge keeps a few long-lived, already-encrypted connections open to Frankfurt. The long trip happens once per request instead of three or four times.',
       ],
       callout: { kind: 'insight', text: 'This is cache-aside again, spread across the planet: check locally, fetch on a miss, keep a copy.' },
       changes: ['+ Edges in São Paulo and Singapore', '~ 90% of requests answered at the edge', '~ Origin 9k → 900 req/s'],
@@ -134,6 +136,10 @@ export const story: Story = {
     {
       short: 'Cold edge',
       chapter: 'technique',
+      predict: {
+        question: 'A brand-new edge goes live in Singapore. In its first minute, what is its hit rate, and where do its requests end up?',
+        hint: 'A pull-through cache only holds what someone has already asked for.',
+      },
       title: 'Edges start empty',
       body: [
         'CDN edges are **pull-through** caches: nothing is there until someone asks. São Paulo has been busy all week and is warm. The provider just routed Singapore readers to a new edge, and it starts cold.',
@@ -169,6 +175,9 @@ export const story: Story = {
     {
       short: 'Old CSS',
       chapter: 'problem',
+      predict: {
+        question: 'You deploy a new `style.css` under the same name, and the edges cached the old one with a one-day TTL. What does a reader in Singapore see for the next few hours?',
+      },
       title: 'We shipped a redesign. Half the world sees the old one.',
       body: [
         'We deploy new CSS as `style.css`. The edges cached the old file with a one-day TTL, so readers get the new HTML with the old styles, and the page looks broken in some cities for hours.',
@@ -227,6 +236,7 @@ func assets() http.Handler {
       body: [
         'A celebrity shares our lasagne recipe. Traffic jumps twentyfold within minutes. The edges answer almost all of it from their copies, and the origin sees a few thousand requests a second instead of a few hundred thousand.',
         'The same spread-out capacity soaks up floods of junk traffic. A botnet hammering the site is split across many edges, which can filter it before it gets near Frankfurt.',
+        'Watch two numbers on the CDN dashboard during a spike: **hit rate by bytes** (not just by requests, since one missed video outweighs a thousand icons) and **origin egress**. CDNs bill per gigabyte served, and cloud providers bill for data leaving the origin, so every miss costs twice.',
       ],
       callout: { kind: 'insight', text: 'A CDN is three things at once: a cache, a fast global network and a shield in front of the origin.' },
       changes: ['~ Traffic ×20', '+ Botnet traffic filtered at the edges', '~ Edge hit rate 96% → 98%', '~ Origin 380 → 3,600 req/s'],
@@ -250,6 +260,10 @@ func assets() http.Handler {
     {
       short: 'Private pages',
       chapter: 'case',
+      predict: {
+        question: 'Someone sets the CDN to cache every response for five minutes. What does the second reader in a city get when they open `/orders`?',
+        hint: 'The cache key is the URL. It knows nothing about who is signed in.',
+      },
       title: 'Case: someone else\'s order history',
       body: [
         'A well-meant config change tells the CDN to cache *every* response for five minutes. One reader opens their order history; the edge keeps it. The next reader in that city opens the same URL and gets the first reader\'s name, address and orders.',
@@ -314,11 +328,50 @@ func assets() http.Handler {
       },
     },
     {
+      short: 'Origin down',
+      chapter: 'technique',
+      title: 'When Frankfurt goes dark',
+      predict: {
+        question: 'The origin is down for ten minutes. What do readers get for photos the edges already hold, but whose TTL ran out a minute ago?',
+        hint: 'An expired copy is still a copy. The question is whether the origin allowed the edge to use it.',
+      },
+      body: [
+        'A bad deploy takes the origin down. Without help, every edge copy whose TTL expires turns into an error page. Two `Cache-Control` extensions (RFC 5861) change that: `stale-while-revalidate=60` lets an edge serve the expired copy while it refetches in the background, and `stale-if-error=86400` lets it keep serving that copy for a day if the origin answers with errors. Support varies by CDN, so check yours.',
+        'Readers keep seeing recipes; only brand-new and personal pages fail. The other half of protection is the reverse direction: attackers can skip the CDN and hit the origin\'s IP directly. Accept traffic only from the CDN (its published IP ranges, a secret header it adds, or mutual TLS), and alert when the error rate *from the edges* rises, because your own health checks may never see what readers see.',
+      ],
+      callout: { kind: 'tip', text: 'Decide per route how stale is acceptable. A recipe photo can be a day old; a price or stock count usually cannot.' },
+      changes: ['+ stale-while-revalidate, stale-if-error', '+ Origin accepts CDN traffic only', '~ Origin down: cached pages still served'],
+      metrics: { load: 540, hit: 97, origin: 0 },
+      scene: {
+        entities: {
+          usp: usp(),
+          usg: usg(),
+          esp: edge(-7, 'Edge São Paulo', { tags: [{ text: 'serving stale', tone: 'amber', icon: 'clock' }] }),
+          esg: edge(7, 'Edge Singapore', { tags: [{ text: 'serving stale', tone: 'amber', icon: 'clock' }] }),
+          shield: shield(),
+          origin: origin(0, { state: 'down', tags: [{ text: 'CDN-only access', icon: 'lock' }] }),
+        },
+        links: {
+          u1: { from: 'usp', to: 'esp' },
+          u2: { from: 'usg', to: 'esg' },
+          s1: { from: 'esp', to: 'shield' },
+          s2: { from: 'esg', to: 'shield' },
+          so: { from: 'shield', to: 'origin', fail: 1 },
+        },
+        flows: [
+          { route: ['u1'], rate: 2.4, back: true },
+          { route: ['u2'], rate: 2.4, back: true },
+          { route: [['s1', 's2']], pick: 'rr', rate: 0.5, kind: 'slow', back: true },
+          { route: ['so'], rate: 0.4, kind: 'fail' },
+        ],
+      },
+    },
+    {
       short: 'Recap',
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'Distance costs round trips, so answer from nearby. Edges pull files on a miss and keep them; keep cache keys tight so one file is one entry; fingerprint file names so long TTLs never serve stale code; mark personal responses `private`; add a shield so the origin sees each file once.',
+        'Distance costs round trips, so answer from nearby. Edges pull files on a miss and keep them; keep cache keys tight so one file is one entry; fingerprint file names so long TTLs never serve stale code; mark personal responses `private`; add a shield so the origin sees each file once; let edges serve stale copies when the origin fails, and let only the CDN reach the origin.',
         'Photos and videos are the heaviest bytes of all, and they need somewhere to live behind the CDN. That is the story **Files & Media**.',
       ],
       metrics: { load: 520, hit: 96, origin: 120 },
@@ -351,4 +404,32 @@ func assets() http.Handler {
   goTakeaway:
     'For a Go service, a CDN mostly changes which headers you send. Serve fingerprinted assets (often from an `embed.FS` via `http.FileServerFS`) with `Cache-Control: public, max-age=31536000, immutable`, send HTML with `no-cache` and an `ETag` so revalidation is cheap (`http.ServeContent` answers conditional requests for you), and put `private, no-store` on signed-in routes in middleware so no handler forgets. Set `Vary` only on headers that truly change the response, and keep the origin\'s own handlers fast, because every edge miss lands on them.',
   modelNote: 'A conceptual model: round-trip times, hit rates and request rates are illustrative, two edges stand in for a CDN\'s hundreds, and packets are slowed so they can be followed.',
+  thinking: {
+    model: 'A CDN is a shared cache sitting between the reader and you, run by someone else, in hundreds of places. Everything about it follows from two facts: it answers from close by, and it hands the same bytes to everyone whose request has the same cache key.',
+    questions: [
+      'Which bytes are the same for every reader, and which are built for one person?',
+      'What exactly goes into the cache key, and does each part really change the response?',
+      'When the content changes, how does every copy, in edges and browsers, find out?',
+      'What happens to readers when the origin is slow or down?',
+      'What is the hit rate by bytes, and what does each miss cost in latency and egress?',
+    ],
+    approach: [
+      'Open the network tab and sort by size: list the static, shared bytes versus per-user responses.',
+      'Give each route an explicit `Cache-Control`: immutable for fingerprinted assets, `no-cache` plus `ETag` for HTML, `private, no-store` for anything personal.',
+      'Trim the cache key to what changes the response, and set `Vary` only on those headers.',
+      'Add an origin shield and stale-if-error so the origin sees each file once and survives short outages.',
+      'Watch hit rate, origin egress and edge error rate, and lock the origin so only the CDN can reach it.',
+    ],
+    rulesOfThumb: [
+      'If a file can change, its name should change with it; then cache it for a year.',
+      'Default to not caching in a shared cache; opt routes in one by one.',
+      'A low hit rate is usually a cache-key problem (query strings, cookies, `Vary`), not a capacity problem.',
+      'Purge is for emergencies, not for deploys. A deploy that needs a purge to look right will one day look wrong.',
+    ],
+    misconceptions: [
+      { myth: 'A CDN only helps static files.', reality: 'Even uncacheable requests get faster: handshakes end nearby and the edge reuses warm connections to the origin.' },
+      { myth: 'Purging the CDN makes everyone see the new version.', reality: 'Purge clears the edges, not copies already in readers\' browsers. Only a new file name reaches those.' },
+    ],
+    models: ['first-principles-physics', 'where-is-the-state', 'think-like-an-attacker'],
+  },
 }

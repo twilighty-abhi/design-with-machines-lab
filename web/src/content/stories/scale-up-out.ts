@@ -56,7 +56,8 @@ export const story: Story = {
     { text: 'Scaling up, and why it stops paying off', step: 2 },
     { text: 'Scaling out removes the ceiling and the single point of failure', step: 5 },
     { text: 'Autoscaling, its delay, and scheduled scaling', step: 6 },
-    { text: 'Why the database scales differently', step: 9 },
+    { text: 'Scaling in safely: drain first, scale in slowly', step: 8 },
+    { text: 'Why the database scales differently, and how scale-out moves the bottleneck', step: 10 },
   ],
   steps: [
     {
@@ -115,9 +116,13 @@ export const story: Story = {
       short: 'The ceiling',
       chapter: 'tradeoff',
       title: 'Bigger stops paying off',
+      predict: {
+        question: 'We move from 16 to 64 vCPU, four times the cores. Does capacity grow four times, from 2,000 to 8,000 requests per second?',
+        hint: 'Every request updates stats behind the same mutex.',
+      },
       body: [
         'The tour sells well and traffic reaches 5,000 requests per second. We move to 64 vCPU, four times the cores, but capacity only rises to about 5,500, not 8,000. Every request updates stats behind **one mutex**, so cores wait for each other, and they share one disk and one network card.',
-        'The top sizes also cost more per core, there is a largest machine you can buy, and each move is a migration with a restart.',
+        'This is **Amdahl’s law** in action: the part of the work that must run one at a time limits the speed-up, however many cores you add. The top sizes also cost more per core, there is a largest machine you can buy, and each move is a migration with a restart.',
       ],
       callout: { kind: 'warn', text: 'Vertical scaling has a hard ceiling, and the work that cannot run in parallel sets a lower one.' },
       changes: ['~ Arrivals 900 → 5,000 req/s', '~ 16 → 64 vCPU', '~ Capacity only ≈ 5,500 req/s', '~ Cost $480 → $2,300 / month'],
@@ -171,9 +176,12 @@ func record(route string) {
       short: 'Scale out',
       chapter: 'solution',
       title: 'Way 2: more machines',
+      predict: {
+        question: 'Four servers share 5,000 requests per second and each can handle 2,000. If one fails, how busy are the other three?',
+      },
       body: [
         'Instead, we run **four** 16 vCPU machines with the same Go binary, behind a load balancer that spreads the requests. That is **horizontal scaling**, or *scaling out*. Capacity is 4 × 2,000 = 8,000 requests per second, at $1,920 a month: cheaper than the one 64 vCPU box.',
-        'If one fails, three carry the load at 83% busy. Need more? Add a fifth. There is no ceiling in sight, but the servers must be interchangeable: nothing about a user may live on just one of them.',
+        'If one fails, three carry the load at 83% busy. Need more? Add a fifth. There is no ceiling in sight, but the servers must be interchangeable: nothing about a user may live on just one of them. Sizing for one failure has a name, **N+1**: enough servers that losing any one still leaves capacity for the peak.',
       ],
       callout: { kind: 'insight', text: 'Scaling out turns "the server is down" into "one of four servers is down".' },
       changes: ['~ 1 large → 4 medium servers', '+ Load balancer', '~ CPU ≈ 63% each', '~ Cost $2,300 → $1,920 / month'],
@@ -210,6 +218,10 @@ func record(route string) {
       short: 'Lag',
       chapter: 'tradeoff',
       title: 'Autoscaling reacts, it does not predict',
+      predict: {
+        question: 'Traffic climbs from 800 to 6,000 requests per second in about three minutes. Will the autoscaler have new servers ready in time?',
+        hint: 'Add up how long it waits to be sure, plus how long a server takes to boot and warm up.',
+      },
       body: [
         'The evening ramp arrives faster than usual. The autoscaler needs a minute or two of high CPU before it acts, and a new server then takes a few minutes to boot, connect and warm up.',
         'Meanwhile three servers face 6,000 requests per second, exactly their capacity. p99 jumps and a few requests fail. The new server must not get traffic until it is really ready, which is what a **readiness check** is for.',
@@ -253,6 +265,28 @@ func main() {
       },
     },
     {
+      short: 'Scale in',
+      chapter: 'technique',
+      title: 'Scaling in without dropping anyone',
+      body: [
+        'Late at night traffic falls to 1,500 requests per second and the autoscaler removes API 4. Killing it outright would cut off the requests it is still serving. So removal is a sequence: the load balancer stops sending it **new** requests, the Go process gets SIGTERM, `http.Server.Shutdown` waits for in-flight requests to finish (with a deadline, say 30 s), and only then does the machine go away.',
+        'The autoscaler also needs brakes. If it removes a server the moment CPU dips and adds one the moment it rises, it **flaps**: servers churn, caches stay cold and every boot costs money. So scale out fast, scale in slowly: a cooldown after each change and a stabilisation window (say 10 minutes of low load) before removing anything.',
+      ],
+      callout: { kind: 'tip', text: 'Test scale-in under load before you trust it: ramp traffic down in a load test and check that the error rate stays at zero while servers leave.' },
+      changes: ['~ Arrivals 6,000 → 1,500 req/s', '~ API 4 draining: no new requests', '+ Scale-in cooldown: 10 min', '~ Errors 2% → 0%'],
+      metrics: { rps: 1500, cpu: 25, p99: 50, errors: 0, cost: 1250 },
+      scene: {
+        entities: {
+          users: users(4, 'fans, late night'),
+          lb: lb(),
+          ...fleet(0.25, { d: { state: 'ghost', load: 0.05, tags: [{ text: 'draining · 7 in flight', tone: 'amber', icon: 'hourglass' }] } }),
+          scaler: scaler({ tags: [{ text: 'scaling 4 → 3', icon: 'trend' }, { text: 'cooldown 10 min', icon: 'timer' }] }),
+        },
+        links: { ...outLinks({ ld: { style: 'off' } }), sm: { from: 'scaler', to: 'lb', style: 'dashed' } },
+        flows: [...spread(2, ['la', 'lb2', 'lc']), { route: ['sm'], kind: 'ping', rate: 0.4, bounce: true }],
+      },
+    },
+    {
       short: 'Ticket drop',
       chapter: 'case',
       title: 'Case: tickets go on sale at 10:00',
@@ -278,12 +312,17 @@ func main() {
       short: 'Data tier',
       chapter: 'insight',
       title: 'The database does not copy so easily',
+      predict: {
+        question: 'The API scaled out by starting more copies. Why not start nine more Postgres servers the same way?',
+        hint: 'Where does each order and seat actually live?',
+      },
       body: [
         'Ten API servers, one Postgres. The API scaled out easily because it keeps no data of its own. The database *is* the data: you cannot just start nine more and spread writes across them.',
+        'Scaling out also moved the bottleneck. Each API server keeps a pool of up to 50 connections, so ten servers can open 500, more than this Postgres is configured to accept. Every new API copy adds load *and* connections to the one thing we cannot copy. Cap the pool per server so the fleet total fits, or put a connection pooler in between.',
         'So databases are usually scaled **up** first, on a larger instance, then helped with caching and read replicas, and only split into shards when one primary truly cannot keep up.',
       ],
       callout: { kind: 'insight', text: 'Stateless tiers scale out; stateful tiers scale up first. Most real systems do both.' },
-      changes: ['~ Postgres CPU 30% → 82%', '~ API tier still healthy'],
+      changes: ['~ Postgres CPU 30% → 82%', '+ 10 servers × 50 conns = 500', '~ API tier still healthy'],
       metrics: { rps: 15000, cpu: 75, p99: 260, errors: 0, cost: 1300 },
       scene: {
         entities: {
@@ -301,7 +340,7 @@ func main() {
       chapter: 'recap',
       title: 'Recap: up, then out',
       body: [
-        'Scaling up means a bigger machine: no code changes, but a ceiling, rising prices at the top, contention, and one point of failure. Scaling out means more machines: no ceiling, a failure costs a fraction, and you can autoscale, but servers must be interchangeable and something must spread the traffic. Pre-scale for known spikes; scale the database up first.',
+        'Scaling up means a bigger machine: no code changes, but a ceiling, rising prices at the top, contention, and one point of failure. Scaling out means more machines: no ceiling, a failure costs a fraction, and you can autoscale, but servers must be interchangeable and something must spread the traffic. Scale out fast and in slowly, drain before removing, pre-scale for known spikes, and watch what the extra copies do to the database.',
         'That "something" is the next story: **Load Balancing**.',
       ],
       metrics: { rps: 5000, cpu: 63, p99: 70, errors: 0, cost: 1920 },
@@ -311,5 +350,34 @@ func main() {
   lessons: ['b5-strat-vertical-horizontal', 'b5-strat-stateless-autoscaling', 'l4-gomaxprocs', 'l6-concurrency-contention', 'b6-cloud-compute', 'l7-k8s-probes-shutdown'],
   goTakeaway:
     'A Go service scales up almost for free: the scheduler spreads goroutines over `GOMAXPROCS` threads, which defaults to the CPUs available (container limits included on Linux since Go 1.25), as long as you keep shared locks off the hot path. To scale out, the same binary must be disposable: no user state in memory or on local disk, a `/readyz` handler that reports when warm-up is done, and `http.Server.Shutdown` on SIGTERM so scale-in drains instead of dropping requests.',
+  thinking: {
+    model: 'Capacity comes from a bigger box or more boxes. A bigger box is simple until it hits a ceiling or fails; more boxes remove both limits but only work for parts that hold no state, and they push the load down to whatever you cannot copy.',
+    questions: [
+      'Which resource runs out first on one machine, and was that measured with a load test?',
+      'Is the work parallel, or does a lock, a disk or one write path serialise it?',
+      'What happens to users if this one machine dies right now?',
+      'Does any server hold state that ties a user to it?',
+      'How fast does demand change compared with how fast new capacity becomes ready?',
+      'What does each extra copy add downstream: connections, writes, cost?',
+    ],
+    approach: [
+      'Load test one instance to find its real capacity and its scarcest resource.',
+      'Scale up while it is cheap and simple, and remove contention so the extra cores help.',
+      'Before scaling out, make instances interchangeable: state out of memory and local disk, readiness and graceful shutdown in.',
+      'Size for N+1 at peak, autoscale between a minimum and maximum, and pre-scale for known events.',
+      'Follow the extra load downstream and fix the next bottleneck, usually the database.',
+    ],
+    rulesOfThumb: [
+      'Scale up first; scale out when you hit the ceiling, need to survive one failure, or demand swings a lot.',
+      'Never run fewer than two instances of anything users depend on.',
+      'Scale out fast, scale in slowly, and always drain before removing.',
+      'Autoscaling handles drift over minutes; cliffs you know about need scheduled scaling.',
+    ],
+    misconceptions: [
+      { myth: 'Twice the cores means twice the throughput.', reality: 'Only for work that runs in parallel. Shared locks, disks and networks cap the gain (Amdahl’s law).' },
+      { myth: 'With autoscaling you never need spare capacity.', reality: 'New servers take minutes to become ready. Headroom covers the gap, and scheduled scaling covers known spikes.' },
+    ],
+    models: ['simplest-thing-then-evolve', 'where-is-the-state', 'find-the-bottleneck'],
+  },
   modelNote: 'A conceptual model: capacities, prices and timings are illustrative, real autoscalers have more settings, and packets are slowed down so you can follow them.',
 }

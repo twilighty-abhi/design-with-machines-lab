@@ -52,10 +52,12 @@ export const story: Story = {
   goals: [
     { text: 'What SIGTERM does to a Go program by default', step: 1 },
     { text: 'Catching signals with signal.NotifyContext', step: 2 },
-    { text: 'What http.Server.Shutdown does, step by step', step: 3 },
-    { text: 'Why readiness must flip before draining', step: 5 },
-    { text: 'Stopping workers and closing resources in order', step: 7 },
-    { text: 'Fitting it all inside the grace period', step: 8 },
+    { text: 'Making sure SIGTERM reaches the Go process in a container', step: 3 },
+    { text: 'What http.Server.Shutdown does, step by step', step: 4 },
+    { text: 'Why readiness must flip before draining', step: 6 },
+    { text: 'Stopping workers and closing resources in order', step: 8 },
+    { text: 'Fitting it all inside the grace period', step: 9 },
+    { text: 'Proving zero dropped requests on every deploy', step: 11 },
   ],
   steps: [
     {
@@ -129,9 +131,36 @@ export const story: Story = {
       },
     },
     {
+      short: 'PID 1',
+      chapter: 'case',
+      title: 'Case: works on a laptop, hangs in the pod',
+      predict: {
+        question: 'Ctrl-C stops the server cleanly on a laptop. In the pod, SIGTERM arrives, nothing happens, and 30 seconds later the pod is killed. What could be swallowing the signal?',
+        hint: 'Kubernetes signals the first process in the container. Which process is that?',
+      },
+      body: [
+        'Kubernetes sends SIGTERM to the container\'s main process, PID 1. Our Dockerfile used the shell form, `CMD ./orders`, which runs `/bin/sh -c ./orders`. Depending on the shell and the command line, the shell can stay as PID 1 with our binary as its child, and a shell does not forward SIGTERM to its children. Go never hears it, waits out the grace period, and dies by SIGKILL with exit code 137.',
+        'Use the exec form, `ENTRYPOINT ["/orders"]`, so the Go binary is PID 1 itself, or a tiny init such as tini that forwards signals. If a wrapper script is unavoidable, end it with `exec ./orders`.',
+      ],
+      callout: { kind: 'tip', text: 'Test it the way production does it: run the image, send `docker kill --signal=TERM`, and check that the logs show your shutdown steps and the exit status is 0.' },
+      changes: ['~ Shell form → exec form', '+ Go binary is PID 1', '~ Exit 137 → exit 0'],
+      metrics: { inflight: 50, dropped: 50, errors: 3, since: 30000 },
+      scene: {
+        entities: ents({
+          a: { state: 'slow', tags: [{ text: 'PID 1: /bin/sh', tone: 'red', icon: 'ban' }, { text: 'signal lost', tone: 'amber', icon: 'alert' }] },
+          k: { tags: [{ text: 'SIGKILL at 30 s', tone: 'red', icon: 'timer' }] },
+        }),
+        links: links({ sig: { style: 'cut' } }),
+        flows: [...both(), signal],
+      },
+    },
+    {
       short: 'Shutdown',
       chapter: 'technique',
       title: 'Shutdown: close the door, finish the room',
+      predict: {
+        question: '`ListenAndServe` returns the moment shutdown begins. If `main` returned right then, what would happen to the requests still running?',
+      },
       body: [
         '`srv.Shutdown(ctx)` closes the listeners so no new connections are accepted, closes connections that are idle, turns off keep-alive, then waits for active requests to finish. It returns when they are all done, or with the context\'s error if the context expires first.',
         'Watch out: `ListenAndServe` returns *immediately* when shutdown begins. If `main` returned at that point, the process would exit with requests still running. `main` must wait for `Shutdown` itself to return.',
@@ -164,6 +193,10 @@ export const story: Story = {
       short: 'Still coming',
       chapter: 'problem',
       title: 'Traffic still arrives after SIGTERM',
+      predict: {
+        question: 'Kubernetes removes pod A from the endpoints and sends SIGTERM at about the same moment, and pod A closes its listener at once. Can new requests still reach pod A?',
+        hint: 'Every load balancer and node proxy has to hear about the change first.',
+      },
       body: [
         'Removing a pod from the endpoints is not instant. Load balancers and every node\'s proxy learn about it a little later, often a few seconds. Until then, they keep sending new connections to pod A.',
         'But pod A closed its listener the moment SIGTERM arrived. Those new connections are refused, and a small burst of errors shows up on every deploy, even with `Shutdown` in place.',
@@ -249,6 +282,7 @@ shutdown(srv)               // 3. drain what is in flight`,
       body: [
         'HTTP is drained, but pod A also runs job workers. Stop them next: cancel their context or close their job channel, then `wg.Wait()` for the jobs in progress to finish. Only then flush logs and metrics and call `db.Close()`.',
         'The order matters because each step depends on the next one still working. Close the database first and the draining requests and jobs fail on their last query.',
+        'If the workers pull from a queue, stop fetching first and let the jobs in hand finish. A message that was never acknowledged goes back to the queue and another pod picks it up, so the handler must be safe to run twice.',
       ],
       callout: { kind: 'insight', text: 'A useful rule: shut down in the reverse order of startup. What started last, the HTTP server, stops first.' },
       changes: ['~ Workers finish current jobs', '+ wg.Wait()', '~ Then flush, then db.Close()'],
@@ -304,11 +338,31 @@ shutdown(srv)               // 3. drain what is in flight`,
       },
     },
     {
+      short: 'Prove it',
+      chapter: 'technique',
+      title: 'Prove it on every deploy',
+      body: [
+        'Graceful shutdown breaks quietly: someone adds a worker that ignores its context, or a new image goes back to the shell form. So test it. Point a load generator at a staging service, trigger a rolling update, and fail the check if a single request gets a non-2xx answer.',
+        'In production, log each phase with its duration (signal received, readiness off, HTTP drained, workers done, exit) and watch three numbers per deploy: load balancer `502`/`503` counts, shutdown duration, and how many pods ended with exit code 137. A drain that creeps toward the grace period is a warning before it becomes an outage.',
+      ],
+      callout: { kind: 'insight', text: 'Rolling updates also need spare capacity. While pod A drains, the others carry its share, so plan the surge or headroom for that.' },
+      changes: ['+ Rollout under load in CI', '+ Phase durations in logs', '+ Alert on exit 137 and 5xx per deploy'],
+      metrics: { inflight: 0, dropped: 0, errors: 0, since: 11000 },
+      scene: {
+        entities: {
+          ...ents({ a: { state: 'ghost', load: 0 }, w: { state: 'ghost', load: 0 }, b: { load: 0.7 } }),
+          mon: { kind: 'monitor', x: -6, y: 7, label: 'deploy dashboard', sub: '5xx · drain · exit 137', state: 'new', tags: [{ text: 'drain 11 s / 30 s', tone: 'green', icon: 'gauge' }] },
+        },
+        links: { ...links({ la: { style: 'off' }, aw: { style: 'off' }, wd: { style: 'off' } }), lm: { from: 'lb', to: 'mon', style: 'dashed' } },
+        flows: [...onlyB(3.5), { route: ['lm'], rate: 0.6 }],
+      },
+    },
+    {
       short: 'Recap',
       chapter: 'recap',
       title: 'Recap',
       body: [
-        'Catch SIGTERM with `signal.NotifyContext`. Fail readiness and wait so traffic moves away. Call `srv.Shutdown` with a fresh, bounded context and wait for it to return. Then stop workers, flush, and close the database, all inside the grace period, while designing jobs to survive the day a SIGKILL wins anyway.',
+        'Make sure SIGTERM reaches the Go binary, then catch it with `signal.NotifyContext`. Fail readiness and wait so traffic moves away. Call `srv.Shutdown` with a fresh, bounded context and wait for it to return. Then stop workers, flush, and close the database, all inside the grace period, while designing jobs to survive the day a SIGKILL wins anyway. Then prove it with a rollout under load on every change.',
         'Draining only works because a load balancer can move traffic to the other pods. See how it picks them in **Load Balancing**.',
       ],
       metrics: { inflight: 0, dropped: 0, errors: 0, since: 11000 },
@@ -319,4 +373,34 @@ shutdown(srv)               // 3. drain what is in flight`,
   goTakeaway:
     'In Go graceful shutdown is a short, ordered block at the end of `main`: wait on the context from `signal.NotifyContext`, flip an `atomic.Bool` that your readiness handler reads, sleep a few seconds, call `srv.Shutdown` with a fresh `context.WithTimeout`, then cancel your workers\' context and `wg.Wait()` for them before closing the `*sql.DB`. Remember that `ListenAndServe` returns `http.ErrServerClosed` as soon as shutdown starts, so `main` must wait for `Shutdown` to return, and that hijacked connections such as WebSockets need `RegisterOnShutdown`.',
   modelNote: 'A conceptual model: request counts and timings are illustrative, Kubernetes behaviour is simplified to the steps that matter, and packets are slowed down so the drain can be followed.',
+  thinking: {
+    model:
+      'Shutdown is startup in reverse, against a clock: first stop new work from arriving, then finish what is in flight, then release what everything else depended on, all before the forced kill.',
+    questions: [
+      'What sends the stop signal, and does it actually reach my process?',
+      'How long until the forced kill?',
+      'How does traffic learn to stop coming here, and how long does that take?',
+      'What is in flight right now: requests, streams, background jobs, buffered logs and metrics?',
+      'Which parts depend on which, so what must stop first and what must close last?',
+      'What happens to half-done work if the kill wins anyway?',
+    ],
+    approach: [
+      'List everything the process runs and what each part depends on.',
+      'Order the stop: readiness off, wait, drain HTTP, stop workers, flush, close pools.',
+      'Give each phase a bound and check that the sum fits inside the grace period with margin.',
+      'Make unfinished work safe to repeat: idempotent handlers, acknowledge only after the work is done.',
+      'Test it with a load generator during a real rollout, and watch 5xx counts and exit codes on every deploy.',
+    ],
+    rulesOfThumb: [
+      'Stop in the reverse order of startup.',
+      'Fail readiness on shutdown, never liveness.',
+      'Readiness wait + drain limit + cleanup must stay under the grace period.',
+      'Any job can be killed half-way, so design it to be retried.',
+    ],
+    misconceptions: [
+      { myth: '`srv.Shutdown` waits for everything my program is doing.', reality: 'It waits only for HTTP requests. Hijacked connections, your own goroutines and workers need their own stop and wait.' },
+      { myth: 'Handling SIGTERM in code is enough for zero-error deploys.', reality: 'The signal may never reach you (a shell as PID 1), and load balancers keep sending traffic for a few seconds after it arrives.' },
+    ],
+    models: ['one-owner-per-resource', 'what-if-it-fails', 'assume-it-happens-twice'],
+  },
 }
