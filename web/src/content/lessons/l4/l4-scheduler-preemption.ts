@@ -311,4 +311,35 @@ func TestFindWork(t *testing.T) {
     { title: 'runtime/HACKING.md: scheduler structures', url: 'https://go.dev/src/runtime/HACKING.md', kind: 'official' },
   ],
   glossary: ['preemption', 'scheduler', 'gomaxprocs', 'work-stealing', 'goroutine', 'godebug'],
+  thinking: {
+    model: 'The runtime may pause your goroutine between almost any two instructions and move work between Ps. Correctness must come from synchronization, never from the hope that a stretch of code runs without interruption.',
+    questions: [
+      'Does this code assume two statements run back to back with nothing interleaving?',
+      'Is `runtime.Gosched` or a short sleep being used to make something happen first?',
+      'Is uneven CPU use caused by too few runnable goroutines rather than by the scheduler?',
+      'Is this advice from before asynchronous preemption arrived in Go 1.14?',
+    ],
+    approach: [
+      'Assume a preemption at every line, then check that shared state is still protected.',
+      'Replace any Gosched or sleep used for ordering with a channel, WaitGroup or lock.',
+      'If one goroutine does all the work, split the work; stealing moves goroutines, not work inside one.',
+      'Look at preemption and stealing in `go tool trace` rather than reasoning from intuition.',
+    ],
+    rulesOfThumb: [
+      'If a program needs Gosched to be correct, it has a synchronization bug.',
+      'On modern Go a tight loop no longer starves other goroutines; drop old tricks that add calls to loops for that reason.',
+      'Work stealing balances runnable goroutines across Ps; one huge goroutine still uses one CPU.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A goroutine runs until it blocks or calls a function.',
+        reality: 'Since Go 1.14 the runtime can preempt a goroutine asynchronously, even inside a loop with no calls.',
+      },
+      {
+        myth: 'Gosched hands control to a particular goroutine.',
+        reality: 'It only puts the caller back in a run queue; what runs next is unspecified and may be the caller again.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'invariants-first'],
+  },
 }

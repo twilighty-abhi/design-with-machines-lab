@@ -470,4 +470,31 @@ func TestMemoOnce(t *testing.T) {
     { title: 'Package testing: Benchmarks', url: 'https://pkg.go.dev/testing#hdr-Benchmarks', kind: 'package' },
   ],
   glossary: ['rwmutex', 'mutex', 'deadlock', 'writer-preference', 'critical-section'],
+  thinking: {
+    model: 'An RWMutex is a room many readers can share but a writer must have alone. It wins only when reads vastly outnumber writes and each read holds the lock long enough for sharing to matter; otherwise its extra bookkeeping makes it slower than a plain Mutex.',
+    questions: [
+      'What is the read/write ratio, and how long is each critical section?',
+      'Is there a path where a goroutine holding RLock calls RLock again, or Lock?',
+      "Does any 'read' path actually modify state (lazy init, caching, counters)?",
+      'Has a benchmark under realistic parallelism shown it beats `sync.Mutex`?',
+    ],
+    approach: [
+      'Start with a Mutex.',
+      'Profile contention; switch only if reads dominate and contention is real.',
+      'For get-or-compute: RLock and check, RUnlock, then Lock and check again before writing.',
+      'Benchmark both versions under realistic parallelism before keeping the change.',
+    ],
+    rulesOfThumb: [
+      'Never upgrade: RLock followed by Lock in the same goroutine deadlocks.',
+      'Recursive RLock can deadlock once a writer is waiting, because a waiting writer blocks new readers.',
+      'For data that changes rarely, an `atomic.Pointer` to an immutable snapshot can beat both locks.',
+    ],
+    misconceptions: [
+      {
+        myth: 'RWMutex is always faster for read-heavy code.',
+        reality: 'For short critical sections the reader bookkeeping can cost more than the parallel reads save; measure.',
+      },
+    ],
+    models: ['read-write-ratio', 'measure-before-optimizing'],
+  },
 }

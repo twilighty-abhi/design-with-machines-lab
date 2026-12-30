@@ -359,4 +359,31 @@ func TestAlternate(t *testing.T) {
     { title: 'Go by Example: Channel Synchronization', url: 'https://gobyexample.com/channel-synchronization', kind: 'tutorial' },
   ],
   glossary: ['unbuffered-channel', 'happens-before', 'deadlock', 'goroutine-leak', 'channel'],
+  thinking: {
+    model: "An unbuffered channel is a handshake: sender and receiver must meet, and neither moves on until the value has changed hands. Every send asks 'is anybody there?' and waits for an answer.",
+    questions: [
+      'At the moment of this send, is a receiver guaranteed to show up eventually?',
+      'Could the receiver give up (timeout, early return) and leave the sender stuck forever?',
+      'Am I using the handshake to know the receiver has the value, or wrongly assuming it finished with it?',
+      'Is lockstep the point here, or is it throttling throughput?',
+    ],
+    approach: [
+      'For each send, name the matching receive and the goroutine that runs it.',
+      'Walk the failure path: if the receiver returns early, what happens to the blocked sender?',
+      'If the sender must never block on an abandoned receiver, give a single-result channel a buffer of 1 or a cancellation case.',
+      "If you need to know the receiver's work is done, add an explicit reply (another channel or a WaitGroup).",
+    ],
+    rulesOfThumb: [
+      'Reach for unbuffered when you want synchronization; reach for a buffer when you want decoupling.',
+      'A goroutine that sends one result on an unbuffered channel leaks if the caller stops listening.',
+      'Ping-pong over unbuffered channels gives strict turns but costs a goroutine switch per step.',
+    ],
+    misconceptions: [
+      {
+        myth: 'When an unbuffered send returns, the receiver has processed the value.',
+        reality: 'It only means the receiver took it; the guarantee covers the receive, not the work that follows.',
+      },
+    ],
+    models: ['run-it-in-your-head', 'what-if-it-fails'],
+  },
 }

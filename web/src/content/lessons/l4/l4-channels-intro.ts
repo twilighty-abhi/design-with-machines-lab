@@ -331,4 +331,31 @@ func TestWordLengths(t *testing.T) {
     { title: 'Go by Example: Channels', url: 'https://gobyexample.com/channels', kind: 'tutorial' },
   ],
   glossary: ['channel', 'happens-before', 'deadlock', 'goroutine-leak', 'unbuffered-channel', 'hchan'],
+  thinking: {
+    model: 'A channel is a hand-off point: a value goes in on one side and comes out on the other, and the hand-off itself is a synchronization event. Know who stands on each side of every channel and you know both where data goes and what order things happen in.',
+    questions: [
+      'Who sends on this channel and who receives, and are they different goroutines?',
+      'For every send, is there a receive that will definitely happen, and the other way round?',
+      'Besides the value, what does the receiver learn? (Everything the sender wrote before the send is now visible.)',
+      'Was the channel made with `make`, or is it a nil zero value?',
+    ],
+    approach: [
+      'Draw each goroutine as a box and each channel as an arrow between boxes.',
+      'Count sends and receives along each arrow; a mismatch is a deadlock or a leak.',
+      'Treat the hand-off as the moment data changes owner; the sender stops touching it afterwards.',
+      'Run the program in your head with the slowest possible receiver and see where it blocks.',
+    ],
+    rulesOfThumb: [
+      "main sending on an unbuffered channel with nobody receiving is the classic 'all goroutines are asleep' deadlock.",
+      'If N values are sent, someone must receive N, or the senders need a way out.',
+      'Use a channel when data or ownership moves; use a mutex when goroutines only share a field.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A channel is just a thread-safe queue.',
+        reality: 'It is also an ordering guarantee: a send happens before the matching receive completes, which is what makes data written before the send safe to read after it.',
+      },
+    ],
+    models: ['share-by-communicating', 'run-it-in-your-head'],
+  },
 }

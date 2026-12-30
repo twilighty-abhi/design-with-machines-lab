@@ -490,4 +490,33 @@ func TestCollectStopsOnTime(t *testing.T) {
     { title: 'Package testing/synctest', url: 'https://pkg.go.dev/testing/synctest', kind: 'package' },
     { title: 'Go blog: Testing concurrent code with testing/synctest', url: 'https://go.dev/blog/synctest', kind: 'blog' },
   ],
+  thinking: {
+    model: 'A deadline is a budget handed down the call chain: each layer may spend less than it was given, never more. The edge of the request sets the total, and every call below inherits what is left.',
+    questions: [
+      'What is the total budget for this request, and where is it set?',
+      'Does each downstream call get the remaining budget through ctx, or a fresh Background with none?',
+      'Is cancel deferred for every `WithTimeout` and `WithDeadline`?',
+      'When the deadline hits, can callers tell (`DeadlineExceeded`, a cause) and react sensibly?',
+      "Is a select loop's timer an idle timeout or an overall deadline?",
+    ],
+    approach: [
+      'Set one deadline at the edge (handler or job start) with `WithTimeout`.',
+      'Pass ctx through every layer; never start `context.Background()` in the middle of a request.',
+      "Give sub-calls their own shorter timeout only when they need one, remembering it cannot exceed the parent's.",
+      'Check errors with `errors.Is(err, context.DeadlineExceeded)` and attach causes with `WithTimeoutCause`.',
+      'Test in a `testing/synctest` bubble so timeouts fire instantly on a fake clock.',
+    ],
+    rulesOfThumb: [
+      "A child timeout longer than the parent's remaining time is silently capped by the parent.",
+      'Every outbound network call needs a deadline; without one a slow dependency holds your goroutine indefinitely.',
+      'Leave headroom: a downstream budget a little below yours lets you return a useful error before your caller gives up.',
+    ],
+    misconceptions: [
+      {
+        myth: '`WithTimeout(ctx, 10*time.Second)` guarantees the work gets 10 seconds.',
+        reality: "It gets the smaller of 10 seconds and whatever remains of the parent's deadline.",
+      },
+    ],
+    models: ['tails-not-averages', 'what-if-it-fails'],
+  },
 }

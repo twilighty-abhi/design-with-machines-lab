@@ -517,4 +517,31 @@ func TestGetOrCreate(t *testing.T) {
     { title: 'The Go Memory Model', url: 'https://go.dev/ref/mem', kind: 'spec' },
     { title: 'Go blog: Share Memory By Communicating', url: 'https://go.dev/blog/codelab-share', kind: 'blog' },
   ],
+  thinking: {
+    model: 'A race condition is a decision made on information that is stale by the time you act on it. Locking each access is not enough: the check and the act must be one indivisible step, whether a single critical section, a CompareAndSwap, or an API like `LoadOrStore` or `O_EXCL`.',
+    questions: [
+      'Where does code read something, decide, then write based on what it read?',
+      'Can another goroutine or process change the world in the gap between read and write?',
+      'Is the decision inside one critical section or one atomic API call?',
+      'Does the shared thing live outside the process (a file, a database row), where an in-process lock cannot help?',
+    ],
+    approach: [
+      'Find every check-then-act and read-modify-write sequence.',
+      'For each, ask what goes wrong if another actor runs in the gap.',
+      'Collapse the sequence into one critical section, a CompareAndSwap, or an atomic API (`sync.Map.LoadOrStore`, `os.O_EXCL`, a unique constraint).',
+      'Write a stress test with many goroutines hitting the same key so the window shows up.',
+    ],
+    rulesOfThumb: [
+      '`-race` finds data races, not logic races; perfectly locked code can still race.',
+      'State outside memory needs atomicity from the system that owns it: exclusive create, transactions, unique indexes.',
+      "When code says 'if it doesn't exist, create it', look for the gap.",
+    ],
+    misconceptions: [
+      {
+        myth: 'If every access is under a lock, there are no races.',
+        reality: 'There are no data races, but two separately locked steps can still interleave and produce a wrong result.',
+      },
+    ],
+    models: ['invariants-first', 'assume-it-happens-twice'],
+  },
 }

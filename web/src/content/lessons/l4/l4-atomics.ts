@@ -534,4 +534,31 @@ func TestLimiterConcurrent(t *testing.T) {
     { title: 'The Go Memory Model: Atomic Values', url: 'https://go.dev/ref/mem#atomic', kind: 'spec' },
     { title: 'Go 1.19 release notes: atomic types', url: 'https://go.dev/doc/go1.19#atomic_types', kind: 'official' },
   ],
+  thinking: {
+    model: 'An atomic operation is one read-modify-write that no other goroutine can split. It is ideal for a single independent number, flag or pointer, and every access to that value, reads included, must go through the atomic API.',
+    questions: [
+      'Is this a single value with no invariant tying it to other fields?',
+      'Does every read and write of it use atomic methods?',
+      'Is the update a plain Add or Swap, or a computed change that needs a CompareAndSwap loop?',
+      'Could the value be copied (passed by value, a struct copied)?',
+    ],
+    approach: [
+      'Use the typed atomics (`atomic.Int64`, `atomic.Bool`, `atomic.Pointer[T]`) so plain access does not compile.',
+      'Use Add for counters, Load and Store for flags, Swap to take-and-reset.',
+      'For conditional updates, write a CAS loop: Load, compute, CompareAndSwap, retry on failure.',
+      'Run `go vet` and `-race` to catch copies and mixed access.',
+    ],
+    rulesOfThumb: [
+      'Load then Store is a lost update waiting to happen; use Add or CAS.',
+      'If two atomics must agree with each other, you need a mutex instead.',
+      'Prefer the typed atomics over the old `atomic.AddInt64(&x, 1)` functions: they forbid plain access and handle alignment.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Atomics are always faster than a mutex.',
+        reality: 'Under heavy contention a CAS loop keeps retrying; atomics shine for simple, lightly contended single values, so measure the real workload.',
+      },
+    ],
+    models: ['invariants-first', 'measure-before-optimizing'],
+  },
 }

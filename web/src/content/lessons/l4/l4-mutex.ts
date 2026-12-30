@@ -443,4 +443,33 @@ func TestRegisterKeepsFirst(t *testing.T) {
     { title: 'Go by Example: Mutexes', url: 'https://gobyexample.com/mutexes', kind: 'tutorial' },
   ],
   glossary: ['mutex', 'data-race', 'happens-before', 'deadlock', 'critical-section', 'race-condition', 'useful-zero-value'],
+  thinking: {
+    model: 'A mutex draws a fence around some data and the code that touches it: one goroutine inside at a time. The fence protects an invariant, not a variable, so every read, check and update of related state must happen inside the same fence.',
+    questions: [
+      'What data does this mutex guard, and does a comment next to it say so?',
+      'What invariant ties those fields together?',
+      'Is every check and the update that depends on it inside one Lock/Unlock?',
+      'Does any pointer, slice or map into the guarded data escape the critical section?',
+      'Is Unlock guaranteed on every path?',
+    ],
+    approach: [
+      'Put the mutex in the struct directly above the fields it guards, and say which ones.',
+      'Keep those fields unexported so only methods reach them.',
+      'Start each method with `mu.Lock()` and `defer mu.Unlock()`.',
+      'Return copies of guarded maps and slices, never the originals.',
+      'Shrink critical sections only after a profile shows contention.',
+    ],
+    rulesOfThumb: [
+      'Lock, then `defer Unlock` on the next line; deviate only with a reason.',
+      'The zero `sync.Mutex` is ready to use; no constructor needed.',
+      'If one decision takes the lock twice, the decision is not atomic.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A mutex protects a variable.',
+        reality: 'It protects only code that agrees to take it: a read that skips the lock is still a race, and two separately locked steps can still interleave.',
+      },
+    ],
+    models: ['invariants-first', 'where-is-the-state', 'zero-value-useful'],
+  },
 }

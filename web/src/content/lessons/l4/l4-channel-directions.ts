@@ -413,4 +413,31 @@ func TestAddOne(t *testing.T) {
     { title: 'Go Concurrency Patterns: Pipelines and cancellation', url: 'https://go.dev/blog/pipelines', kind: 'blog' },
   ],
   glossary: ['channel-direction', 'channel', 'close-channel', 'pipeline-pattern'],
+  thinking: {
+    model: 'Channel direction types are permissions written into a signature: `chan<- T` may only send, `<-chan T` may only receive. Narrowing is automatic and widening is impossible, so the compiler enforces who owns which end.',
+    questions: [
+      'Does this function send, receive, or both?',
+      'Can its signature say so with a directional type?',
+      'Which function holds the bidirectional `chan T` (the owner), and is it the only one?',
+      'Does a function that only receives try to close?',
+    ],
+    approach: [
+      'Create the channel as `chan T` in the owner only.',
+      'Give every parameter the narrowest direction the function needs.',
+      'Return `<-chan T` from producers.',
+      'Treat the resulting compile errors as ownership bugs, not as a reason to widen the type.',
+    ],
+    rulesOfThumb: [
+      'Read the arrow against `chan`: pointing into chan means send-only, pointing out means receive-only.',
+      'Closing needs send permission; a receive-only channel cannot be closed.',
+      "A bidirectional parameter 'just in case' throws away a free compile-time check.",
+    ],
+    misconceptions: [
+      {
+        myth: 'You can convert a `<-chan T` back to `chan T` when you need to.',
+        reality: 'There is no way back; the narrowing is one-way, which is exactly what makes it a guarantee.',
+      },
+    ],
+    models: ['boundaries-and-contracts', 'one-owner-per-resource'],
+  },
 }

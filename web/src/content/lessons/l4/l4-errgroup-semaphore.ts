@@ -589,4 +589,31 @@ func TestMapLimitFirstError(t *testing.T) {
     { title: 'Package semaphore', url: 'https://pkg.go.dev/golang.org/x/sync/semaphore', kind: 'package' },
     { title: 'Go Concurrency Patterns: Pipelines and cancellation', url: 'https://go.dev/blog/pipelines', kind: 'blog' },
   ],
+  thinking: {
+    model: "errgroup is a WaitGroup that also carries errors and cancellation: tasks return errors, Wait returns the first one, and the group's context is cancelled so the other tasks can stop early. A semaphore (a buffered channel or `SetLimit`) adds a cap on how many run at once.",
+    questions: [
+      'Do these tasks return errors, and should one failure stop the rest?',
+      "Does every task use the group's ctx, so the cancel actually reaches it?",
+      'How many tasks should run at once, given what the downstream can take?',
+      'Where do results go: a separate slot per task, or behind a lock?',
+    ],
+    approach: [
+      'Create the group with `errgroup.WithContext(ctx)` and use the returned ctx inside tasks.',
+      'Call `g.SetLimit(n)`, or acquire a channel semaphore in a select with a ctx case, to bound concurrency.',
+      "Write each task's result to its own index, and return errors rather than logging them.",
+      'Call `g.Wait()` and handle the first error.',
+    ],
+    rulesOfThumb: [
+      "Using the outer ctx inside tasks defeats fail-fast; use the group's ctx.",
+      'Wait returns only the first error; if you need them all, collect them yourself and join them.',
+      'Input of unknown size still needs a limit; one goroutine per item is unbounded fan-out.',
+    ],
+    misconceptions: [
+      {
+        myth: 'errgroup kills the other goroutines when one fails.',
+        reality: 'It cancels the group context and waits; tasks stop only if they watch that context.',
+      },
+    ],
+    models: ['errors-are-values', 'find-the-bottleneck'],
+  },
 }

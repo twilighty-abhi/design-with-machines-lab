@@ -331,4 +331,31 @@ func TestEvens(t *testing.T) {
     { title: 'Go by Example: Channel Directions', url: 'https://gobyexample.com/channel-directions', kind: 'tutorial' },
   ],
   glossary: ['channel', 'channel-direction', 'close-channel', 'confinement', 'goroutine-leak'],
+  thinking: {
+    model: 'Every channel should have exactly one owner: the goroutine that makes it, writes to it and closes it. Everyone else only reads, through a `<-chan T`. Most channel bugs are two goroutines that each think they own it, or none that does.',
+    questions: [
+      'Which single goroutine creates, sends on and closes this channel?',
+      'Can the compiler see that, through `chan<-` and `<-chan` types in signatures?',
+      'With several writers, who coordinates the close?',
+      'When the owner stops, does every reader find out?',
+    ],
+    approach: [
+      "Write the owner's lifetime first: make the channel, start the writer, `defer close` in it.",
+      'Return the channel as `<-chan T` so callers cannot send or close.',
+      'For several writers, hand the close to a coordinator that waits for all of them.',
+      'Check that every reader stops on close or on cancellation.',
+    ],
+    rulesOfThumb: [
+      'The goroutine that writes is the one that closes; readers never close.',
+      'A function that starts a goroutine and returns `<-chan T` owns that channel; that is the generator shape.',
+      "If you cannot name a channel's owner, the design is not finished.",
+    ],
+    misconceptions: [
+      {
+        myth: 'Channel ownership is a style preference.',
+        reality: 'It prevents real failures: sending on a closed channel panics, closing twice panics, and a channel nobody closes strands its readers.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'boundaries-and-contracts'],
+  },
 }

@@ -444,4 +444,31 @@ func TestMultiplyClosesWithInput(t *testing.T) {
     { title: 'Package context', url: 'https://pkg.go.dev/context', kind: 'package' },
   ],
   glossary: ['pipeline-pattern', 'goroutine-leak', 'close-channel', 'select', 'context', 'goroutineleak-profile'],
+  thinking: {
+    model: "Every upstream stage sits on a send until someone downstream receives. If the consumer walks away, the whole chain behind it freezes for good unless every send also listens for 'stop'.",
+    questions: [
+      'Can the consumer stop before the source runs out (an error, a limit, a timeout)?',
+      'Does every blocking send in every stage also select on done or `ctx.Done()`?',
+      'Who triggers cancellation, and is it deferred so it runs on every exit path?',
+      'How will I prove the goroutines actually exited?',
+    ],
+    approach: [
+      'Thread a ctx (or done channel) into every stage.',
+      'Replace each bare `out <- v` with a select on `out <- v` and `<-ctx.Done()`.',
+      'In the consumer, `defer cancel()` right after creating the context.',
+      'Test by stopping early and comparing goroutine counts before and after.',
+    ],
+    rulesOfThumb: [
+      'Checking for cancellation only between items is not enough; the goroutine is stuck on the send.',
+      'Draining the remaining input to unblock producers wastes work; cancel instead.',
+      'One stage without a way out leaks everything upstream of it.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A goroutine stuck on a send is cleaned up once nothing references its channel.',
+        reality: 'The runtime never kills blocked goroutines; they stay, with everything they reference, until the process exits.',
+      },
+    ],
+    models: ['what-if-it-fails', 'one-owner-per-resource'],
+  },
 }

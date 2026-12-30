@@ -486,4 +486,33 @@ func TestCollectForClosed(t *testing.T) {
     { title: 'Go 1.23 release notes: Timer changes', url: 'https://go.dev/doc/go1.23#timer-changes', kind: 'official' },
   ],
   glossary: ['select', 'channel', 'synctest', 'goroutine-leak', 'synctest-bubble', 'sd-timeout'],
+  thinking: {
+    model: "A timeout in a select is one more channel that becomes ready when time runs out. The real design question is what that clock measures: 'no activity for X' (re-armed every iteration) or 'the whole job within X' (set once).",
+    questions: [
+      'Is this an idle timeout or an overall deadline?',
+      'When the timeout wins, what happens to the goroutine still doing the work?',
+      'Is a new timer created on every loop iteration when one would do?',
+      'Should this be a context deadline so the functions it calls can see it too?',
+      'How will I test it without waiting real seconds?',
+    ],
+    approach: [
+      'Decide idle or total; for a total deadline create the timer once, outside the loop.',
+      'Make sure the worker can deliver its result without blocking (a buffer of 1) or sees cancellation.',
+      'Use `time.NewTimer` or `NewTicker` when you need Stop or Reset; `time.After` for a simple one-shot wait.',
+      'Prefer a context deadline when the work calls functions that accept ctx.',
+      'Test in a `testing/synctest` bubble so the fake clock makes timeouts instant and exact.',
+    ],
+    rulesOfThumb: [
+      '`time.After` inside a for-select restarts every iteration: an idle timeout, not a deadline.',
+      'A timeout that abandons a worker without cancelling it is a leak with extra steps.',
+      'With a recent go.mod `go` line, Stop and Reset need no channel draining; delete old drain code.',
+    ],
+    misconceptions: [
+      {
+        myth: 'When the timeout fires, the slow operation stops.',
+        reality: 'The select stops waiting; the operation keeps running unless you cancel it through a context or close its resource.',
+      },
+    ],
+    models: ['what-if-it-fails', 'short-feedback-loops'],
+  },
 }

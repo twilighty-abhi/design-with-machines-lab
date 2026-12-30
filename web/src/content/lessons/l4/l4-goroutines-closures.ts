@@ -406,4 +406,36 @@ func TestMultipliers(t *testing.T) {
     { title: 'Go 1.22 release notes', url: 'https://go.dev/doc/go1.22', kind: 'official' },
   ],
   glossary: ['closure', 'loop-variable', 'goroutine', 'data-race', 'race-detector', 'anonymous-function'],
+  thinking: {
+    model: 'A closure handed to `go` does not get a snapshot; it gets a live line to the variable itself. For every func literal, ask which variables it points at and who else can write to them before the goroutine reads.',
+    questions: [
+      'Which variables does this func literal use that it does not declare itself?',
+      'Is each one per-iteration (a `for` loop in a module whose go.mod says 1.22 or later) or shared across iterations?',
+      'Does anything write that variable after the `go` statement, while the goroutine may still read it?',
+      'Would passing the value as an argument make the data flow obvious?',
+    ],
+    approach: [
+      'List every free variable in the closure.',
+      'For each, find its declaration: inside the loop body, in the loop header, or outside the loop.',
+      "Check the module's go.mod `go` line to know which loop semantics apply.",
+      'Look for writes after the `go` statement; any unsynchronized one is a data race.',
+      'Pass values as arguments when the goroutine needs a value; capture only state it really shares.',
+    ],
+    rulesOfThumb: [
+      'In a module on Go 1.22 or later, `i := i` inside a `for` loop is noise; keep it only where an older `go` line applies.',
+      'A variable declared outside the loop is shared by every goroutine, whatever the Go version.',
+      'If you cannot say in one sentence who writes a captured variable and when, pass it as an argument instead.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Go 1.22 made closures capture values.',
+        reality: 'Closures still capture variables. Go 1.22 only gave each `for` loop iteration a fresh variable; anything declared outside the loop is still shared.',
+      },
+      {
+        myth: 'Building with a new toolchain is enough to get the new loop behavior.',
+        reality: "The semantics follow the `go` line in each module's go.mod, not the toolchain that compiles it.",
+      },
+    ],
+    models: ['run-it-in-your-head', 'where-is-the-state'],
+  },
 }

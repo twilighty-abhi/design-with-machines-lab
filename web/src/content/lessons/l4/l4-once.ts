@@ -553,4 +553,31 @@ func TestConnOnce(t *testing.T) {
     { title: 'The Go Memory Model: Once', url: 'https://go.dev/ref/mem#once', kind: 'spec' },
     { title: 'Go 1.21 release notes (sync)', url: 'https://go.dev/doc/go1.21#syncpkgsync', kind: 'official' },
   ],
+  thinking: {
+    model: '`sync.Once` is a gate that opens exactly once: the first caller runs f, everyone else waits at the gate until f is done, and afterwards everyone walks straight through. It remembers that f ran, not whether f succeeded.',
+    questions: [
+      'Does the Once live as long as the thing it initializes (package variable or struct field, not a local)?',
+      'If initialization fails, should later callers retry or get the same failure?',
+      'Do callers need a value or an error back, so `OnceValue` or `OnceValues` fits better than a side effect?',
+      'Could f, directly or indirectly, call Do on the same Once?',
+    ],
+    approach: [
+      'Decide whether the outcome, failures included, is cached forever.',
+      'For a value or a (value, error) pair, store a `sync.OnceValue` or `sync.OnceValues` function in a package variable or struct field.',
+      'For retry-on-failure, use a mutex and a ready flag set only on success instead of Once.',
+      'Keep f free of calls back into the same Once, and never copy a struct holding a Once after first use.',
+    ],
+    rulesOfThumb: [
+      'A Once declared inside the function that uses it runs every time; it has to outlive the calls.',
+      'Prefer `OnceValue`/`OnceValues` over a Once plus separate variables; the result travels with the gate.',
+      'Initialization that can fail and needs config is often clearer as explicit construction in main than as a hidden Once.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Once tries again if f panics or returns an error.',
+        reality: 'Do marks itself done when f returns or panics, so f never runs again; the `OnceFunc`/`OnceValue` helpers instead re-panic with the same value on every call.',
+      },
+    ],
+    models: ['invariants-first', 'zero-value-useful'],
+  },
 }

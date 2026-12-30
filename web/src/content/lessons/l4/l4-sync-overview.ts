@@ -381,4 +381,32 @@ func TestCountWords(t *testing.T) {
     { title: 'Package sync', url: 'https://pkg.go.dev/sync', kind: 'package' },
   ],
   glossary: ['data-race', 'happens-before', 'mutex', 'race-detector', 'confinement', 'critical-section', 'rwmutex'],
+  thinking: {
+    model: "Shared memory is safe only if, for every pair of accesses where at least one is a write, something orders them. You get that order in one of three ways: don't share (confinement), take turns (a lock), or make the operation indivisible (an atomic).",
+    questions: [
+      'Which variables are touched by more than one goroutine?',
+      'Is any of those accesses a write?',
+      'What orders them: a channel hand-off, a lock, an atomic, a `Wait`?',
+      'Could this state live in one goroutine instead?',
+    ],
+    approach: [
+      'List the shared state and every goroutine that reads or writes it.',
+      'Try confinement first: give the state to one goroutine and send it messages, or give each goroutine its own part.',
+      'If it must be shared, guard it with a mutex kept next to the data, covering reads too.',
+      'Use atomics only for a single independent value such as a counter or flag.',
+      'Run the tests with `-race` to catch what you missed.',
+    ],
+    rulesOfThumb: [
+      'Channels for moving ownership and coordinating; mutexes for guarding state in place.',
+      'Reads need synchronization too whenever anyone writes concurrently.',
+      'A test that passes without `-race` says nothing about races.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A data race just gives a slightly wrong number.',
+        reality: 'Go only limits what racy reads of single machine words can see; races on multi-word values (strings, slices, interfaces, maps) can tear values or crash, and the compiler may reorder or hoist racy accesses.',
+      },
+    ],
+    models: ['where-is-the-state', 'share-by-communicating'],
+  },
 }

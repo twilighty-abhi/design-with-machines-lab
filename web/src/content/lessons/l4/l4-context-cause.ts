@@ -556,4 +556,31 @@ func TestReadCtxCancel(t *testing.T) {
     { title: 'context.AfterFunc', url: 'https://pkg.go.dev/context#AfterFunc', kind: 'package' },
     { title: 'Go 1.21 release notes (context)', url: 'https://go.dev/doc/go1.21#contextpkgcontext', kind: 'official' },
   ],
+  thinking: {
+    model: '`ctx.Err()` tells you that a context ended (Canceled or DeadlineExceeded); `context.Cause` tells you why. `AfterFunc` lets you react to the ending, for example by closing a connection, on behalf of code that cannot watch Done itself.',
+    questions: [
+      "When this context ends, will logs and errors say why, or only 'context canceled'?",
+      'Who knows the reason at the moment of cancelling, and can they pass it to `cancel(cause)`?',
+      'Is there a blocking call that ignores ctx, which only closing its resource can interrupt?',
+      'If `stop()` returns false, is `f` already running, and does the code cope with that?',
+    ],
+    approach: [
+      'Use `WithCancelCause` wherever the canceller knows a reason, and pass a descriptive error.',
+      'Report `context.Cause(ctx)` in logs and wrapped errors; keep checking `ctx.Err()` for the kind.',
+      'For blocking calls without ctx support, register `context.AfterFunc` to close the resource or set a deadline on it.',
+      'Call the stop function when the operation finishes normally, and use its result to know whether f ran.',
+    ],
+    rulesOfThumb: [
+      '`errors.Is(err, context.Canceled)` still works; the cause adds information, it does not replace the kind.',
+      '`stop()` does not wait for f to finish; synchronize separately if you need that.',
+      'Closing the resource is the universal way to interrupt I/O that does not take a context.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Once a cause is set, `ctx.Err()` returns it.',
+        reality: '`ctx.Err()` still returns `context.Canceled` (or `DeadlineExceeded`); only `context.Cause` returns your error.',
+      },
+    ],
+    models: ['errors-are-values', 'what-if-it-fails'],
+  },
 }

@@ -458,4 +458,33 @@ func TestShutdownTimeout(t *testing.T) {
     { title: 'http.Server.Shutdown', url: 'https://pkg.go.dev/net/http#Server.Shutdown', kind: 'package' },
     { title: 'Go 1.26 release notes (os/signal)', url: 'https://go.dev/doc/go1.26#ossignalpkgossignal', kind: 'official' },
   ],
+  thinking: {
+    model: 'Shutdown is a short, ordered drain: close the front door, let the people inside finish, and lock up when they are done or the time limit runs out. The order matters more than any single API call.',
+    questions: [
+      'What signal starts shutdown here (SIGTERM from the orchestrator, SIGINT locally)?',
+      'How does new work stop first: listeners closed, readiness failing, consumers paused?',
+      'What in-flight work must finish, and how is it tracked?',
+      "What is the hard deadline, and is it shorter than the platform's kill timeout?",
+      'Which shared resources (database pools, log flushers) close last, after the work is done?',
+    ],
+    approach: [
+      'Turn signals into a context with `signal.NotifyContext`.',
+      'On cancellation, stop intake: `srv.Shutdown` closes listeners and idle connections; stop job consumers too.',
+      'Drain in-flight work under a fresh `context.WithTimeout`, not the already-cancelled signal context.',
+      'Wait for your own background goroutines, then flush and close shared resources.',
+      'Exit non-zero if the deadline was hit, so the failure is visible.',
+    ],
+    rulesOfThumb: [
+      '`ListenAndServe` returns `http.ErrServerClosed` as soon as Shutdown starts; main must still wait for Shutdown to return.',
+      "Keep the drain deadline below the platform's grace period (in Kubernetes, `terminationGracePeriodSeconds`).",
+      'Shutdown does not wait for hijacked connections or goroutines you started; track those yourself.',
+    ],
+    misconceptions: [
+      {
+        myth: 'Graceful shutdown means waiting until all work finishes.',
+        reality: 'It means finishing what you can within a fixed deadline; an unbounded wait just gets the process killed mid-work.',
+      },
+    ],
+    models: ['what-if-it-fails', 'blast-radius'],
+  },
 }

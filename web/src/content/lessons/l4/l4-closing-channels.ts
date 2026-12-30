@@ -340,4 +340,31 @@ func TestMerge(t *testing.T) {
     { title: 'Go by Example: Closing Channels', url: 'https://gobyexample.com/closing-channels', kind: 'tutorial' },
   ],
   glossary: ['close-channel', 'channel', 'waitgroup', 'sync-once', 'panic'],
+  thinking: {
+    model: "`close` is a message from the sending side: 'no more values, ever'. It is not cleanup and frees nothing. Close only when a receiver needs to know the stream ended, and only from the one place that knows no further send can happen.",
+    questions: [
+      'Does any receiver need to detect the end (a range loop, a comma-ok check)? If not, why close?',
+      'Who knows for certain that every send has finished?',
+      'With several senders, what waits for all of them before the close?',
+      'Could close run twice, or while a send is still pending?',
+    ],
+    approach: [
+      'Decide whether end-of-stream needs signalling at all.',
+      "Find the single point after all sends: the lone sender's `defer close`, or a coordinator after `wg.Wait()`.",
+      'Put the close there and nowhere else.',
+      'Stress it with many senders under `-race` to flush out a stray close.',
+    ],
+    rulesOfThumb: [
+      'An unreachable channel is garbage collected whether or not it was closed; closing is about signalling.',
+      'Several producers: `wg.Wait()` then `close`, in one dedicated goroutine.',
+      "A 'safe close' helper built on recover hides an ownership bug instead of fixing it.",
+    ],
+    misconceptions: [
+      {
+        myth: 'You must always close a channel when you are done with it.',
+        reality: 'Close only when receivers need the end-of-stream signal; leaving a channel open is otherwise fine.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'invariants-first'],
+  },
 }

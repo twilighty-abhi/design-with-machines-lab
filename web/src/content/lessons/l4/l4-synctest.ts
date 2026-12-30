@@ -577,4 +577,31 @@ func TestMonitorCancelled(t *testing.T) {
     { title: 'Go blog: Testing concurrent code with testing/synctest', url: 'https://go.dev/blog/synctest', kind: 'blog' },
     { title: 'Go 1.25 release notes: testing/synctest', url: 'https://go.dev/doc/go1.25#new-testingsynctest-package', kind: 'official' },
   ],
+  thinking: {
+    model: 'Inside a synctest bubble time is fake, and it only moves when every goroutine in the bubble is stuck on something only time can resolve. A test becomes a story you step through: set up, let everything settle, advance the clock, check.',
+    questions: [
+      'What is the code waiting on: time, channels made inside the bubble, or something outside it (real I/O, a mutex)?',
+      'At which points should everything have settled, so `synctest.Wait` belongs there?',
+      'Will every goroutine started in the bubble exit before the test function returns?',
+      'Was any channel, timer or WaitGroup it depends on created outside the bubble?',
+    ],
+    approach: [
+      'Wrap the test body in `synctest.Test`.',
+      'Start the code under test, then call `synctest.Wait` to reach a quiet point.',
+      'Advance time with `time.Sleep` (or `synctest.Sleep` to advance and settle in one call), then assert.',
+      'Stop or cancel everything at the end so no goroutine is left blocked.',
+    ],
+    rulesOfThumb: [
+      'A real `time.Sleep` used to wait for something makes a test slow and flaky; a bubble makes it instant and exact.',
+      'Mutex waits and real socket I/O are not durably blocking; use in-memory fakes so the clock can advance.',
+      "When a test's sleep and a timer fall due at the same fake instant, sleep then Wait so you observe after the reaction.",
+    ],
+    misconceptions: [
+      {
+        myth: 'A fake clock means the test ticks time forward by hand.',
+        reality: 'The bubble advances time by itself, but only when all its goroutines are durably blocked; the test steers it by sleeping and waiting.',
+      },
+    ],
+    models: ['short-feedback-loops', 'run-it-in-your-head'],
+  },
 }

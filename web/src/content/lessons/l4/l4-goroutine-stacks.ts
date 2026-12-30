@@ -413,4 +413,35 @@ func TestSpawn(t *testing.T) {
     { title: 'runtime/debug.SetMaxStack', url: 'https://pkg.go.dev/runtime/debug#SetMaxStack', kind: 'package' },
   ],
   glossary: ['goroutine-stack', 'goroutine', 'escape-analysis', 'call-stack', 'stack-allocation'],
+  thinking: {
+    model: 'A goroutine is a small, movable stack plus a little bookkeeping: cheap to create, not free to keep. Its real cost is everything it holds on to (stack, referenced heap, sockets) for as long as it stays alive.',
+    questions: [
+      'How many of these goroutines can exist at once, and what bounds that number?',
+      'What does each one keep alive while it waits (buffers, connections, large captured values)?',
+      'Can input drive recursion deep enough to hit the maximum stack size?',
+      'Does anything rely on goroutine identity, which Go deliberately hides?',
+    ],
+    approach: [
+      'Estimate peak count times per-goroutine footprint (stack plus referenced heap), not just the starting stack size.',
+      'Check that every goroutine has a clear exit, so the count falls back after a burst.',
+      'Confirm under load with `runtime.NumGoroutine` or the goroutine profile.',
+      'Replace any need for a goroutine ID with an explicit value: a worker index, a request ID, a context value.',
+    ],
+    rulesOfThumb: [
+      'Thousands of goroutines are routine; millions can work but deserve a measured reason.',
+      'One goroutine per external input with no cap is a latent outage; bound it.',
+      'Stack overflow is fatal, not a panic; if input controls recursion depth, enforce your own limit.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A goroutine costs a fixed couple of kilobytes.',
+        reality: 'The small starting stack is a gc implementation detail; stacks grow by copying to whatever the code needs, and a blocked goroutine also pins every heap object it references.',
+      },
+      {
+        myth: '`recover` can rescue runaway recursion.',
+        reality: 'Exceeding the stack limit is a fatal runtime error; deferred calls and `recover` do not run.',
+      },
+    ],
+    models: ['estimate-first', 'one-owner-per-resource'],
+  },
 }

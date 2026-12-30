@@ -369,4 +369,35 @@ func TestCountPrimes(t *testing.T) {
     { title: 'Go FAQ: Why does using GOMAXPROCS > 1 sometimes make my program slower?', url: 'https://go.dev/doc/faq#parallel_slow', kind: 'official' },
   ],
   glossary: ['gomaxprocs', 'scheduler', 'parallelism', 'godebug', 'sd-cgroup', 'sd-resource-requests-limits'],
+  thinking: {
+    model: 'GOMAXPROCS is the number of lanes for running Go code at the same instant, not a limit on goroutines, threads or I/O. The right value matches the CPU you are actually allowed to use, which inside a container can be far less than the machine has.',
+    questions: [
+      "How much CPU does this process really get: the host's cores, a cgroup limit, or a CPU set?",
+      'Which Go version and go.mod `go` line apply, so is the container-aware default active?',
+      'Is someone using GOMAXPROCS to limit concurrency or memory instead of a semaphore?',
+      "What do the container's CPU throttling metrics say?",
+    ],
+    approach: [
+      'Log `runtime.GOMAXPROCS(0)` at startup so the effective value is visible.',
+      "Compare it with the container's CPU limit and with throttling metrics.",
+      'Keep the runtime default unless a measurement says otherwise; an explicit setting turns off automatic updates when the limit changes.',
+      'Limit concurrency of specific work with a semaphore or worker pool, not with GOMAXPROCS.',
+    ],
+    rulesOfThumb: [
+      'More Ps than CPU quota buys throttling and worse tail latency, not throughput.',
+      "Setting GOMAXPROCS to `runtime.NumCPU()` undoes container awareness; don't.",
+      'Goroutines waiting on the network do not hold a P, so I/O-heavy services do not need more Ps.',
+    ],
+    misconceptions: [
+      {
+        myth: 'GOMAXPROCS caps the number of OS threads.',
+        reality: 'It caps threads running Go code at once; threads blocked in syscalls or cgo are extra and not counted.',
+      },
+      {
+        myth: 'Go has always respected container CPU limits.',
+        reality: "Before the container-aware default in Go 1.25, the runtime used the host's CPU count, so containerized services often needed an explicit setting.",
+      },
+    ],
+    models: ['find-the-bottleneck', 'measure-before-optimizing'],
+  },
 }

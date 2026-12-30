@@ -352,4 +352,30 @@ func TestSquares(t *testing.T) {
     { title: 'Go Concurrency Patterns: Pipelines and cancellation', url: 'https://go.dev/blog/pipelines', kind: 'blog' },
   ],
   glossary: ['channel', 'close-channel', 'nil-channel', 'deadlock', 'goroutine-leak', 'range'],
+  thinking: {
+    model: '`for v := range ch` ends on one condition only: the channel is closed and drained. So every range loop over a channel is a promise someone else must keep: the producer has to close.',
+    questions: [
+      'Who closes this channel, and does that happen on every path, including errors?',
+      'If the consumer breaks out early, what happens to a producer still trying to send?',
+      'Is range the right shape, or must the loop also watch cancellation or a timer (a for-select)?',
+    ],
+    approach: [
+      'Find the close that ends the loop; if you cannot find it, the loop never ends.',
+      'Check the producer defers the close so error paths close too.',
+      'If the consumer can stop early, give the producer a done or context case on its sends.',
+      'If the loop must react to anything besides values, switch to a for-select.',
+    ],
+    rulesOfThumb: [
+      "A generator's goroutine starts with `defer close(out)`.",
+      'Ranging over a nil channel blocks forever.',
+      'Breaking out of a range loop is only safe if the producer can also stop.',
+    ],
+    misconceptions: [
+      {
+        myth: 'A range loop stops when the channel is empty.',
+        reality: 'An empty open channel just blocks; range ends only after close, once buffered values are drained.',
+      },
+    ],
+    models: ['one-owner-per-resource', 'run-it-in-your-head'],
+  },
 }
