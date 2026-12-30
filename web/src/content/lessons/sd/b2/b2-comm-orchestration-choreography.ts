@@ -564,4 +564,32 @@ func TestFullCompensationPath(t *testing.T) {
     { title: 'Saga distributed transactions pattern (Azure Architecture Center)', url: 'https://learn.microsoft.com/en-us/azure/architecture/patterns/saga', kind: 'official' },
     { title: 'What do you mean by "Event-Driven"? (Martin Fowler)', url: 'https://martinfowler.com/articles/201701-event-driven.html', kind: 'blog' },
   ],
+  thinking: {
+    model: 'Every multi-step process has a shape; the question is whether that shape is written down in one place you can read (orchestration) or emerges from who listens to what (choreography). Pick by asking where you want to go when the process breaks at step four.',
+    questions: [
+      'How many steps and branches does the process have, and how often will its order change?',
+      'When step four fails, who decides which earlier steps to undo, and where is that rule written?',
+      'Can a support engineer answer "where is order 42 stuck?" from one place?',
+      'Where is the process state stored, and does it survive a coordinator restart mid-flow?',
+      'What happens when a reply arrives twice, or after the coordinator has already timed the step out?',
+    ],
+    approach: [
+      'Write the process as a list of steps, each with its compensating action and its timeout.',
+      'Count steps, branches and expected change rate; short, stable, linear flows lean to choreography, long or branching ones to orchestration.',
+      'If orchestrating, model the coordinator as states plus transitions, persist each transition with the step id, and ignore replies that do not match the current state.',
+      'If choreographing, list every event and its subscribers in one shared document, and add a correlation id so the flow can be traced end to end.',
+      'Keep business logic inside the participants; the coordinator only decides what happens next.',
+    ],
+    rulesOfThumb: [
+      'Three or fewer steps with no branching: choreography is usually fine.',
+      'If a product manager asks to reorder steps more than once a quarter, a central orchestrator pays for itself.',
+      'Mix freely: orchestrate the core flow inside one team and announce its outcome with events for everyone else.',
+      'An orchestrator that calls databases of other services has become a monolith in disguise.',
+    ],
+    misconceptions: [
+      { myth: 'Choreography is more decoupled, so it is always the better choice.', reality: 'Services still depend on each other\'s events; the coupling is just harder to see, which makes changing the flow riskier.' },
+      { myth: 'An orchestrator is a single point of failure.', reality: 'A coordinator that persists its state can run as several replicas and resume any process after a crash.' },
+    ],
+    models: ['follow-one-request', 'name-the-tradeoff', 'what-if-it-fails'],
+  },
 }

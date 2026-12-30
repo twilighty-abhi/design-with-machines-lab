@@ -544,4 +544,32 @@ func TestProvidesOrder(t *testing.T) {
     { title: 'MySQL 8.4: Multiple-column indexes', url: 'https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html', kind: 'official' },
     { title: 'Use The Index, Luke: SQL indexing for developers', url: 'https://use-the-index-luke.com/', kind: 'book' },
   ],
+  thinking: {
+    model: 'A composite index is a phone book sorted by last name, then first name. It answers "Smith, any first name between A and F" in one contiguous slice, but not "anyone named John". Design so each hot query\'s rows sit in one slice, in the order the query wants.',
+    questions: [
+      'Which queries are hot, and what exactly do they filter on, sort by and return?',
+      'Which predicates are equality and which are range?',
+      'Can the index also hand rows back in ORDER BY order and remove a Sort?',
+      'Would including the returned columns allow an index-only scan, and is the table vacuumed enough for it to pay?',
+      'What does this index cost on every insert and update, and does an existing index already cover it?',
+    ],
+    approach: [
+      'Collect the hot queries from `pg_stat_statements` rather than guessing.',
+      'For each, order columns: equality columns first, then one range or ORDER BY column, then optional INCLUDE columns.',
+      'Use a partial index when the query always targets a small subset, and write the query\'s WHERE to match the index predicate exactly.',
+      'Verify with EXPLAIN that the plan uses the index as intended and the Sort is gone.',
+      'Check for unused or redundant indexes and drop them.',
+    ],
+    rulesOfThumb: [
+      'Equality before range; only the first range column can narrow the slice.',
+      'An index on (a, b) usually makes an index on (a) alone redundant.',
+      'A unique partial index is a clean way to say "only one active row per user".',
+      'Every index slows writes and takes cache space; a write-heavy table deserves fewer, better indexes.',
+    ],
+    misconceptions: [
+      { myth: 'More indexes always make a database faster.', reality: 'They speed some reads and slow every write, take memory and add vacuum work; unused ones are pure cost.' },
+      { myth: 'Column order in a composite index does not matter.', reality: 'It decides which queries can use the index at all and whether they read one slice or many.' },
+    ],
+    models: ['read-write-ratio', 'name-the-tradeoff', 'measure-before-optimizing'],
+  },
 }

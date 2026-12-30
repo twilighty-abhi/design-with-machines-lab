@@ -701,4 +701,30 @@ func TestMerge(t *testing.T) {
     { title: 'LevelDB implementation notes', url: 'https://github.com/google/leveldb/blob/main/doc/impl.md', kind: 'repo' },
     { title: 'Apache Cassandra: Compaction', url: 'https://cassandra.apache.org/doc/latest/cassandra/managing/operating/compaction/index.html', kind: 'official' },
   ],
+  thinking: {
+    model: 'An LSM tree never edits in place: it writes new versions to the end and cleans up later. Writes are cheap appends; the bill is paid by reads that may check several files and by background compaction that rewrites data again and again.',
+    questions: [
+      'What is the workload mix: write-heavy, point reads, range scans or delete-heavy?',
+      'How many files might a read have to consult, and do Bloom filters help for this kind of read?',
+      'Which compaction strategy fits: leveled for reads and space, size-tiered for writes?',
+      'How long do tombstones survive, and how many will a range scan step over?',
+      'Is compaction keeping up with ingest, or is debt building up?',
+    ],
+    approach: [
+      'Trace one write (WAL, memtable, flush, SSTable) and one read (memtable, then newest to oldest files) for your key pattern.',
+      'Estimate the three amplifications: bytes written per byte ingested, files read per lookup, space used per live byte.',
+      'Choose compaction by which amplification hurts most for this workload.',
+      'Watch pending compaction bytes, file counts per level and tombstone counts in production; rising numbers mean reads will slow down.',
+    ],
+    rulesOfThumb: [
+      'High write throughput and point reads: LSM is a strong fit. Read-mostly with many range scans: a B-tree is often simpler.',
+      'Bloom filters help point lookups for missing keys; they do nothing for range scans.',
+      'Queue-like insert-then-delete workloads leave piles of tombstones; use a real queue instead.',
+      'A tombstone can only be dropped when compaction has reached every older file that might hold the key.',
+    ],
+    misconceptions: [
+      { myth: 'A delete in an LSM store frees space immediately.', reality: 'It writes a tombstone that takes space and slows scans until compaction removes both it and the older values.' },
+    ],
+    models: ['read-write-ratio', 'name-the-tradeoff', 'first-principles-physics'],
+  },
 }

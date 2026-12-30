@@ -518,4 +518,31 @@ func TestNothingToDo(t *testing.T) {
     { title: 'PostgreSQL: Logical decoding', url: 'https://www.postgresql.org/docs/current/logicaldecoding.html', kind: 'official' },
     { title: 'microservices.io: Idempotent consumer', url: 'https://microservices.io/patterns/communication-style/idempotent-consumer.html', kind: 'blog' },
   ],
+  thinking: {
+    model: 'You cannot make a database and a message broker commit together, so do not try: write the message into the same database, in the same transaction, as a row in an outbox table. Then something else reads that table and keeps retrying until the broker has it.',
+    questions: [
+      'What happens if the process crashes between the database commit and the publish, or the other way round?',
+      'Is the event written in the same transaction as the state change?',
+      'Does the relay read rows in an order that cannot skip rows committed late?',
+      'When is a row marked published, and what happens if the relay crashes before marking?',
+      'Are messages keyed by entity id so one entity\'s events stay in order, and do consumers deduplicate?',
+    ],
+    approach: [
+      'Find every place code does "write to the DB, then publish" and list the crash points between them.',
+      'Add an outbox row in the same transaction as each state change, with an event id and an aggregate id.',
+      'Choose a relay: polling with care for commit order, or log-based CDC from the WAL or binlog.',
+      'Publish, wait for the broker\'s acknowledgement, then mark or delete the row.',
+      'Make consumers idempotent by event id, and monitor relay lag and replication slot growth.',
+    ],
+    rulesOfThumb: [
+      'Delivery from an outbox is at-least-once; plan for duplicates, never for zero.',
+      'Polling by `id > last_seen` can skip a row whose transaction committed after a higher id; use commit-ordered CDC or re-scan unpublished rows.',
+      'An unused replication slot keeps WAL forever; alert on its retained size.',
+      'Clean up published outbox rows on a schedule, or the table will grow without bound.',
+    ],
+    misconceptions: [
+      { myth: 'Publishing right after the commit succeeds is good enough.', reality: 'A crash, deploy or broker outage between commit and publish loses the event with no trace.' },
+    ],
+    models: ['assume-it-happens-twice', 'what-if-it-fails', 'where-is-the-state'],
+  },
 }

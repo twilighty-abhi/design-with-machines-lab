@@ -763,4 +763,30 @@ func TestDuplicatesAreSets(t *testing.T) {
     { title: 'PostgreSQL: Generated columns', url: 'https://www.postgresql.org/docs/current/ddl-generated-columns.html', kind: 'official' },
     { title: 'PostgreSQL: Materialized views', url: 'https://www.postgresql.org/docs/current/rules-materializedviews.html', kind: 'official' },
   ],
+  thinking: {
+    model: 'Every fact should live in one place, next to the key it depends on. Anomalies are what happens when a fact is copied: one copy changes and the others become lies. Denormalizing means accepting a copy on purpose and naming who keeps it true.',
+    questions: [
+      'What does each column depend on: the whole key, part of it, or another non-key column?',
+      'If this value changes, how many rows must change with it?',
+      'Is this repeated value a copy of a current fact, or a historical fact recorded at a moment (like the price paid)?',
+      'If I denormalize, what mechanism keeps the copy in sync, how stale can it be, and how do I rebuild it?',
+      'Is the slow query really a join problem, or a missing index?',
+    ],
+    approach: [
+      'List the functional dependencies in plain words, such as "product id determines product name".',
+      'Split tables so every determinant is a key, and check that the shared columns are a key of one side so joins stay lossless.',
+      'Keep historical facts as their own columns on purpose.',
+      'Measure the read path; denormalize only a proven hot spot, and write down the sync mechanism and the rebuild path next to it.',
+    ],
+    rulesOfThumb: [
+      'Normalize to 3NF by default; it removes most anomalies with little effort.',
+      'Before denormalizing a join, index its foreign keys and look at the plan.',
+      'A denormalized counter must be updated in the same transaction as the rows it counts, or derived later from them.',
+      'Entity-attribute-value tables give up types, constraints and query plans; use JSON columns or real tables instead.',
+    ],
+    misconceptions: [
+      { myth: 'Copying the price onto an order line is denormalization.', reality: 'The price at the time of purchase is a different fact from the current price; storing it is correct modelling.' },
+    ],
+    models: ['invariants-first', 'data-outlives-code', 'name-the-tradeoff'],
+  },
 }

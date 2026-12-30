@@ -621,4 +621,31 @@ func TestNoOrUnknownSession(t *testing.T) {
     { title: 'net/http: Server.Shutdown', url: 'https://pkg.go.dev/net/http#Server.Shutdown', kind: 'package' },
     { title: 'os/signal: NotifyContext', url: 'https://pkg.go.dev/os/signal#NotifyContext', kind: 'package' },
   ],
+  thinking: {
+    model: 'Assume every process is on death row with an unknown date: it may be killed at any moment and replaced by an identical twin. Design so the twin can carry on without asking the dead process anything, and so a planned death drops no request.',
+    questions: [
+      'What does this process hold in memory or on local disk that a request after a restart would need?',
+      'When SIGTERM arrives, what is in flight and how long does it need to finish?',
+      'Does the load balancer stop sending traffic before or after the listener closes?',
+      'Which goroutines are not tied to a request, and who tells them to stop?',
+      'How long does start-up take, and does the readiness check tell the truth about dependencies?',
+    ],
+    approach: [
+      'List each kind of state the process keeps (sessions, uploads, caches, queued jobs) and give each a home outside the process, or accept losing it.',
+      'Write the shutdown sequence as a timeline against the grace period: fail readiness, wait for routing to update, call `Shutdown` with a deadline, stop workers, close pools.',
+      'Make sure every background goroutine receives a context or channel that shutdown cancels, and that shutdown waits for it.',
+      'Test it: send traffic, kill a replica with SIGTERM, and count failed requests; the target is zero.',
+    ],
+    rulesOfThumb: [
+      'A local cache is fine if losing it only costs speed, never correctness.',
+      'Keep total shutdown time well under the platform grace period; leave headroom for the readiness delay.',
+      'If a job must not be lost, it belongs in a durable queue, not a goroutine.',
+      'Sticky sessions hide state problems until a node dies; use them as an optimisation, not a crutch.',
+    ],
+    misconceptions: [
+      { myth: 'Stateless means the service has no state.', reality: 'The service has plenty of state; it just lives in databases, caches and queues that outlive any one process.' },
+      { myth: '`Shutdown` also stops my background workers.', reality: 'It only closes listeners and waits for HTTP handlers; anything else you started must be stopped by your own code.' },
+    ],
+    models: ['where-is-the-state', 'what-if-it-fails', 'one-owner-per-resource'],
+  },
 }

@@ -713,4 +713,31 @@ func TestDuplicateVersion(t *testing.T) {
     { title: 'MySQL 8.4: Online DDL operations', url: 'https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-operations.html', kind: 'official' },
     { title: 'Martin Fowler (Danilo Sato): ParallelChange', url: 'https://martinfowler.com/bliki/ParallelChange.html', kind: 'blog' },
   ],
+  thinking: {
+    model: 'During a deploy, old and new code run against the same database at once, and you may roll back at any moment. So every schema state must work with every code version that might be running; a breaking change becomes a sequence of small, compatible steps.',
+    questions: [
+      'Will the currently deployed code still work after this migration runs?',
+      'Will the new code work if the migration has not run yet, or has to be undone?',
+      'What lock does this DDL take, does it rewrite or scan the table, and what queues behind it?',
+      'How big is the table, and how long would a backfill hold locks or create replica lag?',
+      'If this step fails halfway, can I rerun it safely?',
+    ],
+    approach: [
+      'Split the change into expand (add, never break), migrate (dual-write and backfill), and contract (remove the old shape) steps, each in its own deploy.',
+      'For each DDL statement, look up its lock level and whether it rewrites or scans; prefer catalog-only forms, `NOT VALID` then `VALIDATE`, and `CREATE INDEX CONCURRENTLY`.',
+      'Set `lock_timeout` on every migration session and retry on timeout instead of waiting.',
+      'Backfill in small key-range batches that commit independently, can resume, and pause when replica lag grows.',
+      'Contract only after no running or rollback-target version uses the old shape.',
+    ],
+    rulesOfThumb: [
+      'Never rename or drop in the same deploy that stops using a column.',
+      'A DDL statement waiting for a lock blocks everything behind it; a short timeout plus retry beats a long wait.',
+      'Large `UPDATE`s hold locks and bloat the table; thousands of small batches are kinder than one huge one.',
+      'Test migrations against a copy of production-sized data, not an empty schema.',
+    ],
+    misconceptions: [
+      { myth: 'A fast DDL statement is safe to run at peak.', reality: 'Even an instant change needs a brief exclusive lock; if a long query holds the table, the DDL waits and every new query queues behind it.' },
+    ],
+    models: ['reversible-decisions', 'data-outlives-code', 'blast-radius'],
+  },
 }

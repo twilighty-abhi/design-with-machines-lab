@@ -485,4 +485,31 @@ func TestEmpty(t *testing.T) {
     { title: 'Amazon SQS: exactly-once processing (FIFO)', url: 'https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html', kind: 'official' },
     { title: 'RabbitMQ: consumer acknowledgements and publisher confirms', url: 'https://www.rabbitmq.com/docs/confirms', kind: 'official' },
   ],
+  thinking: {
+    model: 'Delivery is a choice between two failures: sometimes lose a message or sometimes deliver it twice, because a lost acknowledgement looks exactly like a lost message. "Exactly once" is not something the network gives you; it is something your consumer builds by making the second delivery harmless.',
+    questions: [
+      'At each hop (producer to broker, broker to consumer, consumer to database), what happens if the acknowledgement is lost?',
+      'Does the consumer acknowledge before or after its work is durable?',
+      'Which effect must happen exactly once, and is it inside the broker\'s transaction or outside it?',
+      'What business id makes a repeated message recognisable, and how long is it remembered?',
+      'What happens to ordering when messages are retried or redelivered?',
+    ],
+    approach: [
+      'Trace one message through every hop and mark where it can be lost and where duplicated.',
+      'Pick the order of process and acknowledge: process then acknowledge for at-least-once.',
+      'Make the effect idempotent by a business id stored with the effect, or commit the effect and the consumer offset in one transaction.',
+      'For Kafka-to-Kafka pipelines, use the idempotent producer and transactions; for external side effects, still deduplicate.',
+      'Test it by killing the consumer between processing and acknowledging, and check the effect happened once.',
+    ],
+    rulesOfThumb: [
+      'Default to at-least-once plus idempotent consumers; it is the combination that works across systems.',
+      'At-most-once is acceptable only for data you can afford to lose, such as some metrics.',
+      'A broker\'s deduplication window is bounded in time; a business-id check in your database is not.',
+      'Never acknowledge before the effect is durable.',
+    ],
+    misconceptions: [
+      { myth: 'Kafka exactly-once means my consumer\'s database writes happen exactly once.', reality: 'Kafka\'s guarantee covers reads and writes within Kafka; writes to an external database still need idempotence or a shared transaction with the offset.' },
+    ],
+    models: ['assume-it-happens-twice', 'what-if-it-fails', 'follow-one-request'],
+  },
 }

@@ -740,4 +740,31 @@ func TestSlidingWindow(t *testing.T) {
     { title: 'Redis: WAIT command', url: 'https://redis.io/docs/latest/commands/wait/', kind: 'official' },
     { title: 'Redis Cluster specification (hash slots, hash tags)', url: 'https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/', kind: 'spec' },
   ],
+  thinking: {
+    model: 'Redis is one fast worker with a shelf of specialised containers. Pick the container whose built-in operation already answers your question, so each feature is one atomic command; and remember the worker serves one customer at a time, so a slow command stalls everyone.',
+    questions: [
+      'Which data type turns this feature into one or two commands (sorted set for rankings, stream for logs, HyperLogLog for counts)?',
+      'Is this read-modify-write, and could an atomic command or a Lua script do it in one step?',
+      'Is any command here unbounded in time (`KEYS`, a huge `SMEMBERS`, deleting a giant key)?',
+      'How much acknowledged data can I lose on a crash or failover, and is that acceptable for this data?',
+      'What grows forever unless I trim or expire it?',
+    ],
+    approach: [
+      'Write the feature as the queries it needs, then find the data type whose commands match them.',
+      'Make each update a single atomic command, a `MULTI` block, or a script.',
+      'Check the complexity of every command on the largest expected key, and use `SCAN`-style iteration instead of full listings.',
+      'Choose persistence (none, RDB, AOF everysec, AOF always) from the loss tolerance, and remember failover can still lose writes.',
+      'Add TTLs, `XTRIM` or caps to every structure that grows.',
+    ],
+    rulesOfThumb: [
+      'Never run `KEYS` in production code; use `SCAN`.',
+      'Keep data that must never be lost in a database; Redis holds derived, rebuildable or loss-tolerant state.',
+      'AOF everysec can lose about a second of writes, and asynchronous replication can lose more on failover.',
+      'Sorted-set members must be unique; add a unique suffix when recording events with the same timestamp.',
+    ],
+    misconceptions: [
+      { myth: '`WAIT` makes Redis writes strongly consistent.', reality: 'It only waits for replicas to acknowledge; a failover can still lose those writes, and it does not make Redis a consensus system.' },
+    ],
+    models: ['run-it-in-your-head', 'name-the-tradeoff', 'what-if-it-fails'],
+  },
 }

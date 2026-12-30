@@ -492,4 +492,31 @@ func TestStoreFencing(t *testing.T) {
     { title: 'Patterns of Distributed Systems: Lease', url: 'https://martinfowler.com/articles/patterns-of-distributed-systems/lease.html', kind: 'blog' },
     { title: 'etcd Go client: concurrency (Mutex, Session)', url: 'https://pkg.go.dev/go.etcd.io/etcd/client/v3/concurrency', kind: 'package' },
   ],
+  thinking: {
+    model: 'A distributed lock is a hall pass with an expiry time, and a holder can fall asleep in the corridor without knowing the pass expired. The only real protection is at the door: the resource checks a number on the pass and refuses anyone holding an older number than the last one it saw.',
+    questions: [
+      'Is this lock for efficiency (a duplicate run is only wasteful) or for correctness (a duplicate run corrupts data)?',
+      'What happens if the holder pauses longer than its lease: GC, VM migration, a slow disk?',
+      'Can the protected resource check a fencing token and reject stale writers?',
+      'Is the lock service linearizable, and does expiry depend on any client\'s clock?',
+      'Could a conditional write or a database transaction replace the lock entirely?',
+    ],
+    approach: [
+      'Classify the lock: efficiency or correctness.',
+      'For efficiency, a simple lease in Redis or a database row is usually fine.',
+      'For correctness, get leases from a linearizable service and use the grant\'s increasing revision as a fencing token.',
+      'Make the resource store the highest token it has seen and reject writes with a lower one.',
+      'Release only if you still own the lock, checked atomically.',
+    ],
+    rulesOfThumb: [
+      'Checking the lease just before writing does not help; the pause can happen between the check and the write.',
+      'If the resource cannot check a token, the lock cannot guarantee correctness.',
+      'Prefer `UPDATE ... WHERE version = ?` or a unique constraint to a lock when the data lives in one database.',
+      'Expiry should be measured by the lock service with monotonic time, not by the client\'s wall clock.',
+    ],
+    misconceptions: [
+      { myth: 'With a lock and a short lease, only one worker can ever act at a time.', reality: 'A paused worker can resume after its lease has gone to someone else, and both act unless the resource rejects stale tokens.' },
+    ],
+    models: ['clocks-lie', 'invariants-first', 'one-owner-per-resource'],
+  },
 }

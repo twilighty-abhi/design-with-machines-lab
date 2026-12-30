@@ -588,4 +588,30 @@ func TestParseError(t *testing.T) {
     { title: 'golang.org/x/exp/apidiff', url: 'https://pkg.go.dev/golang.org/x/exp/apidiff', kind: 'package' },
     { title: 'Service Level Objectives (Google SRE book)', url: 'https://sre.google/sre-book/service-level-objectives/', kind: 'book' },
   ],
+  thinking: {
+    model: 'Architecture decays one reasonable pull request at a time. A fitness function turns a decision ("handlers never import the database package", "p99 under 200 ms") into a test that fails the moment someone crosses the line, so the rule survives after its author leaves.',
+    questions: [
+      'Which architectural property, if it slowly eroded, would hurt us most?',
+      'Can I state it as something a machine can check with a yes or no answer?',
+      'Where should the check run: on every commit, nightly, or continuously in production?',
+      'Which decision or ADR does this rule protect, and is that link written next to it?',
+      'How will we notice if the check is flaky or has quietly stopped checking anything?',
+    ],
+    approach: [
+      'Pick one property from a real decision: a dependency rule, an API compatibility promise, or a latency budget.',
+      'Make it measurable precisely: parse imports instead of grepping, compare exported APIs, use percentiles instead of averages.',
+      'Place it where feedback is fast enough: structural checks in unit tests, performance checks in CI benchmarks or production SLO alerts.',
+      'Link the check to its ADR and require review to change the check.',
+      'Prove it bites by introducing a violation on purpose and watching it fail.',
+    ],
+    rulesOfThumb: [
+      'Guard a few properties that really matter; dozens of rules become noise people bypass.',
+      'Structural rules belong in fast tests that run on every change; noisy performance checks need thresholds with headroom.',
+      'A rule nobody can trace to a decision will be deleted the first time it gets in the way.',
+    ],
+    misconceptions: [
+      { myth: 'Code review is enough to keep the architecture clean.', reality: 'Reviewers see one diff at a time and miss gradual drift; an automated check sees every change the same way.' },
+    ],
+    models: ['invariants-first', 'short-feedback-loops', 'tails-not-averages'],
+  },
 }

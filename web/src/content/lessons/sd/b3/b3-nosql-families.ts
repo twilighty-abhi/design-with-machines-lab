@@ -637,4 +637,31 @@ func TestFriendsOfFriends(t *testing.T) {
     { title: 'PostgreSQL: WITH queries (recursive CTEs)', url: 'https://www.postgresql.org/docs/current/queries-with.html', kind: 'official' },
     { title: 'Dynamo: Amazon\'s highly available key-value store (paper)', url: 'https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf', kind: 'spec' },
   ],
+  thinking: {
+    model: 'Each store family is a building with one fast lift: key-value goes straight to a key, documents fetch a whole aggregate, wide-column reads a sorted slice within a partition, and graphs walk relationships. You design the data around the lifts you will ride, because every other route takes the stairs through every floor.',
+    questions: [
+      'What are the exact access patterns, with rates, before any schema?',
+      'Does every hot query name the partition key, and does that key have enough distinct values to spread load?',
+      'Which queries need a second access path, and is that index or copy eventually consistent?',
+      'Do any invariants span several items or partitions, and does this store support transactions across them?',
+      'What grows without bound: a document, a partition or a list inside an item?',
+    ],
+    approach: [
+      'Write down every access pattern as a query shape ("orders for a customer, newest first, 20 at a time").',
+      'Pick the family whose cheap query matches most of them.',
+      'Design keys: a high-cardinality partition key, and a sort key whose string order is the order you want.',
+      'Add secondary indexes or duplicate tables for the remaining patterns, and note each one\'s consistency.',
+      'Check every item and partition for unbounded growth and split or bucket them.',
+    ],
+    rulesOfThumb: [
+      'In a key-designed store, model the queries first and the entities second.',
+      'Pad numbers and use ISO 8601 timestamps in sort keys so string order matches real order.',
+      'If you need ad hoc queries or many joins, you want a relational database.',
+      'Each extra store is another thing to back up, monitor, secure and keep consistent.',
+    ],
+    misconceptions: [
+      { myth: 'NoSQL means schema-less, so there is nothing to design.', reality: 'The schema moves into key design and access patterns, and it is harder to change later than a relational schema.' },
+    ],
+    models: ['read-write-ratio', 'name-the-tradeoff', 'where-is-the-state'],
+  },
 }

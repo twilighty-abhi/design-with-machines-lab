@@ -569,4 +569,30 @@ func TestFilterNoMatch(t *testing.T) {
     { title: 'PostgreSQL: CREATE STATISTICS', url: 'https://www.postgresql.org/docs/current/sql-createstatistics.html', kind: 'official' },
     { title: 'MySQL 8.4: Optimizing queries with EXPLAIN', url: 'https://dev.mysql.com/doc/refman/8.4/en/using-explain.html', kind: 'official' },
   ],
+  thinking: {
+    model: 'The planner is a guesser with a price list: it estimates how many rows each step will produce, prices every plan it can think of, and picks the cheapest. Almost every bad plan is a bad row estimate, not a bad algorithm.',
+    questions: [
+      'How many rows does the planner think each step returns, and how many does it actually return?',
+      'Are the statistics fresh, especially after a bulk load or a big delete?',
+      'Are my predicates on correlated columns, which the planner assumes are independent?',
+      'Can the predicate use an index at all as written (type, function, leading column)?',
+      'Is there a LIMIT that lets a streaming plan stop early, or a Sort that must read everything first?',
+    ],
+    approach: [
+      'Find the node where the estimated row count first diverges badly from the actual one.',
+      'Ask why: stale stats, correlated columns, an expression the planner cannot see through, or a parameter value very different from typical.',
+      'Fix the input: run `ANALYZE`, add extended statistics, rewrite the predicate to be indexable, or add the right index.',
+      'Re-run and confirm the estimate is now close; reach for hints or planner settings only as a last, documented resort.',
+    ],
+    rulesOfThumb: [
+      'A sequential scan is often right when a query reads a large fraction of a table.',
+      'Nested loop wins for few outer rows with an indexed inner side; hash join wins for large unsorted inputs; merge join wins when both sides arrive sorted.',
+      'Run `ANALYZE` after any bulk change; autovacuum will get there, but maybe not before the next query.',
+      'Estimates within a few times of actual are usually fine; errors of 100x or more drive plan flips.',
+    ],
+    misconceptions: [
+      { myth: 'If an index exists, the database will use it.', reality: 'The planner uses it only when it estimates the index path is cheaper; for many matching rows, a scan wins.' },
+    ],
+    models: ['run-it-in-your-head', 'measure-before-optimizing', 'find-the-bottleneck'],
+  },
 }

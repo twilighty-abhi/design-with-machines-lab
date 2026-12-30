@@ -424,4 +424,31 @@ func TestAfterLeaderLeaves(t *testing.T) {
     { title: 'Burrows: The Chubby lock service for loosely-coupled distributed systems (OSDI 2006)', url: 'https://research.google/pubs/the-chubby-lock-service-for-loosely-coupled-distributed-systems/', kind: 'spec' },
     { title: 'Patterns of Distributed Systems: Consistent Core', url: 'https://martinfowler.com/articles/patterns-of-distributed-systems/consistent-core.html', kind: 'blog' },
   ],
+  thinking: {
+    model: 'A coordination service is a tiny, very trustworthy notice board run by consensus: a few kilobytes of keys everyone agrees on, with timestamps (revisions), notes that vanish when their author stops checking in (leases), and a bell that rings when a note changes (watches). Leader election and membership are just etiquette for using that board.',
+    questions: [
+      'Is this data small, rarely changing and something every node must agree on? If not, it does not belong here.',
+      'What happens to my key when my process pauses or loses its connection?',
+      'How many clients wake up when one key changes?',
+      'When I think I am leader, what stops a previous leader from still acting?',
+      'Is the cluster spread across zones, sized at 3 or 5 members, and monitored as critical infrastructure?',
+    ],
+    approach: [
+      'Write the recipe in terms of primitives: an ephemeral key with a lease, a conditional create, a watch.',
+      'For election or locks, order candidates by create revision and have each one watch only its predecessor.',
+      'Pass the revision of your key as a fencing token to every resource you modify.',
+      'Handle lease loss: stop acting when the lease is gone or the session expires, and re-campaign.',
+      'Keep application data elsewhere; store only pointers, configuration and membership.',
+    ],
+    rulesOfThumb: [
+      'If you are writing many megabytes or thousands of writes per second, use a database or queue instead.',
+      'Watching your predecessor avoids waking every client on each change (the herd effect).',
+      'Lease expiry tells the service you are gone; your process may not know yet, so fence.',
+      'Three members tolerate one failure, five tolerate two; even numbers add cost without tolerance.',
+    ],
+    misconceptions: [
+      { myth: 'Holding the leader key means only I am acting as leader.', reality: 'A paused old leader may wake up and act before noticing its lease expired; only fencing at the resource prevents damage.' },
+    ],
+    models: ['coordination-is-expensive', 'clocks-lie', 'one-owner-per-resource'],
+  },
 }

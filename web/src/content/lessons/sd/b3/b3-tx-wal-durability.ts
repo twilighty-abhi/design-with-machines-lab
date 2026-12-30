@@ -624,4 +624,31 @@ func TestReplayIsIdempotent(t *testing.T) {
     { title: 'MySQL: InnoDB redo log', url: 'https://dev.mysql.com/doc/refman/8.4/en/innodb-redo-log.html', kind: 'official' },
     { title: 'MySQL: Doublewrite buffer', url: 'https://dev.mysql.com/doc/refman/8.4/en/innodb-doublewrite-buffer.html', kind: 'official' },
   ],
+  thinking: {
+    model: 'Before touching the real data, write down what you are about to do in a notebook kept in permanent ink, and flush that note to disk. After a crash, replaying the notebook rebuilds everything; a commit is durable exactly when its note is on stable storage.',
+    questions: [
+      'At what moment does COMMIT return, and what has been flushed to stable storage by then?',
+      'What exactly can I lose if the machine dies now: nothing, the last few milliseconds, or corrupted data?',
+      'Does the storage stack really honour fsync, including disk caches and virtualised volumes?',
+      'Does durability on this machine matter if the machine itself is lost, or do I need a replica or archive?',
+      'If COMMIT returned an error or timed out, did the transaction happen or not?',
+    ],
+    approach: [
+      'Write down the loss tolerance in business terms ("we can lose at most a few hundred ms of analytics events, never a payment").',
+      'Map it to settings: per-transaction `synchronous_commit` in PostgreSQL, or `innodb_flush_log_at_trx_commit` in MySQL.',
+      'Decide where the WAL must also go to survive the machine: synchronous standby, archive, or both.',
+      'Treat an ambiguous commit as unknown: make the operation idempotent and check its outcome after reconnecting.',
+      'Test recovery by killing the database during load and verifying committed data is present.',
+    ],
+    rulesOfThumb: [
+      'Relaxing commit flushing can lose recent commits but keeps data consistent; turning fsync off can corrupt it.',
+      'Group commit means many transactions share one flush, so throughput is better than one fsync per commit suggests.',
+      'Durability on one disk is not disaster recovery; plan replicas and point-in-time backups from the same WAL.',
+    ],
+    misconceptions: [
+      { myth: 'If my commit call returned an error, the transaction did not happen.', reality: 'The commit may have become durable just before the connection failed; the outcome is unknown until you check.' },
+      { myth: 'A synchronous standby means reads from it see my latest write.', reality: 'Depending on settings, synchronous replication may only guarantee the WAL is flushed there, not yet replayed and visible.' },
+    ],
+    models: ['what-if-it-fails', 'first-principles-physics', 'name-the-tradeoff'],
+  },
 }

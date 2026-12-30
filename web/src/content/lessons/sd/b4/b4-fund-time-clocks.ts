@@ -506,4 +506,30 @@ func TestCompare(t *testing.T) {
     { title: 'Patterns of Distributed Systems: Lamport Clock', url: 'https://martinfowler.com/articles/patterns-of-distributed-systems/lamport-clock.html', kind: 'blog' },
     { title: 'Patterns of Distributed Systems: Hybrid Clock', url: 'https://martinfowler.com/articles/patterns-of-distributed-systems/hybrid-clock.html', kind: 'blog' },
   ],
+  thinking: {
+    model: 'Every machine has its own watch, and no two agree; a watch can even jump backwards. Use watches to measure durations on one machine and to show times to humans, and use counters that travel with messages (logical clocks) to say what happened before what.',
+    questions: [
+      'Am I measuring a duration (use a monotonic clock) or labelling a moment (wall clock)?',
+      'Am I ordering events from different machines by their timestamps? Why is that safe?',
+      'Do I need "A could have caused B", or just some total order everyone agrees on?',
+      'Do I need to detect concurrent updates, and how many participants would a vector clock need?',
+      'If I rely on real time, what clock error bound am I assuming, and who guarantees it?',
+    ],
+    approach: [
+      'Separate the uses: durations and timeouts use the monotonic clock (Go\'s `time.Since` does this), display uses wall time.',
+      'For ordering across machines, attach a logical clock to every message: a Lamport clock for a causal total order, a vector clock to detect concurrency.',
+      'On receive, merge the incoming clock before incrementing.',
+      'If you need timestamps close to real time with causal order, use hybrid logical clocks, and state the error bound.',
+    ],
+    rulesOfThumb: [
+      'Never compare wall-clock timestamps from two machines to decide which write wins unless you accept losing some writes.',
+      'In Go, keep the monotonic reading: compare `time.Time` values from `time.Now` with `Sub` or `Before`, not after round-tripping through a string or database.',
+      'A larger Lamport timestamp does not mean "caused by"; only a smaller one rules causality out.',
+      'Vector clocks grow with participants; they suit a few replicas, not millions of clients.',
+    ],
+    misconceptions: [
+      { myth: 'NTP keeps server clocks in sync, so timestamps can order events.', reality: 'NTP narrows the error to milliseconds or worse and can step the clock; events closer together than that error cannot be ordered by wall time.' },
+    ],
+    models: ['clocks-lie', 'run-it-in-your-head'],
+  },
 }

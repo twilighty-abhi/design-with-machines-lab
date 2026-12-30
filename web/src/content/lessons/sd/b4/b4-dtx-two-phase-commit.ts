@@ -528,4 +528,30 @@ func TestFinalStates(t *testing.T) {
     { title: 'Two-phase commit protocol (Wikipedia)', url: 'https://en.wikipedia.org/wiki/Two-phase_commit_protocol', kind: 'tutorial' },
     { title: 'Designing Data-Intensive Applications (Kleppmann), chapter 9', url: 'https://dataintensive.net/', kind: 'book' },
   ],
+  thinking: {
+    model: 'Two-phase commit is a wedding: everyone first says "I do" (and may not change their mind afterwards), then the officiant writes the decision in the register and announces it. If the officiant collapses between the vows and the announcement, every guest waits, holding their locks.',
+    questions: [
+      'Who is the coordinator, and where is its decision durably recorded?',
+      'Once a participant votes yes, what is it promising, and what locks does it hold while it waits?',
+      'If the coordinator crashes after the votes, how long are participants stuck?',
+      'On recovery, how does the coordinator decide transactions with no logged decision?',
+      'Are all participants inside one system or team, or spread across services owned by different teams?',
+    ],
+    approach: [
+      'Draw the timeline: PREPARE, votes, durable decision (the commit point), then COMMIT or ABORT to each participant.',
+      'Mark at each point what each side has durably logged and what it may decide on its own.',
+      'Inject a coordinator crash at every point and say what each participant does.',
+      'If blocking is unacceptable, use a replicated coordinator, or redesign as a saga with compensations and an outbox.',
+    ],
+    rulesOfThumb: [
+      '2PC fits inside one database system or tightly managed group of resources; across team-owned services, prefer sagas.',
+      'Log the decision before sending COMMIT; the log entry is the commit point.',
+      'A prepared participant must never abort on a timeout.',
+      'Monitor prepared transactions that are left hanging; they hold locks and block vacuuming or cleanup.',
+    ],
+    misconceptions: [
+      { myth: '3PC fixes 2PC\'s blocking problem in real networks.', reality: '3PC avoids blocking only under assumptions about timing that real networks break; production systems remove blocking by replicating the coordinator with consensus.' },
+    ],
+    models: ['coordination-is-expensive', 'what-if-it-fails', 'invariants-first'],
+  },
 }

@@ -519,4 +519,31 @@ func TestDirectionMatters(t *testing.T) {
     { title: 'C4: Notation', url: 'https://c4model.com/diagrams/notation', kind: 'official' },
     { title: 'Structurizr', url: 'https://structurizr.com/', kind: 'official' },
   ],
+  thinking: {
+    model: 'A diagram is a map at one zoom level for one audience. Like a road atlas, you never draw street names on the country page; each C4 level answers one question, and mixing levels is what makes most architecture diagrams unreadable.',
+    questions: [
+      'Who will read this diagram, and what decision or question should it help them with?',
+      'Which zoom level does that need: the system among its users and neighbours, or the deployable parts inside it?',
+      'Does every box say what kind of thing it is and what technology it uses?',
+      'Does every arrow say what it means, which way it goes and how it travels?',
+      'Can someone understand it with no presenter in the room?',
+    ],
+    approach: [
+      'Name the audience and the question first, then pick the single C4 level that answers it.',
+      'List the elements at that level only; anything from another level goes on another diagram.',
+      'Label each element with name, type, technology and a one-line purpose.',
+      'Draw one-way relationships labelled with a verb phrase and protocol.',
+      'Add a title and a legend, then check the diagram against the running system or the deployment config.',
+    ],
+    rulesOfThumb: [
+      'Keep a context diagram and a container diagram for every system; draw component diagrams only for a part people struggle to understand.',
+      'If you need two arrows between the same boxes, they probably mean different things; label both.',
+      'A diagram generated from one model, or kept next to the code, stays honest longer than a drawing in a slide deck.',
+      'If the diagram needs a narrator, it is missing labels, not slides.',
+    ],
+    misconceptions: [
+      { myth: 'A C4 container is a Docker container.', reality: 'It is any separately running application or data store; how it is packaged and deployed belongs on a deployment diagram.' },
+    ],
+    models: ['explain-it-simply', 'boundaries-and-contracts'],
+  },
 }

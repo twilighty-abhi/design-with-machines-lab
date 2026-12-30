@@ -535,4 +535,31 @@ func TestNothingMigrated(t *testing.T) {
     { title: 'Strangler Fig pattern (Azure Architecture Center)', url: 'https://learn.microsoft.com/en-us/azure/architecture/patterns/strangler-fig', kind: 'official' },
     { title: 'net/http/httputil (ReverseProxy)', url: 'https://pkg.go.dev/net/http/httputil', kind: 'package' },
   ],
+  thinking: {
+    model: 'Put a switch in front of the old system first, then move one small, reversible slice of traffic at a time until the old system serves nothing and can be switched off. The migration is a series of routing changes, not a launch day.',
+    questions: [
+      'Where can I put a facade that sees every request, without changing clients?',
+      'Which slice is smallest, lowest risk, and teaches the most: ideally read-only?',
+      'Who owns the data for this slice during the migration, and how do the two systems stay consistent?',
+      'How do I roll this slice back, and how fast?',
+      'What is the finish line, and who is tracking the legacy traffic left?',
+    ],
+    approach: [
+      'Ship the facade with every route pointing at the legacy system, and prove it changes nothing.',
+      'Rank slices by risk and value, and start with a read-only slice so data stays owned by the old system.',
+      'Move each slice as a config change behind whole-segment or cohort routing, compare results, and keep the old path warm for rollback.',
+      'Decide data ownership per slice before moving writes: one writer, with the other side reading a synchronised copy.',
+      'Track the share of traffic still hitting legacy, and schedule its deletion as real work.',
+    ],
+    rulesOfThumb: [
+      'Reads before writes; writes before data ownership changes.',
+      'Route on whole path segments, tenants or stable user cohorts, never on raw string prefixes.',
+      'Inside one codebase, use branch by abstraction on the main branch, not a long-lived feature branch.',
+      'A big-bang rewrite is only reasonable when the old system is small enough to replace in weeks.',
+    ],
+    misconceptions: [
+      { myth: 'Once the new system handles most traffic, the migration is basically done.', reality: 'The last slices hold the oddest behaviour and data; without a planned retirement, you run two systems indefinitely.' },
+    ],
+    models: ['simplest-thing-then-evolve', 'reversible-decisions', 'blast-radius'],
+  },
 }

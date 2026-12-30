@@ -757,4 +757,30 @@ func TestAllPinned(t *testing.T) {
     { title: 'PostgreSQL source: buffer manager README (clock-sweep, rings)', url: 'https://github.com/postgres/postgres/blob/master/src/backend/storage/buffer/README', kind: 'repo' },
     { title: 'MySQL: InnoDB buffer pool', url: 'https://dev.mysql.com/doc/refman/8.4/en/innodb-buffer-pool.html', kind: 'official' },
   ],
+  thinking: {
+    model: 'The database never reads a row; it reads a page. Query cost is roughly how many pages you touch and whether each one came from memory or from disk, so ask how many pages, and how hot.',
+    questions: [
+      'How many pages does this query touch, and how many of them were already in the buffer pool?',
+      'How wide are the rows, and am I pulling large columns I do not use?',
+      'Does the working set fit in memory, or are we evicting pages we will need again soon?',
+      'Is physical order (heap insert order, or the InnoDB primary key) helping or hurting locality?',
+      'Is my measurement from a warm cache or a cold one?',
+    ],
+    approach: [
+      'Estimate pages: rows times average row width divided by page size, plus index pages.',
+      'Run `EXPLAIN (ANALYZE, BUFFERS)` and compare shared hits to reads.',
+      'Repeat the query cold and warm to see how much of the cost is I/O.',
+      'Shrink the page count first: select fewer columns, add a better index, or reduce bloat; only then add memory.',
+    ],
+    rulesOfThumb: [
+      'A random page read from disk costs far more than a read from memory; a query that fits in cache is a different query.',
+      'In PostgreSQL, set `shared_buffers` to a fraction of RAM and leave the rest to the OS page cache; giving it everything usually hurts.',
+      'DELETE and plain VACUUM free space for reuse but rarely shrink the file.',
+      'In InnoDB, a random primary key (such as UUIDv4) scatters inserts across pages; sequential keys keep inserts local.',
+    ],
+    misconceptions: [
+      { myth: 'Fetching one row costs one row\'s worth of I/O.', reality: 'It costs at least one whole page, plus the index pages on the way down.' },
+    ],
+    models: ['first-principles-physics', 'estimate-first', 'measure-before-optimizing'],
+  },
 }

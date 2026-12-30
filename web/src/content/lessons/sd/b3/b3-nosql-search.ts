@@ -645,4 +645,31 @@ func TestBM25Saturates(t *testing.T) {
     { title: 'Apache Lucene', url: 'https://lucene.apache.org/core/', kind: 'official' },
     { title: 'OpenSearch documentation', url: 'https://docs.opensearch.org/latest/', kind: 'official' },
   ],
+  thinking: {
+    model: 'A search index is the index at the back of a book: for each word, a sorted list of pages. Finding documents is merging those lists; ranking is deciding which pages the rarest words point to most. It is a derived copy of your data, never the source of truth.',
+    questions: [
+      'What counts as a match: exact tokens, stems, prefixes, typos, synonyms?',
+      'Is the same analysis applied at index time and at query time?',
+      'Which documents should rank first, and does BM25 on these fields express that?',
+      'How quickly must a change become searchable, and what tells users when it is not yet?',
+      'How does data get into the index, and how do I rebuild it from scratch?',
+    ],
+    approach: [
+      'Decide the analyzer per field (tokenizer, lowercasing, stemming, stop words) from real queries users type.',
+      'Test it: run sample text and queries through the analyzer and check the tokens match.',
+      'Feed the index from the database through an outbox or CDC with versioned, idempotent upserts.',
+      'Keep a full reindex path into a new index plus an alias switch, and test it.',
+      'Measure relevance with a small set of real queries and expected top results before tuning boosts.',
+    ],
+    rulesOfThumb: [
+      'For modest needs, PostgreSQL full-text search may be enough before you run a search cluster.',
+      '`LIKE \'%word%\'` is not search: it cannot use a normal B-tree index and knows nothing of relevance.',
+      'Rare terms carry the most signal; common terms barely move scores.',
+      'Never dual-write the database and the index from a request handler; one of them will miss updates.',
+    ],
+    misconceptions: [
+      { myth: 'A document is searchable as soon as the index call returns.', reality: 'In Lucene-based engines it becomes visible after the next refresh, usually about a second later by default.' },
+    ],
+    models: ['data-outlives-code', 'where-is-the-state', 'predict-then-check'],
+  },
 }
